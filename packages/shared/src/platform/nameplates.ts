@@ -96,6 +96,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   'cs-files': 'CS Files',
   undercover: 'Undercover',
   similo: 'Similo',
+  splendor: 'Splendor',
 };
 
 export interface NameplateSection {

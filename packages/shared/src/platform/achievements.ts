@@ -567,6 +567,74 @@ export const SIMILO_REWARD_TRACK: readonly GameRewardAchievementDef[] = [
   },
 ] as const;
 
+/** Splendor progression rewards. */
+export const SPLENDOR_REWARD_TRACK: readonly GameRewardAchievementDef[] = [
+  {
+    id: 'splendor-wins-1',
+    title: 'ยิ้มนี้มีเพชร',
+    description: gameWinOrPlayDescription('Splendor', 1),
+    reward: { type: 'title', id: 'splendor-gem-smile' },
+    rule: gameWinOrPlayRule('splendor', 1),
+    cosmetic: {
+      label: 'ยิ้มนี้มีเพชร',
+      gameId: 'splendor',
+    },
+  },
+  {
+    id: 'splendor-wins-2',
+    title: 'ไอคอน Splendor',
+    description: gameWinOrPlayDescription('Splendor', 2),
+    reward: { type: 'icon', id: 'splendor-icon' },
+    rule: gameWinOrPlayRule('splendor', 2),
+    cosmetic: {
+      label: 'ไอคอน Splendor',
+      gameId: 'splendor',
+      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1793415238/icon_pj6tn7`,
+    },
+  },
+  {
+    id: 'splendor-wins-3',
+    title: 'ป้ายชื่อ Splendor',
+    description: gameWinOrPlayDescription('Splendor', 3),
+    reward: { type: 'nameplate', id: 'splendor-plate-1' },
+    rule: gameWinOrPlayRule('splendor', 3),
+    cosmetic: {
+      label: 'ป้ายชื่อ Splendor',
+      gameId: 'splendor',
+      theme: 'splendor',
+      motion: 'static',
+      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1793415238/plate-1_w7kisx`,
+    },
+  },
+  {
+    id: 'splendor-wins-4',
+    title: 'ชิป Splendor',
+    description: gameWinOrPlayDescription('Splendor', 4),
+    reward: { type: 'chip', id: 'splendor-chip' },
+    rule: gameWinOrPlayRule('splendor', 4),
+    cosmetic: {
+      label: 'ชิป Splendor',
+      gameId: 'splendor',
+      theme: 'splendor',
+      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1793415238/chip_cqnndy`,
+    },
+  },
+  {
+    id: 'splendor-wins-5',
+    title: 'ป้ายชื่อ Splendor 2',
+    description: gameWinOrPlayDescription('Splendor', 5),
+    reward: { type: 'nameplate', id: 'splendor-plate-2' },
+    rule: gameWinOrPlayRule('splendor', 5),
+    cosmetic: {
+      label: 'ป้ายชื่อ Splendor 2',
+      gameId: 'splendor',
+      theme: 'splendor',
+      motion: 'animated',
+      videoUrl: `${CLOUDINARY_VIDEO}/q_auto/v1793415245/plate-2_bv9e2c.mp4`,
+    },
+  },
+] as const;
+
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
   ...MARRAKECH_REWARD_TRACK,
   ...EXPLODING_KITTENS_REWARD_TRACK,
@@ -575,6 +643,7 @@ export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
   ...CS_FILES_REWARD_TRACK,
   ...UNDERCOVER_REWARD_TRACK,
   ...SIMILO_REWARD_TRACK,
+  ...SPLENDOR_REWARD_TRACK,
 ] as const;
 
 /** Game ids that have a cosmetic reward track, in catalog order. */
