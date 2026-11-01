@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
+import { AppToaster } from './components/AppToaster';
 import { HomePage } from './pages/HomePage';
 import { GamesCatalogPage } from './pages/GamesCatalogPage';
 import { RoomPage } from './pages/RoomPage';
@@ -35,7 +35,7 @@ function App() {
         <AppQueryProvider>
           <PlayerAvatarProvider players={socketState.room?.players}>
             {/* Inside avatar provider so toast.custom can resolve seat avatars. */}
-            <Toaster
+            <AppToaster
               position="top-right"
               containerStyle={{ top: 14, right: 14 }}
               toastOptions={{

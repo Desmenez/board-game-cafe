@@ -1,0 +1,15 @@
+/* iOS Safari can leave a backdrop-filter layer on screen after the toast
+   unmounts, until the page is reloaded. */
+[data-rht-toaster],
+[data-rht-toaster] * {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.app-toaster-item--visible {
+  z-index: 9999;
+}
+
+.app-toaster-item--visible > * {
+  pointer-events: auto;
+}

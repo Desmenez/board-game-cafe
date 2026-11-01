@@ -52,7 +52,6 @@
     opacity 180ms var(--ease-out),
     transform 240ms var(--ease-out);
   pointer-events: none;
-  backdrop-filter: blur(12px);
 }
 
 .ttr-draw-toast__avatar {
