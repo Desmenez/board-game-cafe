@@ -1867,7 +1867,22 @@ body.home-fixed-join .home-page.page {
     0 0 5px rgb(7 10 18 / 70%);
 }
 
-.player-nameplate__label--chip-splendor {
+.player-nameplate__label--chip-splendor,
+.player-nameplate__label--chip-avalon,
+.player-nameplate__label--chip-connect-4,
+.player-nameplate__label--chip-survive-the-island,
+.player-nameplate__label--chip-wavelength,
+.player-nameplate__label--chip-fugitive,
+.player-nameplate__label--chip-camel-up,
+.player-nameplate__label--chip-hey-thats-my-fish,
+.player-nameplate__label--chip-spicy,
+.player-nameplate__label--chip-sky-team,
+.player-nameplate__label--chip-codenames,
+.player-nameplate__label--chip-cup-the-crab,
+.player-nameplate__label--chip-flip7,
+.player-nameplate__label--chip-hues-and-cues,
+.player-nameplate__label--chip-insider,
+.player-nameplate__label--chip-salem-1692 {
   border-color: color-mix(in srgb, #e2c16a 60%, transparent);
   color: #fffaf0;
   font-family: var(--font-display, inherit);

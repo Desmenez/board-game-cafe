@@ -97,6 +97,20 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   undercover: 'Undercover',
   similo: 'Similo',
   splendor: 'Splendor',
+  avalon: 'Avalon',
+  'connect-4': 'Connect 4',
+  'survive-the-island': 'Survive the Island',
+  wavelength: 'Wavelength',
+  fugitive: 'Fugitive',
+  'hey-thats-my-fish': "Hey, That's My Fish!",
+  spicy: 'Spicy',
+  'sky-team': 'Sky Team',
+  codenames: 'Codenames',
+  'cup-the-crab': 'The Cup Crab',
+  flip7: 'Flip 7',
+  'hues-and-cues': 'Hues and Cues',
+  insider: 'Insider',
+  'salem-1692': 'Salem 1692',
 };
 
 export interface NameplateSection {

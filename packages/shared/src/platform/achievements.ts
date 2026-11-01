@@ -231,12 +231,12 @@ export const EXPLODING_KITTENS_REWARD_TRACK: readonly GameRewardAchievementDef[]
 export const CAMEL_UP_REWARD_TRACK: readonly GameRewardAchievementDef[] = [
   {
     id: 'camel-up-wins-1',
-    title: 'ขี่หลังฉันสิ!',
+    title: 'อูฐนี้ไม่หยุดวิ่ง!',
     description: gameWinOrPlayDescription('Camel Up', 1),
     reward: { type: 'title', id: 'camel-up-house-boom' },
     rule: gameWinOrPlayRule('camel-up', 1),
     cosmetic: {
-      label: 'ขี่หลังฉันสิ!',
+      label: 'อูฐนี้ไม่หยุดวิ่ง!',
       gameId: 'camel-up',
     },
   },
@@ -249,7 +249,7 @@ export const CAMEL_UP_REWARD_TRACK: readonly GameRewardAchievementDef[] = [
     cosmetic: {
       label: 'ไอคอน Camel Up',
       gameId: 'camel-up',
-      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1785987600/icon_gr75xu`,
+      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1793436674/camel-up-icon`,
     },
   },
   {
@@ -263,7 +263,7 @@ export const CAMEL_UP_REWARD_TRACK: readonly GameRewardAchievementDef[] = [
       gameId: 'camel-up',
       theme: 'camel-up',
       motion: 'static',
-      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1785987600/plate-1_acefx9`,
+      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1793436674/camel-up-plate-1`,
     },
   },
   {
@@ -276,7 +276,7 @@ export const CAMEL_UP_REWARD_TRACK: readonly GameRewardAchievementDef[] = [
       label: 'ชิป Camel Up',
       gameId: 'camel-up',
       theme: 'camel-up',
-      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1785987600/chip_jotkxq`,
+      imageUrl: `${CLOUDINARY_IMAGE}/q_auto/f_auto/v1793436675/camel-up-chip`,
     },
   },
   {
@@ -290,7 +290,7 @@ export const CAMEL_UP_REWARD_TRACK: readonly GameRewardAchievementDef[] = [
       gameId: 'camel-up',
       theme: 'camel-up',
       motion: 'animated',
-      videoUrl: `${CLOUDINARY_VIDEO}/q_auto/v1785987600/plate-2_qgypiu.mp4`,
+      videoUrl: `${CLOUDINARY_VIDEO}/q_auto/v1793436956/camel-up-plate-2.mp4`,
     },
   },
 ] as const;
@@ -635,6 +635,177 @@ export const SPLENDOR_REWARD_TRACK: readonly GameRewardAchievementDef[] = [
   },
 ] as const;
 
+function cosmeticImageUrl(versionedId: string): string {
+  return `${CLOUDINARY_IMAGE}/q_auto/f_auto/${versionedId}`;
+}
+
+function cosmeticVideoUrl(versionedId: string): string {
+  return `${CLOUDINARY_VIDEO}/q_auto/${versionedId}`;
+}
+
+/** Five-tier track: title, icon, still plate, chip, animated plate. */
+function gameCosmeticTrack(
+  gameId: string,
+  gameName: string,
+  thaiTitle: string,
+  assets: { icon: string; plate1: string; chip: string; plate2: string },
+): readonly GameRewardAchievementDef[] {
+  return [
+    {
+      id: `${gameId}-wins-1`,
+      title: thaiTitle,
+      description: gameWinOrPlayDescription(gameName, 1),
+      reward: { type: 'title', id: `${gameId}-title` },
+      rule: gameWinOrPlayRule(gameId, 1),
+      cosmetic: { label: thaiTitle, gameId },
+    },
+    {
+      id: `${gameId}-wins-2`,
+      title: `ไอคอน ${gameName}`,
+      description: gameWinOrPlayDescription(gameName, 2),
+      reward: { type: 'icon', id: `${gameId}-icon` },
+      rule: gameWinOrPlayRule(gameId, 2),
+      cosmetic: {
+        label: `ไอคอน ${gameName}`,
+        gameId,
+        imageUrl: cosmeticImageUrl(assets.icon),
+      },
+    },
+    {
+      id: `${gameId}-wins-3`,
+      title: `ป้ายชื่อ ${gameName}`,
+      description: gameWinOrPlayDescription(gameName, 3),
+      reward: { type: 'nameplate', id: `${gameId}-plate-1` },
+      rule: gameWinOrPlayRule(gameId, 3),
+      cosmetic: {
+        label: `ป้ายชื่อ ${gameName}`,
+        gameId,
+        theme: gameId,
+        motion: 'static',
+        imageUrl: cosmeticImageUrl(assets.plate1),
+      },
+    },
+    {
+      id: `${gameId}-wins-4`,
+      title: `ชิป ${gameName}`,
+      description: gameWinOrPlayDescription(gameName, 4),
+      reward: { type: 'chip', id: `${gameId}-chip` },
+      rule: gameWinOrPlayRule(gameId, 4),
+      cosmetic: {
+        label: `ชิป ${gameName}`,
+        gameId,
+        theme: gameId,
+        imageUrl: cosmeticImageUrl(assets.chip),
+      },
+    },
+    {
+      id: `${gameId}-wins-5`,
+      title: `ป้ายชื่อ ${gameName} 2`,
+      description: gameWinOrPlayDescription(gameName, 5),
+      reward: { type: 'nameplate', id: `${gameId}-plate-2` },
+      rule: gameWinOrPlayRule(gameId, 5),
+      cosmetic: {
+        label: `ป้ายชื่อ ${gameName} 2`,
+        gameId,
+        theme: gameId,
+        motion: 'animated',
+        videoUrl: cosmeticVideoUrl(assets.plate2),
+      },
+    },
+  ];
+}
+
+/**
+ * Tracks whose art landed in `board-game-cafe-achievements/<game>`.
+ * `gameId` matches the engine id, which can differ from the Cloudinary filename.
+ */
+export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
+  ...gameCosmeticTrack('avalon', 'Avalon', 'ฉันฝ่ายดีนะ!', {
+    icon: 'v1793435990/avalon-icon',
+    plate1: 'v1793435991/avalon-plate-1',
+    chip: 'v1793435991/avalon-chip',
+    plate2: 'v1793435992/avalon-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('connect-4', 'Connect 4', 'ยิ้มแล้วหย่อนเลย!', {
+    icon: 'v1793435993/connect4-icon',
+    plate1: 'v1793435993/connect4-plate-1',
+    chip: 'v1793435993/connect4-chip',
+    plate2: 'v1793435994/connect4-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('survive-the-island', 'Survive the Island', 'เกาะนี้มีระเบิด!', {
+    icon: 'v1793435995/survive-the-island-icon',
+    plate1: 'v1793435995/survive-the-island-plate-1',
+    chip: 'v1793435996/survive-the-island-chip',
+    plate2: 'v1793435997/survive-the-island-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('wavelength', 'Wavelength', 'คิดตรงกันป่ะ?', {
+    icon: 'v1793435997/wavelength-icon',
+    plate1: 'v1793435998/wavelength-plate-1',
+    chip: 'v1793435998/wavelength-chip',
+    plate2: 'v1793435999/wavelength-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('fugitive', 'Fugitive', 'ยิ้มแล้ววิ่งเลย!', {
+    icon: 'v1793436273/fugitive-icon',
+    plate1: 'v1793436274/fugitive-plate-1',
+    chip: 'v1793436275/fugitive-chip',
+    plate2: 'v1793436276/fugitive-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('hey-thats-my-fish', "Hey, That's My Fish!", 'ปลาของฉันนะ!', {
+    icon: 'v1793437454/hey-thats-my-fish-icon',
+    plate1: 'v1793437454/hey-thats-my-fish-plate-1',
+    chip: 'v1793437455/hey-thats-my-fish-chip',
+    plate2: 'v1793437670/hey-thats-my-fish-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('spicy', 'Spicy', 'เผ็ดจนน้ำตาไหล!', {
+    icon: 'v1793438479/spicy-icon',
+    plate1: 'v1793438480/spicy-plate-1',
+    chip: 'v1793438481/spicy-chip',
+    plate2: 'v1793438482/spicy-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('sky-team', 'Sky Team', 'พร้อมลงจอดนะกัปตัน!', {
+    icon: 'v1793439971/sky-team-icon',
+    plate1: 'v1793439972/sky-team-plate-1',
+    chip: 'v1793439973/sky-team-chip',
+    plate2: 'v1793440215/sky-team-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('codenames', 'Codenames', 'สายลับรหัสลับ!', {
+    icon: 'v1793514484/codenames-icon',
+    plate1: 'v1793514487/codenames-plate-1',
+    chip: 'v1793514490/codenames-chip',
+    plate2: 'v1793514797/codenames-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('cup-the-crab', 'The Cup Crab', 'ปูหมวกแก้ว!', {
+    icon: 'v1793515008/the-cup-crab-icon',
+    plate1: 'v1793515011/the-cup-crab-plate-1',
+    chip: 'v1793515013/the-cup-crab-chip',
+    plate2: 'v1793515017/the-cup-crab-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('flip7', 'Flip 7', 'เสี่ยงอีกใบไหวไหม?', {
+    icon: 'v1793515901/flip-7-icon',
+    plate1: 'v1793515904/flip-7-plate-1',
+    chip: 'v1793515431/flip-7-chip',
+    plate2: 'v1793515908/flip-7-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('hues-and-cues', 'Hues and Cues', 'สีนี้ในใจใครบ้าง?', {
+    icon: 'v1793516054/hues-and-cues-icon',
+    plate1: 'v1793516056/hues-and-cues-plate-1',
+    chip: 'v1793516059/hues-and-cues-chip',
+    plate2: 'v1793516063/hues-and-cues-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('insider', 'Insider', 'ใครคือคนใน? ตาเห็นนะ!', {
+    icon: 'v1793516195/insider-icon',
+    plate1: 'v1793516197/insider-plate-1',
+    chip: 'v1793516200/insider-chip',
+    plate2: 'v1793516203/insider-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('salem-1692', 'Salem 1692', 'แม่มดอยู่ใกล้ตัว!', {
+    icon: 'v1793516668/salem-1692-icon',
+    plate1: 'v1793516671/salem-1692-plate-1',
+    chip: 'v1793516674/salem-1692-chip',
+    plate2: 'v1793516963/salem-1692-plate-2.mp4',
+  }),
+];
+
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
   ...MARRAKECH_REWARD_TRACK,
   ...EXPLODING_KITTENS_REWARD_TRACK,
@@ -644,6 +815,7 @@ export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
   ...UNDERCOVER_REWARD_TRACK,
   ...SIMILO_REWARD_TRACK,
   ...SPLENDOR_REWARD_TRACK,
+  ...UPLOADED_GAME_REWARD_TRACKS,
 ] as const;
 
 /** Game ids that have a cosmetic reward track, in catalog order. */
