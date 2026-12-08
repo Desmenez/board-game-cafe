@@ -31,7 +31,9 @@ export function GameHistoryDisclosure({
   };
 
   return (
-    <section className={cn('min-w-0 max-w-full rounded-card border border-rule bg-paper-2', className)}>
+    <section
+      className={cn('min-w-0 max-w-full rounded-card border border-rule bg-paper-2', className)}
+    >
       <button
         type="button"
         id={triggerId}

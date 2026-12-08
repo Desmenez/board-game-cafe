@@ -58,13 +58,7 @@ function NamedAvatar({
   );
 }
 
-function CardFigure({
-  card,
-  kind,
-}: {
-  card: CsFilesCardDef;
-  kind: 'evidence' | 'means';
-}) {
+function CardFigure({ card, kind }: { card: CsFilesCardDef; kind: 'evidence' | 'means' }) {
   const kindLabel = kind === 'evidence' ? 'หลักฐาน' : 'วิธีฆ่า';
   return (
     <figure className="flex flex-col items-center gap-0.5">
@@ -100,27 +94,18 @@ function SolveAttemptCard({
     <li
       className={cn(
         'flex shrink-0 snap-start flex-row items-center gap-3 rounded-card border p-2.5',
-        attempt.correct
-          ? 'border-success/45 bg-success/10'
-          : 'border-error/40 bg-error/10',
+        attempt.correct ? 'border-success/45 bg-success/10' : 'border-error/40 bg-error/10',
       )}
     >
       <div className="flex items-center gap-1.5">
         <NamedAvatar playerId={attempt.playerId} name={attempt.playerName} />
         <ArrowRight
           size={16}
-          className={cn(
-            'mb-4 shrink-0',
-            attempt.correct ? 'text-success/70' : 'text-error/70',
-          )}
+          className={cn('mb-4 shrink-0', attempt.correct ? 'text-success/70' : 'text-error/70')}
           aria-hidden
         />
         <NamedAvatar playerId={attempt.targetPlayerId} name={attempt.targetPlayerName} />
-        <Badge
-          variant={attempt.correct ? 'success' : 'danger'}
-          size="sm"
-          className="mb-4 ml-0.5"
-        >
+        <Badge variant={attempt.correct ? 'success' : 'danger'} size="sm" className="mb-4 ml-0.5">
           {attempt.correct ? 'ถูก' : 'ผิด'}
         </Badge>
       </div>
@@ -128,10 +113,7 @@ function SolveAttemptCard({
       {evidence || means ? (
         <>
           <div
-            className={cn(
-              'h-14 w-px shrink-0',
-              attempt.correct ? 'bg-success/25' : 'bg-error/25',
-            )}
+            className={cn('h-14 w-px shrink-0', attempt.correct ? 'bg-success/25' : 'bg-error/25')}
             aria-hidden
           />
           <div className="flex items-end gap-2.5">

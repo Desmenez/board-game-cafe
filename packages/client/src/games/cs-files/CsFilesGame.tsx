@@ -292,7 +292,12 @@ export function CsFilesGame({ gameState: gs, myId, sendAction, onLeave, onRestar
         >
           <div className="pointer-events-auto mx-auto flex max-w-md flex-wrap justify-center gap-2 rounded-card border border-rule bg-paper-2/95 p-3 shadow-lg backdrop-blur-md">
             {canSolve ? (
-              <Button variant="danger" size="lg" className="min-w-36 flex-1" onClick={() => setSolveOpen(true)}>
+              <Button
+                variant="danger"
+                size="lg"
+                className="min-w-36 flex-1"
+                onClick={() => setSolveOpen(true)}
+              >
                 ขอไขคดี
               </Button>
             ) : null}

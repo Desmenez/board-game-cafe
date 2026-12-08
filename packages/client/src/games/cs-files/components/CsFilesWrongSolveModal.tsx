@@ -90,7 +90,9 @@ export function CsFilesWrongSolveModal({ gameState: gs, onClose }: Props) {
                     'w-full rounded-sm border-2 border-error/70 object-cover',
                   )}
                 />
-                <figcaption className="mt-1.5 text-xs text-ink-2">วิธีฆ่า · {means.label}</figcaption>
+                <figcaption className="mt-1.5 text-xs text-ink-2">
+                  วิธีฆ่า · {means.label}
+                </figcaption>
               </figure>
             ) : null}
           </div>

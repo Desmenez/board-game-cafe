@@ -36,9 +36,7 @@ function getPositionStyle(position: ToastPosition, offset: number): CSSPropertie
     right: 0,
     display: 'flex',
     position: 'absolute',
-    transition: prefersReducedMotion()
-      ? undefined
-      : 'all 230ms cubic-bezier(.21,1.02,.73,1)',
+    transition: prefersReducedMotion() ? undefined : 'all 230ms cubic-bezier(.21,1.02,.73,1)',
     transform: `translateY(${offset * (top ? 1 : -1)}px)`,
     ...verticalStyle,
     ...horizontalStyle,
