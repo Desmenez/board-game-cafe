@@ -176,6 +176,8 @@ function handleSetDirection(
   }
 
   state.phase = 'roll';
+  // Drop the previous face so the next roll always changes lastRoll, even on a repeat.
+  state.lastRoll = null;
   state.lastEvent =
     turn === 'straight'
       ? `${state.players[playerId]!.name} คงทิศทาง Assam — ทอยลูกเต๋า`
@@ -230,7 +232,7 @@ function handleRollDie(state: MarrakechState, playerId: string): MarrakechState 
     }
     state.activePlayerId = nextId;
     state.phase = 'choose_direction';
-    state.lastRoll = null;
+    // Keep lastRoll so the client can finish the walk before showing the payment.
     return state;
   }
 

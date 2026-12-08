@@ -44,6 +44,25 @@ type TurnOffset = -1 | 0 | 1;
 
 type AssamWalk = { from: MarrakechAssam; steps: number; token: number };
 
+/** Pre-roll purses, rugs, and copy. Shown until the die and Assam's walk finish. */
+type ScoreHold = {
+  players: MarrakechPlayerView['players'];
+  rugs: MarrakechPlayerView['rugs'];
+  lastEvent: string;
+  activePlayerId: string;
+  phase: MarrakechPlayerView['phase'];
+};
+
+function presentationOf(view: MarrakechPlayerView): ScoreHold {
+  return {
+    players: view.players,
+    rugs: view.rugs,
+    lastEvent: view.lastEvent,
+    activePlayerId: view.activePlayerId,
+    phase: view.phase,
+  };
+}
+
 function offsetToTurn(offset: TurnOffset): MarrakechTurn {
   if (offset < 0) return 'left';
   if (offset > 0) return 'right';
@@ -93,6 +112,8 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
   const [assamWalk, setAssamWalk] = useState<AssamWalk | null>(null);
   /** Walk held back until the die animation settles. */
   const [pendingWalk, setPendingWalk] = useState<AssamWalk | null>(null);
+  /** Dirhams, neutralized rugs, and the payment line stay put until the walk lands. */
+  const [scoreHold, setScoreHold] = useState<ScoreHold | null>(null);
   const [dieRollToken, setDieRollToken] = useState(0);
   /**
    * Roll + pose we have already reacted to. Kept in state, not a ref, so a fresh
@@ -103,6 +124,8 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     roll: view.lastRoll,
     assam: view.assam,
   }));
+  /** Last painted purses/rugs. Read when a roll arrives so the hold is the pre-payment picture. */
+  const presentedRef = useRef<ScoreHold>(presentationOf(view));
 
   if (view.lastRoll !== seenRoll.roll || view.assam !== seenRoll.assam) {
     const prev = seenRoll;
@@ -115,8 +138,16 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
           ? { from: prev.assam, steps: view.lastRoll, token }
           : null,
       );
+      // Payment (and a possible game-over score) is already in this view. Keep the
+      // previous purses on screen until Assam finishes walking onto the rug.
+      if (view.lastPayment) setScoreHold(presentedRef.current);
     }
   }
+
+  useEffect(() => {
+    if (scoreHold) return;
+    presentedRef.current = presentationOf(view);
+  }, [scoreHold, view]);
 
   const [turnOffset, setTurnOffset] = useState<TurnOffset>(0);
   const [baselineFacing, setBaselineFacing] = useState<MarrakechFacing>(view.assam.facing);
@@ -165,19 +196,25 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     });
   };
 
+  const finishRollPresentation = () => {
+    setScoreHold(null);
+    flushPaymentToast();
+  };
+
   const onDieSettled = () => {
     setPendingWalk(null);
     if (pendingWalk) {
       setAssamWalk(pendingWalk);
       return;
     }
-    flushPaymentToast();
+    finishRollPresentation();
   };
 
   const onAssamWalkComplete = (token: number) => {
     // A walk cut short by a newer one still reports back; don't clear the newer walk.
-    setAssamWalk((cur) => (cur && cur.token !== token ? cur : null));
-    flushPaymentToast();
+    if (assamWalk && assamWalk.token !== token) return;
+    setAssamWalk(null);
+    finishRollPresentation();
   };
 
   // After set-direction in self mode, auto-fire roll once the view reaches roll + canAct.
@@ -209,9 +246,11 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
 
   /** Die tumbling or Assam mid-walk — don't offer placements at a square he hasn't reached. */
   const assamBusy = pendingWalk != null || assamWalk != null;
+  /** Payment is already resolved on the server; keep hands off until that animation ends. */
+  const inputLocked = assamBusy || scoreHold != null;
 
   const highlightCells = useMemo(() => {
-    if (!isMe || view.phase !== 'place_rug' || assamBusy) return [];
+    if (!isMe || view.phase !== 'place_rug' || inputLocked) return [];
     if (selectedCell != null) return [];
     const set = new Set<MarrakechCell>();
     for (const [a, b] of view.legalPlacements) {
@@ -227,7 +266,7 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
       const col = c % 7;
       return Math.abs(r - ar) + Math.abs(col - ac) === 1;
     });
-  }, [isMe, view.phase, view.legalPlacements, view.assam.cell, selectedCell, assamBusy]);
+  }, [isMe, view.phase, view.legalPlacements, view.assam.cell, selectedCell, inputLocked]);
 
   const partnerCells = useMemo(() => {
     if (selectedCell == null || view.phase !== 'place_rug') return [];
@@ -239,9 +278,25 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     return [...partners];
   }, [selectedCell, view.legalPlacements, view.phase]);
 
-  const rosterSeats = useMemo(() => buildMarrakechRosterSeats(view), [view]);
+  const rosterView = useMemo(() => {
+    if (!scoreHold) return view;
+    return {
+      ...view,
+      players: scoreHold.players,
+      activePlayerId: scoreHold.activePlayerId,
+    };
+  }, [view, scoreHold]);
+  const rosterSeats = useMemo(() => buildMarrakechRosterSeats(rosterView), [rosterView]);
 
-  const activePlayer = view.players.find((p) => p.id === view.activePlayerId) ?? null;
+  const activePlayer =
+    (scoreHold?.players ?? view.players).find(
+      (p) => p.id === (scoreHold?.activePlayerId ?? view.activePlayerId),
+    ) ?? null;
+  const cardPhase = scoreHold && view.phase === 'game_over' ? scoreHold.phase : view.phase;
+  const subtitleView =
+    scoreHold && view.phase === 'game_over'
+      ? { ...view, phase: scoreHold.phase, activePlayerId: scoreHold.activePlayerId }
+      : view;
 
   const ghostPlacement: MarrakechRugCells | null =
     selectedCell != null && partnerCells.length === 1
@@ -249,7 +304,7 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
       : null;
 
   const onCellClick = (cell: MarrakechCell) => {
-    if (!isMe || view.phase !== 'place_rug' || assamBusy) return;
+    if (!isMe || view.phase !== 'place_rug' || inputLocked) return;
     if (selectedCell == null) {
       if (!highlightCells.includes(cell)) return;
       setSelectedCell(cell);
@@ -274,7 +329,7 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
   };
 
   const onAdvance = () => {
-    if (!isMe) return;
+    if (!isMe || inputLocked) return;
     if (view.phase === 'roll') {
       send({ type: 'roll-die' });
       return;
@@ -292,36 +347,14 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     if (view.phase !== 'place_rug') setSelectedCell(null);
   }, [view.phase]);
 
-  if (view.phase === 'game_over') {
-    const winners = new Set(view.result?.winners ?? []);
-    const iWon = winners.has(myId);
-    const colorsByPlayerId = Object.fromEntries(view.players.map((p) => [p.id, p.colors]));
-    return (
-      <GameShell className="mk-page">
-        <GamePlayHeader title="Marrakech" onLeave={onLeave} onRestart={onRestart} />
-        <GameOverModal
-          titleId="mk-game-over-title"
-          onLeave={onLeave}
-          onRestart={onRestart}
-          tone={iWon ? 'win' : 'default'}
-          panelClassName="mk-game-over-modal"
-        >
-          <MarrakechGameOverBody
-            titleId="mk-game-over-title"
-            iWon={iWon}
-            reason={view.result?.reason}
-            scores={view.scores ?? []}
-            winners={winners}
-            myId={myId}
-            colorsByPlayerId={colorsByPlayerId}
-          />
-        </GameOverModal>
-      </GameShell>
-    );
-  }
+  const showGameOver = view.phase === 'game_over' && scoreHold == null;
+  const winners = new Set(view.result?.winners ?? []);
+  const iWon = winners.has(myId);
+  const colorsByPlayerId = Object.fromEntries(view.players.map((p) => [p.id, p.colors]));
 
-  const showDirectionControls = isMe && view.phase === 'choose_direction';
-  const showAdvanceControls = isMe && (view.phase === 'choose_direction' || view.phase === 'roll');
+  const showDirectionControls = isMe && !inputLocked && view.phase === 'choose_direction';
+  const showAdvanceControls =
+    isMe && !inputLocked && (view.phase === 'choose_direction' || view.phase === 'roll');
   const advanceLabel =
     view.phase === 'choose_direction' && view.pendingAdvanceAfterDirection
       ? 'ยืนยันทิศทาง'
@@ -331,10 +364,14 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     <GameShell className="mk-page">
       <GamePlayHeader
         title="Marrakech"
-        subtitle={phaseSubtitle(view)}
+        subtitle={phaseSubtitle(subtitleView)}
         onLeave={onLeave}
         onRestart={onRestart}
-        trailing={<p className="text-xs opacity-70 mt-1 line-clamp-2">{view.lastEvent}</p>}
+        trailing={
+          <p className="text-xs opacity-70 mt-1 line-clamp-2">
+            {scoreHold?.lastEvent ?? view.lastEvent}
+          </p>
+        }
       />
 
       <GameHistoryDisclosure
@@ -353,14 +390,16 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
       <div className="mk-layout flex flex-col gap-3 md:flex-row md:items-center">
         <div className="mk-main flex-1 min-w-0">
           <MarrakechBoard
-            rugs={view.rugs}
+            rugs={scoreHold?.rugs ?? view.rugs}
             assam={displayAssam}
             assamWalk={assamWalk}
             onAssamWalkComplete={onAssamWalkComplete}
             highlightCells={highlightCells}
             partnerCells={partnerCells}
             selectedCell={selectedCell}
-            onCellClick={isMe && view.phase === 'place_rug' && !assamBusy ? onCellClick : undefined}
+            onCellClick={
+              isMe && view.phase === 'place_rug' && !inputLocked ? onCellClick : undefined
+            }
             ghostPlacement={ghostPlacement}
             ghostColor={view.nextPlaceColor}
           />
@@ -370,10 +409,10 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
           <MarrakechTurnCard
             name={activePlayer?.name ?? '…'}
             isMe={activePlayer?.id === myId}
-            phase={view.phase}
+            phase={cardPhase}
             dirhams={activePlayer?.dirhams ?? null}
-            lastRoll={view.lastRoll}
-            paymentAmount={view.lastPayment?.amount ?? null}
+            lastRoll={pendingWalk ? null : view.lastRoll}
+            paymentAmount={scoreHold ? null : (view.lastPayment?.amount ?? null)}
             rugColor={activePlayer?.nextColor ?? view.nextPlaceColor}
             rugsRemaining={activePlayer?.rugsRemaining ?? 0}
             directionForName={
@@ -463,7 +502,7 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
                 ) : null}
               </div>
               <p className="text-xs opacity-70">
-                {assamBusy
+                {inputLocked
                   ? 'Assam กำลังเดิน…'
                   : selectedCell == null
                     ? 'เลือกช่องที่ติดกับ Assam'
@@ -485,7 +524,12 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
             </section>
           ) : null}
 
-          {!isMe ? (
+          {scoreHold && view.phase !== 'place_rug' ? (
+            <section className="card flex items-center gap-2.5">
+              <span className="mk-wait-dot" aria-hidden />
+              <p className="text-sm opacity-75">Assam กำลังเดิน…</p>
+            </section>
+          ) : !isMe ? (
             <section className="card flex items-center gap-2.5">
               <span className="mk-wait-dot" aria-hidden />
               <p className="text-sm opacity-75">รอ {activePlayer?.name ?? 'ผู้เล่นอื่น'} …</p>
@@ -493,6 +537,26 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
           ) : null}
         </aside>
       </div>
+
+      {showGameOver ? (
+        <GameOverModal
+          titleId="mk-game-over-title"
+          onLeave={onLeave}
+          onRestart={onRestart}
+          tone={iWon ? 'win' : 'default'}
+          panelClassName="mk-game-over-modal"
+        >
+          <MarrakechGameOverBody
+            titleId="mk-game-over-title"
+            iWon={iWon}
+            reason={view.result?.reason}
+            scores={view.scores ?? []}
+            winners={winners}
+            myId={myId}
+            colorsByPlayerId={colorsByPlayerId}
+          />
+        </GameOverModal>
+      ) : null}
     </GameShell>
   );
 }
