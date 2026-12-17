@@ -65,6 +65,7 @@ export * from './games/spots/index.js';
 export * from './games/cant-stop/types.js';
 export * from './games/lost-cities/types.js';
 export * from './games/through-the-desert/types.js';
+export * from './games/through-the-desert/board-features.js';
 export * from './games/through-the-desert/board.js';
 export * from './games/through-the-desert/rules.js';
 export * from './games/skull/types.js';

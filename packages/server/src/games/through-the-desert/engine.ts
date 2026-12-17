@@ -4,6 +4,9 @@ import {
   TTD_OASIS_PALMS,
   TTD_OASIS_POINTS,
   TTD_RIDER_COLOURS,
+  TTD_WATER_BAG_SIZE,
+  TTD_WATER_SPOTS_FULL_MAP,
+  TTD_WATER_SPOTS_SMALL_MAP,
   TTD_WATER_TOKEN_VALUES,
   TTD_WATER_TOKENS_PER_VALUE,
   THROUGH_THE_DESERT_ID,
@@ -80,7 +83,8 @@ function buildWaterBag(): TtdWaterValue[] {
  * Mountain (day) setup:
  * - Pick TTD_OASIS_PALMS (5) of the in-play oasis_pool cells for palms.
  * - Remaining in-play oasis_pool cells get a water token (become empty once taken).
- * - Place the 45-token bag randomly on in-play waterholes + those palm-less pools.
+ * - Shuffle the 45-token bag; place one token per water spot; unused bag tokens stay out
+ *   (full map: 45 spots; 2–3p: {@link TTD_WATER_SPOTS_SMALL_MAP} spots).
  */
 function initHexes(boardSide: TtdBoardSide, smallMap: boolean): TtdHexState[] {
   const opts = { smallMap, side: boardSide } as const;
@@ -90,13 +94,18 @@ function initHexes(boardSide: TtdBoardSide, smallMap: boolean): TtdHexState[] {
   const palmIds = new Set(oasisPools.slice(0, palmCount).map((h) => h.id));
   const palmLessPools = oasisPools.slice(palmCount);
 
-  const waterSpots = [...ttdWaterholeHexes(boardSide, smallMap), ...palmLessPools];
+  const waterSpots = shuffle([...ttdWaterholeHexes(boardSide, smallMap), ...palmLessPools]);
+  // Allplay totals: full 45 / small 33 — place min(spots, bag); leftover bag tokens unused.
+  const documentedSpots = smallMap ? TTD_WATER_SPOTS_SMALL_MAP : TTD_WATER_SPOTS_FULL_MAP;
   const bag = buildWaterBag();
+  if (bag.length !== TTD_WATER_BAG_SIZE) {
+    throw new Error(`Water bag must be ${TTD_WATER_BAG_SIZE} tokens`);
+  }
   const tokenByHex = new Map<number, TtdWaterValue>();
-  shuffle(waterSpots).forEach((spot, i) => {
-    // Prefer the official 45-token bag; if a future mask has more spots, wrap.
-    tokenByHex.set(spot.id, bag[i % bag.length]!);
-  });
+  const placeCount = Math.min(waterSpots.length, bag.length, documentedSpots);
+  for (let i = 0; i < placeCount; i += 1) {
+    tokenByHex.set(waterSpots[i]!.id, bag[i]!);
+  }
 
   return hexes.map((meta) => {
     const inPlay = ttdIsInPlay(meta, opts);

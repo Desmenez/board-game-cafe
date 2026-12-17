@@ -5,6 +5,7 @@ import {
   TTD_BOARD_NIGHT,
   TTD_CAMEL_COLOURS,
   ttdHexesForSide,
+  ttdIsInPlay,
   type TtdBoardSide,
   type TtdCamelColour,
   type TtdRiderColour,
@@ -57,16 +58,20 @@ function round(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
-function demoHexes(side: TtdBoardSide): TtdBoardHex[] {
+function demoHexes(side: TtdBoardSide, smallMap: boolean): TtdBoardHex[] {
   const staticHexes = ttdHexesForSide(side);
-  const oasisIds = new Set(staticHexes.filter((h) => h.terrain === 'oasis_pool').map((h) => h.id));
+  const opts = { smallMap, side } as const;
+  const oasisIds = new Set(
+    staticHexes.filter((h) => h.terrain === 'oasis_pool' && ttdIsInPlay(h, opts)).map((h) => h.id),
+  );
   const camels = TTD_CAMEL_COLOURS;
 
   return staticHexes.map((meta, i) => {
-    const hasOasis = oasisIds.has(meta.id);
-    const waterPresent = meta.terrain === 'water_hole';
+    const inPlay = ttdIsInPlay(meta, opts);
+    const hasOasis = inPlay && oasisIds.has(meta.id);
+    const waterPresent = inPlay && meta.terrain === 'water_hole';
     let piece: TtdBoardHex['piece'] = null;
-    if (meta.terrain === 'desert' && i % 41 === 0) {
+    if (inPlay && meta.terrain === 'desert' && i % 41 === 0) {
       const colour = camels[i % camels.length] as TtdCamelColour;
       piece = { playerId: `p${(i % 3) + 1}`, colour, isLeader: i % 82 === 0 };
     }
@@ -84,12 +89,13 @@ function demoHexes(side: TtdBoardSide): TtdBoardHex[] {
 export function ThroughTheDesertLayoutDemoPage() {
   const [layout, setLayout] = useState(() => structuredClone(DEFAULT_THROUGH_THE_DESERT_LAYOUT));
   const [target, setTarget] = useState<ScalarField>('latticeOriginX');
-  const [showLabels, setShowLabels] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
+  const [smallMap, setSmallMap] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const boardSide: TtdBoardSide = layout.boardTheme === 'night' ? 'night' : 'day';
   const active = SLIDERS.find((s) => s.id === target) ?? SLIDERS[0]!;
-  const hexes = useMemo(() => demoHexes(boardSide), [boardSide]);
+  const hexes = useMemo(() => demoHexes(boardSide, smallMap), [boardSide, smallMap]);
   const riderByPlayer: Record<string, TtdRiderColour> = {
     p1: 'blue',
     p2: 'orange',
@@ -126,7 +132,7 @@ export function ThroughTheDesertLayoutDemoPage() {
       camelSize: round(layout.camelSize),
       oasisSize: round(layout.oasisSize),
       waterSize: round(layout.waterSize),
-      note: `Paste metrics into TTD_BOARD_${boardSide.toUpperCase()} (${metrics.hexes.length} hexes). Fill smallMapExcluded when Assets ships the 2–3p shaded zone.`,
+      note: `Paste metrics into TTD_BOARD_${boardSide.toUpperCase()} (${metrics.hexes.length} hexes). Feature coords live in board-features.ts.`,
     };
     await navigator.clipboard.writeText(`${JSON.stringify(payload, null, 2)}\n`);
     setCopied(true);
@@ -139,8 +145,8 @@ export function ThroughTheDesertLayoutDemoPage() {
         <div>
           <h1 className="m-0 text-lg font-semibold">Through the Desert · layout lab</h1>
           <p className="m-0 text-xs opacity-70">
-            · /dev/through-the-desert-layout · flat-top overlay on printed Allplay board-day ·
-            smallMapExcluded mask empty until Assets ships 2–3p zone
+            · /dev/through-the-desert-layout · feature coords in board-features.ts · check odd-col
+            palms vs printed pools
           </p>
         </div>
         <Link to="/" className="text-sm underline opacity-80">
@@ -153,6 +159,7 @@ export function ThroughTheDesertLayoutDemoPage() {
           <ThroughTheDesertBoard
             layout={layout}
             boardSide={boardSide}
+            smallMap={smallMap}
             hexes={hexes}
             riderByPlayer={riderByPlayer}
             showLabels={showLabels}
@@ -216,6 +223,15 @@ export function ThroughTheDesertLayoutDemoPage() {
               onChange={(e) => setLayout((prev) => ({ ...prev, showBoardImage: e.target.checked }))}
             />
             showBoardImage
+          </label>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={smallMap}
+              onChange={(e) => setSmallMap(e.target.checked)}
+            />
+            smallMap (2–3p shade)
           </label>
 
           <label className="flex items-center gap-2 text-sm">

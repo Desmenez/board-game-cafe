@@ -7,13 +7,19 @@
   --ttd-legal: #ffe566;
   --ttd-legal-stroke: #fff8c0;
   --ttd-enclosed: rgba(40, 30, 20, 0.35);
-  /* Clear fixed .status-bar (top:12px + ~40px pill) — must clear title on narrow viewports */
-  padding-top: 4.5rem !important;
+}
+
+/*
+ * Clear fixed «เชื่อมต่อแล้ว» status pill (bottom ≈ 48px). GameShell’s `pt-4!`
+ * wins over padding overrides, so push the header with margin instead.
+ */
+.ttd-page > .game-play-header {
+  margin-top: 2.75rem;
 }
 
 @media (min-width: 768px) {
-  .ttd-page {
-    padding-top: 3rem !important;
+  .ttd-page > .game-play-header {
+    margin-top: 0.35rem;
   }
 }
 
@@ -162,9 +168,21 @@
   opacity: 1;
 }
 
-.ttd-hex--out .ttd-hex__shape {
-  opacity: 0.18;
+.ttd-hex--out {
   pointer-events: none;
+}
+
+.ttd-hex--out .ttd-hex__shape {
+  fill: color-mix(in oklab, #000 42%, transparent);
+  stroke: color-mix(in oklab, #000 35%, transparent);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.ttd-hex--overlay.ttd-hex--out .ttd-hex__shape {
+  fill: color-mix(in oklab, #1a1208 48%, transparent);
+  stroke: color-mix(in oklab, #000 40%, transparent);
+  opacity: 0.72;
 }
 
 .ttd-hex--enclosed .ttd-hex__shape {

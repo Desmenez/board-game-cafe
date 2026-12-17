@@ -4,11 +4,17 @@
  *
  * Standard map: board-day (Mountain). Night data is retained for a future variant.
  *
- * 2–3p small zone: populate `smallMapExcluded` with shaded-zone hex ids when Assets
- * ships them. Until then the array is empty → full board for all player counts.
+ * Feature cells (oasis / waterhole / mountain / 2–3p shade) come from
+ * `board-features.ts` — swap that file when Assets corrects coordinates.
  */
 
-import type { TtdBoardSide, TtdHexStatic } from './types.js';
+import {
+  TTD_BOARD_DAY_FEATURES,
+  TTD_BOARD_NIGHT_FEATURES,
+  type TtdBoardFeatures,
+  type TtdFeatureCoord,
+} from './board-features.js';
+import type { TtdBoardSide, TtdHexStatic, TtdTerrain } from './types.js';
 
 export type TtdOffsetParity = 'even' | 'odd';
 
@@ -580,6 +586,43 @@ const NIGHT_HEXES: readonly TtdHexStatic[] = [
   { id: 246, col: 20, row: 11, q: 20, r: 1, terrain: 'desert' },
 ];
 
+function featureKey(col: number, row: number): string {
+  return `${col},${row}`;
+}
+
+function terrainByCoord(features: TtdBoardFeatures): Map<string, TtdTerrain> {
+  const map = new Map<string, TtdTerrain>();
+  for (const [col, row] of features.mountains) map.set(featureKey(col, row), 'mountain');
+  for (const [col, row] of features.oasisPools) map.set(featureKey(col, row), 'oasis_pool');
+  for (const [col, row] of features.waterholes) map.set(featureKey(col, row), 'water_hole');
+  return map;
+}
+
+/** Apply feature-module terrain over grid geometry (desert default). */
+function withFeatures(hexes: readonly TtdHexStatic[], features: TtdBoardFeatures): TtdHexStatic[] {
+  const terrain = terrainByCoord(features);
+  return hexes.map((h) => ({
+    ...h,
+    terrain: terrain.get(featureKey(h.col, h.row)) ?? 'desert',
+  }));
+}
+
+function resolveExcludedIds(
+  hexes: readonly TtdHexStatic[],
+  coords: readonly TtdFeatureCoord[],
+): number[] {
+  const byCoord = new Map(hexes.map((h) => [featureKey(h.col, h.row), h.id] as const));
+  const ids: number[] = [];
+  for (const [col, row] of coords) {
+    const id = byCoord.get(featureKey(col, row));
+    if (id != null) ids.push(id);
+  }
+  return ids;
+}
+
+const DAY_HEXES_WITH_FEATURES = withFeatures(DAY_HEXES, TTD_BOARD_DAY_FEATURES);
+const NIGHT_HEXES_WITH_FEATURES = withFeatures(NIGHT_HEXES, TTD_BOARD_NIGHT_FEATURES);
+
 export const TTD_BOARD_DAY: TtdBoardDef = {
   side: 'day',
   imageWidth: 1900,
@@ -588,12 +631,15 @@ export const TTD_BOARD_DAY: TtdBoardDef = {
   rowSpacing: 93.375,
   latticeOriginX: 151.74,
   latticeOriginY: 62.94,
+  // Lattice offset parity as currently calibrated — do not flip until Assets confirms.
   shiftedParity: 'even',
   hexWidth: 106.37,
   hexHeight: 93.38,
-  hexes: DAY_HEXES,
-  // Assets will fill shaded-zone ids for 2–3p; empty → full board for now.
-  smallMapExcluded: [],
+  hexes: DAY_HEXES_WITH_FEATURES,
+  smallMapExcluded: resolveExcludedIds(
+    DAY_HEXES_WITH_FEATURES,
+    TTD_BOARD_DAY_FEATURES.smallMapExcluded,
+  ),
 };
 
 export const TTD_BOARD_NIGHT: TtdBoardDef = {
@@ -607,8 +653,11 @@ export const TTD_BOARD_NIGHT: TtdBoardDef = {
   shiftedParity: 'odd',
   hexWidth: 105.89,
   hexHeight: 92.93,
-  hexes: NIGHT_HEXES,
-  smallMapExcluded: [],
+  hexes: NIGHT_HEXES_WITH_FEATURES,
+  smallMapExcluded: resolveExcludedIds(
+    NIGHT_HEXES_WITH_FEATURES,
+    TTD_BOARD_NIGHT_FEATURES.smallMapExcluded,
+  ),
 };
 
 export const TTD_BOARDS: Record<TtdBoardSide, TtdBoardDef> = {

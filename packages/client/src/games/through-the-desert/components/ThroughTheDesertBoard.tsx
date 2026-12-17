@@ -237,6 +237,7 @@ export function ThroughTheDesertBoard({
           {hexes.map((hex) => {
             const meta = staticHexes[hex.id];
             if (!meta) return null;
+            if (!ttdIsInPlay(meta, inPlayOpts)) return null;
             const point = ttdHexCenter(layout, meta.col, meta.row);
             const tokenW = hexW;
 

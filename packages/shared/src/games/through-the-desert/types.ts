@@ -42,9 +42,16 @@ export type TtdWaterValue = (typeof TTD_WATER_TOKEN_VALUES)[number];
 
 /**
  * Water-token bag (Allplay 2024): 15 of each value → 45 tokens.
- * Placed on in-play waterholes + palm-less oasis_pool cells (full day: 43 + 2 = 45).
+ * Full board places all 45 (43 waterholes + 2 palm-less pools).
+ * 2–3p small map places {@link TTD_WATER_SPOTS_SMALL_MAP} and returns the rest unused.
  */
 export const TTD_WATER_TOKENS_PER_VALUE = 15;
+export const TTD_WATER_BAG_SIZE = TTD_WATER_TOKENS_PER_VALUE * TTD_WATER_TOKEN_VALUES.length;
+
+/** Full board-day water placement spots (43 holes + 2 palm-less oasis pools). */
+export const TTD_WATER_SPOTS_FULL_MAP = 45;
+/** 2–3p board-day water placement spots (32 holes + 1 palm-less oasis pool). */
+export const TTD_WATER_SPOTS_SMALL_MAP = 33;
 
 export type TtdPhase = 'place_leaders' | 'place_camels' | 'game_over';
 
