@@ -1029,33 +1029,94 @@ export const imageMap = {
     cover: cloudinaryImage('v1797500529/board-game-cafe/quoridor/cover'),
   },
   /**
-   * Lost Cities — public ids under `board-game-cafe/lost-cities/` (no version pins yet).
-   * UI keeps CSS stubs + onError when delivery 404s.
+   * Lost Cities — `board-game-cafe/lost-cities/` (.webp). CSS stub + onError fallback.
+   * Card aspect ≈ 452×704 (~0.642); pile art ≈ 525–551 × 732–756.
    */
   lostCities: (() => {
     const base = 'board-game-cafe/lost-cities';
-    const colourIds = ['yellow', 'blue', 'purple', 'green', 'orange'] as const;
-    const numbers = [2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
-    const faces = Object.fromEntries(
-      colourIds.map((colour) => [
-        colour,
-        Object.fromEntries(
-          numbers.map((n) => [n, cloudinaryImage(`${base}/cards/${colour}-${n}`)]),
-        ) as Record<(typeof numbers)[number], string>,
-      ]),
-    ) as Record<(typeof colourIds)[number], Record<(typeof numbers)[number], string>>;
-    const wagers = Object.fromEntries(
-      colourIds.map((colour) => [colour, cloudinaryImage(`${base}/cards/${colour}-wager`)]),
-    ) as Record<(typeof colourIds)[number], string>;
-    const piles = Object.fromEntries(
-      colourIds.map((colour) => [colour, cloudinaryImage(`${base}/piles/${colour}`)]),
-    ) as Record<(typeof colourIds)[number], string>;
+    const face = (colour: string, n: number, version: string) =>
+      cloudinaryImage(`${version}/${base}/cards/${colour}-${n}`);
+    const wager = (colour: string, version: string) =>
+      cloudinaryImage(`${version}/${base}/cards/${colour}-wager`);
+    const pile = (colour: string, version: string) =>
+      cloudinaryImage(`${version}/${base}/piles/${colour}`);
     return {
-      cover: cloudinaryImage(`${base}/cover`),
-      cardBack: cloudinaryImage(`${base}/cards/back`),
-      faces,
-      wagers,
-      piles,
+      cover: cloudinaryImage(`v1797517047/${base}/cover`),
+      cardBack: cloudinaryImage(`v1797517074/${base}/cards/back`),
+      faces: {
+        yellow: {
+          2: face('yellow', 2, 'v1797517046'),
+          3: face('yellow', 3, 'v1797517047'),
+          4: face('yellow', 4, 'v1797517046'),
+          5: face('yellow', 5, 'v1797517049'),
+          6: face('yellow', 6, 'v1797517048'),
+          7: face('yellow', 7, 'v1797517049'),
+          8: face('yellow', 8, 'v1797517049'),
+          9: face('yellow', 9, 'v1797517050'),
+          10: face('yellow', 10, 'v1797517050'),
+        },
+        blue: {
+          2: face('blue', 2, 'v1797517051'),
+          3: face('blue', 3, 'v1797517054'),
+          4: face('blue', 4, 'v1797517052'),
+          5: face('blue', 5, 'v1797517053'),
+          6: face('blue', 6, 'v1797517054'),
+          7: face('blue', 7, 'v1797517054'),
+          8: face('blue', 8, 'v1797517054'),
+          9: face('blue', 9, 'v1797517055'),
+          10: face('blue', 10, 'v1797517056'),
+        },
+        purple: {
+          2: face('purple', 2, 'v1797517057'),
+          3: face('purple', 3, 'v1797517058'),
+          4: face('purple', 4, 'v1797517057'),
+          5: face('purple', 5, 'v1797517058'),
+          6: face('purple', 6, 'v1797517059'),
+          7: face('purple', 7, 'v1797517059'),
+          8: face('purple', 8, 'v1797517059'),
+          9: face('purple', 9, 'v1797517061'),
+          10: face('purple', 10, 'v1797517061'),
+        },
+        green: {
+          2: face('green', 2, 'v1797517061'),
+          3: face('green', 3, 'v1797517061'),
+          4: face('green', 4, 'v1797517062'),
+          5: face('green', 5, 'v1797517064'),
+          6: face('green', 6, 'v1797517065'),
+          7: face('green', 7, 'v1797517064'),
+          8: face('green', 8, 'v1797517064'),
+          9: face('green', 9, 'v1797517064'),
+          10: face('green', 10, 'v1797517067'),
+        },
+        orange: {
+          2: face('orange', 2, 'v1797517069'),
+          3: face('orange', 3, 'v1797517067'),
+          4: face('orange', 4, 'v1797517067'),
+          5: face('orange', 5, 'v1797517067'),
+          6: face('orange', 6, 'v1797517069'),
+          7: face('orange', 7, 'v1797517070'),
+          8: face('orange', 8, 'v1797517071'),
+          9: face('orange', 9, 'v1797517070'),
+          10: face('orange', 10, 'v1797517070'),
+        },
+      } as Record<
+        'yellow' | 'blue' | 'purple' | 'green' | 'orange',
+        Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10, string>
+      >,
+      wagers: {
+        yellow: wager('yellow', 'v1797517051'),
+        blue: wager('blue', 'v1797517056'),
+        purple: wager('purple', 'v1797517061'),
+        green: wager('green', 'v1797517066'),
+        orange: wager('orange', 'v1797517072'),
+      } as Record<'yellow' | 'blue' | 'purple' | 'green' | 'orange', string>,
+      piles: {
+        yellow: pile('yellow', 'v1797517073'),
+        blue: pile('blue', 'v1797517072'),
+        purple: pile('purple', 'v1797517072'),
+        green: pile('green', 'v1797517073'),
+        orange: pile('orange', 'v1797517077'),
+      } as Record<'yellow' | 'blue' | 'purple' | 'green' | 'orange', string>,
     };
   })(),
   spots: (() => {

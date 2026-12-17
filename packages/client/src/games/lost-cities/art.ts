@@ -2,13 +2,13 @@ import {
   LOST_CITIES_COLOUR_HEX,
   LOST_CITIES_COLOUR_LABEL,
   LOST_CITIES_COLOUR_SHORT,
-  LOST_CITIES_THAI_TITLE,
+  LOST_CITIES_TITLE,
   type LostCitiesCard,
 } from 'shared';
 import { imageMap } from '../../imageMap';
 
 export { LOST_CITIES_COLOUR_HEX, LOST_CITIES_COLOUR_LABEL, LOST_CITIES_COLOUR_SHORT };
-export const LC_TITLE = LOST_CITIES_THAI_TITLE;
+export const LC_TITLE = LOST_CITIES_TITLE;
 
 export const LOST_CITIES_CARD_BACK = imageMap.lostCities.cardBack;
 

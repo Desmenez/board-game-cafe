@@ -829,6 +829,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797500889/quoridor-chip',
     plate2: 'v1797500893/quoridor-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('lost-cities', 'Lost Cities', 'ขุดเจอเมืองที่หายไป!', {
+    icon: 'v1797517444/lost-cities-icon',
+    plate1: 'v1797517447/lost-cities-plate-1',
+    chip: 'v1797517451/lost-cities-chip',
+    plate2: 'v1797517455/lost-cities-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

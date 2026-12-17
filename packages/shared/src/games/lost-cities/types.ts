@@ -6,8 +6,11 @@ import type { GameResult } from '../../platform/game.js';
 
 export const LOST_CITIES_ID = 'lost-cities';
 
-/** Thai display title — single constant so copy can change in one place. */
-export const LOST_CITIES_THAI_TITLE = 'เมืองสาบสูญแล้วจ้า!';
+/** Display title (English) — single constant for header / lobby / catalog. */
+export const LOST_CITIES_TITLE = 'Lost Cities';
+
+/** Achievement / cosmetic track Thai name (not the in-game header title). */
+export const LOST_CITIES_ACHIEVEMENT_TITLE = 'ขุดเจอเมืองที่หายไป!';
 
 export const LOST_CITIES_MIN_PLAYERS = 2;
 export const LOST_CITIES_MAX_PLAYERS = 2;

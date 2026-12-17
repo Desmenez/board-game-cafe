@@ -2,19 +2,22 @@ import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import {
   LOST_CITIES_COLOURS,
-  LOST_CITIES_THAI_TITLE,
+  LOST_CITIES_TITLE,
   type LostCitiesCard,
   type LostCitiesPlayerView,
   type LostCitiesPublicPlayer,
   type LostCitiesRoundScore,
 } from 'shared';
 import { GameHistoryDisclosure } from '../components/game-shell';
+import { PlayerHand, PLAYER_HAND_DOCK_RESERVE_PX } from '../components/player-hand';
 import { PlayerRosterStrip } from '../components/player-roster';
 import { Button, Slider } from '../components/ui';
 import {
   DEFAULT_LOST_CITIES_LAYOUT,
   type LostCitiesBoardLayout,
 } from '../games/lost-cities/boardLayout';
+import { lostCitiesCardAlt, lostCitiesCardImage } from '../games/lost-cities/art';
+import { LostCitiesCardFace } from '../games/lost-cities/components/LostCitiesCardFace';
 import { LostCitiesExpedition } from '../games/lost-cities/components/LostCitiesExpedition';
 import { LostCitiesMiddleRow } from '../games/lost-cities/components/LostCitiesMiddleRow';
 import { LostCitiesScoreBreakdown } from '../games/lost-cities/components/LostCitiesScoreBreakdown';
@@ -182,12 +185,13 @@ export function LostCitiesLayoutDemoPage() {
 
   return (
     <div
-      className="app-night-page min-h-dvh p-4 text-ink"
+      className="app-night-page lc-page min-h-dvh p-4 text-ink"
       style={
         {
           ['--lc-card-w' as string]: `${layout.cardWidthRem}rem`,
           ['--lc-stack-y' as string]: `${layout.expeditionStackRem}rem`,
           ['--lc-middle-gap' as string]: `${layout.middleGapRem}rem`,
+          paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX,
         } as CSSProperties
       }
     >
@@ -196,7 +200,7 @@ export function LostCitiesLayoutDemoPage() {
           <p className="m-0 text-sm text-[var(--text-muted)]">
             <Link to="/">← กลับ</Link>
           </p>
-          <h1 className="m-0 text-xl font-semibold">{LOST_CITIES_THAI_TITLE} · layout lab</h1>
+          <h1 className="m-0 text-xl font-semibold">{LOST_CITIES_TITLE} · layout lab</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" onClick={() => setShowRoundEnd((v) => !v)}>
@@ -309,6 +313,19 @@ export function LostCitiesLayoutDemoPage() {
           <LostCitiesScoreBreakdown score={roundScore} myId={view.myId} colours={view.colours} />
         </section>
       ) : null}
+
+      <PlayerHand
+        cards={view.myHand}
+        getCardId={(c) => c.id}
+        dragMode="none"
+        getPreview={(c) => ({
+          src: lostCitiesCardImage(c),
+          alt: lostCitiesCardAlt(c),
+          caption: lostCitiesCardAlt(c),
+        })}
+        renderCard={({ card }) => <LostCitiesCardFace card={card} className="!w-full" />}
+        aria-label="มือของคุณ (demo)"
+      />
 
       <pre className="mt-4 overflow-auto rounded border border-rule bg-paper-2 p-3 text-xs">
         {JSON.stringify(layout, null, 2)}

@@ -6,7 +6,7 @@ import {
   LOST_CITIES_ID,
   LOST_CITIES_MAX_PLAYERS,
   LOST_CITIES_MIN_PLAYERS,
-  LOST_CITIES_THAI_TITLE,
+  LOST_CITIES_TITLE,
   canPlayOnExpedition,
   createLostCitiesDeck,
   emptyDiscardPiles,
@@ -427,13 +427,13 @@ function isGameOver(state: LostCitiesState): GameResult | null {
 
 export const lostCitiesGame: GameDefinition<LostCitiesState, LostCitiesAction> = {
   id: LOST_CITIES_ID,
-  name: LOST_CITIES_THAI_TITLE,
+  name: LOST_CITIES_TITLE,
   description: 'เกมสำรวจเส้นทาง 2 คน — ลงทุนและเรียงเลขลง 5 สี ให้แต้มสูงสุดในหลายรอบ',
   minPlayers: LOST_CITIES_MIN_PLAYERS,
   maxPlayers: LOST_CITIES_MAX_PLAYERS,
   thumbnail:
     GAME_THUMBNAIL_BY_ID[LOST_CITIES_ID] ??
-    'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/board-game-cafe/lost-cities/cover',
+    'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1797517047/board-game-cafe/lost-cities/cover',
   setup,
   onAction,
   getPlayerView,

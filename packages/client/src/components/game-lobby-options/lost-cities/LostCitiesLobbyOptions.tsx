@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { LostCitiesLobbyOptions as LcOpts, LostCitiesRoundOption } from 'shared';
 import {
   LOST_CITIES_ROUND_OPTIONS,
-  LOST_CITIES_THAI_TITLE,
+  LOST_CITIES_TITLE,
   defaultLostCitiesLobbyOptions,
   parseLostCitiesLobbyOptions,
 } from 'shared';
@@ -24,9 +24,7 @@ export function LostCitiesLobbyOptions({ isHost, onChange, lobbyOptions }: Lobby
   return (
     <div style={{ marginBottom: 0 }}>
       <h3 style={{ marginBottom: 8 }}>
-        {isHost
-          ? `ตั้งค่า ${LOST_CITIES_THAI_TITLE}`
-          : `ตั้งค่า ${LOST_CITIES_THAI_TITLE} (ตั้งโดยหัวห้อง)`}
+        {isHost ? `ตั้งค่า ${LOST_CITIES_TITLE}` : `ตั้งค่า ${LOST_CITIES_TITLE} (ตั้งโดยหัวห้อง)`}
       </h3>
       {!isHost && (
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: 12 }}>

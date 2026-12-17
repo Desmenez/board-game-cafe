@@ -2,7 +2,7 @@
   --lc-card-w: 3.35rem;
   --lc-stack-y: 0.55rem;
   --lc-middle-gap: 0.45rem;
-  --lc-card-ratio: 2 / 3;
+  --lc-card-ratio: 452 / 704;
   --lc-accent: #c4a35a;
 }
 
@@ -60,8 +60,9 @@
 .lc-expedition__stack {
   position: relative;
   width: var(--lc-card-w);
-  flex: 1;
-  min-height: 3.6rem;
+  /* Card height ≈ width * 3/2; leave room for stacked offsets. */
+  min-height: calc(var(--lc-card-w) * 1.55);
+  margin-inline: auto;
 }
 
 .lc-expedition__stack .lc-card {
