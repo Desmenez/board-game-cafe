@@ -107,12 +107,27 @@
 .lc-middle {
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: safe center;
   gap: var(--lc-middle-gap, 0.4rem);
   flex-wrap: nowrap;
-  padding: 0.35rem 0 0.15rem;
+  padding: 0.5rem 0.45rem 0.35rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 22%) transparent;
+}
+
+.lc-middle::-webkit-scrollbar {
+  height: 4px;
+}
+
+.lc-middle::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lc-middle::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 22%);
+  border-radius: 9999px;
 }
 
 .lc-discard-slot,
@@ -405,6 +420,12 @@
   border-radius: 9999px;
   border: 1px solid rgb(0 0 0 / 35%);
   vertical-align: middle;
+}
+
+@media (max-width: 640px) {
+  .lc-middle {
+    justify-content: flex-start;
+  }
 }
 
 @media (max-width: 480px) {
