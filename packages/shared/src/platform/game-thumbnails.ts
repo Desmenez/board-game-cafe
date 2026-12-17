@@ -65,6 +65,8 @@ export const GAME_THUMBNAIL_BY_ID: Partial<Record<string, string>> = {
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1789874848/cover_o7kqlw',
   '7-wonders-duel':
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/board-game-cafe/7-wonders-duel/cover',
+  spots:
+    'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/board-game-cafe/spots/cover',
 };
 
 /** URL ที่จะโชว์ในแคตตาล็อก / ห้อง — ค่าใน GAME_THUMBNAIL_BY_ID ชนะถ้ามีและไม่ว่าง */

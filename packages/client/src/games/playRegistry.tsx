@@ -34,9 +34,11 @@ import type {
   WavelengthPlayerView,
   Connect4PlayerView,
   SwdPlayerView,
+  SpotsPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
+import { SpotsGame } from './spots/SpotsGame';
 import { AvalonGame } from './avalon/AvalonGame';
 import { CamelUpGame } from './camel-up/CamelUpGame';
 import { CodenamesGame } from './codenames/CodenamesGame';
@@ -207,6 +209,7 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   '7-wonders-duel': (ctx) => (
     <SevenWondersDuelGame {...base(ctx)} gameState={ctx.gameState as SwdPlayerView} />
   ),
+  spots: (ctx) => <SpotsGame {...base(ctx)} gameState={ctx.gameState as SpotsPlayerView} />,
 };
 
 export function renderActiveGame(gameId: string, ctx: GamePlayContext): ReactNode {

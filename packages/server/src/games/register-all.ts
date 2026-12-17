@@ -34,3 +34,4 @@ import './hey-thats-my-fish/index.js';
 import './wavelength/index.js';
 import './connect-4/index.js';
 import './7-wonders-duel/index.js';
+import './spots/index.js';

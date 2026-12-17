@@ -1017,6 +1017,83 @@ export const imageMap = {
       'tacticians-guild': cloudinaryImage('board-game-cafe/7-wonders-duel/cards/tacticians-guild'),
     },
   },
+  spots: (() => {
+    const base = 'board-game-cafe/spots';
+    const dogIds = [
+      'spots-dog-01',
+      'spots-dog-02',
+      'spots-dog-03',
+      'spots-dog-04',
+      'spots-dog-05',
+      'spots-dog-06',
+      'spots-dog-07',
+      'spots-dog-08',
+      'spots-dog-09',
+      'spots-dog-10',
+      'spots-dog-11',
+      'spots-dog-12',
+      'spots-dog-13',
+      'spots-dog-14',
+      'spots-dog-15',
+      'spots-dog-16',
+      'spots-dog-17',
+      'spots-dog-18',
+      'spots-dog-19',
+      'spots-dog-20',
+      'spots-dog-21',
+      'spots-dog-22',
+      'spots-dog-23',
+      'spots-dog-24',
+      'spots-dog-25',
+      'spots-dog-26',
+      'spots-dog-27',
+      'spots-dog-28',
+      'spots-dog-29',
+      'spots-dog-30',
+      'spots-dog-31',
+      'spots-dog-32',
+    ] as const;
+    const trickIds = [
+      'howl',
+      'roll-over',
+      'walk',
+      'run',
+      'fetch',
+      'beg',
+      'dig',
+      'retrieve',
+      'track',
+      'trot',
+      'guard',
+      'scavenge',
+      'search',
+      'hunt',
+      'bolt',
+      'dogpile',
+      'chase',
+      'sprint',
+      'stay',
+      'gobble',
+      'play-dead',
+      'chew',
+    ] as const;
+    const grey = Object.fromEntries(
+      dogIds.map((id) => [id, cloudinaryImage(`${base}/dogs/${id}-grey`)]),
+    ) as Record<(typeof dogIds)[number], string>;
+    const blue = Object.fromEntries(
+      dogIds.map((id) => [id, cloudinaryImage(`${base}/dogs/${id}-blue`)]),
+    ) as Record<(typeof dogIds)[number], string>;
+    const tricks = Object.fromEntries(
+      trickIds.map((id) => [id, cloudinaryImage(`${base}/tricks/${id}`)]),
+    ) as Record<(typeof trickIds)[number], string>;
+    return {
+      cover: cloudinaryImage(`${base}/cover`),
+      yard: cloudinaryImage(`${base}/yard`),
+      treat: cloudinaryImage(`${base}/treat`),
+      dogs: { grey, blue },
+      tricks,
+    };
+  })(),
 } as const;
 
 export function csFilesRoleCardUrl(

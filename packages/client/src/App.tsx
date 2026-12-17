@@ -14,6 +14,7 @@ import { SurviveTheIslandLayoutDemoPage } from './pages/SurviveTheIslandLayoutDe
 import { HeyThatsMyFishLayoutDemoPage } from './pages/HeyThatsMyFishLayoutDemoPage';
 import { WavelengthLayoutDemoPage } from './pages/WavelengthLayoutDemoPage';
 import { SevenWondersDuelLayoutDemoPage } from './pages/SevenWondersDuelLayoutDemoPage';
+import { SpotsLayoutDemoPage } from './pages/SpotsLayoutDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
 import { AuthProvider } from './auth/AuthProvider';
@@ -110,6 +111,7 @@ function App() {
                     path="/dev/7-wonders-duel-layout"
                     element={<SevenWondersDuelLayoutDemoPage />}
                   />
+                  <Route path="/dev/spots-layout" element={<SpotsLayoutDemoPage />} />
                 </>
               ) : null}
             </Routes>
