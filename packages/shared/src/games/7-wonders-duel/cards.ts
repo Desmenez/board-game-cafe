@@ -321,9 +321,9 @@ export const SWD_CARDS: readonly SwdCardDef[] = [
     effects: [],
   },
   {
-    id: 'quarry-ii',
-    name: 'Quarry',
-    artKey: 'cards/quarry-ii',
+    id: 'shelf-quarry',
+    name: 'Shelf Quarry',
+    artKey: 'cards/shelf-quarry',
     age: 2,
     color: 'brown',
     coinCost: 2,
@@ -375,9 +375,9 @@ export const SWD_CARDS: readonly SwdCardDef[] = [
   },
   // ── Age II blue (5) ──────────────────────────────────────────
   {
-    id: 'tribunal',
-    name: 'Tribunal',
-    artKey: 'cards/tribunal',
+    id: 'courthouse',
+    name: 'Courthouse',
+    artKey: 'cards/courthouse',
     age: 2,
     color: 'blue',
     coinCost: 0,
@@ -862,9 +862,9 @@ export const SWD_CARDS: readonly SwdCardDef[] = [
     effects: [],
   },
   {
-    id: 'courthouse',
-    name: 'Courthouse',
-    artKey: 'cards/courthouse',
+    id: 'pretorium',
+    name: 'Pretorium',
+    artKey: 'cards/pretorium',
     age: 3,
     color: 'red',
     coinCost: 8,
@@ -876,9 +876,9 @@ export const SWD_CARDS: readonly SwdCardDef[] = [
 
   // ── Guilds (7) ───────────────────────────────────────────────
   {
-    id: 'traders-guild',
-    name: 'Traders Guild',
-    artKey: 'cards/traders-guild',
+    id: 'merchants-guild',
+    name: 'Merchants Guild',
+    artKey: 'cards/merchants-guild',
     age: 'guild',
     color: 'purple',
     coinCost: 0,
