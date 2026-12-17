@@ -58,20 +58,22 @@ export function AgeStructureBoard({
                 disabled={!canPick}
                 onClick={canPick ? () => onSelectSlot?.(slot.slotIndex) : undefined}
                 className={cn(
-                  'flex aspect-[2/3] w-full items-center justify-center rounded-md border border-white/20 bg-slate-800 text-[0.5rem] text-white/80',
+                  'relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden rounded-md border border-white/20 bg-slate-800 text-[0.5rem] text-white/80',
                   canPick && 'hover:ring-2 hover:ring-[var(--color-pear)]',
                   selectedSlot === slot.slotIndex && 'ring-2 ring-[var(--color-pear)]',
                 )}
-                style={
-                  backUrl
-                    ? {
-                        backgroundImage: `url(${backUrl})`,
-                        backgroundSize: 'cover',
-                      }
-                    : undefined
-                }
               >
-                {!backUrl ? `Age ${slot.cardBackAge}` : null}
+                {backUrl ? (
+                  <img
+                    src={backUrl}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                ) : null}
+                <span className="relative z-[1]">Age {slot.cardBackAge}</span>
               </button>
             )}
             {showLabels ? (
