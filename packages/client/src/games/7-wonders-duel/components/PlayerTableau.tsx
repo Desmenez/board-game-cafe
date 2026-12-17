@@ -5,6 +5,7 @@ import { swdWonderMetaLine } from '../labels';
 import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
 import { SwdProgressFace } from './SwdProgressFace';
+import { SwdProgressTooltip } from './SwdProgressTooltip';
 import { SwdWonderFace } from './SwdWonderFace';
 
 type Props = {
@@ -68,9 +69,14 @@ export function PlayerTableau({ player, myId, isCurrent, className }: Props) {
       </div>
 
       <div className="flex flex-wrap gap-1.5">
-        {player.progress.map((id) => (
-          <SwdProgressFace key={id} token={getSwdProgress(id)} size="md" />
-        ))}
+        {player.progress.map((id) => {
+          const token = getSwdProgress(id);
+          return (
+            <SwdProgressTooltip key={id} token={token}>
+              <SwdProgressFace token={token} size="md" />
+            </SwdProgressTooltip>
+          );
+        })}
       </div>
 
       <div className="space-y-1.5">

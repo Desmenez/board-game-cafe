@@ -3,6 +3,7 @@ import type { SevenWondersDuelBoardLayout } from '../boardLayout';
 import { AgeStructureBoard } from './AgeStructureBoard';
 import { MilitaryTrack } from './MilitaryTrack';
 import { SwdProgressFace } from './SwdProgressFace';
+import { SwdProgressTooltip } from './SwdProgressTooltip';
 
 type Props = {
   view: SwdPlayerView;
@@ -36,7 +37,9 @@ export function SwdBoardFrame({ view, layout, selectedSlot, onSelectSlot, showLa
         <div className="mb-2 flex flex-wrap justify-center gap-2 px-1">
           {view.boardProgress.map((t) => (
             <div key={t.id} className="flex flex-col items-center gap-0.5">
-              <SwdProgressFace token={t} size="md" />
+              <SwdProgressTooltip token={t}>
+                <SwdProgressFace token={t} size="md" />
+              </SwdProgressTooltip>
               <span className="max-w-[4.5rem] truncate text-center text-[0.55rem] text-white/70">
                 {t.name}
               </span>

@@ -4,6 +4,7 @@ import { swdWonderMetaLine } from '../labels';
 import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
 import { SwdProgressFace } from './SwdProgressFace';
+import { SwdProgressTooltip } from './SwdProgressTooltip';
 import { SwdWonderFace } from './SwdWonderFace';
 
 export function WonderDraftModal({
@@ -79,7 +80,9 @@ export function ProgressPickModal({
       <div className="mt-3 flex flex-wrap gap-3">
         {options.map((t) => (
           <div key={t.id} className="flex flex-col items-center gap-1">
-            <SwdProgressFace token={t} onClick={() => onPick(t.id)} />
+            <SwdProgressTooltip token={t}>
+              <SwdProgressFace token={t} onClick={() => onPick(t.id)} />
+            </SwdProgressTooltip>
             <span className="max-w-[4.5rem] text-center text-[0.65rem] text-ink-2">{t.name}</span>
           </div>
         ))}

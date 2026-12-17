@@ -38,20 +38,19 @@ export function SwdProgressFace({
   });
   const url = faceDown ? backUrl : faceUrl;
   const stub = swdProgressStubStyle(token.id);
-  const Tag = onClick ? 'button' : 'div';
-
+  // Always a button so keyboard focus can open the tooltip wrapper.
   return (
-    <Tag
-      type={onClick ? 'button' : undefined}
+    <button
+      type="button"
       onClick={onClick}
       className={cn(
         'relative overflow-hidden rounded-full border border-teal-700/40 text-left shadow-sm transition',
         SIZE_CLASS[resolvedSize],
         selected && 'ring-2 ring-[var(--color-pear)] ring-offset-2',
-        onClick && 'cursor-pointer hover:scale-[1.05]',
+        'cursor-pointer hover:scale-[1.05]',
         className,
       )}
-      title={faceDown ? 'Progress token' : token.name}
+      aria-label={faceDown ? 'Progress token' : token.name}
     >
       {url ? (
         <img
@@ -75,6 +74,6 @@ export function SwdProgressFace({
       >
         <span className="font-semibold">{faceDown ? '?' : token.name}</span>
       </div>
-    </Tag>
+    </button>
   );
 }

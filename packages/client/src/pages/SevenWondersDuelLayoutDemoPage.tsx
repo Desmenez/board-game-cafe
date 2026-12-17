@@ -9,6 +9,7 @@ import {
 import { Button, Slider } from '../components/ui';
 import { SwdBoardFrame } from '../games/7-wonders-duel/components/SwdBoardFrame';
 import { SwdProgressFace } from '../games/7-wonders-duel/components/SwdProgressFace';
+import { SwdProgressTooltip } from '../games/7-wonders-duel/components/SwdProgressTooltip';
 import { SwdWonderFace } from '../games/7-wonders-duel/components/SwdWonderFace';
 import { swdWonderMetaLine } from '../games/7-wonders-duel/labels';
 import {
@@ -323,11 +324,15 @@ export function SevenWondersDuelLayoutDemoPage() {
             </section>
 
             <section className="card space-y-2 p-3">
-              <h2 className="text-sm font-semibold">Progress tokens</h2>
+              <h2 className="text-sm font-semibold">
+                Progress tokens (hover / focus / tap for Thai tip)
+              </h2>
               <div className="flex flex-wrap gap-2">
                 {SWD_PROGRESS_TOKENS.map((t) => (
                   <div key={t.id} className="flex flex-col items-center gap-0.5">
-                    <SwdProgressFace token={t} size="md" />
+                    <SwdProgressTooltip token={t}>
+                      <SwdProgressFace token={t} size="md" />
+                    </SwdProgressTooltip>
                     <span className="max-w-[4.5rem] truncate text-center text-[0.55rem] text-ink-2">
                       {t.name}
                     </span>
@@ -335,7 +340,9 @@ export function SevenWondersDuelLayoutDemoPage() {
                 ))}
               </div>
               <p className="text-xs text-ink-2">Face-down progress back</p>
-              <SwdProgressFace token={SWD_PROGRESS_TOKENS[0]!} faceDown size="md" />
+              <SwdProgressTooltip token={SWD_PROGRESS_TOKENS[0]!} disabled>
+                <SwdProgressFace token={SWD_PROGRESS_TOKENS[0]!} faceDown size="md" />
+              </SwdProgressTooltip>
             </section>
           </div>
         </div>
