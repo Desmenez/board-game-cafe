@@ -804,6 +804,13 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1793516674/salem-1692-chip',
     plate2: 'v1793516963/salem-1692-plate-2.mp4',
   }),
+  // Art may land later under board-game-cafe-achievements/7-wonders-duel/
+  ...gameCosmeticTrack('7-wonders-duel', '7 Wonders Duel', 'สองนคร สองชะตา!', {
+    icon: '7-wonders-duel-icon',
+    plate1: '7-wonders-duel-plate-1',
+    chip: '7-wonders-duel-chip',
+    plate2: '7-wonders-duel-plate-2',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
