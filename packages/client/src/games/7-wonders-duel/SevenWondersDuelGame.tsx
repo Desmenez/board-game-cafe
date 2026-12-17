@@ -3,8 +3,6 @@ import type { SwdAction, SwdPlayerView } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { ActionPanel } from './components/ActionPanel';
-import { AgeStructureBoard } from './components/AgeStructureBoard';
-import { MilitaryTrack } from './components/MilitaryTrack';
 import { PlayerTableau } from './components/PlayerTableau';
 import {
   AgeStarterModal,
@@ -14,7 +12,7 @@ import {
   WonderDraftModal,
 } from './components/SwdModals';
 import { SWD_GAME_OVER_TITLE_ID, SwdGameOverBody } from './components/SwdGameOverBody';
-import { SwdProgressFace } from './components/SwdProgressFace';
+import { SwdBoardFrame } from './components/SwdBoardFrame';
 
 type Props = {
   gameState: SwdPlayerView;
@@ -59,26 +57,13 @@ export function SevenWondersDuelGame({ gameState, myId, sendAction, onLeave, onR
       />
 
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-2 pb-4">
-        <MilitaryTrack view={view} />
-
-        <div className="flex flex-wrap justify-center gap-2">
-          {view.boardProgress.map((t) => (
-            <div key={t.id} className="flex flex-col items-center gap-0.5">
-              <SwdProgressFace token={t} compact />
-              <span className="max-w-[3.5rem] truncate text-center text-[0.55rem] text-ink-2">
-                {t.name}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <AgeStructureBoard
+        <SwdBoardFrame
           view={view}
           selectedSlot={selectedSlot}
           onSelectSlot={(slot) => setSelectedSlot(slot)}
         />
 
-        <div className="grid gap-3 md:grid-cols-[1fr_minmax(16rem,22rem)_1fr]">
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)_minmax(0,1fr)]">
           {opponent ? (
             <PlayerTableau
               player={opponent}

@@ -1,5 +1,7 @@
 import { getSwdCard, type SwdPlayerView } from 'shared';
 import { Button, Dialog, DialogDescription, DialogTitle } from '../../../components/ui';
+import { swdWonderMetaLine } from '../labels';
+import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
 import { SwdProgressFace } from './SwdProgressFace';
 import { SwdWonderFace } from './SwdWonderFace';
@@ -25,16 +27,27 @@ export function WonderDraftModal({
         {view.canAct ? 'เลือก 1 ชิ้น' : 'รอคู่แข่งเลือก...'} · pick {view.draftPickIndex + 1}/8
       </DialogDescription>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        {view.draftOffer.map((w) => (
-          <SwdWonderFace
-            key={w.id}
-            wonder={w}
-            className="h-28 w-full"
-            dimmed={!view.canAct}
-            onClick={view.canAct ? () => onPick(w.id) : undefined}
-            stubDetail={`${w.vp} VP · ⚔${w.shields}`}
-          />
-        ))}
+        {view.draftOffer.map((w) => {
+          const meta = swdWonderMetaLine(w);
+          return (
+            <div key={w.id} className="min-w-0">
+              <SwdArtPreview
+                preview={<SwdWonderFace wonder={w} size="preview" className="!w-full" />}
+                caption={meta || w.name}
+              >
+                <SwdWonderFace
+                  wonder={w}
+                  size="md"
+                  className="!w-full"
+                  dimmed={!view.canAct}
+                  imageWidth={200}
+                  onClick={view.canAct ? () => onPick(w.id) : undefined}
+                />
+              </SwdArtPreview>
+              {meta ? <p className="mt-1 text-[0.65rem] text-ink-2">{meta}</p> : null}
+            </div>
+          );
+        })}
       </div>
     </Dialog>
   );

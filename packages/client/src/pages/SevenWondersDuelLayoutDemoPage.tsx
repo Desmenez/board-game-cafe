@@ -7,10 +7,10 @@ import {
   type SwdPlayerView,
 } from 'shared';
 import { Button, Slider } from '../components/ui';
-import { AgeStructureBoard } from '../games/7-wonders-duel/components/AgeStructureBoard';
-import { MilitaryTrack } from '../games/7-wonders-duel/components/MilitaryTrack';
+import { SwdBoardFrame } from '../games/7-wonders-duel/components/SwdBoardFrame';
 import { SwdProgressFace } from '../games/7-wonders-duel/components/SwdProgressFace';
 import { SwdWonderFace } from '../games/7-wonders-duel/components/SwdWonderFace';
+import { swdWonderMetaLine } from '../games/7-wonders-duel/labels';
 import {
   DEFAULT_SWD_LAYOUT,
   type SevenWondersDuelBoardLayout,
@@ -30,9 +30,9 @@ type ScalarField =
 const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> = [
   { id: 'originLeft', label: 'Structure origin left', min: 30, max: 70 },
   { id: 'originTop', label: 'Structure origin top', min: 20, max: 70 },
-  { id: 'structureCardWidth', label: 'Card width', min: 4, max: 12 },
-  { id: 'structureRowGap', label: 'Row gap', min: 5, max: 16 },
-  { id: 'structureColGap', label: 'Col gap', min: 2, max: 10 },
+  { id: 'structureCardWidth', label: 'Card width % (fallback)', min: 8, max: 22 },
+  { id: 'structureRowGap', label: 'Row gap % (fallback)', min: 8, max: 22 },
+  { id: 'structureColGap', label: 'Col gap % (fallback)', min: 4, max: 14 },
   { id: 'trackLeft', label: 'Military track left', min: 30, max: 70 },
   { id: 'trackTop', label: 'Military track top', min: 2, max: 20 },
   { id: 'trackLength', label: 'Military track length', min: 40, max: 90 },
@@ -300,36 +300,42 @@ export function SevenWondersDuelLayoutDemoPage() {
           </aside>
 
           <div className="space-y-3">
-            <MilitaryTrack view={view} layout={layout} />
-            <AgeStructureBoard view={view} layout={layout} showLabels={showLabels} />
+            <p className="text-xs text-ink-2">
+              Live board uses pixel sizing (ResizeObserver). Percent sliders still tune military
+              track + Copy JSON defaults.
+            </p>
+            <SwdBoardFrame view={view} layout={layout} showLabels={showLabels} />
 
             <section className="card space-y-2 p-3">
-              <h2 className="text-sm font-semibold">Wonders (Cloudinary + stub fallback)</h2>
-              <div className="flex flex-wrap gap-2">
+              <h2 className="text-sm font-semibold">Wonders (2×2-style grid)</h2>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {SWD_WONDERS.map((w) => (
-                  <SwdWonderFace key={w.id} wonder={w} compact />
+                  <div key={w.id} className="min-w-0">
+                    <SwdWonderFace wonder={w} size="md" className="!w-full" imageWidth={200} />
+                    <p className="mt-1 truncate text-[0.65rem] text-ink-2">
+                      {swdWonderMetaLine(w)}
+                    </p>
+                  </div>
                 ))}
               </div>
               <p className="text-xs text-ink-2">Face-down wonder back</p>
-              <SwdWonderFace wonder={SWD_WONDERS[0]!} faceDown compact />
+              <SwdWonderFace wonder={SWD_WONDERS[0]!} faceDown size="md" />
             </section>
 
             <section className="card space-y-2 p-3">
-              <h2 className="text-sm font-semibold">
-                Progress tokens (Cloudinary + stub fallback)
-              </h2>
+              <h2 className="text-sm font-semibold">Progress tokens</h2>
               <div className="flex flex-wrap gap-2">
                 {SWD_PROGRESS_TOKENS.map((t) => (
                   <div key={t.id} className="flex flex-col items-center gap-0.5">
-                    <SwdProgressFace token={t} />
-                    <span className="max-w-[4rem] truncate text-center text-[0.55rem] text-ink-2">
+                    <SwdProgressFace token={t} size="md" />
+                    <span className="max-w-[4.5rem] truncate text-center text-[0.55rem] text-ink-2">
                       {t.name}
                     </span>
                   </div>
                 ))}
               </div>
               <p className="text-xs text-ink-2">Face-down progress back</p>
-              <SwdProgressFace token={SWD_PROGRESS_TOKENS[0]!} faceDown />
+              <SwdProgressFace token={SWD_PROGRESS_TOKENS[0]!} faceDown size="md" />
             </section>
           </div>
         </div>

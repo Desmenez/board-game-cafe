@@ -1,6 +1,8 @@
 import { getSwdCard, getSwdProgress, getSwdWonder, type SwdPlayerPublic } from 'shared';
 import { PlayerIdentity } from '../../../components/player-avatar';
 import { cn } from '../../../utils/cn';
+import { swdWonderMetaLine } from '../labels';
+import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
 import { SwdProgressFace } from './SwdProgressFace';
 import { SwdWonderFace } from './SwdWonderFace';
@@ -21,7 +23,7 @@ export function PlayerTableau({ player, myId, isCurrent, className }: Props) {
   return (
     <section
       className={cn(
-        'card space-y-2 p-3',
+        'card space-y-3 p-3',
         isCurrent && 'ring-1 ring-[var(--color-pear)]',
         className,
       )}
@@ -39,35 +41,52 @@ export function PlayerTableau({ player, myId, isCurrent, className }: Props) {
         </div>
       </header>
 
-      <div className="flex flex-wrap gap-1">
+      <div className="grid grid-cols-2 gap-2">
         {player.wonders.map((w) => {
           const def = getSwdWonder(w.wonderId);
+          const meta = swdWonderMetaLine(def);
           return (
-            <SwdWonderFace
+            <SwdArtPreview
               key={w.wonderId}
-              wonder={def}
-              compact
-              built={w.built}
-              dimmed={!w.built}
-            />
+              preview={<SwdWonderFace wonder={def} size="preview" className="!w-full" />}
+              caption={meta || def.name}
+            >
+              <div className="space-y-1">
+                <SwdWonderFace
+                  wonder={def}
+                  size="md"
+                  className="!w-full"
+                  built={w.built}
+                  dimmed={!w.built}
+                  imageWidth={180}
+                />
+                {meta ? <p className="truncate text-[0.65rem] text-ink-2">{meta}</p> : null}
+              </div>
+            </SwdArtPreview>
           );
         })}
       </div>
 
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5">
         {player.progress.map((id) => (
-          <SwdProgressFace key={id} token={getSwdProgress(id)} compact />
+          <SwdProgressFace key={id} token={getSwdProgress(id)} size="md" />
         ))}
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {COLORS.map((color) => {
           const group = buildings.filter((c) => c.color === color);
           if (group.length === 0) return null;
           return (
-            <div key={color} className="flex flex-wrap gap-1">
+            <div key={color} className="flex flex-wrap gap-1.5">
               {group.map((card) => (
-                <SwdCardFace key={card.id} card={card} compact />
+                <SwdArtPreview
+                  key={card.id}
+                  preview={<SwdCardFace card={card} size="preview" />}
+                  caption={card.name}
+                >
+                  <SwdCardFace card={card} size="md" />
+                </SwdArtPreview>
               ))}
             </div>
           );

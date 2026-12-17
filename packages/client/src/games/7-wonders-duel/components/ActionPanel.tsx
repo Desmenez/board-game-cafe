@@ -1,5 +1,7 @@
 import type { SwdCostBreakdown, SwdPlayerView } from 'shared';
 import { Button } from '../../../components/ui';
+import { cardPreviewCaption, swdWonderMetaLine } from '../labels';
+import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
 import { SwdWonderFace } from './SwdWonderFace';
 
@@ -53,16 +55,24 @@ export function ActionPanel({
     <div className="card space-y-3 p-3">
       <p className="text-sm font-medium">ตาของคุณ — เลือกการ์ดที่เปิดได้</p>
       {slot?.card ? (
-        <div className="flex items-start gap-3">
-          <SwdCardFace card={slot.card} />
-          <div className="space-y-1">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+          <SwdArtPreview
+            preview={<SwdCardFace card={slot.card} size="preview" />}
+            caption={cardPreviewCaption(slot.card)}
+          >
+            <SwdCardFace card={slot.card} size="lg" />
+          </SwdArtPreview>
+          <div className="min-w-0 flex-1 space-y-1">
             <p className="text-sm font-semibold">{slot.card.name}</p>
+            <p className="text-[0.7rem] leading-snug text-ink-2">{cardPreviewCaption(slot.card)}</p>
             <CostLine label="สร้างอาคาร" cost={buildCost} />
             <p className="text-xs text-ink-2">ทิ้งได้ {view.discardValue} เหรียญ</p>
           </div>
         </div>
       ) : (
-        <p className="text-xs text-ink-2">แตะการ์ดบนโครงสร้างเพื่อเลือก</p>
+        <p className="text-xs text-ink-2">
+          แตะการ์ดบนโครงสร้างเพื่อเลือก · โฮเวอร์/กดค้างเพื่อดูรายละเอียด
+        </p>
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -88,17 +98,27 @@ export function ActionPanel({
 
       <div className="space-y-2 border-t border-white/10 pt-2">
         <p className="text-xs text-ink-2">หรือใช้การ์ดสร้าง Wonder</p>
-        <div className="flex flex-wrap gap-1">
+        <div className="grid grid-cols-2 gap-2">
           {view.myUnbuiltWonders.map((w) => {
             const selected = selectedWonderId === w.id;
+            const meta = swdWonderMetaLine(w);
             return (
-              <SwdWonderFace
-                key={w.id}
-                wonder={w}
-                compact
-                selected={selected}
-                onClick={() => onSelectWonder(selected ? null : w.id)}
-              />
+              <div key={w.id} className="min-w-0">
+                <SwdArtPreview
+                  preview={<SwdWonderFace wonder={w} size="preview" className="!w-full" />}
+                  caption={meta || w.name}
+                >
+                  <SwdWonderFace
+                    wonder={w}
+                    size="md"
+                    className="!w-full"
+                    selected={selected}
+                    imageWidth={180}
+                    onClick={() => onSelectWonder(selected ? null : w.id)}
+                  />
+                </SwdArtPreview>
+                {meta ? <p className="mt-1 truncate text-[0.65rem] text-ink-2">{meta}</p> : null}
+              </div>
             );
           })}
         </div>

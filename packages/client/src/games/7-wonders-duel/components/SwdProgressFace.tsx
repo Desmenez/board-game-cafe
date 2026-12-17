@@ -1,21 +1,41 @@
 import type { SwdProgressDef } from 'shared';
 import { cn } from '../../../utils/cn';
-import { swdArtUrl, swdProgressStubStyle } from '../art';
+import { SWD_PROGRESS_MAX_WIDTH, swdArtUrl, swdProgressStubStyle, swdRequestWidth } from '../art';
 
 type Props = {
   token: SwdProgressDef;
   selected?: boolean;
   /** Show the progress token back (e.g. face-down / unrevealed). */
   faceDown?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   compact?: boolean;
   onClick?: () => void;
   className?: string;
 };
 
-export function SwdProgressFace({ token, selected, faceDown, compact, onClick, className }: Props) {
-  const requestWidth = compact ? 96 : 160;
-  const faceUrl = swdArtUrl(`progress/${token.id}`, { width: requestWidth });
-  const backUrl = swdArtUrl('backs/progress', { width: requestWidth });
+const SIZE_CLASS: Record<NonNullable<Props['size']>, string> = {
+  sm: 'h-11 w-11',
+  md: 'h-14 w-14',
+  lg: 'h-16 w-16',
+};
+
+export function SwdProgressFace({
+  token,
+  selected,
+  faceDown,
+  size,
+  compact,
+  onClick,
+  className,
+}: Props) {
+  const resolvedSize = size ?? (compact ? 'sm' : 'md');
+  const requestPx = resolvedSize === 'lg' ? 128 : resolvedSize === 'md' ? 112 : 96;
+  const faceUrl = swdArtUrl(`progress/${token.id}`, {
+    width: swdRequestWidth(requestPx, SWD_PROGRESS_MAX_WIDTH),
+  });
+  const backUrl = swdArtUrl('backs/progress', {
+    width: swdRequestWidth(requestPx, SWD_PROGRESS_MAX_WIDTH),
+  });
   const url = faceDown ? backUrl : faceUrl;
   const stub = swdProgressStubStyle(token.id);
   const Tag = onClick ? 'button' : 'div';
@@ -26,7 +46,7 @@ export function SwdProgressFace({ token, selected, faceDown, compact, onClick, c
       onClick={onClick}
       className={cn(
         'relative overflow-hidden rounded-full border border-teal-700/40 text-left shadow-sm transition',
-        compact ? 'h-9 w-9' : 'h-14 w-14',
+        SIZE_CLASS[resolvedSize],
         selected && 'ring-2 ring-[var(--color-pear)] ring-offset-2',
         onClick && 'cursor-pointer hover:scale-[1.05]',
         className,
@@ -49,7 +69,7 @@ export function SwdProgressFace({ token, selected, faceDown, compact, onClick, c
         hidden={Boolean(url)}
         className={cn(
           'absolute inset-0 flex items-center justify-center p-1 text-center leading-tight text-white',
-          compact ? 'text-[0.45rem]' : 'text-[0.55rem]',
+          resolvedSize === 'sm' ? 'text-[0.45rem]' : 'text-[0.55rem]',
         )}
         style={{ background: stub.background }}
       >

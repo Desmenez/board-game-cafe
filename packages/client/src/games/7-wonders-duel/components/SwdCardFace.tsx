@@ -1,18 +1,41 @@
 import type { SwdCardDef } from 'shared';
 import { cn } from '../../../utils/cn';
-import { swdArtUrl, swdCardStubStyle, SWD_COLOR_HEX } from '../art';
+import { swdArtUrl, swdCardStubStyle, swdRequestWidth, SWD_COLOR_HEX } from '../art';
 
 type Props = {
   card: SwdCardDef;
   selected?: boolean;
   dimmed?: boolean;
+  /** Preset sizes; ignored when className sets width. */
+  size?: 'sm' | 'md' | 'lg' | 'preview';
   compact?: boolean;
   onClick?: () => void;
   className?: string;
+  /** Display width hint for Cloudinary `w_` (px). */
+  imageWidth?: number;
 };
 
-export function SwdCardFace({ card, selected, dimmed, compact, onClick, className }: Props) {
-  const url = swdArtUrl(card.artKey);
+const SIZE_CLASS: Record<NonNullable<Props['size']>, string> = {
+  sm: 'h-[4.5rem] w-12',
+  md: 'h-24 w-16',
+  lg: 'h-36 w-24',
+  preview: 'h-[16.5rem] w-[11rem]',
+};
+
+export function SwdCardFace({
+  card,
+  selected,
+  dimmed,
+  size,
+  compact,
+  onClick,
+  className,
+  imageWidth,
+}: Props) {
+  const resolvedSize = size ?? (compact ? 'sm' : 'md');
+  const requestPx =
+    imageWidth ?? (resolvedSize === 'preview' ? 360 : resolvedSize === 'lg' ? 240 : 160);
+  const url = swdArtUrl(card.artKey, { width: swdRequestWidth(requestPx, 720) });
   const stub = swdCardStubStyle(card.id);
   const Tag = onClick ? 'button' : 'div';
 
@@ -22,7 +45,7 @@ export function SwdCardFace({ card, selected, dimmed, compact, onClick, classNam
       onClick={onClick}
       className={cn(
         'relative overflow-hidden rounded-md border text-left shadow-sm transition',
-        compact ? 'h-20 w-14' : 'h-28 w-20',
+        SIZE_CLASS[resolvedSize],
         selected && 'ring-2 ring-[var(--color-pear)] ring-offset-2',
         dimmed && 'opacity-40',
         onClick && 'cursor-pointer hover:scale-[1.03]',

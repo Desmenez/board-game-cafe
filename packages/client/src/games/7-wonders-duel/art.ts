@@ -26,24 +26,49 @@ export function withCloudinaryWidth(url: string, width: number): string {
   return `${url.slice(0, idx)}${marker}w_${Math.round(width)}/${url.slice(idx + marker.length)}`;
 }
 
+/** Age/guild card backs are ~166×256 — request at most ~2×. */
+export const SWD_CARD_BACK_MAX_WIDTH = 332;
+/** Progress tokens are 400×400. */
+export const SWD_PROGRESS_MAX_WIDTH = 400;
+/** Wonder faces are 1476×960. */
+export const SWD_WONDER_MAX_WIDTH = 960;
+
+export function swdRequestWidth(displayPx: number, maxWidth: number): number {
+  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 2;
+  return Math.min(maxWidth, Math.ceil(displayPx * Math.min(dpr, 2)));
+}
+
 /** Resolve a Cloudinary URL; empty string means use CSS stub. */
 export function swdArtUrl(artKey: string, opts?: { width?: number }): string {
   const map = imageMap.sevenWondersDuel;
   if (!map) return '';
   let url = '';
+  let maxWidth = Number.POSITIVE_INFINITY;
   if (artKey === 'cover') url = map.cover;
   else if (artKey === 'board') url = map.board;
   else if (artKey.startsWith('backs/')) {
     const key = artKey.replace('backs/', '') as SwdArtBackKey;
     url = map.backs[key] ?? '';
+    // Age/guild backs are low-res; wonder/progress backs can be larger.
+    if (key === 'age-1' || key === 'age-2' || key === 'age-3' || key === 'guild') {
+      maxWidth = SWD_CARD_BACK_MAX_WIDTH;
+    } else if (key === 'progress') {
+      maxWidth = SWD_PROGRESS_MAX_WIDTH;
+    } else if (key === 'wonder') {
+      maxWidth = SWD_WONDER_MAX_WIDTH;
+    }
   } else if (artKey.startsWith('cards/')) {
     url = lookup(map.cards as Record<string, string>, artKey.replace('cards/', ''));
   } else if (artKey.startsWith('wonders/')) {
     url = lookup(map.wonders as Record<string, string>, artKey.replace('wonders/', ''));
+    maxWidth = SWD_WONDER_MAX_WIDTH;
   } else if (artKey.startsWith('progress/')) {
     url = lookup(map.progress as Record<string, string>, artKey.replace('progress/', ''));
+    maxWidth = SWD_PROGRESS_MAX_WIDTH;
   }
-  if (url && opts?.width) return withCloudinaryWidth(url, opts.width);
+  if (url && opts?.width) {
+    return withCloudinaryWidth(url, Math.min(opts.width, maxWidth));
+  }
   return url;
 }
 
