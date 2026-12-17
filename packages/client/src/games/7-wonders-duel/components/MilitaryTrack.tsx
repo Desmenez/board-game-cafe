@@ -1,10 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { SwdPlayerView } from 'shared';
-import { cn } from '../../../utils/cn';
 import { SWD_BOARD_MAX_WIDTH, swdArtUrl, swdRequestWidth } from '../art';
 import {
   DEFAULT_SWD_LAYOUT,
-  SWD_LOOT_POSITIONS,
   swdArtLeftForViewer,
   swdConflictLeft,
   swdConflictSlotPos,
@@ -21,6 +19,24 @@ type Props = {
   showGuides?: boolean;
 };
 
+function BoardProgressRow({ view }: { view: SwdPlayerView }) {
+  if (view.boardProgress.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-wrap justify-center gap-2 px-1">
+      {view.boardProgress.map((t) => (
+        <div key={t.id} className="flex flex-col items-center gap-0.5">
+          <SwdProgressTooltip token={t}>
+            <SwdProgressFace token={t} size="md" />
+          </SwdProgressTooltip>
+          <span className="max-w-[4.5rem] truncate text-center text-[0.55rem] text-white/70">
+            {t.name}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function CssMilitaryTrack({
   view,
   layout,
@@ -34,52 +50,56 @@ function CssMilitaryTrack({
   const lootFromMySide = (pos: number) => (myIndex === 0 ? -pos : pos);
 
   return (
-    <div className="relative h-10 w-full">
-      <div
-        className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-gradient-to-r from-sky-700 via-stone-400 to-rose-700"
-        style={{
-          left: `${track.origin.left - track.length / 2}%`,
-          width: `${track.length}%`,
-        }}
-      />
-      {[-6, -3, 0, 3, 6].map((pos) => {
-        const markLeft = swdConflictLeft(layout, pos);
-        return (
-          <div
-            key={pos}
-            className="absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-white/50"
-            style={{ left: `${markLeft}%` }}
-          />
-        );
-      })}
-      {view.militaryLoot.map((loot) => (
+    <div>
+      <div className="relative h-10 w-full">
         <div
-          key={`loot-${loot.pos}`}
-          className="absolute top-0 flex -translate-x-1/2 flex-col items-center text-[0.6rem] text-amber-200"
+          className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-gradient-to-r from-sky-700 via-stone-400 to-rose-700"
           style={{
-            left: `${swdConflictLeft(layout, lootFromMySide(loot.pos))}%`,
-            width: `${layout.lootTokenSize}%`,
+            left: `${track.origin.left - track.length / 2}%`,
+            width: `${track.length}%`,
           }}
-        >
-          <span className="rounded bg-amber-900/80 px-1">−{loot.coins}</span>
-        </div>
-      ))}
-      <div
-        className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-rose-600 shadow"
-        style={{
-          left: `${left}%`,
-          width: `${track.tokenSize}%`,
-          aspectRatio: '1',
-        }}
-        title={`Conflict ${view.conflictFromMySide}`}
-      />
+        />
+        {[-6, -3, 0, 3, 6].map((pos) => {
+          const markLeft = swdConflictLeft(layout, pos);
+          return (
+            <div
+              key={pos}
+              className="absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-white/50"
+              style={{ left: `${markLeft}%` }}
+            />
+          );
+        })}
+        {view.militaryLoot.map((loot) => (
+          <div
+            key={`loot-${loot.pos}`}
+            className="absolute top-0 flex -translate-x-1/2 flex-col items-center text-[0.6rem] text-amber-200"
+            style={{
+              left: `${swdConflictLeft(layout, lootFromMySide(loot.pos))}%`,
+              width: `${layout.lootTokenSize}%`,
+            }}
+          >
+            <span className="rounded bg-amber-900/80 px-1">−{loot.coins}</span>
+          </div>
+        ))}
+        <div
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-rose-600 shadow"
+          style={{
+            left: `${left}%`,
+            width: `${track.tokenSize}%`,
+            aspectRatio: '1',
+          }}
+          title={`Conflict ${view.conflictFromMySide}`}
+        />
+      </div>
+      <BoardProgressRow view={view} />
     </div>
   );
 }
 
 /**
  * Printed military + progress strip (Cloudinary a_-90 board), with CSS stub fallback.
- * P0 mirrors the art so each seat sees their capital on their side.
+ * Board art stays upright (readable VP numbers); only overlays flip for P0 via
+ * `swdArtLeftForViewer`.
  */
 export function MilitaryTrack({
   view,
@@ -94,11 +114,6 @@ export function MilitaryTrack({
 
   const myIndex = view.players.findIndex((p) => p.id === view.myPlayerId);
   const mirror = myIndex === 0;
-
-  const takenLootPositions = useMemo(() => {
-    const set = new Set(view.militaryLoot.map((l) => l.pos));
-    return SWD_LOOT_POSITIONS.filter((pos) => !set.has(pos));
-  }, [view.militaryLoot]);
 
   if (!useArt) {
     return <CssMilitaryTrack view={view} layout={layout} />;
@@ -115,30 +130,28 @@ export function MilitaryTrack({
       <img
         src={boardUrl}
         alt="7 Wonders Duel military track"
-        className={cn(
-          'pointer-events-none absolute inset-0 h-full w-full object-contain',
-          mirror && 'scale-x-[-1]',
-        )}
+        className="pointer-events-none absolute inset-0 h-full w-full object-contain"
         draggable={false}
         onError={() => setArtFailed(true)}
       />
 
-      {/* Taken loot: dim the printed coin so the empty slot reads clearly. */}
-      {takenLootPositions.map((pos) => {
-        const slot = layout.lootSlots[pos as SwdLootPos];
+      {/* Coin loot badges (−2 / −5) for tokens still on the board — not the printed VP. */}
+      {view.militaryLoot.map((loot) => {
+        const slot = layout.lootSlots[loot.pos as SwdLootPos];
         if (!slot) return null;
         return (
           <div
-            key={`loot-taken-${pos}`}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-950/70 ring-1 ring-white/20"
+            key={`loot-${loot.pos}`}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-md border border-amber-300/50 bg-amber-950/90 px-1 py-0.5 text-center text-[0.65rem] font-semibold leading-none text-amber-100 shadow"
             style={{
               left: `${swdArtLeftForViewer(slot.left, mirror)}%`,
               top: `${slot.top}%`,
-              width: `${layout.lootCoverSize}%`,
-              aspectRatio: '1',
+              minWidth: `${layout.lootCoverSize}%`,
             }}
-            title="Loot taken"
-          />
+            title={`Loot −${loot.coins}`}
+          >
+            −{loot.coins}
+          </div>
         );
       })}
 

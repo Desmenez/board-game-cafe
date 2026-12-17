@@ -7,7 +7,7 @@ export const SWD_CONFLICT_POSITIONS = [
 
 export type SwdConflictPos = (typeof SWD_CONFLICT_POSITIONS)[number];
 
-/** Loot coin tokens tracked by the engine (printed 10s stay art-only). */
+/** Military coin-loot positions tracked by the engine (±3 = −2 coins, ±6 = −5). */
 export const SWD_LOOT_POSITIONS = [-6, -3, 3, 6] as const;
 
 export type SwdLootPos = (typeof SWD_LOOT_POSITIONS)[number];
@@ -43,8 +43,12 @@ export interface SevenWondersDuelBoardLayout {
   /** Five progress wells along the top green strip (art space). */
   progressWells: PercentPos[];
   progressTokenSize: number;
-  /** Absolute loot slots for 2/5-coin tokens still in `militaryLoot`. */
+  /**
+   * Coin-loot badge anchors (−2 / −5) inside the rectangular frames under the
+   * track. Printed green 2/5/10 numerals on the art are end-game VP — do not cover them.
+   */
   lootSlots: Record<SwdLootPos, PercentPos>;
+  /** Art-mode loot badge min-width (% of board width). */
   lootCoverSize: number;
   /** Legacy stub loot badge size (% of stub track). */
   lootTokenSize: number;
@@ -83,23 +87,25 @@ export const DEFAULT_SWD_LAYOUT: SevenWondersDuelBoardLayout = {
   },
   // Original 3796×1072 after a_-90 → width/height
   boardArtAspect: 3796 / 1072,
-  conflictSlots: conflictSlotsFromEnds(5.2, 94.8, 58),
+  conflictSlots: conflictSlotsFromEnds(6.2, 93.8, 58),
   conflictTokenSize: 3.6,
   progressWells: [
-    { left: 31, top: 19.5 },
-    { left: 40.5, top: 19.5 },
+    { left: 29.5, top: 19.5 },
+    { left: 39.75, top: 19.5 },
     { left: 50, top: 19.5 },
-    { left: 59.5, top: 19.5 },
-    { left: 69, top: 19.5 },
+    { left: 60.25, top: 19.5 },
+    { left: 70.5, top: 19.5 },
   ],
   progressTokenSize: 8.6,
+  // Coin loot in the 5-VP (±6) and 2-VP (±3) frames; top sits above printed VP numerals.
+  // (16/30.5 landed on the 10/5 wreaths — nudged to frame centers.)
   lootSlots: {
-    [-6]: { left: 28.5, top: 81 },
-    [-3]: { left: 42.8, top: 81 },
-    [3]: { left: 57.2, top: 81 },
-    [6]: { left: 71.5, top: 81 },
+    [-6]: { left: 28.5, top: 72 },
+    [-3]: { left: 42.5, top: 72 },
+    [3]: { left: 57.5, top: 72 },
+    [6]: { left: 71.5, top: 72 },
   },
-  lootCoverSize: 5.2,
+  lootCoverSize: 4.5,
   lootTokenSize: 2.8,
 };
 

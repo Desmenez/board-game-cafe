@@ -208,7 +208,12 @@ function targetBounds(target: EditTarget): { min: number; max: number; label: st
   }
 }
 
-function mockView(age: 1 | 2 | 3, conflictPawn: number, takenLoot: boolean): SwdPlayerView {
+function mockView(
+  age: 1 | 2 | 3,
+  conflictPawn: number,
+  takenLoot: boolean,
+  seatIndex: 0 | 1,
+): SwdPlayerView {
   const slots = buildSwdStructureSlots(age);
   const militaryLoot = takenLoot
     ? [
@@ -221,12 +226,12 @@ function mockView(age: 1 | 2 | 3, conflictPawn: number, takenLoot: boolean): Swd
         { pos: 3, coins: 2 },
         { pos: 6, coins: 5 },
       ];
+  const myPlayerId = seatIndex === 0 ? 'p1' : 'p2';
   return {
     phase: 'playing',
     age,
-    // Seat as P1 (index 1) so the lab sees unmirrored art while tuning %.
-    myPlayerId: 'p2',
-    currentPlayerId: 'p2',
+    myPlayerId,
+    currentPlayerId: myPlayerId,
     canAct: true,
     players: [
       {
@@ -249,7 +254,7 @@ function mockView(age: 1 | 2 | 3, conflictPawn: number, takenLoot: boolean): Swd
       },
     ],
     conflictPawn,
-    conflictFromMySide: conflictPawn,
+    conflictFromMySide: seatIndex === 0 ? -conflictPawn : conflictPawn,
     militaryLoot,
     structure: slots.map((s, i) => ({
       slotIndex: s.index,
@@ -298,14 +303,15 @@ export function SevenWondersDuelLayoutDemoPage() {
   const [age, setAge] = useState<1 | 2 | 3>(1);
   const [conflictPawn, setConflictPawn] = useState(2);
   const [takenLoot, setTakenLoot] = useState(false);
+  const [seatIndex, setSeatIndex] = useState<0 | 1>(1);
   const [copied, setCopied] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [showBoardGuides, setShowBoardGuides] = useState(true);
 
   const bounds = useMemo(() => targetBounds(target), [target]);
   const view = useMemo(
-    () => mockView(age, conflictPawn, takenLoot),
-    [age, conflictPawn, takenLoot],
+    () => mockView(age, conflictPawn, takenLoot, seatIndex),
+    [age, conflictPawn, takenLoot, seatIndex],
   );
 
   const updateValue = useCallback(
@@ -376,7 +382,18 @@ export function SevenWondersDuelLayoutDemoPage() {
               </select>
             </label>
             <label className="block text-xs">
-              Conflict pawn
+              Seat (viewer)
+              <select
+                className="mt-1 w-full rounded border border-white/20 bg-transparent px-2 py-1"
+                value={seatIndex}
+                onChange={(e) => setSeatIndex(Number(e.target.value) as 0 | 1)}
+              >
+                <option value={0}>P0 (mirror overlays)</option>
+                <option value={1}>P1 (art space)</option>
+              </select>
+            </label>
+            <label className="block text-xs">
+              Conflict pawn (absolute)
               <select
                 className="mt-1 w-full rounded border border-white/20 bg-transparent px-2 py-1"
                 value={conflictPawn}
@@ -505,8 +522,19 @@ export function SevenWondersDuelLayoutDemoPage() {
                 checked={takenLoot}
                 onChange={(e) => setTakenLoot(e.target.checked)}
               />
-              Simulate taken loot (−6 &amp; +3)
+              Mid-game loot (hide −6 &amp; +3 badges)
             </label>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full"
+              onClick={() => {
+                setConflictPawn(4);
+                setTakenLoot(true);
+              }}
+            >
+              Mid-game preset (pawn +4, one side looted)
+            </Button>
           </aside>
 
           <div className="space-y-3">
