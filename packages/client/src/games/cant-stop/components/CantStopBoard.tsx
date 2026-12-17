@@ -43,7 +43,6 @@ type Props = {
 
 const MOVE_EASE = [0.22, 1, 0.36, 1] as const;
 const MOVE_MS = 0.3;
-const ENTER_MS = 0.32;
 const EXIT_MS = 0.28;
 const PULSE_MS = 0.45;
 
@@ -304,42 +303,6 @@ export function CantStopBoard({
     });
   }
 
-  const knownIdsRef = useRef<Set<string> | null>(null);
-  const [appearFromById, setAppearFromById] = useState<Record<string, PercentPos>>({});
-
-  useEffect(() => {
-    const ids = new Set(liveMarkers.map((m) => m.id));
-    if (knownIdsRef.current == null) {
-      knownIdsRef.current = ids;
-      return;
-    }
-    if (!animateReady || reduceMotion) {
-      knownIdsRef.current = ids;
-      return;
-    }
-    const fresh: Record<string, PercentPos> = {};
-    for (const marker of liveMarkers) {
-      if (knownIdsRef.current.has(marker.id)) continue;
-      if (marker.kind === 'runner') {
-        fresh[marker.id] = runnerAppearFrom(layout, marker.column, players, currentPlayerId);
-      }
-    }
-    knownIdsRef.current = ids;
-    if (Object.keys(fresh).length === 0) return;
-    setAppearFromById((prev) => ({ ...prev, ...fresh }));
-    const timer = window.setTimeout(
-      () => {
-        setAppearFromById((prev) => {
-          const next = { ...prev };
-          for (const id of Object.keys(fresh)) delete next[id];
-          return next;
-        });
-      },
-      ENTER_MS * 1000 + 40,
-    );
-    return () => window.clearTimeout(timer);
-  }, [liveMarkers, animateReady, reduceMotion, layout, players, currentPlayerId]);
-
   const duration = reduceMotion || !animateReady ? 0 : MOVE_MS;
   const exitingIds = new Set(exitingRunners.map((m) => m.id));
 
@@ -443,7 +406,13 @@ export function CantStopBoard({
           const isRunner = marker.kind === 'runner';
           const hex = isRunner ? '#f5f5f0' : CANT_STOP_COLOR_HEX[marker.color];
           const size = layout.pieceSize * (isRunner ? 0.92 : marker.kind === 'claim' ? 1.15 : 1);
-          const appearFrom = appearFromById[marker.id];
+          // Compute on render so a freshly mounted runner gets `initial` immediately
+          // (a post-mount useEffect setState is one frame too late → initial={false}).
+          // First board paint keeps animateReady=false so existing runners skip enter.
+          const appearFrom =
+            isRunner && duration > 0
+              ? runnerAppearFrom(layout, marker.column, players, currentPlayerId)
+              : null;
           const isExiting = exitingIds.has(marker.id);
           const isPulsing = pulsingIds.has(marker.id);
           return (
@@ -462,7 +431,7 @@ export function CantStopBoard({
                 zIndex: isRunner ? 5 : marker.kind === 'claim' ? 4 : 3 + stack.index,
               }}
               initial={
-                appearFrom && duration > 0
+                appearFrom
                   ? {
                       left: `${appearFrom.left}%`,
                       top: `${appearFrom.top}%`,

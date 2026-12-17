@@ -360,6 +360,20 @@ export function CantStopLayoutDemoPage() {
             <Button size="xs" variant="ghost" onClick={() => advanceRunner(5)}>
               Advance runner 5
             </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                setRunners((prev) => {
+                  const next = { ...prev };
+                  delete next[4];
+                  return next;
+                });
+                window.setTimeout(() => advanceRunner(4), 50);
+              }}
+            >
+              Spawn runner 4 (enter)
+            </Button>
             <Button size="xs" variant="ghost" onClick={demoStop}>
               Demo stop → pulse
             </Button>

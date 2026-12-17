@@ -9,7 +9,12 @@ import type {
   QuoridorWall,
   QuoridorWallOrientation,
 } from 'shared';
-import { QUORIDOR_COLORS, quoridorSeatSetup, quoridorSeatsForPlayerCount } from 'shared';
+import {
+  QUORIDOR_COLORS,
+  quoridorLegalMoves,
+  quoridorSeatSetup,
+  quoridorSeatsForPlayerCount,
+} from 'shared';
 import { PlayerRosterStrip } from '../components/player-roster';
 import { Button, Slider } from '../components/ui';
 import { DEFAULT_QUORIDOR_LAYOUT, type QuoridorBoardLayout } from '../games/quoridor/boardLayout';
@@ -58,48 +63,62 @@ export function QuoridorLayoutDemoPage() {
   const activeTarget = TARGETS.find((t) => t.id === target) ?? TARGETS[0]!;
   const me = players.find((p) => p.seat === viewerSeat) ?? players[0]!;
 
-  const legalMoves = useMemo(() => {
-    const { r, c } = me.position;
-    const step = [
-      { r: r - 1, c },
-      { r: r + 1, c },
-      { r, c: c - 1 },
-      { r, c: c + 1 },
-    ];
-    const jump = [
-      { r: r - 2, c },
-      { r: r + 2, c },
-      { r, c: c - 2 },
-      { r, c: c + 2 },
-      { r: r - 1, c: c - 1 },
-      { r: r - 1, c: c + 1 },
-      { r: r + 1, c: c - 1 },
-      { r: r + 1, c: c + 1 },
-    ];
-    return [...step, ...jump].filter((p) => p.r >= 0 && p.r < 9 && p.c >= 0 && p.c < 9);
-  }, [me.position]);
+  /** Same helper the server engine uses — not a mock neighbourhood. */
+  const legalMoves = useMemo(
+    () => quoridorLegalMoves(walls, players, me.position),
+    [walls, players, me.position],
+  );
 
   const moveViewerPawn = useCallback(
     (to: QuoridorCoord) => {
+      const from = me.position;
+      setLastMove({ kind: 'move', playerId: me.id, from: { ...from }, to: { ...to } });
       setPlayers((prev) =>
         prev.map((p) => (p.seat === viewerSeat ? { ...p, position: { ...to } } : p)),
       );
-      setLastMove({ kind: 'move', playerId: me.id, from: { ...me.position }, to: { ...to } });
     },
     [me.id, me.position, viewerSeat],
   );
 
+  /**
+   * Stage a legal jump for animation QA: park an opponent one step ahead,
+   * optionally block the straight landing with a wall (diagonal case), then jump.
+   */
   const demoJump = useCallback(
     (kind: 'straight' | 'diagonal') => {
-      const { r, c } = me.position;
-      const to =
-        kind === 'straight'
-          ? { r: Math.max(0, r - 2), c }
-          : { r: Math.max(0, r - 1), c: Math.min(8, c + 1) };
-      if (to.r === r && to.c === c) return;
-      moveViewerPawn(to);
+      const start = { ...quoridorSeatSetup(viewerSeat).start };
+      const ahead = { r: start.r - 1, c: start.c };
+      const landStraight = { r: start.r - 2, c: start.c };
+      const landDiag = { r: start.r - 1, c: start.c + 1 };
+      if (ahead.r < 0 || landStraight.r < 0) return;
+
+      const blockWall: QuoridorWall = { r: ahead.r - 1, c: Math.min(ahead.c, 7), orientation: 'H' };
+      const nextWalls = kind === 'diagonal' ? [blockWall] : [];
+      const staged = players.map((p) => {
+        if (p.seat === viewerSeat) return { ...p, position: { ...start } };
+        if (p.id === me.id) return p;
+        // First other player becomes the jumpee; park others back at their starts.
+        const isJumper = p.id === players.find((o) => o.id !== me.id)?.id;
+        return {
+          ...p,
+          position: isJumper ? { ...ahead } : { ...quoridorSeatSetup(p.seat).start },
+        };
+      });
+
+      setWalls(nextWalls);
+      setPlayers(staged);
+
+      window.setTimeout(() => {
+        const to = kind === 'straight' ? landStraight : landDiag;
+        const legal = quoridorLegalMoves(nextWalls, staged, start);
+        if (!legal.some((m) => m.r === to.r && m.c === to.c)) return;
+        setLastMove({ kind: 'move', playerId: me.id, from: { ...start }, to: { ...to } });
+        setPlayers((prev) =>
+          prev.map((p) => (p.seat === viewerSeat ? { ...p, position: { ...to } } : p)),
+        );
+      }, 40);
     },
-    [me.position, moveViewerPawn],
+    [me.id, players, viewerSeat],
   );
 
   const resetPlayers = useCallback((count: 2 | 4) => {
@@ -150,7 +169,8 @@ export function QuoridorLayoutDemoPage() {
             </p>
             <h1 className="text-2xl font-semibold">ทางตันแล้วจ้า! · layout lab</h1>
             <p className="text-sm text-ink-3">
-              จูนช่องว่าง / ขนาดหมาก / ความหนาของกำแพง · ลองคลิกช่องเพื่อดูแอนิเมชันหมาก
+              จูนช่องว่าง / ขนาดหมาก / ความหนาของกำแพง · ไฮไลต์ใช้ quoridorLegalMoves จริง · Demo
+              jump จัดหมากคู่ต่อสู้แล้วกระโดดถูกกฎ
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
