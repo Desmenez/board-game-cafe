@@ -1,12 +1,10 @@
 /**
- * Through the Desert — printed feature cells (Allplay 2024 board-day / night).
+ * Through the Desert — printed feature cells (Allplay 2024).
  *
  * Swap THIS FILE when Assets regenerates asset-map feature coordinates
  * (oasis / waterhole / mountain / 2–3p shaded zone). Grid lattice geometry stays in board.ts.
  *
- * Coordinates are offset [col, row] matching the printed grid cell list.
- * QA: odd-column board-day features may be off by one row vs print; do not "fix" here
- * until Assets ships a corrected list.
+ * Coordinates are odd-q offset [col, row] (odd columns shifted down half a row).
  */
 
 export type TtdFeatureCoord = readonly [col: number, row: number];
@@ -21,64 +19,65 @@ export interface TtdBoardFeatures {
 
 export const TTD_BOARD_DAY_FEATURES: TtdBoardFeatures = {
   mountains: [
+    [5, 6],
     [5, 7],
     [6, 7],
     [6, 8],
-    [7, 8],
+    [7, 7],
     [8, 8],
-    [9, 8],
+    [9, 7],
   ],
   oasisPools: [
-    [1, 8],
-    [3, 3],
-    [7, 11],
-    [9, 3],
+    [1, 7],
+    [3, 2],
+    [7, 10],
+    [9, 2],
     [12, 7],
     [16, 3],
-    [17, 11],
+    [17, 10],
   ],
   waterholes: [
     [0, 6],
-    [1, 4],
-    [1, 10],
+    [1, 3],
+    [1, 9],
     [2, 5],
     [3, 1],
-    [3, 9],
+    [3, 8],
     [4, 6],
     [4, 10],
     [4, 12],
-    [5, 3],
-    [5, 5],
+    [5, 2],
+    [5, 4],
     [6, 9],
     [6, 12],
-    [7, 2],
-    [7, 4],
+    [7, 1],
+    [7, 3],
     [8, 5],
-    [9, 9],
-    [9, 11],
+    [9, 8],
+    [9, 10],
     [10, 12],
     [11, 2],
-    [11, 4],
-    [11, 6],
-    [11, 9],
+    [11, 3],
+    [11, 5],
+    [11, 8],
     [12, 10],
-    [13, 5],
+    [13, 4],
     [14, 2],
     [14, 7],
     [14, 9],
     [14, 12],
-    [15, 5],
-    [15, 11],
+    [15, 4],
+    [15, 10],
     [16, 1],
     [16, 7],
-    [17, 6],
-    [17, 9],
-    [17, 13],
+    [17, 5],
+    [17, 8],
+    [17, 12],
     [18, 1],
     [18, 4],
-    [19, 7],
-    [19, 9],
-    [19, 13],
+    [19, 6],
+    [19, 8],
+    [19, 12],
     [20, 3],
     [20, 10],
   ],
