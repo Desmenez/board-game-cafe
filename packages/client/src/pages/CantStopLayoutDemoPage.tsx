@@ -22,13 +22,14 @@ function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+/** Mid-board crowded space (col 7 · space 6) = 4 colors stacked for offset QA. */
 function mockPlayers(): CantStopPublicPlayer[] {
   return [
     {
       id: 'p1',
       name: 'อลิซ',
       color: 'red',
-      markers: { 3: 1, 7: 4, 10: 2 },
+      markers: { 3: 1, 7: 6, 10: 2 },
       claimed: [2],
       claimCount: 1,
     },
@@ -36,7 +37,7 @@ function mockPlayers(): CantStopPublicPlayer[] {
       id: 'p2',
       name: 'บ๊อบ',
       color: 'blue',
-      markers: { 5: 3, 7: 2, 11: 1 },
+      markers: { 5: 3, 7: 6, 11: 1 },
       claimed: [12],
       claimCount: 1,
     },
@@ -44,7 +45,7 @@ function mockPlayers(): CantStopPublicPlayer[] {
       id: 'p3',
       name: 'ชาลี',
       color: 'green',
-      markers: { 4: 2, 8: 5 },
+      markers: { 4: 2, 7: 6, 8: 5 },
       claimed: [],
       claimCount: 0,
     },
@@ -52,7 +53,7 @@ function mockPlayers(): CantStopPublicPlayer[] {
       id: 'p4',
       name: 'ดาณ',
       color: 'yellow',
-      markers: { 6: 3, 9: 1 },
+      markers: { 6: 3, 7: 6, 9: 1 },
       claimed: [],
       claimCount: 0,
     },
@@ -97,7 +98,7 @@ export function CantStopLayoutDemoPage() {
     [],
   );
   const runners = useMemo(
-    () => ({ 7: 8, 5: 4, 9: 3 }) as Partial<Record<CantStopColumn, number>>,
+    () => ({ 7: 6, 5: 4, 9: 3 }) as Partial<Record<CantStopColumn, number>>,
     [],
   );
 

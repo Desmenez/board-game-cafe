@@ -78,14 +78,19 @@ function advanceToNextPlayer(state: CantStopState): void {
   clearTurnTemps(state);
 }
 
-function endTurnAfterBust(state: CantStopState): void {
+function endTurnAfterBust(
+  state: CantStopState,
+  player: CantStopPlayer,
+  dice: [number, number, number, number],
+): void {
   state.runners = {};
   state.dice = null;
   state.pairingOptions = [];
   state.canStop = false;
-  state.lastBust = true;
-  state.lastEvent = 'บัส! ตัววิ่งหาย — หมดตา';
+  state.lastEvent = `${player.name} ทอยได้ ${dice.join('-')} — บัส! ตัววิ่งหาย หมดตา`;
+  // clearTurnTemps (via advance) resets lastBust — set the flag after so everyone sees it.
   advanceToNextPlayer(state);
+  state.lastBust = true;
 }
 
 function applyMoves(state: CantStopState, player: CantStopPlayer, moves: CantStopColumn[]): void {
@@ -111,8 +116,7 @@ function handleRoll(state: CantStopState, playerId: string): CantStopState {
   next.pairingOptions = options;
 
   if (options.length === 0) {
-    next.lastEvent = `ทอยได้ ${dice.join('-')} — ไม่มีคู่ที่เล่นได้`;
-    endTurnAfterBust(next);
+    endTurnAfterBust(next, player, dice);
     return next;
   }
 

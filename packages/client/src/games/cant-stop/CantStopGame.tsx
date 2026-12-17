@@ -1,5 +1,10 @@
-import { useMemo } from 'react';
-import type { CantStopAction, CantStopColumn, CantStopPlayerView } from 'shared';
+import { useEffect, useMemo, useState } from 'react';
+import type {
+  CantStopAction,
+  CantStopColumn,
+  CantStopPairingOption,
+  CantStopPlayerView,
+} from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
 import { PlayerRosterStrip } from '../../components/player-roster';
@@ -22,19 +27,21 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
   const isMyTurn = view.canAct && view.phase === 'playing';
   useYourTurnToast(isMyTurn, view.phase !== 'game_over');
 
+  const [hoverOption, setHoverOption] = useState<CantStopPairingOption | null>(null);
+
+  useEffect(() => {
+    if (view.turnPhase !== 'choose') setHoverOption(null);
+  }, [view.turnPhase, view.dice, view.pairingOptions]);
+
   const rosterSeats = useMemo(() => buildCantStopRosterSeats(view), [view]);
   const activePlayer = view.players.find((player) => player.id === view.currentPlayerId);
   const me = view.players.find((player) => player.id === myId);
   const iWon = Boolean(view.result?.winners.includes(myId));
 
   const highlightColumns = useMemo(() => {
-    if (!isMyTurn || view.turnPhase !== 'choose') return [] as CantStopColumn[];
-    const cols = new Set<CantStopColumn>();
-    for (const opt of view.pairingOptions) {
-      for (const move of opt.moves) cols.add(move);
-    }
-    return [...cols];
-  }, [isMyTurn, view.turnPhase, view.pairingOptions]);
+    if (!hoverOption) return [] as CantStopColumn[];
+    return [...new Set(hoverOption.moves)];
+  }, [hoverOption]);
 
   const send = (action: CantStopAction) => sendAction(action);
 
@@ -98,6 +105,7 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
           onRoll={() => send({ type: 'roll' })}
           onStop={() => send({ type: 'stop' })}
           onChoose={(optionId) => send({ type: 'choose-pairing', optionId })}
+          onHighlightOption={setHoverOption}
         />
         {me ? (
           <p className="text-center text-xs text-ink-3">

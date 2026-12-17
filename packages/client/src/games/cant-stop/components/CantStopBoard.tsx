@@ -40,12 +40,19 @@ function colorForPlayer(
   return players.find((p) => p.id === playerId)?.color ?? null;
 }
 
-/** Micro-offsets so stacked pieces on one space stay visible. */
+/**
+ * Offsets in fractions of `pieceSize`, applied to board left/top %.
+ * spread ≥ 1 keeps piece centers at least one diameter apart so a
+ * 4-color + runner stack stays fully readable.
+ */
 function stackOffset(index: number, total: number): { x: number; y: number } {
   if (total <= 1) return { x: 0, y: 0 };
-  const spread = 0.38;
+  const spread = 1.08;
   const from = -((total - 1) / 2) * spread;
-  return { x: from + index * spread, y: (index % 2 === 0 ? -0.12 : 0.12) * spread };
+  return {
+    x: from + index * spread,
+    y: (index % 2 === 0 ? -1 : 1) * 0.42 * Math.min(1, (total - 1) / 2),
+  };
 }
 
 function collectMarkers(props: {
@@ -196,6 +203,30 @@ export function CantStopBoard({
         );
       })}
 
+      {/* Live pairing highlight (play + lab) — column glow without needing guides */}
+      {CANT_STOP_COLUMNS.filter((col) => highlight.has(col)).map((col) => {
+        const spaces = layout.columns[col];
+        if (!spaces?.length) return null;
+        const top = spaces[spaces.length - 1]!;
+        const bottom = spaces[0]!;
+        const height = Math.abs(bottom.top - top.top) + layout.pieceSize * 1.8;
+        const midTop = (top.top + bottom.top) / 2;
+        return (
+          <div
+            key={`hl-${col}`}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/70 bg-amber-400/20"
+            style={{
+              left: `${top.left}%`,
+              top: `${midTop}%`,
+              width: `${layout.pieceSize * 1.55}%`,
+              height: `${height}%`,
+              boxShadow: '0 0 14px rgba(251, 191, 36, 0.45)',
+            }}
+            aria-hidden
+          />
+        );
+      })}
+
       {showGuides
         ? CANT_STOP_COLUMNS.flatMap((col) =>
             (layout.columns[col] ?? []).map((pos, space) => (
@@ -235,13 +266,13 @@ export function CantStopBoard({
                 marker.kind === 'claim' && 'ring-2 ring-white/70',
               )}
               style={{
-                left: `${pos.left}%`,
-                top: `${pos.top}%`,
+                left: `${pos.left + offset.x * layout.pieceSize}%`,
+                top: `${pos.top + offset.y * layout.pieceSize}%`,
                 width: `${size}%`,
                 height: `${size}%`,
                 background: hex,
-                transform: `translate(-50%, -50%) translate(${offset.x * layout.pieceSize}%, ${offset.y * layout.pieceSize}%)`,
-                zIndex: isRunner ? 5 : marker.kind === 'claim' ? 4 : 3,
+                transform: 'translate(-50%, -50%)',
+                zIndex: isRunner ? 5 : marker.kind === 'claim' ? 4 : 3 + index,
               }}
               title={
                 isRunner

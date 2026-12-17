@@ -8,6 +8,8 @@ type Props = {
   onRoll: () => void;
   onStop: () => void;
   onChoose: (optionId: string) => void;
+  /** Hover / focus a pairing so the board can highlight its move columns. */
+  onHighlightOption?: (option: CantStopPairingOption | null) => void;
 };
 
 function formatPairs(option: CantStopPairingOption): string {
@@ -25,7 +27,14 @@ function formatMoves(option: CantStopPairingOption): string {
   return `เดินเฉพาะ ${option.moves[0]}`;
 }
 
-export function CantStopActionPanel({ view, isMyTurn, onRoll, onStop, onChoose }: Props) {
+export function CantStopActionPanel({
+  view,
+  isMyTurn,
+  onRoll,
+  onStop,
+  onChoose,
+  onHighlightOption,
+}: Props) {
   if (view.phase === 'game_over') return null;
 
   if (!isMyTurn) {
@@ -58,8 +67,13 @@ export function CantStopActionPanel({ view, isMyTurn, onRoll, onStop, onChoose }
                 className={cn(
                   'w-full rounded-lg border border-rule bg-paper-2 px-3 py-2 text-left transition',
                   'hover:border-[var(--color-pear)] hover:bg-paper-3',
+                  'focus-visible:border-[var(--color-pear)] focus-visible:outline-none',
                 )}
                 onClick={() => onChoose(option.id)}
+                onMouseEnter={() => onHighlightOption?.(option)}
+                onMouseLeave={() => onHighlightOption?.(null)}
+                onFocus={() => onHighlightOption?.(option)}
+                onBlur={() => onHighlightOption?.(null)}
               >
                 <p className="font-semibold text-ink">{formatMoves(option)}</p>
                 <p className="text-xs text-ink-3">{formatPairs(option)}</p>
