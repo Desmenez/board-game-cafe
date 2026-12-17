@@ -1,11 +1,6 @@
 import type { SpotsDieValue, SpotsDogDef } from './types.js';
 
-function dog(
-  id: string,
-  name: string,
-  spots: SpotsDieValue[],
-  pawprints: 0 | 1 | 2,
-): SpotsDogDef {
+function dog(id: string, name: string, spots: SpotsDieValue[], pawprints: 0 | 1 | 2): SpotsDogDef {
   return { id, name, spots, pawprints };
 }
 
@@ -24,7 +19,7 @@ export const SPOTS_DOGS: readonly SpotsDogDef[] = [
   dog('spots-dog-07', 'Pebble', [1, 4, 5], 1),
   dog('spots-dog-08', 'Wilbur', [1, 6, 3], 1),
   dog('spots-dog-09', 'Eloise', [4, 1], 0),
-  dog('spots-dog-10', "Cabbage, Ham & Taters", [4, 1, 4], 1),
+  dog('spots-dog-10', 'Cabbage, Ham & Taters', [4, 1, 4], 1),
   dog('spots-dog-11', 'Honcho', [6, 4, 1], 1),
   dog('spots-dog-12', 'Ursula', [1, 5], 0),
   dog('spots-dog-13', 'Mayor', [6, 1], 0),

@@ -1,12 +1,13 @@
-import { SPOTS_DOG_ART_HEIGHT, SPOTS_DOG_ART_WIDTH, type SpotsDieValue, type SpotsDogDef, type SpotsDogInstance } from 'shared';
+import {
+  SPOTS_DOG_ART_HEIGHT,
+  SPOTS_DOG_ART_WIDTH,
+  type SpotsDieValue,
+  type SpotsDogDef,
+  type SpotsDogInstance,
+} from 'shared';
 import { Dice } from '../../../components/ui';
 import { cn } from '../../../utils/cn';
-import {
-  spotsDogBlueUrl,
-  spotsDogGreyUrl,
-  spotsDogStubStyle,
-  spotsImgOnError,
-} from '../art';
+import { spotsDogBlueUrl, spotsDogGreyUrl, spotsDogStubStyle, spotsImgOnError } from '../art';
 
 /** Live Cloudinary dog faces are 342×243 WebP. */
 export const SPOTS_DOG_ART_ASPECT = `${SPOTS_DOG_ART_WIDTH} / ${SPOTS_DOG_ART_HEIGHT}`;
@@ -88,9 +89,7 @@ export function SpotsDogCard({
                   selected && 'ring-2 ring-[var(--color-pear)]',
                   clickable && 'cursor-pointer hover:scale-105',
                 )}
-                aria-label={
-                  placed != null ? `วางแล้ว ${placed}` : `ช่องว่างแต้ม ${need}`
-                }
+                aria-label={placed != null ? `วางแล้ว ${placed}` : `ช่องว่างแต้ม ${need}`}
               >
                 {placed != null ? (
                   <Dice value={placed} size="sm" aria-label={`${placed}`} />

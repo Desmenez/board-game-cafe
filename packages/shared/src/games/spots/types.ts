@@ -19,12 +19,7 @@ export type SpotsTrickColor = 'red' | 'yellow' | 'purple' | 'blue' | 'green';
 export type SpotsPhase = 'playing' | 'game_over';
 
 /** High-level turn interaction mode for the active player. */
-export type SpotsTurnMode =
-  | 'choose'
-  | 'placing'
-  | 'fetch-choose'
-  | 'may-roll'
-  | 'may-repeat';
+export type SpotsTurnMode = 'choose' | 'placing' | 'fetch-choose' | 'may-roll' | 'may-repeat';
 
 export interface SpotsDogDef {
   id: string;

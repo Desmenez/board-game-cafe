@@ -73,10 +73,7 @@ export function SpotsYard({ yard, yardTotal, treats, seatIndex = 0, compact }: P
                 }}
               />
             ) : null}
-            <span
-              hidden={Boolean(treatUrl)}
-              className="text-[0.65rem] font-bold text-amber-100"
-            >
+            <span hidden={Boolean(treatUrl)} className="text-[0.65rem] font-bold text-amber-100">
               treat
             </span>
           </div>

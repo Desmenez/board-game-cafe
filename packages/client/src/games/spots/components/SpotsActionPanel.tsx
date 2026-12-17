@@ -9,12 +9,7 @@ type Props = {
   onSelectDieIndex: (index: number | null) => void;
 };
 
-export function SpotsActionPanel({
-  view,
-  send,
-  selectedDieIndex,
-  onSelectDieIndex,
-}: Props) {
+export function SpotsActionPanel({ view, send, selectedDieIndex, onSelectDieIndex }: Props) {
   const turn = view.turn;
   const me = view.players.find((p) => p.id === view.myPlayerId);
 

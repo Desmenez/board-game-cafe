@@ -114,10 +114,7 @@ export function SpotsLayoutDemoPage() {
   const [showGuides, setShowGuides] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  const activeTarget = useMemo(
-    () => TARGETS.find((t) => t.id === target) ?? TARGETS[0]!,
-    [target],
-  );
+  const activeTarget = useMemo(() => TARGETS.find((t) => t.id === target) ?? TARGETS[0]!, [target]);
 
   const updateScalar = useCallback(
     (value: number) => {
@@ -195,11 +192,7 @@ export function SpotsLayoutDemoPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setShowGuides((v) => !v)}
-            >
+            <Button size="sm" variant="secondary" onClick={() => setShowGuides((v) => !v)}>
               Guides: {showGuides ? 'on' : 'off'}
             </Button>
             <Button

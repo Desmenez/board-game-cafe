@@ -410,11 +410,7 @@ function startTrick(state: SpotsState, player: SpotsPlayer, trickId: string): vo
   continueTrick(state, trickId, 0);
 }
 
-function resolveOptionalRoll(
-  state: SpotsState,
-  playerId: string,
-  doIt: boolean,
-): SpotsState {
+function resolveOptionalRoll(state: SpotsState, playerId: string, doIt: boolean): SpotsState {
   const next = cloneState(state);
   assertCurrentPlayer(next, playerId);
   const turn = next.turn;
@@ -700,11 +696,7 @@ function handleBuryRemaining(state: SpotsState, playerId: string): SpotsState {
   return next;
 }
 
-function handleFetchChoose(
-  state: SpotsState,
-  playerId: string,
-  value: SpotsDieValue,
-): SpotsState {
+function handleFetchChoose(state: SpotsState, playerId: string, value: SpotsDieValue): SpotsState {
   const next = cloneState(state);
   assertCurrentPlayer(next, playerId);
   if (next.turn.mode !== 'fetch-choose') return reject('ตอนนี้เลือกเลข Fetch ไม่ได้');

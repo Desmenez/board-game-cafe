@@ -55,8 +55,7 @@ export function SpotsBoardFrame({
       />
 
       {dogs.map((i) => {
-        const left =
-          dogStartLeft + layout.dogWidth / 2 + i * (layout.dogWidth + layout.dogGap);
+        const left = dogStartLeft + layout.dogWidth / 2 + i * (layout.dogWidth + layout.dogGap);
         return (
           <div
             key={`dog-${i}`}
