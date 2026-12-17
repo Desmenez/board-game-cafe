@@ -1,14 +1,20 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { SwdPlayerView } from 'shared';
+import {
+  SWD_PROGRESS_TOKENS,
+  SWD_WONDERS,
+  buildSwdStructureSlots,
+  type SwdPlayerView,
+} from 'shared';
 import { Button, Slider } from '../components/ui';
 import { AgeStructureBoard } from '../games/7-wonders-duel/components/AgeStructureBoard';
 import { MilitaryTrack } from '../games/7-wonders-duel/components/MilitaryTrack';
+import { SwdProgressFace } from '../games/7-wonders-duel/components/SwdProgressFace';
+import { SwdWonderFace } from '../games/7-wonders-duel/components/SwdWonderFace';
 import {
   DEFAULT_SWD_LAYOUT,
   type SevenWondersDuelBoardLayout,
 } from '../games/7-wonders-duel/boardLayout';
-import { buildSwdStructureSlots } from 'shared';
 
 type ScalarField =
   | 'originLeft'
@@ -296,6 +302,31 @@ export function SevenWondersDuelLayoutDemoPage() {
           <div className="space-y-3">
             <MilitaryTrack view={view} layout={layout} />
             <AgeStructureBoard view={view} layout={layout} showLabels={showLabels} />
+
+            <section className="card space-y-2 p-3">
+              <h2 className="text-sm font-semibold">Wonders (Cloudinary + stub fallback)</h2>
+              <div className="flex flex-wrap gap-2">
+                {SWD_WONDERS.map((w) => (
+                  <SwdWonderFace key={w.id} wonder={w} compact />
+                ))}
+              </div>
+            </section>
+
+            <section className="card space-y-2 p-3">
+              <h2 className="text-sm font-semibold">
+                Progress tokens (Cloudinary + stub fallback)
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {SWD_PROGRESS_TOKENS.map((t) => (
+                  <div key={t.id} className="flex flex-col items-center gap-0.5">
+                    <SwdProgressFace token={t} />
+                    <span className="max-w-[4rem] truncate text-center text-[0.55rem] text-ink-2">
+                      {t.name}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
         </div>
       </div>

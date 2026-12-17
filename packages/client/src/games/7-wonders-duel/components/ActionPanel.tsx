@@ -1,7 +1,7 @@
-import type { SwdCostBreakdown, SwdPlayerView, SwdWonderDef } from 'shared';
+import type { SwdCostBreakdown, SwdPlayerView } from 'shared';
 import { Button } from '../../../components/ui';
 import { SwdCardFace } from './SwdCardFace';
-import { swdWonderStubStyle } from '../art';
+import { SwdWonderFace } from './SwdWonderFace';
 
 type Props = {
   view: SwdPlayerView;
@@ -89,19 +89,16 @@ export function ActionPanel({
       <div className="space-y-2 border-t border-white/10 pt-2">
         <p className="text-xs text-ink-2">หรือใช้การ์ดสร้าง Wonder</p>
         <div className="flex flex-wrap gap-1">
-          {view.myUnbuiltWonders.map((w: SwdWonderDef) => {
-            const stub = swdWonderStubStyle(w.id);
+          {view.myUnbuiltWonders.map((w) => {
             const selected = selectedWonderId === w.id;
             return (
-              <button
+              <SwdWonderFace
                 key={w.id}
-                type="button"
-                className={`rounded px-2 py-1 text-[0.65rem] text-white ${selected ? 'ring-2 ring-[var(--color-pear)]' : ''}`}
-                style={{ background: stub.background }}
+                wonder={w}
+                compact
+                selected={selected}
                 onClick={() => onSelectWonder(selected ? null : w.id)}
-              >
-                {w.name}
-              </button>
+              />
             );
           })}
         </div>

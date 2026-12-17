@@ -1,8 +1,9 @@
-import { getSwdCard, getSwdWonder, type SwdPlayerPublic } from 'shared';
+import { getSwdCard, getSwdProgress, getSwdWonder, type SwdPlayerPublic } from 'shared';
 import { PlayerIdentity } from '../../../components/player-avatar';
 import { cn } from '../../../utils/cn';
 import { SwdCardFace } from './SwdCardFace';
-import { swdProgressStubStyle, swdWonderStubStyle } from '../art';
+import { SwdProgressFace } from './SwdProgressFace';
+import { SwdWonderFace } from './SwdWonderFace';
 
 type Props = {
   player: SwdPlayerPublic;
@@ -41,37 +42,22 @@ export function PlayerTableau({ player, myId, isCurrent, className }: Props) {
       <div className="flex flex-wrap gap-1">
         {player.wonders.map((w) => {
           const def = getSwdWonder(w.wonderId);
-          const stub = swdWonderStubStyle(w.wonderId);
           return (
-            <div
+            <SwdWonderFace
               key={w.wonderId}
-              className={cn(
-                'rounded px-2 py-1 text-[0.65rem] text-white',
-                w.built ? 'opacity-100' : 'opacity-50 outline outline-dashed outline-white/40',
-              )}
-              style={{ background: stub.background }}
-              title={def.name}
-            >
-              {def.name}
-              {w.built ? ' ✓' : ''}
-            </div>
+              wonder={def}
+              compact
+              built={w.built}
+              dimmed={!w.built}
+            />
           );
         })}
       </div>
 
       <div className="flex flex-wrap gap-1">
-        {player.progress.map((id) => {
-          const stub = swdProgressStubStyle(id);
-          return (
-            <span
-              key={id}
-              className="rounded-full px-2 py-0.5 text-[0.6rem] text-white"
-              style={{ background: stub.background }}
-            >
-              {stub.label}
-            </span>
-          );
-        })}
+        {player.progress.map((id) => (
+          <SwdProgressFace key={id} token={getSwdProgress(id)} compact />
+        ))}
       </div>
 
       <div className="space-y-1">

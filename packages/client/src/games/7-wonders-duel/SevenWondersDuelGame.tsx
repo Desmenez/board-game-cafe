@@ -14,7 +14,7 @@ import {
   WonderDraftModal,
 } from './components/SwdModals';
 import { SWD_GAME_OVER_TITLE_ID, SwdGameOverBody } from './components/SwdGameOverBody';
-import { swdProgressStubStyle } from './art';
+import { SwdProgressFace } from './components/SwdProgressFace';
 
 type Props = {
   gameState: SwdPlayerView;
@@ -62,18 +62,14 @@ export function SevenWondersDuelGame({ gameState, myId, sendAction, onLeave, onR
         <MilitaryTrack view={view} />
 
         <div className="flex flex-wrap justify-center gap-2">
-          {view.boardProgress.map((t) => {
-            const stub = swdProgressStubStyle(t.id);
-            return (
-              <span
-                key={t.id}
-                className="rounded-full px-2 py-1 text-[0.65rem] text-white"
-                style={{ background: stub.background }}
-              >
+          {view.boardProgress.map((t) => (
+            <div key={t.id} className="flex flex-col items-center gap-0.5">
+              <SwdProgressFace token={t} compact />
+              <span className="max-w-[3.5rem] truncate text-center text-[0.55rem] text-ink-2">
                 {t.name}
               </span>
-            );
-          })}
+            </div>
+          ))}
         </div>
 
         <AgeStructureBoard

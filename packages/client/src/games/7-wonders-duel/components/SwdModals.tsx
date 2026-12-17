@@ -1,7 +1,8 @@
 import { getSwdCard, type SwdPlayerView } from 'shared';
 import { Button, Dialog, DialogDescription, DialogTitle } from '../../../components/ui';
 import { SwdCardFace } from './SwdCardFace';
-import { swdProgressStubStyle, swdWonderStubStyle } from '../art';
+import { SwdProgressFace } from './SwdProgressFace';
+import { SwdWonderFace } from './SwdWonderFace';
 
 export function WonderDraftModal({
   view,
@@ -24,24 +25,16 @@ export function WonderDraftModal({
         {view.canAct ? 'เลือก 1 ชิ้น' : 'รอคู่แข่งเลือก...'} · pick {view.draftPickIndex + 1}/8
       </DialogDescription>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        {view.draftOffer.map((w) => {
-          const stub = swdWonderStubStyle(w.id);
-          return (
-            <button
-              key={w.id}
-              type="button"
-              disabled={!view.canAct}
-              onClick={() => onPick(w.id)}
-              className="rounded-lg p-3 text-left text-sm text-white disabled:opacity-50"
-              style={{ background: stub.background }}
-            >
-              <p className="font-semibold">{w.name}</p>
-              <p className="text-xs opacity-80">
-                {w.vp} VP · ⚔{w.shields}
-              </p>
-            </button>
-          );
-        })}
+        {view.draftOffer.map((w) => (
+          <SwdWonderFace
+            key={w.id}
+            wonder={w}
+            className="h-28 w-full"
+            dimmed={!view.canAct}
+            onClick={view.canAct ? () => onPick(w.id) : undefined}
+            stubDetail={`${w.vp} VP · ⚔${w.shields}`}
+          />
+        ))}
       </div>
     </Dialog>
   );
@@ -70,20 +63,13 @@ export function ProgressPickModal({
       <DialogTitle>
         {view.phase === 'choose_progress_library' ? 'Great Library' : 'เลือก Progress Token'}
       </DialogTitle>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {options.map((t) => {
-          const stub = swdProgressStubStyle(t.id);
-          return (
-            <Button
-              key={t.id}
-              type="button"
-              onClick={() => onPick(t.id)}
-              style={{ background: stub.background }}
-            >
-              {t.name}
-            </Button>
-          );
-        })}
+      <div className="mt-3 flex flex-wrap gap-3">
+        {options.map((t) => (
+          <div key={t.id} className="flex flex-col items-center gap-1">
+            <SwdProgressFace token={t} onClick={() => onPick(t.id)} />
+            <span className="max-w-[4.5rem] text-center text-[0.65rem] text-ink-2">{t.name}</span>
+          </div>
+        ))}
       </div>
     </Dialog>
   );
