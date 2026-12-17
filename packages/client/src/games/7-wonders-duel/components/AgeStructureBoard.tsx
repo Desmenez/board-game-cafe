@@ -1,4 +1,5 @@
-import type { SwdPlayerView } from 'shared';
+import { useEffect, useState } from 'react';
+import type { SwdCardBack, SwdPlayerView } from 'shared';
 import { cn } from '../../../utils/cn';
 import { swdArtUrl, swdGuildBackStubStyle } from '../art';
 import { DEFAULT_SWD_LAYOUT, type SevenWondersDuelBoardLayout } from '../boardLayout';
@@ -11,6 +12,59 @@ type Props = {
   onSelectSlot?: (slotIndex: number) => void;
   showLabels?: boolean;
 };
+
+function FaceDownCardBack({
+  cardBack,
+  canPick,
+  selected,
+  onSelect,
+}: {
+  cardBack: SwdCardBack;
+  canPick: boolean;
+  selected: boolean;
+  onSelect?: () => void;
+}) {
+  const backUrl = swdArtUrl(`backs/${cardBack}`);
+  const isGuildBack = cardBack === 'guild';
+  const guildStub = swdGuildBackStubStyle();
+  const [artOk, setArtOk] = useState(false);
+
+  useEffect(() => {
+    setArtOk(false);
+  }, [backUrl]);
+
+  const label = isGuildBack ? 'Guild' : cardBack.replace('age-', 'Age ');
+
+  return (
+    <button
+      type="button"
+      disabled={!canPick}
+      onClick={canPick ? onSelect : undefined}
+      className={cn(
+        'relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden rounded-md border border-white/20 text-[0.5rem] text-white/80',
+        !isGuildBack && 'bg-slate-800',
+        canPick && 'hover:ring-2 hover:ring-[var(--color-pear)]',
+        selected && 'ring-2 ring-[var(--color-pear)]',
+      )}
+      style={isGuildBack ? { background: guildStub.background } : undefined}
+    >
+      {backUrl ? (
+        <img
+          key={backUrl}
+          src={backUrl}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+          onLoad={() => setArtOk(true)}
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+            setArtOk(false);
+          }}
+        />
+      ) : null}
+      {!artOk ? <span className="relative z-[1]">{label}</span> : null}
+    </button>
+  );
+}
 
 export function AgeStructureBoard({
   view,
@@ -31,10 +85,6 @@ export function AgeStructureBoard({
       {active.map((slot) => {
         const left = layout.structureOrigin.left + (slot.absCol - 6) * (layout.structureColGap / 2);
         const top = layout.structureOrigin.top + (slot.row - maxRow / 2) * layout.structureRowGap;
-        const backKey = `backs/${slot.cardBack}` as const;
-        const backUrl = swdArtUrl(backKey);
-        const isGuildBack = slot.cardBack === 'guild';
-        const guildStub = swdGuildBackStubStyle();
         const canPick = Boolean(onSelectSlot && slot.accessible && view.canAct);
 
         return (
@@ -57,32 +107,12 @@ export function AgeStructureBoard({
                 className={cn('!h-auto !w-full', slot.accessible && 'brightness-110')}
               />
             ) : (
-              <button
-                type="button"
-                disabled={!canPick}
-                onClick={canPick ? () => onSelectSlot?.(slot.slotIndex) : undefined}
-                className={cn(
-                  'relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden rounded-md border border-white/20 text-[0.5rem] text-white/80',
-                  !isGuildBack && 'bg-slate-800',
-                  canPick && 'hover:ring-2 hover:ring-[var(--color-pear)]',
-                  selectedSlot === slot.slotIndex && 'ring-2 ring-[var(--color-pear)]',
-                )}
-                style={isGuildBack ? { background: guildStub.background } : undefined}
-              >
-                {backUrl ? (
-                  <img
-                    src={backUrl}
-                    alt=""
-                    className="absolute inset-0 h-full w-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                ) : null}
-                <span className="relative z-[1]">
-                  {isGuildBack ? 'Guild' : slot.cardBack.replace('age-', 'Age ')}
-                </span>
-              </button>
+              <FaceDownCardBack
+                cardBack={slot.cardBack}
+                canPick={canPick}
+                selected={selectedSlot === slot.slotIndex}
+                onSelect={() => onSelectSlot?.(slot.slotIndex)}
+              />
             )}
             {showLabels ? (
               <span className="mt-0.5 block text-center text-[0.5rem] text-white/50">
