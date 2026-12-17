@@ -9,6 +9,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CupTheCrabAction, CupTheCrabCard, CupTheCrabPlayerView } from 'shared';
 import { GamePlayHeader, GameShell } from '../../components/game-shell';
 import {
+  useHandOrder,
+  withHandSorting,
   PlayerHand,
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   PLAYER_HAND_DOCK_RESERVE_PX,
@@ -118,6 +120,7 @@ function MyScorePileSection({
 }
 
 export function CupTheCrabGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [playDragCardId, setPlayDragCardId] = useState<string | null>(null);
 
@@ -298,9 +301,10 @@ export function CupTheCrabGame({ gameState, myId, sendAction, onLeave, onRestart
 
       <DndContext
         sensors={playSensors}
-        collisionDetection={pointerWithin}
+        collisionDetection={withHandSorting(pointerWithin)}
         autoScroll={{ threshold: { x: 0.12, y: 0.18 } }}
         onDragStart={onPlayDragStart}
+        onDragCancel={() => setPlayDragCardId(null)}
         onDragEnd={onPlayDragEnd}
       >
         <CtcPlayColumns
@@ -386,6 +390,7 @@ export function CupTheCrabGame({ gameState, myId, sendAction, onLeave, onRestart
 
         {handCards.length > 0 && (
           <PlayerHand
+            {...handOrder}
             cards={handCards}
             getCardId={(c) => c.id}
             dragMode={gameState.phase === 'play' ? 'play' : 'none'}

@@ -28,6 +28,8 @@ import {
 } from 'shared';
 import { Button } from '../../components/ui';
 import {
+  DrawToHand,
+  withHandSorting,
   PlayerHand,
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   PLAYER_HAND_DOCK_RESERVE_PX,
@@ -207,6 +209,7 @@ export function ExplodingKittensGame({
   const [handZoomCardType, setHandZoomCardType] = useState<ExplodingKittensCardType | null>(null);
   const [reactionPassEndsAt, setReactionPassEndsAt] = useState<number | null>(null);
   const [, setReactionCountdownTick] = useState(0);
+  const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
   const drawPileRef = useRef<HTMLDivElement>(null);
   const [seeFutureModalOpen, setSeeFutureModalOpen] = useState(false);
   const seeFuturePeekKey = gs.seenTopCards?.join('|') ?? '';
@@ -941,7 +944,7 @@ export function ExplodingKittensGame({
 
       <DndContext
         sensors={tablePlaySensors}
-        collisionDetection={pointerWithin}
+        collisionDetection={withHandSorting(pointerWithin)}
         autoScroll={{ threshold: { x: 0.12, y: 0.18 } }}
         onDragStart={onTableDragStart}
         onDragCancel={() => setHandDragCardId(null)}
@@ -951,31 +954,59 @@ export function ExplodingKittensGame({
           <div className="ek-piles-grid">
             <div className="ek-pile-box ek-pile-draw">
               <h4 className="ek-pile-title">กองจั่ว</h4>
-              {gs.drawPileTopFaceUp === 'imploding_kitten' ? (
-                <div className="ek-draw-face-up" title="Imploding Kitten คว่ำหน้า">
-                  <img
-                    src={CARD_IMAGE.imploding_kitten}
-                    alt={CARD_LABEL.imploding_kitten}
-                    className="ek-draw-face-up__img"
+              <DrawToHand
+                label="จั่วการ์ด"
+                src={
+                  gs.drawPileTopFaceUp === 'imploding_kitten'
+                    ? CARD_IMAGE.imploding_kitten
+                    : CARD_BACK_URL
+                }
+                onDraw={
+                  canDrawCard
+                    ? (origin) => {
+                        setDrawFromRect(origin);
+                        startDraw();
+                      }
+                    : undefined
+                }
+              >
+                {gs.drawPileTopFaceUp === 'imploding_kitten' ? (
+                  <div
+                    ref={drawPileRef}
+                    className="ek-draw-face-up"
+                    title="Imploding Kitten คว่ำหน้า"
+                  >
+                    <img
+                      src={CARD_IMAGE.imploding_kitten}
+                      alt={CARD_LABEL.imploding_kitten}
+                      className="ek-draw-face-up__img"
+                    />
+                    <span className="ek-draw-face-up__badge">คว่ำหน้า</span>
+                  </div>
+                ) : (
+                  <DeckStack
+                    ref={drawPileRef}
+                    backSrc={CARD_BACK_URL}
+                    className="ek-deck-stack"
+                    motionClassName="ek-deck-stack-motion"
+                    layerClassName="ek-deck-layer"
+                    shuffleTick={deckShuffleTick}
                   />
-                  <span className="ek-draw-face-up__badge">คว่ำหน้า</span>
-                </div>
-              ) : (
-                <DeckStack
-                  ref={drawPileRef}
-                  backSrc={CARD_BACK_URL}
-                  className="ek-deck-stack"
-                  motionClassName="ek-deck-stack-motion"
-                  layerClassName="ek-deck-layer"
-                  shuffleTick={deckShuffleTick}
-                />
-              )}
+                )}
+              </DrawToHand>
               <div>
                 <p className="ek-pile-count">{gs.drawPileCount} ใบ</p>
                 {gs.playDirection === -1 ? (
                   <p className="ek-pile-play-hint">ทิศทาง: ย้อนกลับ</p>
                 ) : null}
-                <Button className="ek-pile-action" disabled={!canDrawCard} onClick={startDraw}>
+                <Button
+                  className="ek-pile-action"
+                  disabled={!canDrawCard}
+                  onClick={() => {
+                    setDrawFromRect(null);
+                    startDraw();
+                  }}
+                >
                   จั่วการ์ด
                 </Button>
               </div>
@@ -1072,8 +1103,8 @@ export function ExplodingKittensGame({
             selectedIds={handSelectActive && !handOrganizeMode ? selectedPlayIds : []}
             onSelectToggle={handSelectActive && !handOrganizeMode ? toggleHandSelect : undefined}
             disabledCardIds={disabledHandCardIds}
-            onReorder={handOrganizeMode ? onHandReorder : undefined}
-            drawAnimation={{ newlyDrawnIds, drawFromRef: drawPileRef }}
+            onReorder={onHandReorder}
+            drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: drawPileRef }}
             getPreview={(card) => ({
               src: isBlind ? CARD_BACK_URL : CARD_IMAGE[card.type],
               alt: isBlind ? 'การ์ดคว่ำ' : CARD_LABEL[card.type],
@@ -1104,7 +1135,11 @@ export function ExplodingKittensGame({
 
         <DragOverlay dropAnimation={null}>
           {handDragCard ? (
-            <img src={CARD_IMAGE[handDragCard.type]} alt="" className="player-hand-drag-overlay" />
+            <img
+              src={isBlind ? CARD_BACK_URL : CARD_IMAGE[handDragCard.type]}
+              alt=""
+              className="player-hand-drag-overlay"
+            />
           ) : null}
         </DragOverlay>
       </DndContext>

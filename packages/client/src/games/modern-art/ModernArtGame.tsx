@@ -15,7 +15,11 @@ import {
 } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
 import { PlayerRosterStrip } from '../../components/player-roster';
-import { PlayerHand, PLAYER_HAND_DOCK_PEEK_RESERVE_PX } from '../../components/player-hand';
+import {
+  useHandOrder,
+  PlayerHand,
+  PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
+} from '../../components/player-hand';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { modernArtPaintingAlt, modernArtPaintingUrl } from './art';
 import { ModernArtActionPanel } from './components/ModernArtActionPanel';
@@ -54,6 +58,7 @@ function isYourTurn(you: ModernArtPlayerView['you']): boolean {
 }
 
 export function ModernArtGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
   const view = gameState;
   const you = view.you;
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -129,6 +134,7 @@ export function ModernArtGame({ gameState, myId, sendAction, onLeave, onRestart 
 
       {showHand ? (
         <PlayerHand
+          {...handOrder}
           cards={you.hand}
           getCardId={(c: ModernArtCard) => c.id}
           dragMode="none"

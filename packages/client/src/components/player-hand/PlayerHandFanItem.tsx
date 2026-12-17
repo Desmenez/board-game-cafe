@@ -153,10 +153,21 @@ export function PlayerHandFanItemPlain(props: PlayerHandFanItemContentProps) {
 }
 
 export function PlayerHandFanItemSortable(props: PlayerHandFanItemContentProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: props.cardId,
+  const play = props.dragMode === 'play';
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: play ? `${props.draggableIdPrefix}-${props.cardId}` : props.cardId,
+    data: { handGroup: props.draggableIdPrefix },
   });
-  const isLifted = (props.isHovered || props.isPinned || isDragging) && !props.isDrawing;
+  const isLifted =
+    (props.isHovered || props.isPinned || isDragging) && !props.isDrawing && !(play && isDragging);
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -174,11 +185,18 @@ export function PlayerHandFanItemSortable(props: PlayerHandFanItemContentProps) 
       isDrawing={props.isDrawing}
       slotRef={slotRef}
       style={style}
-      dragAttributes={attributes}
-      dragListeners={listeners}
+      dragAttributes={play ? undefined : attributes}
+      dragListeners={play ? undefined : listeners}
       className={isDragging ? 'player-hand-fan__item--dragging' : undefined}
     >
-      <PlayerHandCardButton {...props} isLifted={isLifted} face={props.face} />
+      <PlayerHandCardButton
+        {...props}
+        isLifted={isLifted}
+        isPlayDragging={play && isDragging}
+        dragAttributes={play ? attributes : undefined}
+        dragListeners={play ? listeners : undefined}
+        activatorRef={play ? setActivatorNodeRef : undefined}
+      />
     </FanItemShell>
   );
 }

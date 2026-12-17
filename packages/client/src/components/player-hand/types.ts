@@ -36,6 +36,7 @@ export type PlayerHandProps<T> = {
   onCardDoubleClick?: (id: string, card: T) => void;
   dragMode?: PlayerHandDragMode;
   onReorder?: (orderedIds: string[]) => void;
+  displayOrder?: readonly string[];
   /** Prefix for @dnd-kit ids in play mode, e.g. `hand` → `hand-${cardId}` */
   draggableIdPrefix?: string;
   drawAnimation?: PlayerHandDrawAnimation;

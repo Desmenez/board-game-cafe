@@ -1,15 +1,18 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   DndContext,
   DragOverlay,
   pointerWithin,
+  useDraggable,
   useDroppable,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { Link } from 'react-router-dom';
 import {
   PlayerHand,
+  withHandSorting,
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   PLAYER_HAND_DOCK_RESERVE_PX,
   useNewlyDrawnCardIds,
@@ -40,19 +43,48 @@ let nextCardNum = 1;
 function makeCard(): DemoCard {
   const n = nextCardNum++;
   const src = CARD_IMAGES[n % CARD_IMAGES.length] ?? DEMO_DECK_IMAGE;
-  return { id: `demo-${n}`, label: `การ์ด ${n}`, src };
+  // Unlike randomUUID, getRandomValues also works over HTTP on a LAN.
+  const nonce = crypto.getRandomValues(new Uint32Array(2)).join('-');
+  return { id: `demo-${n}-${nonce}`, label: `การ์ด ${n}`, src };
+}
+
+const DECK = 'demo-deck';
+const HAND = 'demo-hand-zone';
+
+const detectDrop: CollisionDetection = withHandSorting((args) =>
+  pointerWithin(args).filter(
+    ({ id }) => id === (args.active.id === DECK ? HAND : 'demo-play-zone'),
+  ),
+);
+
+function HandTarget({ active }: { active: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: HAND });
+  return (
+    <div ref={setNodeRef} className="ph-demo-target" data-over={isOver} aria-live="polite">
+      {active && <span>{isOver ? 'ปล่อยเพื่อจั่ว' : 'ลากมาที่มือ'}</span>}
+    </div>
+  );
 }
 
 function PlayDropBoard({
   dragging,
   tableCards,
   onClearTable,
+  deckRef,
+  deckRemaining,
+  onDraw,
+  lastPlay,
 }: {
   dragging: boolean;
   tableCards: DemoCard[];
   onClearTable: () => void;
+  deckRef: RefObject<HTMLSpanElement | null>;
+  deckRemaining: number;
+  onDraw: () => void;
+  lastPlay: string | null;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'demo-play-zone' });
+  const deck = useDraggable({ id: DECK, disabled: deckRemaining === 0 });
 
   return (
     <section className="ph-demo-table" aria-label="โต๊ะเล่น">
@@ -66,25 +98,65 @@ function PlayDropBoard({
           .filter(Boolean)
           .join(' ')}
       >
-        <p className="ph-demo-table__label">{isOver ? 'ปล่อยนิ้วเพื่อวางการ์ด' : 'โซนวางการ์ด'}</p>
+        <header className="ph-demo-table__header">
+          <div>
+            <p className="ph-demo-table__eyebrow">ตาของคุณ</p>
+            <p className="ph-demo-table__label">
+              {isOver
+                ? 'ปล่อยเพื่อเล่นการ์ด'
+                : dragging
+                  ? 'ลากซ้ายขวาเพื่อจัดมือ'
+                  : 'เลือกการ์ดจากมือ'}
+            </p>
+          </div>
+          <p className="ph-demo-table__count">บนโต๊ะ {tableCards.length} ใบ</p>
+        </header>
+
+        <div className="ph-demo-table__stage">
+          <button
+            {...deck.attributes}
+            {...deck.listeners}
+            ref={deck.setNodeRef}
+            type="button"
+            className="ph-demo-deck"
+            onClick={onDraw}
+            disabled={deckRemaining === 0}
+            aria-label={
+              deckRemaining === 0 ? 'กองจั่วหมดแล้ว' : `จั่วการ์ด เหลือ ${deckRemaining} ใบ`
+            }
+          >
+            <span ref={deckRef} className="ph-demo-deck__stack" aria-hidden="true">
+              <img draggable={false} src={DEMO_DECK_IMAGE} alt="" />
+            </span>
+            <span className="ph-demo-deck__label">
+              {deckRemaining === 0 ? 'กองหมดแล้ว' : 'จั่วการ์ด'}
+            </span>
+            <span className="ph-demo-deck__count">{deckRemaining} ใบ</span>
+          </button>
+
+          <div className="ph-demo-table__played" aria-label="การ์ดบนโต๊ะ" aria-live="polite">
+            {tableCards.length === 0 ? (
+              <p className="ph-demo-table__played-empty">
+                {dragging ? 'วางการ์ดที่นี่' : 'ลากการ์ดจากมือมาวางที่นี่'}
+              </p>
+            ) : (
+              tableCards.map((card) => (
+                <figure key={card.id} className="ph-demo-played-card">
+                  <img src={card.src} alt={card.label} />
+                  <figcaption className="ph-demo-played-card__cap">{card.label}</figcaption>
+                </figure>
+              ))
+            )}
+          </div>
+        </div>
+
         <p className="ph-demo-table__hint">
           {dragging
-            ? 'ปล่อยนิ้วบนโซนนี้เพื่อเล่นการ์ด'
-            : 'กดค้างการ์ด ~¼ วินาที แล้วลากมาวาง · ปัดที่ช่องว่างมือเพื่อเลื่อน'}
+            ? 'ปล่อยในมือเพื่อจัดเรียง · ปล่อยบนโต๊ะเพื่อเล่น'
+            : lastPlay
+              ? `เล่น ${lastPlay} แล้ว · จั่วเพิ่มหรือเลือกใบถัดไป`
+              : 'แตะหรือลากเพื่อจั่ว · กดค้างแล้วลากซ้ายขวาเพื่อจัดมือ · ลากขึ้นโต๊ะเพื่อเล่น'}
         </p>
-
-        <div className="ph-demo-table__played" aria-label="การ์ดบนโต๊ะ">
-          {tableCards.length === 0 ? (
-            <p className="ph-demo-table__played-empty">ยังไม่มีการ์ดบนโต๊ะ</p>
-          ) : (
-            tableCards.map((card) => (
-              <figure key={card.id} className="ph-demo-played-card">
-                <img src={card.src} alt={card.label} />
-                <figcaption className="ph-demo-played-card__cap">{card.label}</figcaption>
-              </figure>
-            ))
-          )}
-        </div>
       </div>
 
       {tableCards.length > 0 ? (
@@ -97,9 +169,11 @@ function PlayDropBoard({
 }
 
 export function PlayerHandDemoPage() {
-  const deckRef = useRef<HTMLButtonElement>(null);
+  const deckRef = useRef<HTMLSpanElement>(null);
+  const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
   const [cards, setCards] = useState<DemoCard[]>(() => [makeCard(), makeCard(), makeCard()]);
   const [tableCards, setTableCards] = useState<DemoCard[]>([]);
+  const [deckRemaining, setDeckRemaining] = useState(24);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [dragMode, setDragMode] = useState<PlayerHandDragMode>('play');
   const [playDragId, setPlayDragId] = useState<string | null>(null);
@@ -111,9 +185,17 @@ export function PlayerHandDemoPage() {
   const isPlayDragging = playDragId !== null;
   useLockBodyScroll(isPlayDragging);
 
-  const drawCard = useCallback(() => {
-    setCards((prev) => [...prev, makeCard()]);
-  }, []);
+  const drawing = playDragId === DECK;
+  const drawCard = useCallback(
+    (origin: DOMRect | null = null) => {
+      if (deckRemaining === 0) return;
+      const card = makeCard();
+      setDrawFromRect(origin);
+      setDeckRemaining((prev) => Math.max(0, prev - 1));
+      setCards((prev) => [...prev, card]);
+    },
+    [deckRemaining],
+  );
 
   const toggleSelect = useCallback((id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -129,6 +211,13 @@ export function PlayerHandDemoPage() {
   const onPlayDragEnd = useCallback(
     (event: DragEndEvent) => {
       setPlayDragId(null);
+      if (event.active.id === DECK) {
+        if (event.over?.id === HAND) {
+          const rect = event.active.rect.current.translated;
+          drawCard(rect && new DOMRect(rect.left, rect.top, rect.width, rect.height));
+        }
+        return;
+      }
       if (event.over?.id !== 'demo-play-zone' || !event.active.id.toString().startsWith('hand-')) {
         return;
       }
@@ -139,13 +228,14 @@ export function PlayerHandDemoPage() {
       setCards((prev) => prev.filter((c) => c.id !== cardId));
       setTableCards((t) => (t.some((c) => c.id === cardId) ? t : [...t, played]));
       setSelectedIds((prev) => prev.filter((id) => id !== cardId));
-      setLastPlay(cardId);
+      setLastPlay(played.label);
     },
-    [cards],
+    [cards, drawCard],
   );
 
   const onPlayDragStart = useCallback((event: DragStartEvent) => {
     const id = event.active.id.toString();
+    if (id === DECK) setPlayDragId(DECK);
     if (id.startsWith('hand-')) setPlayDragId(id.replace(/^hand-/, ''));
   }, []);
 
@@ -158,11 +248,11 @@ export function PlayerHandDemoPage() {
       selectedIds={dragMode === 'play' ? [] : selectedIds}
       onSelectToggle={dragMode === 'play' ? undefined : toggleSelect}
       dragMode={dragMode}
-      onReorder={dragMode === 'reorder' ? onReorder : undefined}
+      onReorder={dragMode === 'none' ? undefined : onReorder}
       draggableIdPrefix="hand"
-      drawAnimation={{ newlyDrawnIds, drawFromRef: deckRef }}
+      drawAnimation={{ newlyDrawnIds, drawFromRef: deckRef, drawFromRect }}
       getPreview={(c) => ({ src: c.src, alt: c.label, caption: c.label })}
-      renderCard={({ card }) => <img src={card.src} alt={card.label} />}
+      renderCard={({ card }) => <img draggable={false} src={card.src} alt={card.label} />}
     />
   );
 
@@ -225,26 +315,19 @@ export function PlayerHandDemoPage() {
         </Button>
       </div>
 
-      <div className="card flex flex-wrap gap-3 items-start">
-        <Button ref={deckRef} type="button" variant="primary" onClick={drawCard}>
-          จั่วการ์ด (animation จากปุ่มนี้)
-        </Button>
-        <p
-          style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.875rem', maxWidth: 420 }}
-        >
-          {dragMode === 'play'
-            ? 'โหมด play: กดค้างการ์ด ~¼ วินาที แล้วลากไปโซนด้านบน · อย่าปัดทันที (จะเลื่อนหน้า)'
-            : 'คลิกการ์ดเพื่อเลือก · double-click ดูใหญ่ · บนมือถือแตะเพื่อ lift'}
-          {dragMode === 'reorder' ? ' · โหมด reorder: ลากการ์ดบนมือเพื่อสลับตำแหน่ง' : ''}
-          {lastPlay ? ` · เล่นล่าสุด: ${lastPlay}` : ''}
-        </p>
-      </div>
-
       {dragMode === 'play' ? (
         <DndContext
           sensors={playSensors}
-          collisionDetection={pointerWithin}
-          autoScroll={{ threshold: { x: 0.12, y: 0.18 } }}
+          collisionDetection={detectDrop}
+          autoScroll={
+            drawing
+              ? false
+              : {
+                  canScroll: (node) => node.classList.contains('player-hand-fan-scroll'),
+                  threshold: { x: 0.12, y: 0 },
+                }
+          }
+          onDragCancel={() => setPlayDragId(null)}
           onDragStart={onPlayDragStart}
           onDragEnd={onPlayDragEnd}
         >
@@ -254,14 +337,21 @@ export function PlayerHandDemoPage() {
               .join(' ')}
           >
             <PlayDropBoard
-              dragging={playDragId !== null}
+              dragging={isPlayDragging && !drawing}
               tableCards={tableCards}
               onClearTable={() => setTableCards([])}
+              deckRef={deckRef}
+              deckRemaining={deckRemaining}
+              onDraw={() => drawCard()}
+              lastPlay={lastPlay}
             />
             {hand}
+            <HandTarget active={drawing} />
           </div>
           <DragOverlay dropAnimation={null}>
-            {activeCard ? (
+            {drawing ? (
+              <img src={DEMO_DECK_IMAGE} alt="" className="ph-demo-draw-overlay" />
+            ) : activeCard ? (
               <img src={activeCard.src} alt="" className="player-hand-drag-overlay" />
             ) : null}
           </DragOverlay>

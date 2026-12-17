@@ -23,6 +23,8 @@ import {
   GameShell,
 } from '../../components/game-shell';
 import {
+  useHandOrder,
+  withHandSorting,
   PlayerHand,
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   useLockBodyScroll,
@@ -159,6 +161,7 @@ function HideoutSlot({ slot, isFugitive }: { slot: FugitiveHideoutView; isFugiti
 }
 
 export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
   const send = (action: FugitiveAction) => sendAction(action);
 
   const isFugitive = gs.myRole === 'fugitive';
@@ -177,7 +180,8 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
   const hand = useMemo(() => gs.myHand ?? [], [gs.myHand]);
   const handVisible = useMemo(() => filterHandForDisplay(hand, staging), [hand, staging]);
   const handVisibleIds = useMemo(() => handVisible.map((c) => handCardId(c)), [handVisible]);
-  const newlyDrawn = useNewlyDrawnCardIds(handVisibleIds);
+  const [drawOrigin, setDrawOrigin] = useState<DOMRect | null>(null);
+  const newlyDrawn = useNewlyDrawnCardIds(useMemo(() => hand.map(handCardId), [hand]));
 
   const playSensors = usePlayDragSensors();
   const isDragging = dragCard !== null || dragPile !== null;
@@ -237,7 +241,8 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
   );
 
   const onDraw = useCallback(
-    (pile: FugitiveDrawPile) => {
+    (pile: FugitiveDrawPile, origin: DOMRect | null) => {
+      setDrawOrigin(origin);
       sendAction({ type: 'draw', pile });
     },
     [sendAction],
@@ -263,7 +268,10 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
 
       const pile = parsePileDragId(activeId);
       if (pile !== null) {
-        if (gs.canDraw && overId === FUGITIVE_DROP_HAND) onDraw(pile);
+        if (gs.canDraw && overId === FUGITIVE_DROP_HAND) {
+          const rect = event.active.rect.current.translated;
+          onDraw(pile, rect && new DOMRect(rect.left, rect.top, rect.width, rect.height));
+        }
         return;
       }
 
@@ -487,8 +495,12 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
 
       <DndContext
         sensors={playSensors}
-        collisionDetection={pointerWithin}
+        collisionDetection={withHandSorting(pointerWithin)}
         onDragStart={onDragStart}
+        onDragCancel={() => {
+          setDragPile(null);
+          setDragCard(null);
+        }}
         onDragEnd={onDragEnd}
       >
         <section className="card fugitive-track-wrap" aria-label="เส้นทาง hideout">
@@ -544,6 +556,7 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
         <FugitiveHandDropZone active={gs.canDraw}>
           {handVisible.length > 0 && gs.phase !== 'game_over' && (
             <PlayerHand
+              {...handOrder}
               cards={handVisible}
               getCardId={(c) => handCardId(c)}
               dragMode={gs.canPlaceHideout ? 'play' : 'none'}
@@ -567,7 +580,7 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
                 alt: `การ์ด ${c}`,
                 caption: `Sprint +${sprintValue(c)}`,
               })}
-              drawAnimation={{ newlyDrawnIds: newlyDrawn }}
+              drawAnimation={{ newlyDrawnIds: newlyDrawn, drawFromRect: drawOrigin }}
               aria-label="มือของคุณ"
             />
           )}
