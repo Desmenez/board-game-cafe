@@ -1,19 +1,20 @@
+/* Shake/pulse must not change the banner's resting center (no net translate). */
 @keyframes cant-stop-bust-shake {
   0%,
   100% {
-    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    transform: rotate(0deg) scale(1);
   }
   20% {
-    transform: translate(-50%, -50%) rotate(-2.5deg) scale(1.03);
+    transform: rotate(-2.5deg) scale(1.03);
   }
   40% {
-    transform: translate(-50%, -50%) rotate(2.5deg) scale(1.04);
+    transform: rotate(2.5deg) scale(1.04);
   }
   60% {
-    transform: translate(-50%, -50%) rotate(-1.5deg) scale(1.02);
+    transform: rotate(-1.5deg) scale(1.02);
   }
   80% {
-    transform: translate(-50%, -50%) rotate(1.5deg) scale(1.03);
+    transform: rotate(1.5deg) scale(1.03);
   }
 }
 

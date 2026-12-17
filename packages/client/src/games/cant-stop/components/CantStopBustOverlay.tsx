@@ -20,6 +20,7 @@ type Props = {
 /**
  * Board-centered bust banner (~2.5s) + flash of lost runner positions.
  * Fires once per `bustInfo.seq` so every client (including waiters) sees it.
+ * Centering uses flex (not transform) so shake/pulse cannot shift resting position.
  */
 export function CantStopBustOverlay({
   bustInfo,
@@ -71,34 +72,36 @@ export function CantStopBustOverlay({
         );
       })}
 
-      <div
-        className={cn(
-          'cant-stop-bust-banner absolute top-1/2 left-1/2 w-[min(92%,22rem)] -translate-x-1/2 -translate-y-1/2',
-          'rounded-2xl border-2 border-red-400 bg-red-950/95 px-4 py-3 text-center shadow-2xl',
-        )}
-      >
-        <p className="text-[11px] font-bold tracking-[0.2em] text-red-300 uppercase">บัส!</p>
-        <p className="mt-1 flex items-center justify-center gap-2 font-display text-lg font-bold text-white">
-          <span
-            className="inline-block size-3 rounded-full border border-black/40"
-            style={{ background: CANT_STOP_COLOR_HEX[bustInfo.color] }}
-            aria-hidden
-          />
-          {bustInfo.playerName}
-        </p>
-        <div className="mt-2 flex justify-center gap-1.5">
-          {bustInfo.dice.map((face, i) => (
+      <div className="absolute inset-0 flex items-center justify-center p-3">
+        <div
+          className={cn(
+            'cant-stop-bust-banner w-full max-w-[80%] rounded-2xl border-2 border-red-400',
+            'bg-red-950/95 px-4 py-3 text-center shadow-2xl',
+          )}
+        >
+          <p className="text-[11px] font-bold tracking-[0.2em] text-red-300 uppercase">บัส!</p>
+          <p className="mt-1 flex items-center justify-center gap-2 font-display text-lg font-bold text-white">
             <span
-              key={`bust-die-${i}-${face}`}
-              className="flex size-9 items-center justify-center rounded-md border border-red-300/40 bg-red-900/80 font-display text-lg font-bold text-white"
-            >
-              {face}
-            </span>
-          ))}
+              className="inline-block size-3 rounded-full border border-black/40"
+              style={{ background: CANT_STOP_COLOR_HEX[bustInfo.color] }}
+              aria-hidden
+            />
+            {bustInfo.playerName}
+          </p>
+          <div className="mt-2 flex justify-center gap-1.5">
+            {bustInfo.dice.map((face, i) => (
+              <span
+                key={`bust-die-${i}-${face}`}
+                className="flex size-9 items-center justify-center rounded-md border border-red-300/40 bg-red-900/80 font-display text-lg font-bold text-white"
+              >
+                {face}
+              </span>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-red-100">
+            ทอยได้ {bustInfo.dice.join('-')} — ตัววิ่งหาย หมดตา
+          </p>
         </div>
-        <p className="mt-2 text-sm text-red-100">
-          ทอยได้ {bustInfo.dice.join('-')} — ตัววิ่งหาย หมดตา
-        </p>
       </div>
     </div>
   );
