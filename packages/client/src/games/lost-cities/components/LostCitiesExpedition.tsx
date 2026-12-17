@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { LostCitiesCard } from 'shared';
 import { cn } from '../../../utils/cn';
-import { LOST_CITIES_COLOUR_HEX, LOST_CITIES_COLOUR_SHORT, lostCitiesPileUrl } from '../art';
+import { LOST_CITIES_COLOUR_HEX, LOST_CITIES_COLOUR_SHORT } from '../art';
 import { LostCitiesCardFace } from './LostCitiesCardFace';
 
 type Props = {
@@ -23,8 +23,6 @@ export function LostCitiesExpedition({
   className,
 }: Props) {
   const hex = LOST_CITIES_COLOUR_HEX[colour] ?? '#666';
-  const pileUrl = lostCitiesPileUrl(colour);
-  const [pileFailed, setPileFailed] = useState(false);
   const prevLen = useRef(cards.length);
   const [playAnimId, setPlayAnimId] = useState<string | null>(null);
   const mounted = useRef(false);
@@ -51,42 +49,38 @@ export function LostCitiesExpedition({
     prevLen.current = cards.length;
   }, [cards, animateMoves]);
 
+  const stackCount = Math.max(cards.length, 1);
+  const stackStyle: CSSProperties = {
+    // One card height + (n-1) peek offsets so every number strip stays visible.
+    height: `calc(var(--lc-card-w) * 704 / 452 + ${stackCount - 1} * var(--lc-stack-y, 1.35rem))`,
+  };
+
   return (
     <div
       className={cn('lc-expedition', mirror && 'lc-expedition--mirror', className)}
       style={{ ['--lc-col' as string]: hex }}
     >
-      <div className="lc-expedition__label">
-        {!pileFailed && pileUrl ? (
-          <img
-            src={pileUrl}
-            alt=""
-            className="mx-auto mb-0.5 h-5 w-full max-w-[3rem] object-contain"
-            onError={() => setPileFailed(true)}
-            aria-hidden
-          />
-        ) : null}
-        {LOST_CITIES_COLOUR_SHORT[colour] ?? colour}
-      </div>
+      <div className="lc-expedition__label">{LOST_CITIES_COLOUR_SHORT[colour] ?? colour}</div>
       {projectedScore != null ? (
         <div
           className={cn(
             'lc-expedition__score',
-            projectedScore < 0 ? 'lc-score-neg' : projectedScore > 0 ? 'lc-score-pos' : '',
+            projectedScore < 0 && 'lc-score-neg',
+            projectedScore > 0 && 'lc-score-pos',
           )}
         >
           {projectedScore >= 0 ? '+' : ''}
           {projectedScore}
         </div>
       ) : null}
-      <div className="lc-expedition__stack">
+      <div className="lc-expedition__stack" style={stackStyle}>
         {cards.map((card, i) => (
           <LostCitiesCardFace
             key={card.id}
             card={card}
             animate={playAnimId === card.id ? 'play' : null}
             style={{
-              top: `calc(${i} * var(--lc-stack-y, 0.55rem))`,
+              top: `calc(${i} * var(--lc-stack-y, 1.35rem))`,
               zIndex: i + 1,
             }}
           />

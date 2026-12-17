@@ -1,34 +1,45 @@
 .lc-page {
-  --lc-card-w: 3.35rem;
-  --lc-stack-y: 0.55rem;
-  --lc-middle-gap: 0.45rem;
+  --lc-card-w: 3.2rem;
+  --lc-stack-y: 1.35rem;
+  --lc-middle-gap: 0.4rem;
   --lc-card-ratio: 452 / 704;
   --lc-accent: #c4a35a;
+  /* Clear the fixed PlayerHand dock (full fan, not peek). */
+  --lc-hand-reserve: 17.5rem;
 }
 
 .lc-board {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
+}
+
+.lc-row-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .lc-expeditions {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .lc-expedition {
   position: relative;
-  min-height: 5.5rem;
   border-radius: 0.5rem;
   border: 1px solid color-mix(in srgb, var(--lc-col, #888) 45%, transparent);
-  background: color-mix(in srgb, var(--lc-col, #888) 12%, var(--bg-elevated, #1a1a1a));
-  padding: 0.35rem;
+  background: color-mix(in srgb, var(--lc-col, #888) 14%, var(--bg-elevated, #1a1a1a));
+  padding: 0.3rem 0.25rem 0.45rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.2rem;
+  min-height: 0;
 }
 
 .lc-expedition--mirror {
@@ -48,9 +59,10 @@
 }
 
 .lc-expedition__score {
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 0.72rem;
+  font-weight: 700;
   color: var(--lc-accent);
+  line-height: 1;
 }
 
 .lc-expedition--mirror .lc-expedition__score {
@@ -60,9 +72,8 @@
 .lc-expedition__stack {
   position: relative;
   width: var(--lc-card-w);
-  /* Card height ≈ width * 3/2; leave room for stacked offsets. */
-  min-height: calc(var(--lc-card-w) * 1.55);
   margin-inline: auto;
+  /* Height set inline from card count so every number strip stays visible. */
 }
 
 .lc-expedition__stack .lc-card {
@@ -76,9 +87,11 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: var(--lc-middle-gap, 0.45rem);
-  flex-wrap: wrap;
-  padding: 0.5rem 0;
+  gap: var(--lc-middle-gap, 0.4rem);
+  flex-wrap: nowrap;
+  padding: 0.35rem 0 0.15rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .lc-discard-slot,
@@ -86,25 +99,38 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
-  min-width: var(--lc-card-w);
+  gap: 0.3rem;
+  flex: 0 0 auto;
+  min-width: calc(var(--lc-card-w) + 0.35rem);
 }
 
 .lc-discard-slot__label,
 .lc-deck__label {
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   color: var(--text-muted);
   text-align: center;
+  line-height: 1.2;
+  max-width: 4.5rem;
 }
 
 .lc-deck__count {
-  font-size: 1.05rem;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  font-size: 1.15rem;
+  font-weight: 800;
   color: var(--lc-accent);
   line-height: 1;
 }
 
+.lc-deck__count-unit {
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
 .lc-draw-target {
+  position: relative;
   border-radius: 0.45rem;
   outline: 2px solid transparent;
   outline-offset: 2px;
@@ -112,6 +138,9 @@
     outline-color 180ms ease,
     transform 180ms ease,
     opacity 180ms ease;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 .lc-draw-target--legal {
@@ -124,7 +153,87 @@
 }
 
 .lc-draw-target--blocked {
-  opacity: 0.45;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Discard slot: pile art fills the slot; top card sits on it. */
+.lc-discard-slot__pile {
+  position: relative;
+  width: calc(var(--lc-card-w) + 0.55rem);
+  aspect-ratio: 540 / 744;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 35%);
+  background: color-mix(in srgb, var(--lc-col, #666) 35%, #1a1a1a);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+}
+
+.lc-discard-slot__pile-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.92;
+}
+
+.lc-discard-slot__pile-stub {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--lc-col, #888) 70%, white),
+    color-mix(in srgb, var(--lc-col, #888) 40%, #111)
+  );
+}
+
+.lc-discard-slot__top {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  width: 78%;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 45%));
+}
+
+.lc-discard-slot__top .lc-card {
+  width: 100%;
+}
+
+.lc-discard-slot__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 55%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 50%);
+}
+
+.lc-deck__face {
+  position: relative;
+}
+
+.lc-deck__badge {
+  position: absolute;
+  right: -0.35rem;
+  top: -0.35rem;
+  z-index: 2;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  padding: 0 0.3rem;
+  border-radius: 9999px;
+  background: var(--lc-accent);
+  color: #1a1408;
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
   pointer-events: none;
 }
 
@@ -279,15 +388,17 @@
 
 @media (max-width: 480px) {
   .lc-page {
-    --lc-card-w: 2.85rem;
-  }
-
-  .lc-expedition {
-    min-height: 4.8rem;
-    padding: 0.25rem;
+    --lc-card-w: 2.7rem;
+    --lc-stack-y: 1.15rem;
+    --lc-hand-reserve: 15.5rem;
   }
 
   .lc-expedition__label {
+    font-size: 0.55rem;
+  }
+
+  .lc-discard-slot__label,
+  .lc-deck__label {
     font-size: 0.55rem;
   }
 }

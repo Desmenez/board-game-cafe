@@ -35,14 +35,15 @@ export function LostCitiesMiddleRow({
     <div className="lc-middle" aria-label="กองจั่วและกองทิ้ง">
       <div className="lc-deck">
         <div className="lc-deck__count" aria-live="polite">
-          {deckCount}
+          <span>{deckCount}</span>
+          <span className="lc-deck__count-unit">ใบ</span>
         </div>
         <div className="lc-deck__label">กองจั่ว</div>
         <button
           type="button"
           ref={deckRef as RefObject<HTMLButtonElement>}
           className={cn(
-            'lc-draw-target',
+            'lc-draw-target lc-deck__face',
             canDraw && deckCount > 0 && 'lc-draw-target--legal',
             canDraw && deckCount === 0 && 'lc-draw-target--blocked',
           )}
@@ -50,6 +51,9 @@ export function LostCitiesMiddleRow({
           onClick={onDrawDeck}
           aria-label={`จั่วจากกอง · เหลือ ${deckCount} ใบ`}
         >
+          <span className="lc-deck__badge" aria-hidden>
+            {deckCount}
+          </span>
           <LostCitiesCardFace faceDown />
         </button>
       </div>
@@ -101,15 +105,6 @@ function DiscardSlot({
   return (
     <div className="lc-discard-slot" style={{ ['--lc-col' as string]: hex }}>
       <div className="lc-discard-slot__label">
-        {!pileFailed && pileUrl ? (
-          <img
-            src={pileUrl}
-            alt=""
-            className="mx-auto mb-0.5 h-4 w-full max-w-[2.5rem] object-contain"
-            onError={() => setPileFailed(true)}
-            aria-hidden
-          />
-        ) : null}
         {LOST_CITIES_COLOUR_SHORT[colour] ?? colour}
         {count > 0 ? ` · ${count}` : ''}
         {justDiscarded ? ' · ทิ้งแล้ว' : ''}
@@ -125,19 +120,26 @@ function DiscardSlot({
         onClick={onDraw}
         aria-label={`จั่วกองทิ้ง${LOST_CITIES_COLOUR_SHORT[colour] ?? colour}`}
       >
-        {top ? (
-          <LostCitiesCardFace card={top} />
-        ) : (
-          <div
-            className="lc-card"
-            style={{ ['--lc-col' as string]: hex, opacity: 0.35 }}
-            aria-hidden
-          >
-            <div className="lc-card__stub">
-              <span className="lc-card__mini">ว่าง</span>
+        <div className="lc-discard-slot__pile">
+          {!pileFailed && pileUrl ? (
+            <img
+              src={pileUrl}
+              alt=""
+              className="lc-discard-slot__pile-bg"
+              onError={() => setPileFailed(true)}
+              aria-hidden
+            />
+          ) : (
+            <div className="lc-discard-slot__pile-stub" aria-hidden />
+          )}
+          {top ? (
+            <div className="lc-discard-slot__top">
+              <LostCitiesCardFace card={top} />
             </div>
-          </div>
-        )}
+          ) : (
+            <span className="lc-discard-slot__empty">ว่าง</span>
+          )}
+        </div>
       </button>
     </div>
   );

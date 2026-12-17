@@ -112,6 +112,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   insider: 'Insider',
   'salem-1692': 'Salem 1692',
   quoridor: 'Quoridor',
+  'lost-cities': 'Lost Cities',
 };
 
 export interface NameplateSection {

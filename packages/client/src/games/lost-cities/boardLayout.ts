@@ -9,7 +9,7 @@ export type LostCitiesBoardLayout = {
 };
 
 export const DEFAULT_LOST_CITIES_LAYOUT: LostCitiesBoardLayout = {
-  expeditionStackRem: 0.55,
-  cardWidthRem: 3.35,
-  middleGapRem: 0.45,
+  expeditionStackRem: 1.35,
+  cardWidthRem: 3.2,
+  middleGapRem: 0.4,
 };

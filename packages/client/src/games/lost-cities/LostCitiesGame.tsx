@@ -6,11 +6,7 @@ import {
   GamePlayHeader,
   GameShell,
 } from '../../components/game-shell';
-import {
-  PlayerHand,
-  PLAYER_HAND_DOCK_RESERVE_PX,
-  useNewlyDrawnCardIds,
-} from '../../components/player-hand';
+import { PlayerHand, useNewlyDrawnCardIds } from '../../components/player-hand';
 import { PlayerRosterStrip } from '../../components/player-roster';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
@@ -106,7 +102,7 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
     <GameShell
       className="lc-page"
       style={{
-        paddingBottom: view.myHand.length > 0 ? PLAYER_HAND_DOCK_RESERVE_PX : undefined,
+        paddingBottom: view.myHand.length > 0 ? 'var(--lc-hand-reserve)' : undefined,
       }}
     >
       <GamePlayHeader
@@ -146,7 +142,7 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
         />
       </GameHistoryDisclosure>
 
-      <section className="card lc-board space-y-3 p-3 sm:p-4">
+      <section className="card lc-board p-3 sm:p-4">
         <p className={cn('lc-hint', isMyTurn && 'lc-hint--active')} aria-live="polite">
           {view.phase === 'playing'
             ? canDraw
@@ -158,43 +154,53 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
         </p>
 
         {opponent ? (
-          <div className="lc-expeditions" aria-label={`เส้นทางของ ${opponent.name}`}>
-            {view.colours.map((colour) => (
-              <LostCitiesExpedition
-                key={`opp-${colour}`}
-                colour={colour}
-                cards={opponent.expeditions[colour] ?? []}
-                mirror
-                animateMoves={animateMoves}
-              />
-            ))}
+          <div>
+            <p className="lc-row-label">คู่แข่ง · {opponent.name}</p>
+            <div className="lc-expeditions" aria-label={`เส้นทางของ ${opponent.name}`}>
+              {view.colours.map((colour) => (
+                <LostCitiesExpedition
+                  key={`opp-${colour}`}
+                  colour={colour}
+                  cards={opponent.expeditions[colour] ?? []}
+                  projectedScore={opponent.projectedByColour[colour] ?? 0}
+                  mirror
+                  animateMoves={animateMoves}
+                />
+              ))}
+            </div>
           </div>
         ) : null}
 
-        <LostCitiesMiddleRow
-          colours={view.colours}
-          discardTops={view.discardTops}
-          discardCounts={view.discardCounts}
-          deckCount={view.deckCount}
-          justDiscardedColour={view.justDiscardedColour}
-          legalDiscardDraws={view.legalDiscardDraws}
-          canDraw={canDraw}
-          deckRef={deckRef}
-          onDrawDeck={() => send({ type: 'draw-deck' })}
-          onDrawDiscard={(colour) => send({ type: 'draw-discard', colour })}
-        />
+        <div>
+          <p className="lc-row-label">กองทิ้ง · กองจั่วเหลือ {view.deckCount} ใบ</p>
+          <LostCitiesMiddleRow
+            colours={view.colours}
+            discardTops={view.discardTops}
+            discardCounts={view.discardCounts}
+            deckCount={view.deckCount}
+            justDiscardedColour={view.justDiscardedColour}
+            legalDiscardDraws={view.legalDiscardDraws}
+            canDraw={canDraw}
+            deckRef={deckRef}
+            onDrawDeck={() => send({ type: 'draw-deck' })}
+            onDrawDiscard={(colour) => send({ type: 'draw-discard', colour })}
+          />
+        </div>
 
         {me ? (
-          <div className="lc-expeditions" aria-label="เส้นทางของคุณ">
-            {view.colours.map((colour) => (
-              <LostCitiesExpedition
-                key={`me-${colour}`}
-                colour={colour}
-                cards={me.expeditions[colour] ?? []}
-                projectedScore={me.projectedByColour[colour] ?? 0}
-                animateMoves={animateMoves}
-              />
-            ))}
+          <div>
+            <p className="lc-row-label">เส้นทางของคุณ</p>
+            <div className="lc-expeditions" aria-label="เส้นทางของคุณ">
+              {view.colours.map((colour) => (
+                <LostCitiesExpedition
+                  key={`me-${colour}`}
+                  colour={colour}
+                  cards={me.expeditions[colour] ?? []}
+                  projectedScore={me.projectedByColour[colour] ?? 0}
+                  animateMoves={animateMoves}
+                />
+              ))}
+            </div>
           </div>
         ) : null}
       </section>

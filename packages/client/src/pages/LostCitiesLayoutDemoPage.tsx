@@ -9,7 +9,7 @@ import {
   type LostCitiesRoundScore,
 } from 'shared';
 import { GameHistoryDisclosure } from '../components/game-shell';
-import { PlayerHand, PLAYER_HAND_DOCK_RESERVE_PX } from '../components/player-hand';
+import { PlayerHand } from '../components/player-hand';
 import { PlayerRosterStrip } from '../components/player-roster';
 import { Button, Slider } from '../components/ui';
 import {
@@ -27,7 +27,7 @@ import '../games/lost-cities/lost-cities.css';
 type EditTarget = keyof LostCitiesBoardLayout;
 
 const TARGETS: { id: EditTarget; label: string; min: number; max: number; step: number }[] = [
-  { id: 'expeditionStackRem', label: 'Stack offset (rem)', min: 0.2, max: 1.2, step: 0.05 },
+  { id: 'expeditionStackRem', label: 'Stack offset (rem)', min: 0.6, max: 2.2, step: 0.05 },
   { id: 'cardWidthRem', label: 'Card width (rem)', min: 2.2, max: 4.5, step: 0.05 },
   { id: 'middleGapRem', label: 'Middle gap (rem)', min: 0.2, max: 1.2, step: 0.05 },
 ];
@@ -191,7 +191,7 @@ export function LostCitiesLayoutDemoPage() {
           ['--lc-card-w' as string]: `${layout.cardWidthRem}rem`,
           ['--lc-stack-y' as string]: `${layout.expeditionStackRem}rem`,
           ['--lc-middle-gap' as string]: `${layout.middleGapRem}rem`,
-          paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX,
+          paddingBottom: 'var(--lc-hand-reserve)',
         } as CSSProperties
       }
     >
@@ -270,19 +270,23 @@ export function LostCitiesLayoutDemoPage() {
         />
       </GameHistoryDisclosure>
 
-      <section className="card lc-board space-y-3 p-3 sm:p-4">
-        <div className="lc-expeditions" style={{ gap: `${layout.middleGapRem}rem` }}>
-          {view.colours.map((colour) => (
-            <LostCitiesExpedition
-              key={`opp-${colour}`}
-              colour={colour}
-              cards={opponent.expeditions[colour] ?? []}
-              mirror
-            />
-          ))}
+      <section className="card lc-board p-3 sm:p-4">
+        <div>
+          <p className="lc-row-label">คู่แข่ง · {opponent.name}</p>
+          <div className="lc-expeditions">
+            {view.colours.map((colour) => (
+              <LostCitiesExpedition
+                key={`opp-${colour}`}
+                colour={colour}
+                cards={opponent.expeditions[colour] ?? []}
+                mirror
+              />
+            ))}
+          </div>
         </div>
 
         <div style={{ ['--lc-middle-gap' as string]: `${layout.middleGapRem}rem` }}>
+          <p className="lc-row-label">กองทิ้ง · กองจั่วเหลือ {view.deckCount} ใบ</p>
           <LostCitiesMiddleRow
             colours={view.colours}
             discardTops={view.discardTops}
@@ -296,15 +300,18 @@ export function LostCitiesLayoutDemoPage() {
           />
         </div>
 
-        <div className="lc-expeditions">
-          {view.colours.map((colour) => (
-            <LostCitiesExpedition
-              key={`me-${colour}`}
-              colour={colour}
-              cards={me.expeditions[colour] ?? []}
-              projectedScore={me.projectedByColour[colour] ?? 0}
-            />
-          ))}
+        <div>
+          <p className="lc-row-label">เส้นทางของคุณ</p>
+          <div className="lc-expeditions">
+            {view.colours.map((colour) => (
+              <LostCitiesExpedition
+                key={`me-${colour}`}
+                colour={colour}
+                cards={me.expeditions[colour] ?? []}
+                projectedScore={me.projectedByColour[colour] ?? 0}
+              />
+            ))}
+          </div>
         </div>
       </section>
 
