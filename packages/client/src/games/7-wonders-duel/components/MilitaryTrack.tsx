@@ -45,16 +45,18 @@ function CapitalNameChip({
   return (
     <div
       className={cn(
-        'max-w-[5.5rem] rounded px-1 py-0.5 text-[0.6rem] leading-tight shadow-sm sm:max-w-[7rem] sm:text-[0.65rem]',
+        'flex max-w-[4.75rem] flex-col justify-end rounded px-1 py-0.5 text-[0.55rem] leading-tight shadow-sm sm:max-w-[6.5rem] sm:text-[0.65rem]',
         isMe ? 'bg-sky-950/85 text-sky-50' : 'bg-slate-950/80 text-white/90',
         isTurn && 'ring-1 ring-[var(--color-pear)]/80',
-        align === 'left' ? 'text-left' : 'text-right',
+        align === 'left' ? 'items-start text-left' : 'items-end text-right',
         className,
       )}
       title={player.name}
     >
-      <p className="truncate font-semibold">{player.name}</p>
-      {isMe ? <p className="text-[0.5rem] font-medium text-sky-200/90 sm:text-[0.55rem]">คุณ</p> : null}
+      <p className="w-full truncate font-semibold">{player.name}</p>
+      {isMe ? (
+        <p className="text-[0.5rem] font-medium text-sky-200/90 sm:text-[0.55rem]">คุณ</p>
+      ) : null}
     </div>
   );
 }
@@ -150,11 +152,7 @@ function CssMilitaryTrack({
  * Board art stays upright (readable VP numbers); only overlays flip for P0 via
  * `swdArtLeftForViewer`.
  */
-export function MilitaryTrack({
-  view,
-  layout = DEFAULT_SWD_LAYOUT,
-  showGuides = false,
-}: Props) {
+export function MilitaryTrack({ view, layout = DEFAULT_SWD_LAYOUT, showGuides = false }: Props) {
   const boardUrl = swdArtUrl('board', {
     width: swdRequestWidth(720, SWD_BOARD_MAX_WIDTH),
   });
@@ -172,10 +170,12 @@ export function MilitaryTrack({
   const wells = layout.progressWells;
   const { leftArt, rightArt } = capitalPlayers(view);
   // Place in art space next to capitals, then mirror with overlays.
-  const nameTop = 46;
+  // Shoulder above capitals (0–36% tall × outer 0–22% / 78–100%): keep clear of
+  // progress wells (~19.5%) and of laurels / −8..+8 ovals below.
+  const nameTop = 34;
   const nameAnchors = [
-    { player: leftArt, artLeft: 1.2 },
-    { player: rightArt, artLeft: 98.8 },
+    { player: leftArt, artLeft: 0.8 },
+    { player: rightArt, artLeft: 99.2 },
   ];
 
   return (
@@ -191,7 +191,7 @@ export function MilitaryTrack({
         onError={() => setArtFailed(true)}
       />
 
-      {/* Seat names at capitals — mirrored with overlay polarity, clear of ovals. */}
+      {/* Seat names in the empty shoulder above capitals — mirrored with overlays. */}
       {nameAnchors.map(({ player, artLeft }) => {
         const viewLeft = swdArtLeftForViewer(artLeft, mirror);
         // After mirror, physical left of screen should start-align; right end-align.
@@ -200,7 +200,7 @@ export function MilitaryTrack({
           <div
             key={player.id}
             className={cn(
-              'pointer-events-none absolute z-[1]',
+              'pointer-events-none absolute z-[1] -translate-y-full',
               onVisualLeft ? 'translate-x-0' : '-translate-x-full',
             )}
             style={{
@@ -208,11 +208,7 @@ export function MilitaryTrack({
               top: `${nameTop}%`,
             }}
           >
-            <CapitalNameChip
-              player={player}
-              view={view}
-              align={onVisualLeft ? 'left' : 'right'}
-            />
+            <CapitalNameChip player={player} view={view} align={onVisualLeft ? 'left' : 'right'} />
           </div>
         );
       })}

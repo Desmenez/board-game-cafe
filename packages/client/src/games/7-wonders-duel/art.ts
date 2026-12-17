@@ -50,8 +50,7 @@ export function swdArtUrl(artKey: string, opts?: { width?: number }): string {
   else if (artKey === 'board') {
     url = map.board;
     maxWidth = SWD_BOARD_MAX_WIDTH;
-  }
-  else if (artKey.startsWith('backs/')) {
+  } else if (artKey.startsWith('backs/')) {
     const key = artKey.replace('backs/', '') as SwdArtBackKey;
     url = map.backs[key] ?? '';
     // Age/guild backs are low-res; wonder/progress backs can be larger.
