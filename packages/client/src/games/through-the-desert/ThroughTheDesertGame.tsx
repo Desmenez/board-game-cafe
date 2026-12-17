@@ -111,17 +111,13 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
         defaultOpen
         className="ttd-roster sticky top-4 z-20"
       >
-        <div
-          className="ttd-roster-fit"
-          data-roster-count={Math.min(Math.max(view.players.length, 1), 5)}
-        >
-          <PlayerRosterStrip
-            layout="grid"
-            myId={myId}
-            ariaLabel="สถานะผู้เล่น Through the Desert"
-            seats={rosterSeats}
-          />
-        </div>
+        <PlayerRosterStrip
+          layout="grid"
+          loop={false}
+          myId={myId}
+          ariaLabel="สถานะผู้เล่น Through the Desert"
+          seats={rosterSeats}
+        />
       </GameHistoryDisclosure>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-start">

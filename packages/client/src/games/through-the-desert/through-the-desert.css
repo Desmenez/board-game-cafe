@@ -7,8 +7,8 @@
   --ttd-legal: #ffe566;
   --ttd-legal-stroke: #fff8c0;
   --ttd-enclosed: rgba(40, 30, 20, 0.35);
-  /* Clear fixed .status-bar (top:12px + ~36px pill) on mobile; md keeps GameShell pt-12 */
-  padding-top: 3.25rem !important;
+  /* Clear fixed .status-bar (top:12px + ~40px pill) — must clear title on narrow viewports */
+  padding-top: 4.5rem !important;
 }
 
 @media (min-width: 768px) {
@@ -21,40 +21,15 @@
   backdrop-filter: blur(8px);
 }
 
-/*
- * layout="grid" Embla duplicates seats for loop. Size slides to fit N unique seats
- * and hide the loop copies so each player appears once (Marrakech chrome, no carousel tiling).
- */
-.ttd-roster {
-  --ttd-roster-gap: 0.75rem;
-  --ttd-roster-count: 2;
-}
-
-.ttd-roster-fit[data-roster-count='2'] {
-  --ttd-roster-count: 2;
-}
-.ttd-roster-fit[data-roster-count='3'] {
-  --ttd-roster-count: 3;
-}
-.ttd-roster-fit[data-roster-count='4'] {
-  --ttd-roster-count: 4;
-}
-.ttd-roster-fit[data-roster-count='5'] {
-  --ttd-roster-count: 5;
-}
-
+/* Non-looping grid roster: fit unique seats in the viewport (2–5p). */
 .ttd-roster .player-roster__slide {
-  width: calc(
-    (100% - (var(--ttd-roster-count) - 1) * var(--ttd-roster-gap)) / var(--ttd-roster-count)
-  );
-  max-width: none;
+  width: min(16rem, calc((100% - 0.75rem) / 2));
 }
 
-.ttd-roster-fit[data-roster-count='2'] .player-roster__slide:nth-child(n + 3),
-.ttd-roster-fit[data-roster-count='3'] .player-roster__slide:nth-child(n + 4),
-.ttd-roster-fit[data-roster-count='4'] .player-roster__slide:nth-child(n + 5),
-.ttd-roster-fit[data-roster-count='5'] .player-roster__slide:nth-child(n + 6) {
-  display: none !important;
+@media (min-width: 640px) {
+  .ttd-roster .player-roster__slide {
+    width: min(16rem, calc((100% - 0.75rem) / max(2, var(--ttd-roster-count, 2))));
+  }
 }
 
 .ttd-roster-seat-index {
