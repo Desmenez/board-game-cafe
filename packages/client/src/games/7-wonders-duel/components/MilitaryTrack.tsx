@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { SwdPlayerView } from 'shared';
+import type { SwdPlayerPublic, SwdPlayerView } from 'shared';
+import { cn } from '../../../utils/cn';
 import { SWD_BOARD_MAX_WIDTH, swdArtUrl, swdRequestWidth } from '../art';
 import {
   DEFAULT_SWD_LAYOUT,
@@ -18,6 +19,45 @@ type Props = {
   /** Lab: outline wells / slots. */
   showGuides?: boolean;
 };
+
+/** Absolute art: left capital (−9) is players[1]; right capital (+9) is players[0]. */
+function capitalPlayers(view: SwdPlayerView): {
+  leftArt: SwdPlayerPublic;
+  rightArt: SwdPlayerPublic;
+} {
+  const [p0, p1] = view.players;
+  return { leftArt: p1!, rightArt: p0! };
+}
+
+function CapitalNameChip({
+  player,
+  view,
+  align,
+  className,
+}: {
+  player: SwdPlayerPublic;
+  view: SwdPlayerView;
+  align: 'left' | 'right';
+  className?: string;
+}) {
+  const isMe = player.id === view.myPlayerId;
+  const isTurn = player.id === view.currentPlayerId;
+  return (
+    <div
+      className={cn(
+        'max-w-[5.5rem] rounded px-1 py-0.5 text-[0.6rem] leading-tight shadow-sm sm:max-w-[7rem] sm:text-[0.65rem]',
+        isMe ? 'bg-sky-950/85 text-sky-50' : 'bg-slate-950/80 text-white/90',
+        isTurn && 'ring-1 ring-[var(--color-pear)]/80',
+        align === 'left' ? 'text-left' : 'text-right',
+        className,
+      )}
+      title={player.name}
+    >
+      <p className="truncate font-semibold">{player.name}</p>
+      {isMe ? <p className="text-[0.5rem] font-medium text-sky-200/90 sm:text-[0.55rem]">คุณ</p> : null}
+    </div>
+  );
+}
 
 function BoardProgressRow({ view }: { view: SwdPlayerView }) {
   if (view.boardProgress.length === 0) return null;
@@ -47,10 +87,19 @@ function CssMilitaryTrack({
   const left = swdConflictLeft(layout, view.conflictFromMySide);
   const track = layout.militaryTrack;
   const myIndex = view.players.findIndex((p) => p.id === view.myPlayerId);
-  const lootFromMySide = (pos: number) => (myIndex === 0 ? -pos : pos);
+  const mirror = myIndex === 0;
+  const lootFromMySide = (pos: number) => (mirror ? -pos : pos);
+  const { leftArt, rightArt } = capitalPlayers(view);
+  // Same polarity as art overlays: mirror swaps which capital sits on the visual left.
+  const leftPlayer = mirror ? rightArt : leftArt;
+  const rightPlayer = mirror ? leftArt : rightArt;
 
   return (
     <div>
+      <div className="mb-1 flex items-end justify-between gap-2 px-0.5">
+        <CapitalNameChip player={leftPlayer} view={view} align="left" />
+        <CapitalNameChip player={rightPlayer} view={view} align="right" />
+      </div>
       <div className="relative h-10 w-full">
         <div
           className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-gradient-to-r from-sky-700 via-stone-400 to-rose-700"
@@ -121,6 +170,13 @@ export function MilitaryTrack({
 
   const pawn = swdConflictSlotPos(layout, view.conflictPawn);
   const wells = layout.progressWells;
+  const { leftArt, rightArt } = capitalPlayers(view);
+  // Place in art space next to capitals, then mirror with overlays.
+  const nameTop = 46;
+  const nameAnchors = [
+    { player: leftArt, artLeft: 1.2 },
+    { player: rightArt, artLeft: 98.8 },
+  ];
 
   return (
     <div
@@ -134,6 +190,32 @@ export function MilitaryTrack({
         draggable={false}
         onError={() => setArtFailed(true)}
       />
+
+      {/* Seat names at capitals — mirrored with overlay polarity, clear of ovals. */}
+      {nameAnchors.map(({ player, artLeft }) => {
+        const viewLeft = swdArtLeftForViewer(artLeft, mirror);
+        // After mirror, physical left of screen should start-align; right end-align.
+        const onVisualLeft = viewLeft < 50;
+        return (
+          <div
+            key={player.id}
+            className={cn(
+              'pointer-events-none absolute z-[1]',
+              onVisualLeft ? 'translate-x-0' : '-translate-x-full',
+            )}
+            style={{
+              left: `${viewLeft}%`,
+              top: `${nameTop}%`,
+            }}
+          >
+            <CapitalNameChip
+              player={player}
+              view={view}
+              align={onVisualLeft ? 'left' : 'right'}
+            />
+          </div>
+        );
+      })}
 
       {/* Coin loot badges (−2 / −5) for tokens still on the board — not the printed VP. */}
       {view.militaryLoot.map((loot) => {

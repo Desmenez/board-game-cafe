@@ -231,12 +231,13 @@ function mockView(
     phase: 'playing',
     age,
     myPlayerId,
-    currentPlayerId: myPlayerId,
+    // Opponent's turn so the pear ring shows on the far capital in screenshots.
+    currentPlayerId: seatIndex === 0 ? 'p2' : 'p1',
     canAct: true,
     players: [
       {
         id: 'p1',
-        name: 'Alice',
+        name: 'Alice Longname',
         coins: 7,
         buildings: [],
         wonders: [],
