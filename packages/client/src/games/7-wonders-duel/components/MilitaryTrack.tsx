@@ -142,7 +142,7 @@ export function MilitaryTrack({
         return (
           <div
             key={`loot-${loot.pos}`}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-md border border-amber-300/50 bg-amber-950/90 px-1 py-0.5 text-center text-[0.65rem] font-semibold leading-none text-amber-100 shadow"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded border border-amber-300/40 bg-amber-950/90 px-0.5 py-px text-center text-[0.55rem] font-semibold leading-none text-amber-100 shadow-sm"
             style={{
               left: `${swdArtLeftForViewer(slot.left, mirror)}%`,
               top: `${slot.top}%`,

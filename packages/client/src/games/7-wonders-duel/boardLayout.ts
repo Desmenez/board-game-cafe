@@ -97,15 +97,15 @@ export const DEFAULT_SWD_LAYOUT: SevenWondersDuelBoardLayout = {
     { left: 70.5, top: 19.5 },
   ],
   progressTokenSize: 8.6,
-  // Coin loot in the 5-VP (±6) and 2-VP (±3) frames; top sits above printed VP numerals.
-  // (16/30.5 landed on the 10/5 wreaths — nudged to frame centers.)
+  // Physical board: 2-coin loot in zone 3–5 ('5' VP frame); 5-coin in zone 6–8 ('10' VP frame).
+  // Top sits in the upper frame (just under track ovals) so the VP wreath stays readable.
   lootSlots: {
-    [-6]: { left: 28.5, top: 72 },
-    [-3]: { left: 42.5, top: 72 },
-    [3]: { left: 57.5, top: 72 },
-    [6]: { left: 71.5, top: 72 },
+    [-6]: { left: 19, top: 68.5 },
+    [-3]: { left: 31, top: 68.5 },
+    [3]: { left: 69, top: 68.5 },
+    [6]: { left: 81, top: 68.5 },
   },
-  lootCoverSize: 4.5,
+  lootCoverSize: 3.6,
   lootTokenSize: 2.8,
 };
 
