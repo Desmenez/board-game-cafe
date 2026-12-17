@@ -35,10 +35,12 @@ import type {
   Connect4PlayerView,
   SwdPlayerView,
   SpotsPlayerView,
+  CantStopPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
+import { CantStopGame } from './cant-stop/CantStopGame';
 import { AvalonGame } from './avalon/AvalonGame';
 import { CamelUpGame } from './camel-up/CamelUpGame';
 import { CodenamesGame } from './codenames/CodenamesGame';
@@ -210,6 +212,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
     <SevenWondersDuelGame {...base(ctx)} gameState={ctx.gameState as SwdPlayerView} />
   ),
   spots: (ctx) => <SpotsGame {...base(ctx)} gameState={ctx.gameState as SpotsPlayerView} />,
+  'cant-stop': (ctx) => (
+    <CantStopGame {...base(ctx)} gameState={ctx.gameState as CantStopPlayerView} />
+  ),
 };
 
 export function renderActiveGame(gameId: string, ctx: GamePlayContext): ReactNode {

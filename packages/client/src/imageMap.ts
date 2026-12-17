@@ -1021,6 +1021,10 @@ export const imageMap = {
       'tacticians-guild': cloudinaryImage('board-game-cafe/7-wonders-duel/cards/tacticians-guild'),
     },
   },
+  cantStop: {
+    cover: cloudinaryImage('v1797497464/board-game-cafe/cant-stop/cover'),
+    board: cloudinaryImage('v1797497364/board-game-cafe/cant-stop/board'),
+  },
   spots: (() => {
     const base = 'board-game-cafe/spots';
     const dogIds = [

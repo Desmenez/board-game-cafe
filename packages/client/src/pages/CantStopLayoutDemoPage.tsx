@@ -1,0 +1,276 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  CANT_STOP_COLUMNS,
+  CANT_STOP_COLUMN_LENGTH,
+  type CantStopColumn,
+  type CantStopPublicPlayer,
+} from 'shared';
+import { Button, Slider } from '../components/ui';
+import {
+  DEFAULT_CANT_STOP_LAYOUT,
+  type CantStopBoardLayout,
+  type PercentPos,
+} from '../games/cant-stop/boardLayout';
+import { CantStopBoard } from '../games/cant-stop/components/CantStopBoard';
+
+type EditTarget =
+  | { kind: 'pieceSize' }
+  | { kind: 'space'; column: CantStopColumn; space: number; axis: 'left' | 'top' };
+
+function round(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function mockPlayers(): CantStopPublicPlayer[] {
+  return [
+    {
+      id: 'p1',
+      name: 'อลิซ',
+      color: 'red',
+      markers: { 3: 1, 7: 4, 10: 2 },
+      claimed: [2],
+      claimCount: 1,
+    },
+    {
+      id: 'p2',
+      name: 'บ๊อบ',
+      color: 'blue',
+      markers: { 5: 3, 7: 2, 11: 1 },
+      claimed: [12],
+      claimCount: 1,
+    },
+    {
+      id: 'p3',
+      name: 'ชาลี',
+      color: 'green',
+      markers: { 4: 2, 8: 5 },
+      claimed: [],
+      claimCount: 0,
+    },
+    {
+      id: 'p4',
+      name: 'ดาณ',
+      color: 'yellow',
+      markers: { 6: 3, 9: 1 },
+      claimed: [],
+      claimCount: 0,
+    },
+  ];
+}
+
+function targetValue(layout: CantStopBoardLayout, target: EditTarget): number {
+  if (target.kind === 'pieceSize') return layout.pieceSize;
+  const pos = layout.columns[target.column]?.[target.space];
+  return pos?.[target.axis] ?? 0;
+}
+
+function withTarget(
+  layout: CantStopBoardLayout,
+  target: EditTarget,
+  value: number,
+): CantStopBoardLayout {
+  const next = round(value);
+  if (target.kind === 'pieceSize') return { ...layout, pieceSize: next };
+  const colSpaces = layout.columns[target.column] ?? [];
+  const spaces = colSpaces.map((pos, i) =>
+    i === target.space ? ({ ...pos, [target.axis]: next } as PercentPos) : pos,
+  );
+  return {
+    ...layout,
+    columns: { ...layout.columns, [target.column]: spaces },
+  };
+}
+
+export function CantStopLayoutDemoPage() {
+  const [layout, setLayout] = useState(() => structuredClone(DEFAULT_CANT_STOP_LAYOUT));
+  const [column, setColumn] = useState<CantStopColumn>(7);
+  const [space, setSpace] = useState(0);
+  const [axis, setAxis] = useState<'left' | 'top'>('top');
+  const [editPiece, setEditPiece] = useState(false);
+  const [showGuides, setShowGuides] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const players = useMemo(() => mockPlayers(), []);
+  const claimedColumns = useMemo(
+    () => ({ 2: 'p1', 12: 'p2' }) as Partial<Record<CantStopColumn, string>>,
+    [],
+  );
+  const runners = useMemo(
+    () => ({ 7: 8, 5: 4, 9: 3 }) as Partial<Record<CantStopColumn, number>>,
+    [],
+  );
+
+  const maxSpace = CANT_STOP_COLUMN_LENGTH[column] - 1;
+  const safeSpace = Math.min(space, maxSpace);
+
+  const target: EditTarget = editPiece
+    ? { kind: 'pieceSize' }
+    : { kind: 'space', column, space: safeSpace, axis };
+
+  const bounds = editPiece
+    ? { min: 1.5, max: 6, label: 'Piece size %' }
+    : {
+        min: 0,
+        max: 100,
+        label: `Col ${column} space ${safeSpace} (${safeSpace === maxSpace ? 'capture' : 'track'}) ${axis}`,
+      };
+
+  const updateValue = useCallback(
+    (value: number) => setLayout((current) => withTarget(current, target, value)),
+    [target],
+  );
+
+  const nudge = useCallback(
+    (amount: number) => {
+      setLayout((current) => {
+        const next = Math.min(
+          bounds.max,
+          Math.max(bounds.min, targetValue(current, target) + amount),
+        );
+        return withTarget(current, target, next);
+      });
+    },
+    [bounds.max, bounds.min, target],
+  );
+
+  const copyJson = useCallback(async () => {
+    const body = `export const DEFAULT_CANT_STOP_LAYOUT: CantStopBoardLayout = ${JSON.stringify(layout, null, 2)};\n`;
+    await navigator.clipboard.writeText(body);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  }, [layout]);
+
+  return (
+    <div className="cant-stop-demo app-night-page min-h-dvh p-4 text-[var(--text-1)]">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-ink-3">Layout lab</p>
+            <h1 className="text-2xl font-semibold">Can&apos;t Stop</h1>
+            <p className="text-sm text-ink-3">/dev/cant-stop-layout</p>
+          </div>
+          <Link className="text-sm text-[var(--color-pear)] underline" to="/">
+            ← Home
+          </Link>
+        </header>
+
+        <CantStopBoard
+          layout={layout}
+          players={players}
+          claimedColumns={claimedColumns}
+          runners={runners}
+          showGuides={showGuides}
+          highlightColumns={[7, 5, 9]}
+          className="mx-auto max-w-2xl"
+        />
+
+        <section className="card space-y-3 p-4">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="xs"
+              variant={editPiece ? 'primary' : 'ghost'}
+              onClick={() => setEditPiece(true)}
+            >
+              Piece size
+            </Button>
+            <Button
+              size="xs"
+              variant={!editPiece ? 'primary' : 'ghost'}
+              onClick={() => setEditPiece(false)}
+            >
+              Space position
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setShowGuides((v) => !v)}>
+              {showGuides ? 'Hide guides' : 'Show guides'}
+            </Button>
+          </div>
+
+          {!editPiece ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-sm text-ink-2">
+                Column{' '}
+                <select
+                  className="ml-1 rounded border border-rule bg-paper-2 px-2 py-1"
+                  value={column}
+                  onChange={(e) => {
+                    const next = Number(e.target.value) as CantStopColumn;
+                    setColumn(next);
+                    setSpace(0);
+                  }}
+                >
+                  {CANT_STOP_COLUMNS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm text-ink-2">
+                Space{' '}
+                <select
+                  className="ml-1 rounded border border-rule bg-paper-2 px-2 py-1"
+                  value={safeSpace}
+                  onChange={(e) => setSpace(Number(e.target.value))}
+                >
+                  {Array.from({ length: maxSpace + 1 }, (_, i) => (
+                    <option key={i} value={i}>
+                      {i}
+                      {i === maxSpace ? ' (capture)' : i === 0 ? ' (bottom)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="flex gap-1">
+                <Button
+                  size="xs"
+                  variant={axis === 'left' ? 'primary' : 'ghost'}
+                  onClick={() => setAxis('left')}
+                >
+                  left
+                </Button>
+                <Button
+                  size="xs"
+                  variant={axis === 'top' ? 'primary' : 'ghost'}
+                  onClick={() => setAxis('top')}
+                >
+                  top
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          <Slider
+            label={bounds.label}
+            valueLabel={String(targetValue(layout, target))}
+            min={bounds.min}
+            max={bounds.max}
+            step={0.1}
+            value={targetValue(layout, target)}
+            onChange={(e) => updateValue(Number(e.target.value))}
+            className="max-w-md"
+          />
+
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="ghost" onClick={() => nudge(-0.5)}>
+              −0.5
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => nudge(0.5)}>
+              +0.5
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setLayout(structuredClone(DEFAULT_CANT_STOP_LAYOUT))}
+            >
+              Reset
+            </Button>
+            <Button size="sm" variant="primary" onClick={() => void copyJson()}>
+              {copied ? 'Copied!' : 'Copy JSON'}
+            </Button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -817,6 +817,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797492404/spots-chip',
     plate2: 'v1797492408/spots-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('cant-stop', "Can't Stop", 'หยุดไม่ได้แล้ว!', {
+    icon: 'v1797497907/cant-stop-icon',
+    plate1: 'v1797497909/cant-stop-plate-1',
+    chip: 'v1797497913/cant-stop-chip',
+    plate2: 'v1797497920/cant-stop-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

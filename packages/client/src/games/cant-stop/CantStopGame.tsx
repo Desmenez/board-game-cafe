@@ -1,0 +1,172 @@
+import { useMemo } from 'react';
+import type { CantStopAction, CantStopColumn, CantStopPlayerView } from 'shared';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerIdentity } from '../../components/player-avatar';
+import { PlayerRosterStrip } from '../../components/player-roster';
+import { useYourTurnToast } from '../../hooks/useYourTurnToast';
+import { CANT_STOP_COLOR_LABEL } from './art';
+import { CantStopActionPanel } from './components/CantStopActionPanel';
+import { CantStopBoard } from './components/CantStopBoard';
+import { buildCantStopRosterSeats } from './components/cantStopRosterSeats';
+
+type Props = {
+  gameState: CantStopPlayerView;
+  myId: string;
+  sendAction: (action: unknown) => void;
+  onLeave: () => void;
+  onRestart?: () => void;
+};
+
+export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const view = gameState;
+  const isMyTurn = view.canAct && view.phase === 'playing';
+  useYourTurnToast(isMyTurn, view.phase !== 'game_over');
+
+  const rosterSeats = useMemo(() => buildCantStopRosterSeats(view), [view]);
+  const activePlayer = view.players.find((player) => player.id === view.currentPlayerId);
+  const me = view.players.find((player) => player.id === myId);
+  const iWon = Boolean(view.result?.winners.includes(myId));
+
+  const highlightColumns = useMemo(() => {
+    if (!isMyTurn || view.turnPhase !== 'choose') return [] as CantStopColumn[];
+    const cols = new Set<CantStopColumn>();
+    for (const opt of view.pairingOptions) {
+      for (const move of opt.moves) cols.add(move);
+    }
+    return [...cols];
+  }, [isMyTurn, view.turnPhase, view.pairingOptions]);
+
+  const send = (action: CantStopAction) => sendAction(action);
+
+  const subtitle =
+    view.phase === 'game_over'
+      ? 'เกมจบแล้ว'
+      : isMyTurn
+        ? view.turnPhase === 'choose'
+          ? 'เลือกคู่ลูกเต๋า'
+          : view.canStop
+            ? 'ทอยต่อ หรือ หยุดเซฟ'
+            : 'ทอยลูกเต๋า'
+        : `ตาของ ${activePlayer?.name ?? '…'}`;
+
+  return (
+    <GameShell className="cant-stop-page">
+      <GamePlayHeader
+        title="Can't Stop"
+        subtitle={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            {activePlayer && view.phase !== 'game_over' ? (
+              <PlayerIdentity
+                playerId={activePlayer.id}
+                name={activePlayer.name}
+                avatarSize={28}
+                secondary={isMyTurn ? 'ตาของคุณ' : undefined}
+              />
+            ) : (
+              <span>{subtitle}</span>
+            )}
+          </span>
+        }
+        onLeave={onLeave}
+        onRestart={onRestart}
+        leaveLabel={view.phase === 'game_over' ? 'full' : 'short'}
+      />
+
+      <PlayerRosterStrip
+        layout="row"
+        myId={myId}
+        ariaLabel="ผู้เล่น Can't Stop"
+        seats={rosterSeats}
+      />
+
+      <section className="card space-y-3 p-3 sm:p-4">
+        <p
+          className={`text-center text-sm ${view.lastBust ? 'font-semibold text-[var(--color-error)]' : 'text-ink-2'}`}
+        >
+          {view.lastEvent}
+        </p>
+        <CantStopBoard
+          players={view.players}
+          claimedColumns={view.claimedColumns}
+          runners={view.runners}
+          highlightColumns={highlightColumns}
+          className="mx-auto max-w-xl"
+        />
+        <CantStopActionPanel
+          view={view}
+          isMyTurn={isMyTurn}
+          onRoll={() => send({ type: 'roll' })}
+          onStop={() => send({ type: 'stop' })}
+          onChoose={(optionId) => send({ type: 'choose-pairing', optionId })}
+        />
+        {me ? (
+          <p className="text-center text-xs text-ink-3">
+            สีของคุณ: {CANT_STOP_COLOR_LABEL[me.color]} · เคลม {me.claimCount}/3 · ตัววิ่งขาว =
+            ความคืบหน้าเทิร์นนี้
+          </p>
+        ) : null}
+      </section>
+
+      {view.phase === 'game_over' ? (
+        <GameOverModal
+          titleId="cant-stop-game-over"
+          gameId="cant-stop"
+          onLeave={onLeave}
+          onRestart={onRestart}
+          tone={iWon ? 'win' : 'lose'}
+        >
+          <header className="text-center">
+            <p className="mt-2 text-xs tracking-wide text-ink-3 uppercase">เกมจบแล้ว</p>
+            <h2 id="cant-stop-game-over" className="font-display text-2xl font-bold text-ink">
+              {iWon ? 'ยินดีด้วย — คุณชนะ!' : 'คุณแพ้'}
+            </h2>
+            {view.result?.reason ? (
+              <p className="mt-1 text-sm text-ink-2">{view.result.reason}</p>
+            ) : null}
+          </header>
+          <ol className="mt-4 space-y-2 text-left">
+            {[...view.players]
+              .sort((a, b) => b.claimCount - a.claimCount)
+              .map((player) => {
+                const isWinner = view.result?.winners.includes(player.id) ?? false;
+                return (
+                  <li
+                    key={player.id}
+                    className="flex flex-wrap items-center gap-3 rounded-lg border border-rule bg-paper-2 px-3 py-2"
+                  >
+                    <span
+                      className="inline-block size-3.5 shrink-0 rounded-full border border-black/30"
+                      style={{
+                        background:
+                          player.color === 'red'
+                            ? '#e24b4b'
+                            : player.color === 'blue'
+                              ? '#3d7fd9'
+                              : player.color === 'green'
+                                ? '#2f9e6b'
+                                : '#e0b12a',
+                      }}
+                      aria-hidden
+                    />
+                    <PlayerIdentity
+                      playerId={player.id}
+                      name={player.name}
+                      avatarSize={36}
+                      secondary={player.id === myId ? 'คุณ' : isWinner ? 'ชนะ' : undefined}
+                      className="min-w-0 flex-1"
+                      trailing={
+                        <span className="ml-2 text-sm font-semibold text-ink-2">
+                          เคลม {player.claimCount}
+                          {player.claimed.length > 0 ? ` (${player.claimed.join(', ')})` : ''}
+                        </span>
+                      }
+                    />
+                  </li>
+                );
+              })}
+          </ol>
+        </GameOverModal>
+      ) : null}
+    </GameShell>
+  );
+}
