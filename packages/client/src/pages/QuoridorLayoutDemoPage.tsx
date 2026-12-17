@@ -1,0 +1,242 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { QuoridorPlayer, QuoridorSeat, QuoridorWall, QuoridorWallOrientation } from 'shared';
+import { QUORIDOR_COLORS, quoridorSeatSetup, quoridorSeatsForPlayerCount } from 'shared';
+import { Button, Slider } from '../components/ui';
+import { DEFAULT_QUORIDOR_LAYOUT, type QuoridorBoardLayout } from '../games/quoridor/boardLayout';
+import { QuoridorBoard } from '../games/quoridor/components/QuoridorBoard';
+
+type ScalarField = keyof QuoridorBoardLayout;
+
+const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> = [
+  { id: 'pad', label: 'Pad %', min: 0, max: 8 },
+  { id: 'cellGap', label: 'Cell gap %', min: 0.4, max: 4 },
+  { id: 'pawnSize', label: 'Pawn size % of cell', min: 40, max: 90 },
+  { id: 'wallThickness', label: 'Wall thickness %', min: 0.5, max: 3 },
+];
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function mockPlayers(count: 2 | 4): QuoridorPlayer[] {
+  const seats = quoridorSeatsForPlayerCount(count) as QuoridorSeat[];
+  const names = ['อลิซ', 'บ๊อบ', 'ชาลี', 'ดาณ'];
+  return seats.map((seat, i) => ({
+    id: `p${i + 1}`,
+    name: names[i]!,
+    color: QUORIDOR_COLORS[i]!,
+    seat,
+    wallsLeft: count === 2 ? 10 : 5,
+    position: { ...quoridorSeatSetup(seat).start },
+  }));
+}
+
+export function QuoridorLayoutDemoPage() {
+  const [layout, setLayout] = useState(() => structuredClone(DEFAULT_QUORIDOR_LAYOUT));
+  const [target, setTarget] = useState<ScalarField>('cellGap');
+  const [playerCount, setPlayerCount] = useState<2 | 4>(2);
+  const [viewerSeat, setViewerSeat] = useState<QuoridorSeat>('bottom');
+  const [mode, setMode] = useState<'move' | 'wall'>('wall');
+  const [wallOrientation, setWallOrientation] = useState<QuoridorWallOrientation>('H');
+  const [walls, setWalls] = useState<QuoridorWall[]>([]);
+  const [showGuides, setShowGuides] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const players = useMemo(() => mockPlayers(playerCount), [playerCount]);
+  const activeTarget = TARGETS.find((t) => t.id === target) ?? TARGETS[0]!;
+
+  const legalMoves = useMemo(() => {
+    const me = players.find((p) => p.seat === viewerSeat) ?? players[0]!;
+    // Demo: highlight orthogonals from viewer pawn (not full engine).
+    const { r, c } = me.position;
+    return [
+      { r: r - 1, c },
+      { r: r + 1, c },
+      { r, c: c - 1 },
+      { r, c: c + 1 },
+    ].filter((p) => p.r >= 0 && p.r < 9 && p.c >= 0 && p.c < 9);
+  }, [players, viewerSeat]);
+
+  const updateScalar = useCallback(
+    (value: number) => {
+      setLayout((current) => ({ ...current, [target]: round(value) }));
+    },
+    [target],
+  );
+
+  const nudge = useCallback(
+    (amount: number) => {
+      setLayout((current) => {
+        const next = Math.min(
+          activeTarget.max,
+          Math.max(activeTarget.min, current[target] + amount),
+        );
+        return { ...current, [target]: round(next) };
+      });
+    },
+    [activeTarget.max, activeTarget.min, target],
+  );
+
+  const copyJson = useCallback(async () => {
+    const body = `export const DEFAULT_QUORIDOR_LAYOUT: QuoridorBoardLayout = ${JSON.stringify(layout, null, 2)};\n`;
+    await navigator.clipboard.writeText(body);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  }, [layout]);
+
+  return (
+    <div className="app-night-page min-h-dvh p-4 text-[var(--text-1)]">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs text-ink-3">
+              <Link to="/" className="underline">
+                Home
+              </Link>{' '}
+              · /dev/quoridor-layout
+            </p>
+            <h1 className="text-2xl font-semibold">ทางตันแล้วจ้า! · layout lab</h1>
+            <p className="text-sm text-ink-3">
+              จูนช่องว่าง / ขนาดหมาก / ความหนาของกำแพง แล้ว Copy JSON
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={copyJson}>
+              {copied ? 'Copied!' : 'Copy JSON'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setLayout(structuredClone(DEFAULT_QUORIDOR_LAYOUT))}
+            >
+              Reset
+            </Button>
+          </div>
+        </header>
+
+        <QuoridorBoard
+          layout={layout}
+          players={players}
+          walls={walls}
+          mySeat={viewerSeat}
+          currentPlayerId={players.find((p) => p.seat === viewerSeat)?.id ?? players[0]!.id}
+          legalMoves={mode === 'move' ? legalMoves : []}
+          lastMove={null}
+          canAct
+          mode={mode}
+          wallOrientation={wallOrientation}
+          showGuides={showGuides}
+          onMove={() => undefined}
+          onPlaceWall={(wall) => setWalls((prev) => [...prev, wall])}
+          className="mx-auto max-w-xl"
+        />
+
+        <section className="card space-y-4 p-4 text-sm">
+          <div className="flex flex-wrap gap-2">
+            {TARGETS.map((t) => (
+              <Button
+                key={t.id}
+                size="xs"
+                variant={target === t.id ? 'primary' : 'ghost'}
+                onClick={() => setTarget(t.id)}
+              >
+                {t.label}
+              </Button>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <Slider
+              label={activeTarget.label}
+              valueLabel={String(layout[target])}
+              min={activeTarget.min}
+              max={activeTarget.max}
+              step={0.05}
+              value={layout[target]}
+              onChange={(e) => updateScalar(Number(e.target.value))}
+              className="max-w-md"
+            />
+            <div className="flex gap-2">
+              <Button size="xs" variant="secondary" onClick={() => nudge(-0.1)}>
+                −0.1
+              </Button>
+              <Button size="xs" variant="secondary" onClick={() => nudge(0.1)}>
+                +0.1
+              </Button>
+            </div>
+          </div>
+
+          <fieldset className="flex flex-wrap gap-3">
+            <legend className="font-semibold">Preview</legend>
+            <label className="flex items-center gap-2">
+              ผู้เล่น
+              <select
+                className="rounded-md border border-rule bg-transparent px-2 py-1"
+                value={playerCount}
+                onChange={(e) => {
+                  setPlayerCount(Number(e.target.value) as 2 | 4);
+                  setWalls([]);
+                  setViewerSeat('bottom');
+                }}
+              >
+                <option value={2}>2</option>
+                <option value={4}>4</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2">
+              มุมมอง
+              <select
+                className="rounded-md border border-rule bg-transparent px-2 py-1"
+                value={viewerSeat}
+                onChange={(e) => setViewerSeat(e.target.value as QuoridorSeat)}
+              >
+                {players.map((p) => (
+                  <option key={p.seat} value={p.seat}>
+                    {p.seat} ({p.name})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={showGuides}
+                onChange={(e) => setShowGuides(e.target.checked)}
+              />
+              Show wall guides
+            </label>
+          </fieldset>
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={mode === 'move' ? 'primary' : 'secondary'}
+              onClick={() => setMode('move')}
+            >
+              Move mode
+            </Button>
+            <Button
+              size="sm"
+              variant={mode === 'wall' ? 'primary' : 'secondary'}
+              onClick={() => setMode('wall')}
+            >
+              Wall mode
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setWallOrientation((o) => (o === 'H' ? 'V' : 'H'))}
+            >
+              Ori: {wallOrientation}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setWalls([])}>
+              Clear walls
+            </Button>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

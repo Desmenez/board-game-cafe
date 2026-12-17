@@ -1882,7 +1882,8 @@ body.home-fixed-join .home-page.page {
 .player-nameplate__label--chip-flip7,
 .player-nameplate__label--chip-hues-and-cues,
 .player-nameplate__label--chip-insider,
-.player-nameplate__label--chip-salem-1692 {
+.player-nameplate__label--chip-salem-1692,
+.player-nameplate__label--chip-quoridor {
   border-color: color-mix(in srgb, #e2c16a 60%, transparent);
   color: #fffaf0;
   font-family: var(--font-display, inherit);

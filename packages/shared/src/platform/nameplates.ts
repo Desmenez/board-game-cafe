@@ -111,6 +111,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   'hues-and-cues': 'Hues and Cues',
   insider: 'Insider',
   'salem-1692': 'Salem 1692',
+  quoridor: 'Quoridor',
 };
 
 export interface NameplateSection {

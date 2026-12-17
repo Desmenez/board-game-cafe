@@ -59,6 +59,7 @@ export * from './games/wavelength/types.js';
 export * from './games/wavelength/deck.js';
 export * from './games/wavelength/scoring.js';
 export * from './games/connect-4/types.js';
+export * from './games/quoridor/types.js';
 export * from './games/7-wonders-duel/index.js';
 export * from './games/spots/index.js';
 export * from './games/cant-stop/types.js';
