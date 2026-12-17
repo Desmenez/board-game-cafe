@@ -51,11 +51,7 @@ function SpotsTrickTileButton({ tile, def, canChoose, onChoose }: TileProps) {
         ) : null}
 
         {/* Stub only for face-down or failed Cloudinary load — never behind the PNG. */}
-        <div
-          hidden={showArt}
-          className="absolute inset-0 rounded-md"
-          style={stub}
-        >
+        <div hidden={showArt} className="absolute inset-0 rounded-md" style={stub}>
           {tile.faceUp ? (
             <div className="flex h-full w-[56%] flex-col justify-center gap-0.5 p-2 text-white">
               <p className="truncate text-[0.7rem] font-bold leading-tight sm:text-xs">
@@ -78,9 +74,7 @@ function SpotsTrickTileButton({ tile, def, canChoose, onChoose }: TileProps) {
         {/* Rule text only — name is already on the ribbon in the art. */}
         {showArt ? (
           <div className="pointer-events-none absolute inset-y-[8%] left-[4%] z-[1] flex w-[56%] flex-col justify-center gap-0.5 pr-1 text-[color:#3a2f24]">
-            <p className="line-clamp-2 text-[0.58rem] leading-snug sm:text-[0.65rem]">
-              {blurb.th}
-            </p>
+            <p className="line-clamp-2 text-[0.58rem] leading-snug sm:text-[0.65rem]">{blurb.th}</p>
             <p className="line-clamp-2 text-[0.55rem] leading-snug opacity-80 sm:text-[0.6rem]">
               {blurb.en}
             </p>

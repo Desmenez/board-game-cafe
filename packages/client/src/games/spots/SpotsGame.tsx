@@ -116,9 +116,7 @@ export function SpotsGame({ gameState, myId, sendAction, onLeave, onRestart }: P
                   name={player.name}
                   avatarSize={32}
                   secondary={
-                    isMe
-                      ? `คุณ · scored ${player.scoredCount}/6`
-                      : `scored ${player.scoredCount}/6`
+                    isMe ? `คุณ · scored ${player.scoredCount}/6` : `scored ${player.scoredCount}/6`
                   }
                 />
                 <span className="text-xs text-ink-3">paw {player.pawprintsOnGrey}</span>
