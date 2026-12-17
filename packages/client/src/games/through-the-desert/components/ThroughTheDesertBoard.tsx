@@ -187,7 +187,10 @@ export function ThroughTheDesertBoard({
                       style={{ left: `${point.left}%`, top: `${point.top}%` }}
                       aria-hidden
                     >
-                      🌴
+                      <svg viewBox="0 0 24 24" width="100%" height="100%">
+                        <circle cx="12" cy="8" r="5" fill="#2f7d4a" />
+                        <rect x="11" y="10" width="2" height="10" rx="1" fill="#5a3d22" />
+                      </svg>
                     </span>
                   }
                 />
