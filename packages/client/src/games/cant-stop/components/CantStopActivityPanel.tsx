@@ -62,7 +62,7 @@ function BustCard({ info }: { info: CantStopBustInfo }) {
 /**
  * Side panel (desktop) / below-board (mobile).
  * Order: actions (desktop) → dice+runners → bust card.
- * Players live only in the top `PlayerRosterStrip` (like other games).
+ * Players live in the top Marrakech-style `GameHistoryDisclosure` grid roster.
  */
 export function CantStopActivityPanel({ view, actions, className }: Props) {
   const active = view.players.find((p) => p.id === view.currentPlayerId);

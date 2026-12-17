@@ -16,6 +16,7 @@ import {
   type CantStopBoardLayout,
   type PercentPos,
 } from '../games/cant-stop/boardLayout';
+import { GameHistoryDisclosure } from '../components/game-shell';
 import { PlayerRosterStrip } from '../components/player-roster';
 import { CantStopActionPanel } from '../games/cant-stop/components/CantStopActionPanel';
 import { CantStopActivityPanel } from '../games/cant-stop/components/CantStopActivityPanel';
@@ -291,12 +292,18 @@ export function CantStopLayoutDemoPage() {
           </Link>
         </header>
 
-        <PlayerRosterStrip
-          layout="row"
-          myId="p2"
-          ariaLabel="ผู้เล่น Can't Stop (demo)"
-          seats={buildCantStopRosterSeats(view)}
-        />
+        <GameHistoryDisclosure
+          title={`ผู้เล่น · ${view.players.length} คน`}
+          defaultOpen
+          className="sticky top-4 z-20"
+        >
+          <PlayerRosterStrip
+            layout="grid"
+            myId="p2"
+            ariaLabel="สถานะผู้เล่น Can't Stop (demo)"
+            seats={buildCantStopRosterSeats(view)}
+          />
+        </GameHistoryDisclosure>
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
           <section className="card min-w-0 flex-1 space-y-3 p-3 sm:p-4">

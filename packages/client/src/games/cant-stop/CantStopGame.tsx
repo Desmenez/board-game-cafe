@@ -6,7 +6,12 @@ import {
   type CantStopPairingOption,
   type CantStopPlayerView,
 } from 'shared';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import {
+  GameHistoryDisclosure,
+  GameOverModal,
+  GamePlayHeader,
+  GameShell,
+} from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
 import { PlayerRosterStrip } from '../../components/player-roster';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -91,12 +96,18 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
         leaveLabel={view.phase === 'game_over' ? 'full' : 'short'}
       />
 
-      <PlayerRosterStrip
-        layout="row"
-        myId={myId}
-        ariaLabel="ผู้เล่น Can't Stop"
-        seats={rosterSeats}
-      />
+      <GameHistoryDisclosure
+        title={`ผู้เล่น · ${view.players.length} คน`}
+        defaultOpen
+        className="sticky top-4 z-20"
+      >
+        <PlayerRosterStrip
+          layout="grid"
+          myId={myId}
+          ariaLabel="สถานะผู้เล่น Can't Stop"
+          seats={rosterSeats}
+        />
+      </GameHistoryDisclosure>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
         <section className="card min-w-0 flex-1 space-y-3 p-3 sm:p-4">

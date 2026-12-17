@@ -15,6 +15,7 @@ import {
   quoridorSeatSetup,
   quoridorSeatsForPlayerCount,
 } from 'shared';
+import { GameHistoryDisclosure } from '../components/game-shell';
 import { PlayerRosterStrip } from '../components/player-roster';
 import { Button, Slider } from '../components/ui';
 import { DEFAULT_QUORIDOR_LAYOUT, type QuoridorBoardLayout } from '../games/quoridor/boardLayout';
@@ -188,24 +189,30 @@ export function QuoridorLayoutDemoPage() {
           </div>
         </header>
 
-        <PlayerRosterStrip
-          layout="row"
-          myId={me.id}
-          ariaLabel="ผู้เล่นควอริดอร์ (demo)"
-          seats={buildQuoridorRosterSeats({
-            phase: 'playing',
-            players,
-            walls,
-            currentPlayerId: me.id,
-            canAct: true,
-            myId: me.id,
-            mySeat: viewerSeat,
-            wallsLeft: me.wallsLeft,
-            legalMoves: mode === 'move' ? legalMoves : [],
-            lastMove,
-            result: null,
-          } satisfies QuoridorPlayerView)}
-        />
+        <GameHistoryDisclosure
+          title={`ผู้เล่น · ${players.length} คน`}
+          defaultOpen
+          className="sticky top-4 z-20"
+        >
+          <PlayerRosterStrip
+            layout="grid"
+            myId={me.id}
+            ariaLabel="สถานะผู้เล่นควอริดอร์ (demo)"
+            seats={buildQuoridorRosterSeats({
+              phase: 'playing',
+              players,
+              walls,
+              currentPlayerId: me.id,
+              canAct: true,
+              myId: me.id,
+              mySeat: viewerSeat,
+              wallsLeft: me.wallsLeft,
+              legalMoves: mode === 'move' ? legalMoves : [],
+              lastMove,
+              result: null,
+            } satisfies QuoridorPlayerView)}
+          />
+        </GameHistoryDisclosure>
 
         <QuoridorBoard
           layout={layout}
