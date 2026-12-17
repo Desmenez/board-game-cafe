@@ -58,10 +58,7 @@ export const SWD_WONDERS: readonly SwdWonderDef[] = [
     resourceCost: { wood: 2, papyrus: 1, glass: 1 },
     vp: 3,
     shields: 0,
-    effects: [
-      { kind: 'coins', amount: 6 },
-      { kind: 'extra_turn' },
-    ],
+    effects: [{ kind: 'coins', amount: 6 }, { kind: 'extra_turn' }],
   },
   {
     id: 'the-mausoleum',
@@ -79,10 +76,7 @@ export const SWD_WONDERS: readonly SwdWonderDef[] = [
     resourceCost: { wood: 2, stone: 1, clay: 1 },
     vp: 2,
     shields: 0,
-    effects: [
-      { kind: 'produce_one_of', resources: ['glass', 'papyrus'] },
-      { kind: 'extra_turn' },
-    ],
+    effects: [{ kind: 'produce_one_of', resources: ['glass', 'papyrus'] }, { kind: 'extra_turn' }],
   },
   {
     id: 'the-pyramids',
@@ -118,10 +112,7 @@ export const SWD_WONDERS: readonly SwdWonderDef[] = [
     resourceCost: { wood: 1, stone: 1, glass: 1, papyrus: 1 },
     vp: 0,
     shields: 0,
-    effects: [
-      { kind: 'coins', amount: 12 },
-      { kind: 'extra_turn' },
-    ],
+    effects: [{ kind: 'coins', amount: 12 }, { kind: 'extra_turn' }],
   },
 ] as const;
 

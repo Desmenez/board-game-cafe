@@ -128,7 +128,11 @@ function checkScienceVictory(state: SwdState, idx: number): boolean {
   return false;
 }
 
-function grantCoinsFromEffects(player: SwdPlayerPublic, card: SwdCardDef, opponent: SwdPlayerPublic): void {
+function grantCoinsFromEffects(
+  player: SwdPlayerPublic,
+  card: SwdCardDef,
+  opponent: SwdPlayerPublic,
+): void {
   for (const effect of card.effects) {
     if (effect.kind === 'coins') {
       player.coins += effect.amount;
@@ -140,9 +144,7 @@ function grantCoinsFromEffects(player: SwdPlayerPublic, card: SwdCardDef, oppone
     } else if (effect.kind === 'coins_per_best_city') {
       const metric = (p: SwdPlayerPublic) => {
         if (effect.color === 'brown_grey') {
-          return (
-            playerBuildings(p).filter((c) => c.color === 'brown' || c.color === 'grey').length
-          );
+          return playerBuildings(p).filter((c) => c.color === 'brown' || c.color === 'grey').length;
         }
         return playerBuildings(p).filter((c) => c.color === effect.color).length;
       };
@@ -203,10 +205,6 @@ function finishCivilian(state: SwdState): void {
 interface SwdInternalState extends SwdState {
   agePiles: Record<1 | 2 | 3, string[]>;
   wonderReserve: string[];
-}
-
-function asInternal(state: SwdState): SwdInternalState {
-  return state as SwdInternalState;
 }
 
 function dealAge(state: SwdInternalState, age: SwdAge, starterIndex: number): void {
@@ -364,7 +362,11 @@ function setup(players: Player[]): SwdInternalState {
   return state;
 }
 
-function handleDraft(state: SwdInternalState, playerId: string, wonderId: string): SwdInternalState {
+function handleDraft(
+  state: SwdInternalState,
+  playerId: string,
+  wonderId: string,
+): SwdInternalState {
   const idx = playerIndex(state, playerId);
   if (state.phase !== 'wonder_draft') return reject('ไม่ได้อยู่ในขั้นเลือก Wonder');
   if (state.draftPickOrder[state.draftPickIndex] !== idx) return reject('ยังไม่ถึงตาคุณ');
@@ -734,8 +736,7 @@ function getPlayerView(state: SwdState, playerId: string): SwdPlayerView {
 export const sevenWondersDuel: GameDefinition<SwdState, SwdAction> = {
   id: SEVEN_WONDERS_DUEL_ID,
   name: '7 Wonders Duel',
-  description:
-    'อารยธรรมสองฝ่ายปะทะกัน — ทหาร วิทยาศาสตร์ หรือคะแนน จาก Wonder และไพ่สามยุค',
+  description: 'อารยธรรมสองฝ่ายปะทะกัน — ทหาร วิทยาศาสตร์ หรือคะแนน จาก Wonder และไพ่สามยุค',
   minPlayers: 2,
   maxPlayers: 2,
   thumbnail: GAME_THUMBNAIL_BY_ID[SEVEN_WONDERS_DUEL_ID] ?? '',

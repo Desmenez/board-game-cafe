@@ -63,10 +63,7 @@ export const SWD_PROGRESS_TOKENS: readonly SwdProgressDef[] = [
     id: 'urbanism',
     name: 'Urbanism',
     artKey: 'progress/urbanism',
-    effects: [
-      { kind: 'coins', amount: 6 },
-      { kind: 'urbanism' },
-    ],
+    effects: [{ kind: 'coins', amount: 6 }, { kind: 'urbanism' }],
   },
 ] as const;
 

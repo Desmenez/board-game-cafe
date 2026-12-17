@@ -13,6 +13,7 @@ import { TicketToRideDestinationCardDemoPage } from './pages/TicketToRideDestina
 import { SurviveTheIslandLayoutDemoPage } from './pages/SurviveTheIslandLayoutDemoPage';
 import { HeyThatsMyFishLayoutDemoPage } from './pages/HeyThatsMyFishLayoutDemoPage';
 import { WavelengthLayoutDemoPage } from './pages/WavelengthLayoutDemoPage';
+import { SevenWondersDuelLayoutDemoPage } from './pages/SevenWondersDuelLayoutDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
 import { AuthProvider } from './auth/AuthProvider';
@@ -104,6 +105,10 @@ function App() {
                   <Route
                     path="/dev/ticket-to-ride-destination-card"
                     element={<TicketToRideDestinationCardDemoPage />}
+                  />
+                  <Route
+                    path="/dev/7-wonders-duel-layout"
+                    element={<SevenWondersDuelLayoutDemoPage />}
                   />
                 </>
               ) : null}

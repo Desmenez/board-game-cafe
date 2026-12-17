@@ -3,22 +3,8 @@ import type { GameResult } from '../../platform/game.js';
 export const SEVEN_WONDERS_DUEL_ID = '7-wonders-duel';
 
 export type SwdResource = 'wood' | 'clay' | 'stone' | 'glass' | 'papyrus';
-export type SwdCardColor =
-  | 'brown'
-  | 'grey'
-  | 'blue'
-  | 'green'
-  | 'yellow'
-  | 'red'
-  | 'purple';
-export type SwdScienceSymbol =
-  | 'mortar'
-  | 'wheel'
-  | 'quill'
-  | 'gear'
-  | 'sundial'
-  | 'globe'
-  | 'law';
+export type SwdCardColor = 'brown' | 'grey' | 'blue' | 'green' | 'yellow' | 'red' | 'purple';
+export type SwdScienceSymbol = 'mortar' | 'wheel' | 'quill' | 'gear' | 'sundial' | 'globe' | 'law';
 export type SwdChainSymbol =
   | 'horseshoe'
   | 'sword'
@@ -60,7 +46,11 @@ export type SwdCardEffect =
   | { kind: 'coins_per_own'; color: SwdCardColor; amount: number }
   | { kind: 'coins_per_own_wonder'; amount: number }
   | { kind: 'coins_per_best_city'; color: SwdCardColor | 'brown_grey'; amount: number }
-  | { kind: 'vp_per_best_city'; color: SwdCardColor | 'brown_grey' | 'wonder' | 'coins3'; amount: number }
+  | {
+      kind: 'vp_per_best_city';
+      color: SwdCardColor | 'brown_grey' | 'wonder' | 'coins3';
+      amount: number;
+    }
   | { kind: 'trade'; resources: SwdResource[] }
   | { kind: 'produce_one_of'; resources: SwdResource[] };
 
@@ -159,7 +149,9 @@ export interface SwdCostBreakdown {
   tradeCost: number;
   total: number;
   chained: boolean;
-  tradeByResource: Partial<Record<SwdResource, { units: number; unitPrice: number; subtotal: number }>>;
+  tradeByResource: Partial<
+    Record<SwdResource, { units: number; unitPrice: number; subtotal: number }>
+  >;
   economyToOpponent: number;
 }
 

@@ -334,9 +334,7 @@ export function scorePlayer(
       } else if (effect.color === 'wonder') {
         purple += effect.amount * bestCityMetric(player, opponent, builtWonderCount);
       } else if (effect.color === 'coins3') {
-        purple +=
-          effect.amount *
-          bestCityMetric(player, opponent, (p) => Math.floor(p.coins / 3));
+        purple += effect.amount * bestCityMetric(player, opponent, (p) => Math.floor(p.coins / 3));
       }
     }
   }

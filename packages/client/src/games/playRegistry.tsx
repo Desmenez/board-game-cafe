@@ -33,8 +33,10 @@ import type {
   HeyThatsMyFishPlayerView,
   WavelengthPlayerView,
   Connect4PlayerView,
+  SwdPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
+import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { AvalonGame } from './avalon/AvalonGame';
 import { CamelUpGame } from './camel-up/CamelUpGame';
 import { CodenamesGame } from './codenames/CodenamesGame';
@@ -201,6 +203,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   'connect-4': (ctx) => (
     <Connect4Game {...base(ctx)} gameState={ctx.gameState as Connect4PlayerView} />
+  ),
+  '7-wonders-duel': (ctx) => (
+    <SevenWondersDuelGame {...base(ctx)} gameState={ctx.gameState as SwdPlayerView} />
   ),
 };
 
