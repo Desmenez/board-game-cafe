@@ -17,6 +17,7 @@ import {
   getGameRewardTrack,
   getSkyTeamLobbyValidationErrors,
   parseSkyTeamLobbyOptions,
+  quoridorStartPlayerError,
 } from 'shared';
 import {
   Check,
@@ -173,11 +174,12 @@ export function RoomLobby({
   const myCommittedName = mySeat?.name ?? '';
   const canEditProfileInLobby = room.status === 'waiting';
 
-  const playerCountError = getRoomPlayerCountError(
-    room.players.length,
-    room.gameMeta.minPlayers,
-    room.gameMeta.maxPlayers,
-  );
+  const playerCountError =
+    getRoomPlayerCountError(
+      room.players.length,
+      room.gameMeta.minPlayers,
+      room.gameMeta.maxPlayers,
+    ) ?? (room.gameId === 'quoridor' ? quoridorStartPlayerError(room.players.length) : null);
   const hasOfflinePlayers = room.players.some((p) => !p.connected);
   const skyTeamOpts =
     room.gameId === 'sky-team' ? parseSkyTeamLobbyOptions(room.lobbyOptions) : null;

@@ -823,6 +823,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797497913/cant-stop-chip',
     plate2: 'v1797497920/cant-stop-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('quoridor', 'Quoridor', 'ทางตันแล้วจ้า!', {
+    icon: 'v1797500885/quoridor-icon',
+    plate1: 'v1797500887/quoridor-plate-1',
+    chip: 'v1797500889/quoridor-chip',
+    plate2: 'v1797500893/quoridor-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

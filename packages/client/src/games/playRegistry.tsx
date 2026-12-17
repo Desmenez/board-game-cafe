@@ -33,6 +33,7 @@ import type {
   HeyThatsMyFishPlayerView,
   WavelengthPlayerView,
   Connect4PlayerView,
+  QuoridorPlayerView,
   SwdPlayerView,
   SpotsPlayerView,
   CantStopPlayerView,
@@ -73,6 +74,7 @@ import { SurviveTheIslandGame } from './survive-the-island/SurviveTheIslandGame'
 import { HeyThatsMyFishGame } from './hey-thats-my-fish/HeyThatsMyFishGame';
 import { WavelengthGame } from './wavelength/WavelengthGame';
 import { Connect4Game } from './connect-4/Connect4Game';
+import { QuoridorGame } from './quoridor/QuoridorGame';
 
 /** Shared session props RoomPage passes into every play view. */
 export type GamePlayContext = {
@@ -207,6 +209,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   'connect-4': (ctx) => (
     <Connect4Game {...base(ctx)} gameState={ctx.gameState as Connect4PlayerView} />
+  ),
+  quoridor: (ctx) => (
+    <QuoridorGame {...base(ctx)} gameState={ctx.gameState as QuoridorPlayerView} />
   ),
   '7-wonders-duel': (ctx) => (
     <SevenWondersDuelGame {...base(ctx)} gameState={ctx.gameState as SwdPlayerView} />

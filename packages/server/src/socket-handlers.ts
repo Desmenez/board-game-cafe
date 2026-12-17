@@ -21,6 +21,7 @@ import {
   parseCodenamesLobbyOptions,
   parseWavelengthLobbyOptions,
   wavelengthStartPlayerError,
+  quoridorStartPlayerError,
   getSkyTeamLobbyValidationErrors,
   getTtrMap,
   loveLetterEditionPlayerBounds,
@@ -1536,6 +1537,13 @@ export function setupSocketHandlers(io: TypedIO) {
         room.lobbyOptions = opts;
         setupOptions = opts;
         const playerError = wavelengthStartPlayerError(opts.mode, room.players.length);
+        if (playerError) {
+          socket.emit('error', playerError);
+          return;
+        }
+      }
+      if (room.gameId === 'quoridor') {
+        const playerError = quoridorStartPlayerError(room.players.length);
         if (playerError) {
           socket.emit('error', playerError);
           return;
