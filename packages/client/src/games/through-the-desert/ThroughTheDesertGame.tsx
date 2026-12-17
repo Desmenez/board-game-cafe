@@ -244,6 +244,7 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
           onLeave={onLeave}
           onRestart={onRestart}
           tone={iWon ? 'win' : 'lose'}
+          panelClassName="ttd-game-over-modal"
         >
           <h2 id="ttd-game-over-title" className="font-display text-xl font-extrabold">
             {iWon ? 'คุณชนะ!' : 'เกมจบแล้ว'}
