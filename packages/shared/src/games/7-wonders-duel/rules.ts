@@ -177,13 +177,12 @@ export function computeBuildCost(
   }
 
   const priceOf = (r: SwdResource) => unitTradePrice(r, buyer, opponent);
+  // Apply wilds before Masonry so the discount is not wasted on wild-covered resources.
+  needed = applyWilds(needed, playerWildProducers(buyer), priceOf);
   const order = [...SWD_RESOURCES].sort((a, b) => priceOf(b) - priceOf(a));
-
   if (playerHasProgress(buyer, 'masonry') && card.color === 'blue') {
     needed = applyResourceDiscount(needed, 2, order);
   }
-
-  needed = applyWilds(needed, playerWildProducers(buyer), priceOf);
 
   const tradeByResource: SwdCostBreakdown['tradeByResource'] = {};
   let tradeCost = 0;
@@ -221,11 +220,12 @@ export function computeWonderCost(
     needed[r] = Math.max(0, (needed[r] ?? 0) - (fixed[r] ?? 0));
   }
   const priceOf = (r: SwdResource) => unitTradePrice(r, buyer, opponent);
+  // Apply wilds before Architecture so the discount is not wasted on wild-covered resources.
+  needed = applyWilds(needed, playerWildProducers(buyer), priceOf);
   const order = [...SWD_RESOURCES].sort((a, b) => priceOf(b) - priceOf(a));
   if (playerHasProgress(buyer, 'architecture')) {
     needed = applyResourceDiscount(needed, 2, order);
   }
-  needed = applyWilds(needed, playerWildProducers(buyer), priceOf);
 
   const tradeByResource: SwdCostBreakdown['tradeByResource'] = {};
   let tradeCost = 0;

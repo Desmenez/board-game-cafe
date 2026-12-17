@@ -20,7 +20,8 @@ export function AgeStructureBoard({
   showLabels,
 }: Props) {
   const active = view.structure.filter((s) => !s.removed);
-  const maxRow = Math.max(0, ...active.map((s) => s.row));
+  // Use full structure so row spacing stays stable as cards are taken.
+  const maxRow = Math.max(0, ...view.structure.map((s) => s.row));
 
   return (
     <div className="relative mx-auto aspect-[4/3] w-full max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-[radial-gradient(ellipse_at_center,#1e293b_0%,#0f172a_70%)]">

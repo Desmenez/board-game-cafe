@@ -86,13 +86,10 @@ function applyMilitary(
   const after = Math.max(-9, Math.min(9, before + delta));
   state.conflictPawn = after;
 
-  // Loot tokens at absolute positions 3 and 6; trigger when the pawn enters that zone toward the opponent.
+  // Four loot tokens at ±3 (2 coins) and ±6 (5 coins). Remove only the crossed side.
   for (const loot of [...state.militaryLoot]) {
-    const threshold = actorIndex === 0 ? -loot.pos : loot.pos;
     const entered =
-      actorIndex === 0
-        ? before > threshold && after <= threshold
-        : before < threshold && after >= threshold;
+      delta < 0 ? before > loot.pos && after <= loot.pos : before < loot.pos && after >= loot.pos;
     if (!entered) continue;
     const victim = state.players[opponentIndex(actorIndex)]!;
     victim.coins = Math.max(0, victim.coins - loot.coins);
@@ -236,15 +233,15 @@ function endAgeOrGame(state: SwdInternalState, lastPlayerIndex: number): void {
     finishCivilian(state);
     return;
   }
-  // Weaker military chooses starter; tie → last card player chooses.
+  // P0 pushes negative: conflictPawn < 0 means P0 is stronger → P1 is weaker and chooses.
+  // Tie (0) → player who took the last card chooses.
   let chooser: number;
   if (state.conflictPawn === 0) {
     chooser = lastPlayerIndex;
   } else if (state.conflictPawn < 0) {
-    // pawn on player0's side → player0 is weaker
-    chooser = 0;
-  } else {
     chooser = 1;
+  } else {
+    chooser = 0;
   }
   state.phase = 'choose_age_starter';
   state.ageStarterChooserIndex = chooser;
@@ -337,6 +334,8 @@ function setup(players: Player[]): SwdInternalState {
     currentPlayerIndex: 0,
     conflictPawn: 0,
     militaryLoot: [
+      { pos: -6, coins: 5 },
+      { pos: -3, coins: 2 },
       { pos: 3, coins: 2 },
       { pos: 6, coins: 5 },
     ],
@@ -513,7 +512,8 @@ function handlePlayCard(
       revealAccessible(next);
       return next;
     }
-    if (extraTurn && !structureEmpty(next) && next.phase === 'playing') {
+    // Keep extra turn across follow-up modals (Library / Mausoleum / destroy / etc.).
+    if (extraTurn && !structureEmpty(next)) {
       next.pendingExtraTurn = idx;
     }
     next.lastEvent = `${player.name} สร้าง Wonder ${wonder.name}`;

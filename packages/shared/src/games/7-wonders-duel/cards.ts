@@ -157,7 +157,7 @@ export const SWD_CARDS: readonly SwdCardDef[] = [
     color: 'green',
     coinCost: 0,
     resourceCost: { glass: 1 },
-    science: 'mortar',
+    science: 'wheel',
     vp: 1,
     shields: 0,
     effects: [],

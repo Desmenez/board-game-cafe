@@ -13,6 +13,9 @@ type Props = {
 export function MilitaryTrack({ view, layout = DEFAULT_SWD_LAYOUT }: Props) {
   const left = swdConflictLeft(layout, view.conflictFromMySide);
   const track = layout.militaryTrack;
+  const myIndex = view.players.findIndex((p) => p.id === view.myPlayerId);
+  // Same polarity flip as conflictFromMySide (P0 sees the board mirrored).
+  const lootFromMySide = (pos: number) => (myIndex === 0 ? -pos : pos);
 
   return (
     <div className="relative h-10 w-full">
@@ -38,7 +41,7 @@ export function MilitaryTrack({ view, layout = DEFAULT_SWD_LAYOUT }: Props) {
           key={`loot-${loot.pos}`}
           className="absolute top-0 flex -translate-x-1/2 flex-col items-center text-[0.6rem] text-amber-200"
           style={{
-            left: `${swdConflictLeft(layout, loot.pos)}%`,
+            left: `${swdConflictLeft(layout, lootFromMySide(loot.pos))}%`,
             width: `${layout.lootTokenSize}%`,
           }}
         >

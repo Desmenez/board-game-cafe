@@ -47,6 +47,7 @@ export function ActionPanel({
   const slot = view.structure.find((s) => s.slotIndex === selectedSlot);
   const buildCost = selectedSlot != null ? view.buildCosts[selectedSlot] : undefined;
   const wonderCost = selectedWonderId != null ? view.wonderCosts[selectedWonderId] : undefined;
+  const myCoins = view.players.find((p) => p.id === view.myPlayerId)?.coins ?? 0;
 
   return (
     <div className="card space-y-3 p-3">
@@ -69,9 +70,7 @@ export function ActionPanel({
           type="button"
           disabled={
             selectedSlot == null ||
-            (buildCost != null &&
-              buildCost.total > (view.players.find((p) => p.id === view.myPlayerId)?.coins ?? 0) &&
-              !buildCost.chained)
+            (buildCost != null && buildCost.total > myCoins && !buildCost.chained)
           }
           onClick={onBuild}
         >
@@ -109,7 +108,11 @@ export function ActionPanel({
         <CostLine label="Wonder" cost={wonderCost} />
         <Button
           type="button"
-          disabled={selectedSlot == null || !selectedWonderId}
+          disabled={
+            selectedSlot == null ||
+            !selectedWonderId ||
+            (wonderCost != null && wonderCost.total > myCoins)
+          }
           onClick={onWonder}
         >
           สร้าง Wonder
