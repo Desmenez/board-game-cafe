@@ -99,12 +99,7 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
     .map((p) => p.name);
 
   return (
-    <GameShell
-      className="lc-page"
-      style={{
-        paddingBottom: view.myHand.length > 0 ? 'var(--lc-hand-reserve)' : undefined,
-      }}
-    >
+    <GameShell className="lc-page">
       <GamePlayHeader
         title={LC_TITLE}
         subtitle={
@@ -206,25 +201,28 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
       </section>
 
       {view.myHand.length > 0 ? (
-        <PlayerHand
-          cards={view.myHand}
-          getCardId={(c: LostCitiesCard) => c.id}
-          dragMode="none"
-          selectedIds={selectedCardId ? [selectedCardId] : []}
-          onSelectToggle={canPlay ? onHandSelect : undefined}
-          disabledCardIds={canPlay ? [] : view.myHand.map((c) => c.id)}
-          getPreview={(c) => ({
-            src: lostCitiesCardImage(c),
-            alt: lostCitiesCardAlt(c),
-            caption: lostCitiesCardAlt(c),
-          })}
-          renderCard={({ card }) => <LostCitiesCardFace card={card} className="!w-full" />}
-          drawAnimation={{
-            newlyDrawnIds: newlyDrawn,
-            drawFromRef: deckRef,
-          }}
-          aria-label="มือของคุณ"
-        />
+        <>
+          <div className="lc-hand-spacer" aria-hidden />
+          <PlayerHand
+            cards={view.myHand}
+            getCardId={(c: LostCitiesCard) => c.id}
+            dragMode="none"
+            selectedIds={selectedCardId ? [selectedCardId] : []}
+            onSelectToggle={canPlay ? onHandSelect : undefined}
+            disabledCardIds={canPlay ? [] : view.myHand.map((c) => c.id)}
+            getPreview={(c) => ({
+              src: lostCitiesCardImage(c),
+              alt: lostCitiesCardAlt(c),
+              caption: lostCitiesCardAlt(c),
+            })}
+            renderCard={({ card }) => <LostCitiesCardFace card={card} className="!w-full" />}
+            drawAnimation={{
+              newlyDrawnIds: newlyDrawn,
+              drawFromRef: deckRef,
+            }}
+            aria-label="มือของคุณ"
+          />
+        </>
       ) : null}
 
       <LostCitiesCardActionModal

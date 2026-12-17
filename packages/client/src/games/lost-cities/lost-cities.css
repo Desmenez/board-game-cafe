@@ -4,8 +4,29 @@
   --lc-middle-gap: 0.4rem;
   --lc-card-ratio: 452 / 704;
   --lc-accent: #c4a35a;
-  /* Clear the fixed PlayerHand dock (full fan, not peek). */
-  --lc-hand-reserve: 17.5rem;
+  /*
+   * Clear the fixed PlayerHand dock. Must live on `.lc-page` (GameShell content),
+   * not the outer shell style — CSS vars do not inherit upward.
+   */
+  --lc-hand-reserve: 24rem;
+}
+
+/* Compact hand so the board stays readable above the dock (Fugitive pattern). */
+.lc-page .player-hand-dock__inner {
+  --ph-card-width: clamp(72px, 7.5vw, 108px);
+  --ph-card-height: calc(var(--ph-card-width) * 704 / 452);
+}
+
+.lc-page .player-hand-fan {
+  min-height: calc(var(--ph-card-height) + var(--ph-lift-room));
+}
+
+/* Spacer below the board — avoids fighting GameShell `pb-20!`. */
+.lc-hand-spacer {
+  flex: 0 0 auto;
+  width: 100%;
+  height: calc(var(--lc-hand-reserve) + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
 }
 
 .lc-board {
@@ -191,9 +212,9 @@
 .lc-discard-slot__top {
   position: absolute;
   left: 50%;
-  bottom: 8%;
+  bottom: 6%;
   transform: translateX(-50%);
-  width: 78%;
+  width: 68%;
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / 45%));
 }
 
@@ -390,7 +411,11 @@
   .lc-page {
     --lc-card-w: 2.7rem;
     --lc-stack-y: 1.15rem;
-    --lc-hand-reserve: 15.5rem;
+    --lc-hand-reserve: 20.5rem;
+  }
+
+  .lc-page .player-hand-dock__inner {
+    --ph-card-width: clamp(64px, 18vw, 88px);
   }
 
   .lc-expedition__label {

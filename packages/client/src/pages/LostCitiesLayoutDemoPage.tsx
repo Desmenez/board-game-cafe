@@ -321,6 +321,7 @@ export function LostCitiesLayoutDemoPage() {
         </section>
       ) : null}
 
+      <div className="lc-hand-spacer" aria-hidden />
       <PlayerHand
         cards={view.myHand}
         getCardId={(c) => c.id}
