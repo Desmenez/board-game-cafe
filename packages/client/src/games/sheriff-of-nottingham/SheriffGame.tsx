@@ -32,6 +32,10 @@ import { startWinCelebrationLoop } from '../../utils/winCelebration';
 import './sheriff.css';
 import { GameOverActions, GamePlayHeader, GameShell } from '../../components/game-shell';
 import {
+  DrawToHand,
+  useNewlyDrawnCardIds,
+  useHandOrder,
+  withHandSorting,
   PlayerHand,
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   PLAYER_HAND_DOCK_RESERVE_PX,
@@ -262,7 +266,7 @@ function MarketPileSlot({
   count: number;
   onOpenStack: () => void;
   canDrop: boolean;
-  drawButton?: { label: string; disabled: boolean; onClick: () => void } | null;
+  drawButton?: { label: string; disabled: boolean; onClick: (origin: DOMRect) => void } | null;
   stagedCards: SheriffCard[];
   /** ผู้เล่นอื่นเห็นการ์ดที่ Merchant คิวตลาดกำลังเลือกทิ้ง */
   remoteStaging?: { merchantName: string; cardTypes: SheriffGoodType[] };
@@ -348,12 +352,18 @@ function MarketPileSlot({
             </div>
           </div>
         ) : topType ? (
-          <img
+          <DrawToHand
+            label={drawButton?.label ?? label}
             src={CARD_IMAGE[topType]}
-            alt={CARD_LABEL[topType]}
-            className="sheriff-card-img"
-            loading="lazy"
-          />
+            onDraw={drawButton && !drawButton.disabled ? drawButton.onClick : undefined}
+          >
+            <img
+              src={CARD_IMAGE[topType]}
+              alt={CARD_LABEL[topType]}
+              className="sheriff-card-img"
+              loading="lazy"
+            />
+          </DrawToHand>
         ) : (
           <div className="sheriff-market-pile__empty">ว่าง</div>
         )}
@@ -371,7 +381,7 @@ function MarketPileSlot({
           type="button"
           className="btn btn-primary btn-sm sheriff-market-draw-btn"
           disabled={drawButton.disabled}
-          onClick={drawButton.onClick}
+          onClick={(e) => drawButton.onClick(e.currentTarget.getBoundingClientRect())}
         >
           {drawButton.label}
         </button>
@@ -390,13 +400,18 @@ function DeckPileSlot({
   drawButton,
 }: {
   drawPileCount: number;
-  drawButton?: { label: string; disabled: boolean; onClick: () => void } | null;
+  drawButton?: { label: string; disabled: boolean; onClick: (origin: DOMRect) => void } | null;
 }) {
   const cardBackUrl = imageMap.sheriffOfNottingham.cardBack;
   return (
     <div className="sheriff-market-deck">
       <div className="sheriff-market-pile__label">กองจั่ว</div>
-      <div className="sheriff-market-deck__visual" aria-hidden>
+      <DrawToHand
+        className="sheriff-market-deck__visual"
+        label={drawButton?.label ?? 'จั่วการ์ด'}
+        src={cardBackUrl}
+        onDraw={drawButton && !drawButton.disabled ? drawButton.onClick : undefined}
+      >
         <div className="sheriff-deck-stack">
           <div className="sheriff-deck-stack-inner">
             {Array.from({ length: SHERIFF_DECK_STACK_LAYERS }, (_, i) => (
@@ -413,14 +428,14 @@ function DeckPileSlot({
             ))}
           </div>
         </div>
-      </div>
+      </DrawToHand>
       <div className="sheriff-market-pile__meta">เหลือ {drawPileCount} ใบ</div>
       {drawButton ? (
         <button
           type="button"
           className="btn btn-primary btn-sm sheriff-market-draw-btn"
           disabled={drawButton.disabled}
-          onClick={drawButton.onClick}
+          onClick={(e) => drawButton.onClick(e.currentTarget.getBoundingClientRect())}
         >
           {drawButton.label}
         </button>
@@ -703,6 +718,11 @@ function MarketDrawRevealModal({ reveal }: { reveal: SheriffPlayerView['marketDr
 }
 
 export function SheriffGame({ gameState: gs, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
+  const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
+  const newlyDrawnIds = useNewlyDrawnCardIds(
+    useMemo(() => gs.myHand.map((c) => c.id), [gs.myHand]),
+  );
   const [marketStaging, setMarketStaging] = useState<{ pile: 0 | 1 | null; ids: string[] }>({
     pile: null,
     ids: [],
@@ -892,10 +912,11 @@ export function SheriffGame({ gameState: gs, sendAction, onLeave, onRestart }: P
   const nStaging = marketStaging.ids.length;
   const drawLabel = nStaging > 0 ? `จั่ว ${nStaging} ใบ` : '';
 
-  const submitMarketDraw = (drawSource: 'deck' | 'left' | 'right') => {
+  const submitMarketDraw = (drawSource: 'deck' | 'left' | 'right', origin: DOMRect) => {
     if (!gs.canMarketNow) return;
     const { ids, pile } = marketStaging;
     if (ids.length < 1 || pile === null) return;
+    setDrawFromRect(origin);
     sendAction({
       type: 'merchant_market',
       discardCardIds: ids,
@@ -910,7 +931,7 @@ export function SheriffGame({ gameState: gs, sendAction, onLeave, onRestart }: P
       ? {
           label: drawLabel,
           disabled: gs.drawPileCount < nStaging,
-          onClick: () => submitMarketDraw('deck'),
+          onClick: (origin: DOMRect) => submitMarketDraw('deck', origin),
         }
       : null;
 
@@ -919,7 +940,7 @@ export function SheriffGame({ gameState: gs, sendAction, onLeave, onRestart }: P
       ? {
           label: drawLabel,
           disabled: gs.discardLeftCount < nStaging,
-          onClick: () => submitMarketDraw('left'),
+          onClick: (origin: DOMRect) => submitMarketDraw('left', origin),
         }
       : null;
 
@@ -928,7 +949,7 @@ export function SheriffGame({ gameState: gs, sendAction, onLeave, onRestart }: P
       ? {
           label: drawLabel,
           disabled: gs.discardRightCount < nStaging,
-          onClick: () => submitMarketDraw('right'),
+          onClick: (origin: DOMRect) => submitMarketDraw('right', origin),
         }
       : null;
 
@@ -1349,7 +1370,7 @@ export function SheriffGame({ gameState: gs, sendAction, onLeave, onRestart }: P
 
       <DndContext
         sensors={sensors}
-        collisionDetection={sheriffCollisionDetection}
+        collisionDetection={withHandSorting(sheriffCollisionDetection)}
         onDragStart={handleDragStart}
         onDragCancel={() => {
           setBagDragOverlayCard(null);
@@ -1912,7 +1933,9 @@ export function SheriffGame({ gameState: gs, sendAction, onLeave, onRestart }: P
               <SheriffHandDockDropzone dropId={SHERIFF_BAG_HAND_DROP_ID} disabled={!canDragToBag} />
             ) : null}
             <PlayerHand
+              {...handOrder}
               cards={handCardsForDisplay}
+              drawAnimation={{ newlyDrawnIds, drawFromRect }}
               getCardId={(c) => c.id}
               dragMode={handDragMode}
               dockPeek={handDockPeek}

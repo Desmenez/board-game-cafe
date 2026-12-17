@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SushiGoAction, SushiGoCard, SushiGoPlayerView } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerHand, PLAYER_HAND_DOCK_RESERVE_PX } from '../../components/player-hand';
+import {
+  useHandOrder,
+  PlayerHand,
+  PLAYER_HAND_DOCK_RESERVE_PX,
+} from '../../components/player-hand';
 import { Button } from '../../components/ui';
 import { startWinCelebrationLoop } from '../../utils/winCelebration';
 import { SushiGoBoard } from './SushiGoBoard';
@@ -21,6 +25,7 @@ type Props = {
 };
 
 export function SushiGoGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
   const deckRef = useRef<HTMLDivElement>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [shuffleTick, setShuffleTick] = useState(0);
@@ -173,6 +178,7 @@ export function SushiGoGame({ gameState, myId, sendAction, onLeave, onRestart }:
 
       {canPick && gameState.myHand.length > 0 ? (
         <PlayerHand
+          {...handOrder}
           cards={gameState.myHand}
           getCardId={(c: SushiGoCard) => c.id}
           dragMode="none"

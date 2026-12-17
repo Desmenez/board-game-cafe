@@ -1,4 +1,6 @@
 export { PlayerHand } from './PlayerHand';
+export { DrawToHand } from './DrawToHand';
+export { useHandOrder, withHandSorting } from './handOrder';
 export { HandCardPreviewModal } from './HandCardPreviewModal';
 export { useNewlyDrawnCardIds } from './useNewlyDrawnCardIds';
 export { useHandDrawAnimation } from './useHandDrawAnimation';

@@ -1,12 +1,4 @@
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useDndMonitor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
+import { DndContext, closestCenter, useDndMonitor, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HandCardPreviewModal } from './HandCardPreviewModal';
@@ -19,6 +11,7 @@ import {
 import { useHandDrawAnimation } from './useHandDrawAnimation';
 import { usePlayPeelSwipe } from './usePlayPeelSwipe';
 import type { PlayerHandProps } from './types';
+import { usePlayDragSensors } from './usePlayDragSensors';
 import './player-hand.css';
 
 function joinClass(...parts: Array<string | undefined | false>): string {
@@ -27,10 +20,12 @@ function joinClass(...parts: Array<string | undefined | false>): string {
 
 /** Only mount under a parent <DndContext> when dragMode is `play`. */
 function PlayerHandPlayDragMonitor({
+  onDrop,
   draggableIdPrefix,
   revealPlayDock,
   onDragFromHandChange,
 }: {
+  onDrop?: (event: DragEndEvent) => void;
   draggableIdPrefix: string;
   revealPlayDock: () => void;
   onDragFromHandChange: (dragging: boolean) => void;
@@ -45,8 +40,9 @@ function PlayerHandPlayDragMonitor({
       onDragFromHandChange(true);
       revealPlayDock();
     },
-    onDragEnd() {
+    onDragEnd(event) {
       if (!draggingRef.current) return;
+      onDrop?.(event);
       draggingRef.current = false;
       onDragFromHandChange(false);
     },
@@ -61,7 +57,8 @@ function PlayerHandPlayDragMonitor({
 }
 
 export function PlayerHand<T>({
-  cards,
+  cards: sourceCards,
+  displayOrder,
   getCardId,
   renderCard,
   selectedIds = [],
@@ -91,6 +88,12 @@ export function PlayerHand<T>({
   const isPlayPeek = dockPeek ?? dragMode === 'play';
   const isPlayDockRevealed = playDockExpanded || playDockHovered || playDragFromHand;
 
+  const cards = useMemo(() => {
+    if (!displayOrder?.length) return sourceCards;
+    const ranks = new Map(displayOrder.map((id, i) => [id, i]));
+    const rank = (card: T) => ranks.get(getCardId(card)) ?? displayOrder.length;
+    return [...sourceCards].sort((a, b) => rank(a) - rank(b));
+  }, [sourceCards, displayOrder, getCardId]);
   const cardIds = useMemo(() => cards.map(getCardId), [cards, getCardId]);
   const disabledSet = useMemo(() => new Set(disabledCardIds), [disabledCardIds]);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -242,18 +245,24 @@ export function PlayerHand<T>({
     onSwipeDown: collapsePlayDock,
   });
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sortInPlay = dragMode === 'play' && !!onReorder;
+  const sortableIds = useMemo(
+    () => (sortInPlay ? cardIds.map((id) => `${draggableIdPrefix}-${id}`) : cardIds),
+    [sortInPlay, cardIds, draggableIdPrefix],
+  );
+  const sensors = usePlayDragSensors();
+  const sortOnly = dragMode !== 'play' && !!onReorder;
 
   const handleReorderDragEnd = useCallback(
     (event: DragEndEvent) => {
       const { active, over } = event;
       if (!over || active.id === over.id) return;
-      const oldIndex = cardIds.indexOf(String(active.id));
-      const newIndex = cardIds.indexOf(String(over.id));
+      const oldIndex = sortableIds.indexOf(String(active.id));
+      const newIndex = sortableIds.indexOf(String(over.id));
       if (oldIndex < 0 || newIndex < 0) return;
       onReorder?.(arrayMove(cardIds, oldIndex, newIndex));
     },
-    [cardIds, onReorder],
+    [cardIds, sortableIds, onReorder],
   );
 
   const previewContent = previewCard && getPreview ? getPreview(previewCard) : null;
@@ -261,7 +270,7 @@ export function PlayerHand<T>({
   if (cards.length === 0) return null;
 
   const FanItem =
-    dragMode === 'reorder'
+    sortOnly || sortInPlay
       ? PlayerHandFanItemSortable
       : dragMode === 'play'
         ? PlayerHandFanItemDraggable
@@ -323,25 +332,31 @@ export function PlayerHand<T>({
     </ul>
   );
 
-  const fanWrapped =
-    dragMode === 'reorder' && onReorder ? (
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleReorderDragEnd}
-      >
-        <SortableContext items={cardIds} strategy={horizontalListSortingStrategy}>
-          {fan}
-        </SortableContext>
-      </DndContext>
-    ) : (
-      fan
-    );
+  const fanWrapped = sortOnly ? (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={revealPlayDock}
+      modifiers={[({ transform }) => ({ ...transform, y: 0 })]}
+      onDragEnd={handleReorderDragEnd}
+    >
+      <SortableContext items={cardIds} strategy={horizontalListSortingStrategy}>
+        {fan}
+      </SortableContext>
+    </DndContext>
+  ) : sortInPlay ? (
+    <SortableContext items={sortableIds} strategy={horizontalListSortingStrategy}>
+      {fan}
+    </SortableContext>
+  ) : (
+    fan
+  );
 
   return (
     <>
-      {isPlayPeek && dragMode === 'play' ? (
+      {dragMode === 'play' && (isPlayPeek || sortInPlay) ? (
         <PlayerHandPlayDragMonitor
+          onDrop={sortInPlay ? handleReorderDragEnd : undefined}
           draggableIdPrefix={draggableIdPrefix}
           revealPlayDock={revealPlayDock}
           onDragFromHandChange={onPlayDragFromHandChange}

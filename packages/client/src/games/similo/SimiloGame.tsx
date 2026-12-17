@@ -19,6 +19,8 @@ import type {
 import { similoDeckLabel } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import {
+  useHandOrder,
+  withHandSorting,
   PlayerHand,
   PLAYER_HAND_DOCK_RESERVE_PX,
   usePlayDragSensors,
@@ -472,6 +474,7 @@ function ClueHandCard({ card }: { card: SimiloHandCardView }) {
 const HAND_DRAG_PREFIX = 'hand';
 
 export function SimiloGame({ gameState: gs, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
   const send = (action: SimiloAction) => sendAction(action);
   const [dragHandId, setDragHandId] = useState<string | null>(null);
   const [viewDiscussGuesserId, setViewDiscussGuesserId] = useState<string | null>(null);
@@ -951,6 +954,7 @@ export function SimiloGame({ gameState: gs, myId, sendAction, onLeave, onRestart
 
       {cluePlayActive && (
         <PlayerHand
+          {...handOrder}
           cards={gs.clueHand!}
           getCardId={(c) => c.instanceId}
           dragMode={canPlayClue ? 'play' : 'none'}
@@ -995,8 +999,9 @@ export function SimiloGame({ gameState: gs, myId, sendAction, onLeave, onRestart
   return (
     <DndContext
       sensors={playSensors}
-      collisionDetection={pointerWithin}
+      collisionDetection={withHandSorting(pointerWithin)}
       onDragStart={onClueDragStart}
+      onDragCancel={() => setDragHandId(null)}
       onDragEnd={onClueDragEnd}
     >
       {shell}

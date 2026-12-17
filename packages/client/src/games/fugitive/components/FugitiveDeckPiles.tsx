@@ -8,7 +8,7 @@ type Props = {
   counts: FugitivePlayerView['deckCounts'];
   canDraw: boolean;
   drawsRequired: number;
-  onDraw: (pile: FugitiveDrawPile) => void;
+  onDraw: (pile: FugitiveDrawPile, origin: DOMRect) => void;
 };
 
 function DeckPile({
@@ -22,7 +22,7 @@ function DeckPile({
   label: string;
   count: number;
   canDraw: boolean;
-  onDraw: (pile: FugitiveDrawPile) => void;
+  onDraw: (pile: FugitiveDrawPile, origin: DOMRect) => void;
 }) {
   const draggable = canDraw && count > 0;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -50,20 +50,21 @@ function DeckPile({
             ? `ลากจากกอง ${label} (${count} ใบ) ลงมือเพื่อจั่ว`
             : `กอง ${label} (${count} ใบ)`
         }
-        onClick={() => {
-          if (draggable) onDraw(pile);
+        onClick={(e) => {
+          if (draggable) onDraw(pile, e.currentTarget.getBoundingClientRect());
         }}
         onKeyDown={(e) => {
           if (!draggable) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onDraw(pile);
+            onDraw(pile, e.currentTarget.getBoundingClientRect());
           }
         }}
       >
         {count > 0 ? (
           <DeckStack
             backSrc={FUGITIVE_CARD_BACK}
+            layers={Math.min(5, count)}
             className="fugitive-deck-stack"
             layerClassName="fugitive-deck-layer"
             offset={5}

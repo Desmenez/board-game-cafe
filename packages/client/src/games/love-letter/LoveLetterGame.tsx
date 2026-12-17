@@ -15,6 +15,8 @@ import {
   GameShell,
 } from '../../components/game-shell';
 import {
+  useHandOrder,
+  withHandSorting,
   PlayerHand,
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   PLAYER_HAND_DOCK_RESERVE_PX,
@@ -49,6 +51,7 @@ type Props = {
 const HAND_PREFIX = 'hand';
 
 export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
   const drawPileRef = useRef<HTMLDivElement>(null);
   const [shuffleTick, setShuffleTick] = useState(0);
   const [dragCardId, setDragCardId] = useState<string | null>(null);
@@ -185,7 +188,7 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
 
       <DndContext
         sensors={playSensors}
-        collisionDetection={pointerWithin}
+        collisionDetection={withHandSorting(pointerWithin)}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         onDragCancel={onDragCancel}
@@ -228,6 +231,7 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
 
         {gameState.myHand.length > 0 ? (
           <PlayerHand
+            {...handOrder}
             cards={gameState.myHand}
             getCardId={(c: LoveLetterCard) => c.id}
             dragMode={canChooseDiscard ? 'play' : 'none'}

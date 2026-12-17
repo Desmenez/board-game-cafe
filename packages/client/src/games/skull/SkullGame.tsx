@@ -9,6 +9,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { skullPhaseLabelTh, type SkullAction, type SkullPlayerView } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import {
+  useHandOrder,
+  withHandSorting,
   PlayerHand,
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   useLockBodyScroll,
@@ -55,6 +57,7 @@ function subtitle(view: SkullPlayerView): string {
 }
 
 export function SkullGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dragDiscId, setDragDiscId] = useState<string | null>(null);
   const view = gameState;
@@ -295,6 +298,7 @@ export function SkullGame({ gameState, myId, sendAction, onLeave, onRestart }: P
 
       {showHandDock ? (
         <PlayerHand
+          {...handOrder}
           cards={hand}
           getCardId={(c) => c.id}
           dragMode={canPlace ? 'play' : 'none'}
@@ -348,7 +352,7 @@ export function SkullGame({ gameState, myId, sendAction, onLeave, onRestart }: P
       {canPlace ? (
         <DndContext
           sensors={playSensors}
-          collisionDetection={pointerWithin}
+          collisionDetection={withHandSorting(pointerWithin)}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
           onDragCancel={onDragCancel}

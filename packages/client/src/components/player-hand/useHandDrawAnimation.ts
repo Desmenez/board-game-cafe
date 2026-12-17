@@ -90,6 +90,19 @@ export function useHandDrawAnimation({ drawAnimation, getSlotElement, getPreview
 
       const toSchedule: DrawFlight[] = [];
 
+      // Reveal a new card on narrow screens, but keep the first deal at the start.
+      const lastSlot = getSlotElement(incoming[incoming.length - 1]!);
+      const fan = lastSlot?.parentElement;
+      if (lastSlot && fan && incoming.length < fan.childElementCount) {
+        const scroller = fan.closest('.player-hand-dock--play-peek') ? fan.parentElement : fan;
+        if (scroller) {
+          const bounds = scroller.getBoundingClientRect();
+          const card = lastSlot.getBoundingClientRect();
+          if (card.right > bounds.right) scroller.scrollLeft += card.right - bounds.right + 12;
+          else if (card.left < bounds.left) scroller.scrollLeft += card.left - bounds.left - 12;
+        }
+      }
+
       for (const cardId of incoming) {
         if (processedRef.current.has(cardId)) continue;
 

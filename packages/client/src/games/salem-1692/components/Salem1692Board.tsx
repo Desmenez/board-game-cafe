@@ -39,10 +39,18 @@ function DrawPileSlot({
       <div
         ref={setNodeRef}
         className="s1692-pile__visual"
-        {...(canDraw ? { ...listeners, ...attributes } : {})}
+        onClick={canDraw && drawPileCount > 0 ? onDraw : undefined}
+        onKeyDown={(e) => {
+          if (canDraw && drawPileCount > 0 && !e.repeat && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            onDraw();
+          }
+        }}
+        {...(canDraw && drawPileCount > 0 ? { ...listeners, ...attributes } : {})}
       >
         <DeckStack
           ref={deckRef}
+          layers={Math.min(5, drawPileCount)}
           backSrc={CARD_BACK_URL}
           className="s1692-deck-stack"
           motionClassName="s1692-deck-stack-motion"

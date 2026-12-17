@@ -27,6 +27,10 @@ import { DeckStack } from '../../components/deck-stack';
 import { PlayerAvatar } from '../../components/player-avatar';
 import { PlayerRosterStrip } from '../../components/player-roster';
 import {
+  DrawToHand,
+  useNewlyDrawnCardIds,
+  useHandOrder,
+  withHandSorting,
   PlayerHand,
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   useLockBodyScroll,
@@ -81,6 +85,7 @@ function DeclineTrophyButton({ onClick }: { onClick: () => void }) {
 const HAND_PREFIX = 'hand';
 
 export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
   const view = gameState;
   const you = view.you;
   const [dragCardId, setDragCardId] = useState<string | null>(null);
@@ -95,6 +100,9 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
   );
 
   const hand = you.hand;
+  const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
+  const deckRef = useRef<HTMLDivElement>(null);
+  const newlyDrawnIds = useNewlyDrawnCardIds(useMemo(() => hand.map((c) => c.id), [hand]));
   const canDragPlay = you.canPlay || you.canCopyCat;
   const pendingCard = pendingPlayId ? (hand.find((c) => c.id === pendingPlayId) ?? null) : null;
   const dragCard = dragCardId ? (hand.find((c) => c.id === dragCardId) ?? null) : null;
@@ -237,9 +245,22 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
         <div className="spicy-piles-grid">
           <div className="spicy-pile-box relative">
             <h4 className="spicy-pile-title">กองจั่ว</h4>
-            <div className="spicy-card-slot">
+            <DrawToHand
+              className="spicy-card-slot"
+              label="ข้ามและจั่ว 1 ใบ"
+              src={spicyCardBackUrl()}
+              onDraw={
+                you.canPass && view.drawCount > 0
+                  ? (origin) => {
+                      setDrawFromRect(origin);
+                      send(sendAction, { type: 'pass' });
+                    }
+                  : undefined
+              }
+            >
               {view.drawCount > 0 ? (
                 <DeckStack
+                  ref={deckRef}
                   backSrc={spicyCardBackUrl()}
                   layers={Math.min(5, Math.max(1, Math.ceil(view.drawCount / 16)))}
                   className="spicy-deck-stack"
@@ -249,7 +270,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
               ) : (
                 <div className="spicy-card-empty">ว่าง</div>
               )}
-            </div>
+            </DrawToHand>
             <p className="spicy-pile-count">{view.drawCount} ใบ</p>
             {view.cardsUntilWorldsEnd != null ? (
               <p className="m-0 max-w-[12rem] text-center text-xs leading-snug font-semibold text-[var(--text-secondary)]">
@@ -385,7 +406,10 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
                         type="button"
                         variant="secondary"
                         className="spicy-action-btn spicy-skip-btn"
-                        onClick={() => send(sendAction, { type: 'pass' })}
+                        onClick={() => {
+                          setDrawFromRect(null);
+                          send(sendAction, { type: 'pass' });
+                        }}
                       >
                         ข้าม · จั่ว 1
                       </Button>
@@ -496,7 +520,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
       {canDragPlay ? (
         <DndContext
           sensors={playSensors}
-          collisionDetection={pointerWithin}
+          collisionDetection={withHandSorting(pointerWithin)}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
           onDragCancel={onDragCancel}
@@ -504,7 +528,9 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
           {board}
           {showHand ? (
             <PlayerHand
+              {...handOrder}
               cards={hand}
+              drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: deckRef }}
               getCardId={(c: SpicyCard) => c.id}
               dragMode="play"
               dockPeek
@@ -542,7 +568,9 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
           {board}
           {showHand ? (
             <PlayerHand
+              {...handOrder}
               cards={hand}
+              drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: deckRef }}
               getCardId={(c: SpicyCard) => c.id}
               dragMode="none"
               dockPeek

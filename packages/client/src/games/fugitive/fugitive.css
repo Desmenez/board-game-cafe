@@ -655,7 +655,20 @@
 }
 
 .fugitive-page--dragging-deck .fugitive-hand-drop-zone {
-  pointer-events: auto;
+  z-index: 105;
+  align-items: flex-start;
+  border-top: 2px dashed #e8c547;
+}
+
+.fugitive-page--dragging-deck .fugitive-hand-drop-zone--over {
+  border-top-style: solid;
+  background: linear-gradient(#e8c54755, transparent);
+}
+
+.fugitive-page--dragging-deck .fugitive-hand-drop-zone__label {
+  transform: translateY(-50%);
+  color: #211709;
+  background: #e8c547;
 }
 
 .fugitive-panel {

@@ -1,17 +1,22 @@
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
   pointerWithin,
-  useSensor,
-  useSensors,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Salem1692Action, Salem1692PlayerView } from 'shared';
 import { GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerHand, PLAYER_HAND_DOCK_PEEK_RESERVE_PX } from '../../components/player-hand';
+import {
+  useNewlyDrawnCardIds,
+  usePlayDragSensors,
+  useLockBodyScroll,
+  useHandOrder,
+  withHandSorting,
+  PlayerHand,
+  PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
+} from '../../components/player-hand';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { Salem1692AccusationRevealModal } from './components/Salem1692AccusationRevealModal';
 import {
@@ -54,6 +59,10 @@ function isRevealIntroPhase(phase: Salem1692PlayerView['phase']) {
 }
 
 export function Salem1692Game({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const handOrder = useHandOrder();
+  const newlyDrawnIds = useNewlyDrawnCardIds(
+    useMemo(() => gameState.you.hand.map((c) => c.id), [gameState.you.hand]),
+  );
   const deckRef = useRef<HTMLDivElement>(null);
   const [shuffleTick, setShuffleTick] = useState(0);
   const [handDragCardId, setHandDragCardId] = useState<string | null>(null);
@@ -107,7 +116,9 @@ export function Salem1692Game({ gameState, myId, sendAction, onLeave, onRestart 
 
   const send = useCallback((a: Salem1692Action) => sendAction(a), [sendAction]);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const sensors = usePlayDragSensors();
+  useLockBodyScroll(drawDragging || handDragCardId !== null);
+  const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
 
   const drawOne = useCallback(() => {
     if (!canDraw) return;
@@ -132,6 +143,8 @@ export function Salem1692Game({ gameState, myId, sendAction, onLeave, onRestart 
       setDrawDragging(false);
 
       if (activeId === SALEM_DRAW_DRAG_ID && overId === SALEM_HAND_DROP_ID) {
+        const rect = event.active.rect.current.translated;
+        setDrawFromRect(rect && new DOMRect(rect.left, rect.top, rect.width, rect.height));
         drawOne();
         return;
       }
@@ -229,7 +242,7 @@ export function Salem1692Game({ gameState, myId, sendAction, onLeave, onRestart 
       {!isIntro && (
         <DndContext
           sensors={sensors}
-          collisionDetection={pointerWithin}
+          collisionDetection={withHandSorting(pointerWithin)}
           onDragStart={onDragStart}
           onDragCancel={() => {
             setHandDragCardId(null);
@@ -273,16 +286,21 @@ export function Salem1692Game({ gameState, myId, sendAction, onLeave, onRestart 
                   : 0
               }
               canEndTurn={canEndTurn}
-              onDraw={drawOne}
+              onDraw={() => {
+                setDrawFromRect(null);
+                drawOne();
+              }}
               onEndTurn={() => send({ type: 'end_turn' })}
               sectionDesc={sectionDesc}
             />
 
+            {canDraw && <Salem1692HandDockDropzone disabled={!canDraw} />}
             {showHandDock ? (
               <>
-                {canDraw ? <Salem1692HandDockDropzone disabled={!canDraw} /> : null}
                 <PlayerHand
+                  {...handOrder}
                   cards={gameState.you.hand}
+                  drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: deckRef }}
                   getCardId={(c) => c.id}
                   dragMode={handDragMode}
                   dockPeek
