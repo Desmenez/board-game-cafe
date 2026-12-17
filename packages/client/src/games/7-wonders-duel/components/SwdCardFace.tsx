@@ -19,7 +19,8 @@ const SIZE_CLASS: Record<NonNullable<Props['size']>, string> = {
   sm: 'h-[4.5rem] w-12',
   md: 'h-24 w-16',
   lg: 'h-36 w-24',
-  preview: 'h-[16.5rem] w-[11rem]',
+  // Fill the preview chrome; aspect keeps 2:3 without overflowing the portal.
+  preview: 'aspect-[2/3] h-auto w-full',
 };
 
 export function SwdCardFace({

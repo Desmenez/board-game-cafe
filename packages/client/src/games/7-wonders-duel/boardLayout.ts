@@ -21,14 +21,14 @@ export interface SevenWondersDuelBoardLayout {
 }
 
 /**
- * Defaults tuned so a ~660px-wide board shows ~1.7–2× the original tiny cards
- * while keeping horizontal overlap (resource strip of the card below stays peeking).
+ * Defaults: same-row cards sit side-by-side (small gap); rows overlap vertically
+ * so the resource strip of the card below stays peeking. Pixel layout overrides %.
  */
 export const DEFAULT_SWD_LAYOUT: SevenWondersDuelBoardLayout = {
   structureOrigin: { left: 50, top: 48 },
-  structureCardWidth: 14,
+  structureCardWidth: 12,
   structureRowGap: 16,
-  structureColGap: 8.5,
+  structureColGap: 12.5,
   militaryTrack: {
     origin: { left: 50, top: 8 },
     length: 72,
@@ -44,8 +44,11 @@ export const DEFAULT_SWD_LAYOUT: SevenWondersDuelBoardLayout = {
   lootTokenSize: 2.8,
 };
 
-/** Horizontal overlap between adjacent structure cards (0–1 of card width). */
-export const SWD_STRUCTURE_H_OVERLAP = 0.38;
+/**
+ * Horizontal overlap between adjacent same-row cards (fraction of card width).
+ * Negative = gap. Official layout: cards sit side-by-side; only rows overlap.
+ */
+export const SWD_STRUCTURE_H_OVERLAP = -0.06;
 /** Vertical overlap between structure rows (0–1 of card height). */
 export const SWD_STRUCTURE_V_OVERLAP = 0.34;
 

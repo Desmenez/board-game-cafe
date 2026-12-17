@@ -26,7 +26,7 @@ const SIZE_CLASS: Record<NonNullable<Props['size']>, string> = {
   sm: 'w-28',
   md: 'w-40',
   lg: 'w-48',
-  preview: 'w-[14rem]',
+  preview: 'w-full max-w-[14rem]',
 };
 
 export function SwdWonderFace({

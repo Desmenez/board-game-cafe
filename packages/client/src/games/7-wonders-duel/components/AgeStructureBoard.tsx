@@ -131,15 +131,18 @@ export function AgeStructureBoard({
   // Percent layout remains the demo-lab fallback contract.
   void layout.structureCardWidth;
 
+  // Always size the pyramid to its true content width and center with that same origin.
+  // (Previously Math.min(pyramidW, width) + pyramidW/2 skewed cards right.) overflow-x-auto
+  // covers the rare floor-size case where min card width exceeds the container.
   return (
-    <div ref={hostRef} className="relative w-full">
+    <div ref={hostRef} className="relative w-full overflow-x-auto">
       {!hideAgeLabel && view.phase !== 'wonder_draft' ? (
         <p className="mb-1 px-1 text-xs text-white/70">ยุค {view.age}</p>
       ) : null}
       <div
         className="relative mx-auto"
         style={{
-          width: Math.min(metrics.pyramidW, width),
+          width: metrics.pyramidW,
           height: metrics.pyramidH,
         }}
       >

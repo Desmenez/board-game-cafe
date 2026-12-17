@@ -24,8 +24,8 @@ export function SwdArtPreview({ preview, caption, className, children }: Props) 
     const el = anchorRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const previewW = 220;
-    const previewH = 320;
+    const previewW = 240;
+    const previewH = 360;
     let x = rect.right + 12;
     let y = rect.top;
     if (x + previewW > window.innerWidth - 8) x = rect.left - previewW - 12;
@@ -69,11 +69,11 @@ export function SwdArtPreview({ preview, caption, className, children }: Props) 
       {open
         ? createPortal(
             <div
-              className="pointer-events-none fixed z-[80] w-[11.5rem] rounded-lg border border-white/20 bg-slate-950/95 p-2 shadow-2xl"
+              className="pointer-events-none fixed z-[80] w-[12.5rem] rounded-lg border border-white/20 bg-slate-950/95 p-2 shadow-2xl"
               style={{ left: pos.x, top: pos.y }}
               role="presentation"
             >
-              <div className="mx-auto w-[10rem]">{preview}</div>
+              <div className="mx-auto w-full">{preview}</div>
               {caption ? (
                 <div className="mt-2 text-[0.7rem] leading-snug text-white/90">{caption}</div>
               ) : null}
