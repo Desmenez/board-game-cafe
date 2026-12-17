@@ -167,6 +167,7 @@
 
 .lc-draw-target {
   position: relative;
+  display: block;
   border-radius: 0.45rem;
   outline: 2px solid transparent;
   outline-offset: 2px;
@@ -177,6 +178,10 @@
   padding: 0;
   border: none;
   background: transparent;
+}
+
+.lc-draw-target.hand-draw-source {
+  cursor: grab;
 }
 
 .lc-draw-target--legal {

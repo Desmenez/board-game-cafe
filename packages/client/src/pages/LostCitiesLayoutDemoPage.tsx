@@ -9,7 +9,7 @@ import {
   type LostCitiesRoundScore,
 } from 'shared';
 import { GameHistoryDisclosure } from '../components/game-shell';
-import { PlayerHand } from '../components/player-hand';
+import { PlayerHand, useHandOrder } from '../components/player-hand';
 import { PlayerRosterStrip } from '../components/player-roster';
 import { Button, Slider } from '../components/ui';
 import {
@@ -155,6 +155,7 @@ function mockView(): LostCitiesPlayerView {
 }
 
 export function LostCitiesLayoutDemoPage() {
+  const handOrder = useHandOrder();
   const [layout, setLayout] = useState(() => structuredClone(DEFAULT_LOST_CITIES_LAYOUT));
   const [target, setTarget] = useState<EditTarget>('cardWidthRem');
   const [copied, setCopied] = useState(false);
@@ -323,9 +324,10 @@ export function LostCitiesLayoutDemoPage() {
 
       <div className="lc-hand-spacer" aria-hidden />
       <PlayerHand
+        {...handOrder}
         cards={view.myHand}
         getCardId={(c) => c.id}
-        dragMode="none"
+        dragMode="reorder"
         getPreview={(c) => ({
           src: lostCitiesCardImage(c),
           alt: lostCitiesCardAlt(c),

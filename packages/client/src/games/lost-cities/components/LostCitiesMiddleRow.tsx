@@ -1,7 +1,14 @@
 import { useState, type RefObject } from 'react';
 import type { LostCitiesCard } from 'shared';
+import { DrawToHand } from '../../../components/player-hand';
 import { cn } from '../../../utils/cn';
-import { LOST_CITIES_COLOUR_HEX, LOST_CITIES_COLOUR_SHORT, lostCitiesPileUrl } from '../art';
+import {
+  LOST_CITIES_CARD_BACK,
+  LOST_CITIES_COLOUR_HEX,
+  LOST_CITIES_COLOUR_SHORT,
+  lostCitiesCardImage,
+  lostCitiesPileUrl,
+} from '../art';
 import { LostCitiesCardFace } from './LostCitiesCardFace';
 
 type Props = {
@@ -12,8 +19,8 @@ type Props = {
   justDiscardedColour: string | null;
   legalDiscardDraws: readonly string[];
   canDraw: boolean;
-  onDrawDeck: () => void;
-  onDrawDiscard: (colour: string) => void;
+  onDrawDeck: (origin: DOMRect) => void;
+  onDrawDiscard: (colour: string, origin: DOMRect) => void;
   deckRef?: RefObject<HTMLElement | null>;
 };
 
@@ -30,6 +37,7 @@ export function LostCitiesMiddleRow({
   deckRef,
 }: Props) {
   const legalSet = new Set(legalDiscardDraws);
+  const canDrawDeck = canDraw && deckCount > 0;
 
   return (
     <div className="lc-middle" aria-label="กองจั่วและกองทิ้ง">
@@ -39,23 +47,23 @@ export function LostCitiesMiddleRow({
           <span className="lc-deck__count-unit">ใบ</span>
         </div>
         <div className="lc-deck__label">กองจั่ว</div>
-        <button
-          type="button"
-          ref={deckRef as RefObject<HTMLButtonElement>}
+        <DrawToHand
+          label={`จั่วจากกอง · เหลือ ${deckCount} ใบ`}
+          src={LOST_CITIES_CARD_BACK}
+          onDraw={canDrawDeck ? onDrawDeck : undefined}
           className={cn(
             'lc-draw-target lc-deck__face',
-            canDraw && deckCount > 0 && 'lc-draw-target--legal',
+            canDrawDeck && 'lc-draw-target--legal',
             canDraw && deckCount === 0 && 'lc-draw-target--blocked',
           )}
-          disabled={!canDraw || deckCount === 0}
-          onClick={onDrawDeck}
-          aria-label={`จั่วจากกอง · เหลือ ${deckCount} ใบ`}
         >
           <span className="lc-deck__badge" aria-hidden>
             {deckCount}
           </span>
-          <LostCitiesCardFace faceDown />
-        </button>
+          <span ref={deckRef as RefObject<HTMLSpanElement>}>
+            <LostCitiesCardFace faceDown />
+          </span>
+        </DrawToHand>
       </div>
 
       {colours.map((colour) => {
@@ -73,7 +81,7 @@ export function LostCitiesMiddleRow({
             legal={legal}
             blocked={blocked}
             justDiscarded={justDiscarded}
-            onDraw={() => onDrawDiscard(colour)}
+            onDraw={(origin) => onDrawDiscard(colour, origin)}
           />
         );
       })}
@@ -96,51 +104,61 @@ function DiscardSlot({
   legal: boolean;
   blocked: boolean;
   justDiscarded: boolean;
-  onDraw: () => void;
+  onDraw: (origin: DOMRect) => void;
 }) {
   const hex = LOST_CITIES_COLOUR_HEX[colour] ?? '#666';
   const pileUrl = lostCitiesPileUrl(colour);
   const [pileFailed, setPileFailed] = useState(false);
+  const short = LOST_CITIES_COLOUR_SHORT[colour] ?? colour;
+  const drawSrc = top ? lostCitiesCardImage(top) : pileUrl || LOST_CITIES_CARD_BACK;
+
+  const pileFace = (
+    <div className="lc-discard-slot__pile">
+      {!pileFailed && pileUrl ? (
+        <img
+          src={pileUrl}
+          alt=""
+          className="lc-discard-slot__pile-bg"
+          onError={() => setPileFailed(true)}
+          aria-hidden
+        />
+      ) : (
+        <div className="lc-discard-slot__pile-stub" aria-hidden />
+      )}
+      {top ? (
+        <div className="lc-discard-slot__top">
+          <LostCitiesCardFace card={top} />
+        </div>
+      ) : (
+        <span className="lc-discard-slot__empty">ว่าง</span>
+      )}
+    </div>
+  );
 
   return (
     <div className="lc-discard-slot" style={{ ['--lc-col' as string]: hex }}>
       <div className="lc-discard-slot__label">
-        {LOST_CITIES_COLOUR_SHORT[colour] ?? colour}
+        {short}
         {count > 0 ? ` · ${count}` : ''}
         {justDiscarded ? ' · ทิ้งแล้ว' : ''}
       </div>
-      <button
-        type="button"
-        className={cn(
-          'lc-draw-target',
-          legal && 'lc-draw-target--legal',
-          blocked && 'lc-draw-target--blocked',
-        )}
-        disabled={!legal}
-        onClick={onDraw}
-        aria-label={`จั่วกองทิ้ง${LOST_CITIES_COLOUR_SHORT[colour] ?? colour}`}
-      >
-        <div className="lc-discard-slot__pile">
-          {!pileFailed && pileUrl ? (
-            <img
-              src={pileUrl}
-              alt=""
-              className="lc-discard-slot__pile-bg"
-              onError={() => setPileFailed(true)}
-              aria-hidden
-            />
-          ) : (
-            <div className="lc-discard-slot__pile-stub" aria-hidden />
-          )}
-          {top ? (
-            <div className="lc-discard-slot__top">
-              <LostCitiesCardFace card={top} />
-            </div>
-          ) : (
-            <span className="lc-discard-slot__empty">ว่าง</span>
-          )}
+      {legal ? (
+        <DrawToHand
+          label={`จั่วกองทิ้ง${short}`}
+          src={drawSrc}
+          onDraw={onDraw}
+          className={cn('lc-draw-target', 'lc-draw-target--legal')}
+        >
+          {pileFace}
+        </DrawToHand>
+      ) : (
+        <div
+          className={cn('lc-draw-target', blocked && 'lc-draw-target--blocked')}
+          aria-label={`กองทิ้ง${short}${justDiscarded ? ' (เพิ่งทิ้ง — จั่วไม่ได้)' : ''}`}
+        >
+          {pileFace}
         </div>
-      </button>
+      )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import {
   GamePlayHeader,
   GameShell,
 } from '../../components/game-shell';
-import { PlayerHand, useNewlyDrawnCardIds } from '../../components/player-hand';
+import { PlayerHand, useHandOrder, useNewlyDrawnCardIds } from '../../components/player-hand';
 import { PlayerRosterStrip } from '../../components/player-roster';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
@@ -42,9 +42,11 @@ function usePrefersReducedMotion(): boolean {
 
 export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
   const view = gameState;
+  const handOrder = useHandOrder();
   const reduceMotion = usePrefersReducedMotion();
   const animateMoves = !reduceMotion;
   const deckRef = useRef<HTMLElement | null>(null);
+  const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
 
   const isMyTurn = view.phase === 'playing' && view.currentPlayerId === myId;
   const canPlay = isMyTurn && view.turnStep === 'play' && view.canAct;
@@ -177,8 +179,14 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
             legalDiscardDraws={view.legalDiscardDraws}
             canDraw={canDraw}
             deckRef={deckRef}
-            onDrawDeck={() => send({ type: 'draw-deck' })}
-            onDrawDiscard={(colour) => send({ type: 'draw-discard', colour })}
+            onDrawDeck={(origin) => {
+              setDrawFromRect(origin);
+              send({ type: 'draw-deck' });
+            }}
+            onDrawDiscard={(colour, origin) => {
+              setDrawFromRect(origin);
+              send({ type: 'draw-discard', colour });
+            }}
           />
         </div>
 
@@ -204,9 +212,10 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
         <>
           <div className="lc-hand-spacer" aria-hidden />
           <PlayerHand
+            {...handOrder}
             cards={view.myHand}
             getCardId={(c: LostCitiesCard) => c.id}
-            dragMode="none"
+            dragMode="reorder"
             selectedIds={selectedCardId ? [selectedCardId] : []}
             onSelectToggle={canPlay ? onHandSelect : undefined}
             disabledCardIds={canPlay ? [] : view.myHand.map((c) => c.id)}
@@ -218,6 +227,7 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
             renderCard={({ card }) => <LostCitiesCardFace card={card} className="!w-full" />}
             drawAnimation={{
               newlyDrawnIds: newlyDrawn,
+              drawFromRect,
               drawFromRef: deckRef,
             }}
             aria-label="มือของคุณ"
