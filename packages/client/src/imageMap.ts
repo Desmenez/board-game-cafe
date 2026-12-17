@@ -1201,6 +1201,49 @@ export const imageMap = {
       tricks,
     };
   })(),
+  /**
+   * Through the Desert — `board-game-cafe/through-the-desert/`.
+   * Version ids land later; URLs omit `v…/` for now. CSS/SVG stubs + onError fallbacks in UI.
+   */
+  throughTheDesert: (() => {
+    const base = 'board-game-cafe/through-the-desert';
+    const camels = ['yellow', 'green', 'red', 'teal', 'purple'] as const;
+    const riders = ['blue', 'green', 'pink', 'cream', 'orange'] as const;
+    const riderMap = Object.fromEntries(
+      camels.map((camel) => [
+        camel,
+        Object.fromEntries(
+          riders.map((rider) => [rider, cloudinaryImage(`${base}/riders/${camel}-${rider}`)]),
+        ),
+      ]),
+    ) as Record<(typeof camels)[number], Record<(typeof riders)[number], string>>;
+    return {
+      cover: cloudinaryImage(`${base}/cover`),
+      coverSquare: cloudinaryImage(`${base}/cover-square`),
+      boardDay: cloudinaryImage(`${base}/board-day`),
+      boardNight: cloudinaryImage(`${base}/board-night`),
+      oasisPalm: cloudinaryImage(`${base}/oasis-palm`),
+      majority: Object.fromEntries(
+        camels.map((c) => [c, cloudinaryImage(`${base}/majority/${c}`)]),
+      ) as Record<(typeof camels)[number], string>,
+      camels: Object.fromEntries(
+        camels.map((c) => [c, cloudinaryImage(`${base}/camels/${c}`)]),
+      ) as Record<(typeof camels)[number], string>,
+      riders: riderMap,
+      waterholes: {
+        day: {
+          1: cloudinaryImage(`${base}/waterholes/1-day`),
+          2: cloudinaryImage(`${base}/waterholes/2-day`),
+          3: cloudinaryImage(`${base}/waterholes/3-day`),
+        },
+        night: {
+          1: cloudinaryImage(`${base}/waterholes/1-night`),
+          2: cloudinaryImage(`${base}/waterholes/2-night`),
+          3: cloudinaryImage(`${base}/waterholes/3-night`),
+        },
+      } as Record<'day' | 'night', Record<1 | 2 | 3, string>>,
+    };
+  })(),
 } as const;
 
 export function csFilesRoleCardUrl(

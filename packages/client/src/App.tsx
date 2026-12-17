@@ -18,6 +18,7 @@ import { SpotsLayoutDemoPage } from './pages/SpotsLayoutDemoPage';
 import { CantStopLayoutDemoPage } from './pages/CantStopLayoutDemoPage';
 import { QuoridorLayoutDemoPage } from './pages/QuoridorLayoutDemoPage';
 import { LostCitiesLayoutDemoPage } from './pages/LostCitiesLayoutDemoPage';
+import { ThroughTheDesertLayoutDemoPage } from './pages/ThroughTheDesertLayoutDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
 import { AuthProvider } from './auth/AuthProvider';
@@ -118,6 +119,10 @@ function App() {
                   <Route path="/dev/cant-stop-layout" element={<CantStopLayoutDemoPage />} />
                   <Route path="/dev/quoridor-layout" element={<QuoridorLayoutDemoPage />} />
                   <Route path="/dev/lost-cities-layout" element={<LostCitiesLayoutDemoPage />} />
+                  <Route
+                    path="/dev/through-the-desert-layout"
+                    element={<ThroughTheDesertLayoutDemoPage />}
+                  />
                 </>
               ) : null}
             </Routes>

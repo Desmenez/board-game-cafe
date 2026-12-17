@@ -38,12 +38,14 @@ import type {
   SpotsPlayerView,
   CantStopPlayerView,
   LostCitiesPlayerView,
+  TtdPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
 import { CantStopGame } from './cant-stop/CantStopGame';
 import { LostCitiesGame } from './lost-cities/LostCitiesGame';
+import { ThroughTheDesertGame } from './through-the-desert/ThroughTheDesertGame';
 import { AvalonGame } from './avalon/AvalonGame';
 import { CamelUpGame } from './camel-up/CamelUpGame';
 import { CodenamesGame } from './codenames/CodenamesGame';
@@ -224,6 +226,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   'lost-cities': (ctx) => (
     <LostCitiesGame {...base(ctx)} gameState={ctx.gameState as LostCitiesPlayerView} />
+  ),
+  'through-the-desert': (ctx) => (
+    <ThroughTheDesertGame {...base(ctx)} gameState={ctx.gameState as TtdPlayerView} />
   ),
 };
 
