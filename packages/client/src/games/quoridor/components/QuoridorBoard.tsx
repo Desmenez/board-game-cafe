@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import {
   QUORIDOR_SIZE,
   QUORIDOR_WALL_SIZE,
@@ -14,6 +15,7 @@ import {
 import { cn } from '../../../utils/cn';
 import { QUORIDOR_COLOR_HEX } from '../art';
 import { DEFAULT_QUORIDOR_LAYOUT, type QuoridorBoardLayout } from '../boardLayout';
+import '../quoridor.css';
 import {
   quoridorFromViewCoord,
   quoridorFromViewWall,
@@ -81,6 +83,97 @@ function wallBarStyle(
   };
 }
 
+function wallKey(wall: QuoridorWall): string {
+  return `${wall.orientation}:${wall.r}:${wall.c}`;
+}
+
+/** Manhattan ≥ 2 covers straight jumps (2) and diagonal side-steps (1+1). */
+function isJumpMove(from: QuoridorCoord, to: QuoridorCoord): boolean {
+  return Math.abs(from.r - to.r) + Math.abs(from.c - to.c) >= 2;
+}
+
+function QuoridorPawn({
+  player,
+  view,
+  layout,
+  cell,
+  isTurn,
+  animateMoves,
+}: {
+  player: QuoridorPlayer;
+  view: QuoridorCoord;
+  layout: QuoridorBoardLayout;
+  cell: number;
+  isTurn: boolean;
+  animateMoves: boolean;
+}) {
+  const size = (cell * layout.pawnSize) / 100;
+  const prevViewRef = useRef(view);
+  const [hopping, setHopping] = useState(false);
+
+  useEffect(() => {
+    const prev = prevViewRef.current;
+    const moved = prev.r !== view.r || prev.c !== view.c;
+    if (moved && animateMoves && isJumpMove(prev, view)) {
+      setHopping(true);
+      const timer = window.setTimeout(() => setHopping(false), 340);
+      prevViewRef.current = view;
+      return () => window.clearTimeout(timer);
+    }
+    prevViewRef.current = view;
+    return undefined;
+  }, [view.r, view.c, animateMoves]);
+
+  return (
+    <div
+      className={cn(
+        'quoridor-pawn',
+        animateMoves && 'quoridor-pawn--animate',
+        isTurn && 'ring-[3px] ring-[var(--color-pear)] ring-offset-1 ring-offset-transparent',
+      )}
+      style={{
+        left: `${cellCenterPct(view.c, layout)}%`,
+        top: `${cellCenterPct(view.r, layout)}%`,
+        width: `${size}%`,
+        height: `${size}%`,
+        background: QUORIDOR_COLOR_HEX[player.color],
+      }}
+      title={player.name}
+    >
+      <div className={cn('quoridor-pawn__face', hopping && 'quoridor-pawn__face--hop')}>
+        <span className="text-[0.55rem] font-bold text-white drop-shadow sm:text-[0.65rem]">
+          {player.name.slice(0, 1)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function QuoridorWallPiece({
+  viewWall,
+  layout,
+  cell,
+  highlight,
+  enter,
+}: {
+  viewWall: QuoridorWall;
+  layout: QuoridorBoardLayout;
+  cell: number;
+  highlight: boolean;
+  enter: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'quoridor-wall',
+        enter && 'quoridor-wall--enter',
+        highlight && 'ring-2 ring-white/70',
+      )}
+      style={wallBarStyle(viewWall, layout, cell)}
+    />
+  );
+}
+
 export function QuoridorBoard({
   players,
   walls,
@@ -97,8 +190,18 @@ export function QuoridorBoard({
   onPlaceWall,
   showGuides = false,
 }: Props) {
+  const reduceMotion = useReducedMotion();
   const [hoverViewWall, setHoverViewWall] = useState<QuoridorWall | null>(null);
+  const [animateMoves, setAnimateMoves] = useState(false);
+  const knownWallsRef = useRef<Set<string> | null>(null);
+  const [enteringWalls, setEnteringWalls] = useState<Set<string>>(() => new Set());
   const cell = cellSizePct(layout);
+
+  // Enable transitions only after the first paint / reconnect snapshot.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAnimateMoves(true), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const legalView = useMemo(
     () =>
@@ -149,6 +252,36 @@ export function QuoridorBoard({
   const viewWalls = useMemo(() => walls.map((w) => quoridorToViewWall(w, mySeat)), [walls, mySeat]);
 
   const lastViewWall = lastMove?.kind === 'wall' ? quoridorToViewWall(lastMove.wall, mySeat) : null;
+
+  useEffect(() => {
+    const keys = viewWalls.map(wallKey);
+    if (knownWallsRef.current == null) {
+      knownWallsRef.current = new Set(keys);
+      return;
+    }
+    if (reduceMotion) {
+      for (const key of keys) knownWallsRef.current.add(key);
+      return;
+    }
+    const fresh = keys.filter((key) => !knownWallsRef.current!.has(key));
+    if (fresh.length === 0) return;
+    for (const key of fresh) knownWallsRef.current.add(key);
+    setEnteringWalls((prev) => {
+      const next = new Set(prev);
+      for (const key of fresh) next.add(key);
+      return next;
+    });
+    const timer = window.setTimeout(() => {
+      setEnteringWalls((prev) => {
+        const next = new Set(prev);
+        for (const key of fresh) next.delete(key);
+        return next;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [viewWalls, reduceMotion]);
+
+  const allowPawnAnim = animateMoves && !reduceMotion;
 
   return (
     <div className={cn('relative mx-auto w-full max-w-lg', className)}>
@@ -213,20 +346,24 @@ export function QuoridorBoard({
           }),
         )}
 
-        {viewWalls.map((vw, i) => (
-          <div
-            key={`w-${i}-${vw.orientation}-${vw.r}-${vw.c}`}
-            className={cn(
-              'pointer-events-none absolute z-[15] rounded-sm bg-[#5c4030]',
-              lastViewWall &&
+        {viewWalls.map((vw) => {
+          const key = wallKey(vw);
+          return (
+            <QuoridorWallPiece
+              key={key}
+              viewWall={vw}
+              layout={layout}
+              cell={cell}
+              highlight={Boolean(
+                lastViewWall &&
                 lastViewWall.r === vw.r &&
                 lastViewWall.c === vw.c &&
-                lastViewWall.orientation === vw.orientation &&
-                'ring-2 ring-white/70',
-            )}
-            style={wallBarStyle(vw, layout, cell)}
-          />
-        ))}
+                lastViewWall.orientation === vw.orientation,
+              )}
+              enter={enteringWalls.has(key)}
+            />
+          );
+        })}
 
         {mode === 'wall' && activeHover ? (
           <div
@@ -285,34 +422,18 @@ export function QuoridorBoard({
             )
           : null}
 
-        {players.map((p) => {
-          const view = quoridorToViewCoord(p.position, mySeat);
-          const size = (cell * layout.pawnSize) / 100;
-          const isTurn = p.id === currentPlayerId;
-          return (
-            <div
-              key={p.id}
-              className={cn(
-                'pointer-events-none absolute z-20 flex items-center justify-center rounded-full border-2 border-black/35 shadow-md',
-                isTurn &&
-                  'ring-[3px] ring-[var(--color-pear)] ring-offset-1 ring-offset-transparent',
-              )}
-              style={{
-                left: `${cellCenterPct(view.c, layout)}%`,
-                top: `${cellCenterPct(view.r, layout)}%`,
-                width: `${size}%`,
-                height: `${size}%`,
-                background: QUORIDOR_COLOR_HEX[p.color],
-                transform: 'translate(-50%, -50%)',
-              }}
-              title={p.name}
-            >
-              <span className="text-[0.55rem] font-bold text-white drop-shadow sm:text-[0.65rem]">
-                {p.name.slice(0, 1)}
-              </span>
-            </div>
-          );
-        })}
+        {/* Pawn layer — absolute over the grid so seat rotation stays correct. */}
+        {players.map((p) => (
+          <QuoridorPawn
+            key={p.id}
+            player={p}
+            view={quoridorToViewCoord(p.position, mySeat)}
+            layout={layout}
+            cell={cell}
+            isTurn={p.id === currentPlayerId}
+            animateMoves={allowPawnAnim}
+          />
+        ))}
       </div>
     </div>
   );

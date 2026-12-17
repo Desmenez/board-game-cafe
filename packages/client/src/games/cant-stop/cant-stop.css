@@ -42,6 +42,16 @@
   }
 }
 
+@keyframes cant-stop-marker-pulse {
+  0%,
+  100% {
+    box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+  }
+  45% {
+    box-shadow: 0 0 0 5px rgb(251 191 36 / 50%);
+  }
+}
+
 .cant-stop-bust-banner {
   animation:
     cant-stop-bust-shake 0.55s ease-in-out infinite,
@@ -50,4 +60,44 @@
 
 .cant-stop-runner-flash {
   animation: cant-stop-runner-flash 0.55s ease-in-out infinite;
+}
+
+.cant-stop-marker {
+  /* CSS `translate` (not transform) so motion scale/opacity can compose cleanly. */
+  translate: -50% -50%;
+  will-change: left, top, opacity;
+}
+
+.cant-stop-marker--pulse {
+  animation: cant-stop-marker-pulse 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Mobile action dock: directly under the board, sticky at the viewport bottom. */
+.cant-stop-action-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 25;
+  margin-inline: -0.75rem;
+  margin-bottom: -0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--color-rule) 80%, transparent);
+  background: color-mix(in srgb, var(--color-paper-2) 92%, transparent);
+  padding: 0.75rem;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 22%);
+}
+
+@media (min-width: 640px) {
+  .cant-stop-action-dock {
+    margin-inline: -1rem;
+    margin-bottom: -1rem;
+    padding: 0.85rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cant-stop-bust-banner,
+  .cant-stop-runner-flash,
+  .cant-stop-marker--pulse {
+    animation: none;
+  }
 }

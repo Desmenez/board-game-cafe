@@ -1,6 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { QuoridorPlayer, QuoridorSeat, QuoridorWall, QuoridorWallOrientation } from 'shared';
+import type {
+  QuoridorCoord,
+  QuoridorLastMove,
+  QuoridorPlayer,
+  QuoridorSeat,
+  QuoridorWall,
+  QuoridorWallOrientation,
+} from 'shared';
 import { QUORIDOR_COLORS, quoridorSeatSetup, quoridorSeatsForPlayerCount } from 'shared';
 import { Button, Slider } from '../components/ui';
 import { DEFAULT_QUORIDOR_LAYOUT, type QuoridorBoardLayout } from '../games/quoridor/boardLayout';
@@ -37,26 +44,68 @@ export function QuoridorLayoutDemoPage() {
   const [target, setTarget] = useState<ScalarField>('cellGap');
   const [playerCount, setPlayerCount] = useState<2 | 4>(2);
   const [viewerSeat, setViewerSeat] = useState<QuoridorSeat>('bottom');
-  const [mode, setMode] = useState<'move' | 'wall'>('wall');
+  const [mode, setMode] = useState<'move' | 'wall'>('move');
   const [wallOrientation, setWallOrientation] = useState<QuoridorWallOrientation>('H');
   const [walls, setWalls] = useState<QuoridorWall[]>([]);
+  const [players, setPlayers] = useState(() => mockPlayers(2));
+  const [lastMove, setLastMove] = useState<QuoridorLastMove | null>(null);
   const [showGuides, setShowGuides] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  const players = useMemo(() => mockPlayers(playerCount), [playerCount]);
   const activeTarget = TARGETS.find((t) => t.id === target) ?? TARGETS[0]!;
+  const me = players.find((p) => p.seat === viewerSeat) ?? players[0]!;
 
   const legalMoves = useMemo(() => {
-    const me = players.find((p) => p.seat === viewerSeat) ?? players[0]!;
-    // Demo: highlight orthogonals from viewer pawn (not full engine).
     const { r, c } = me.position;
-    return [
+    const step = [
       { r: r - 1, c },
       { r: r + 1, c },
       { r, c: c - 1 },
       { r, c: c + 1 },
-    ].filter((p) => p.r >= 0 && p.r < 9 && p.c >= 0 && p.c < 9);
-  }, [players, viewerSeat]);
+    ];
+    const jump = [
+      { r: r - 2, c },
+      { r: r + 2, c },
+      { r, c: c - 2 },
+      { r, c: c + 2 },
+      { r: r - 1, c: c - 1 },
+      { r: r - 1, c: c + 1 },
+      { r: r + 1, c: c - 1 },
+      { r: r + 1, c: c + 1 },
+    ];
+    return [...step, ...jump].filter((p) => p.r >= 0 && p.r < 9 && p.c >= 0 && p.c < 9);
+  }, [me.position]);
+
+  const moveViewerPawn = useCallback(
+    (to: QuoridorCoord) => {
+      setPlayers((prev) =>
+        prev.map((p) => (p.seat === viewerSeat ? { ...p, position: { ...to } } : p)),
+      );
+      setLastMove({ kind: 'move', playerId: me.id, from: { ...me.position }, to: { ...to } });
+    },
+    [me.id, me.position, viewerSeat],
+  );
+
+  const demoJump = useCallback(
+    (kind: 'straight' | 'diagonal') => {
+      const { r, c } = me.position;
+      const to =
+        kind === 'straight'
+          ? { r: Math.max(0, r - 2), c }
+          : { r: Math.max(0, r - 1), c: Math.min(8, c + 1) };
+      if (to.r === r && to.c === c) return;
+      moveViewerPawn(to);
+    },
+    [me.position, moveViewerPawn],
+  );
+
+  const resetPlayers = useCallback((count: 2 | 4) => {
+    setPlayerCount(count);
+    setPlayers(mockPlayers(count));
+    setWalls([]);
+    setViewerSeat('bottom');
+    setLastMove(null);
+  }, []);
 
   const updateScalar = useCallback(
     (value: number) => {
@@ -98,7 +147,7 @@ export function QuoridorLayoutDemoPage() {
             </p>
             <h1 className="text-2xl font-semibold">ทางตันแล้วจ้า! · layout lab</h1>
             <p className="text-sm text-ink-3">
-              จูนช่องว่าง / ขนาดหมาก / ความหนาของกำแพง แล้ว Copy JSON
+              จูนช่องว่าง / ขนาดหมาก / ความหนาของกำแพง · ลองคลิกช่องเพื่อดูแอนิเมชันหมาก
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -121,15 +170,18 @@ export function QuoridorLayoutDemoPage() {
           players={players}
           walls={walls}
           mySeat={viewerSeat}
-          currentPlayerId={players.find((p) => p.seat === viewerSeat)?.id ?? players[0]!.id}
+          currentPlayerId={me.id}
           legalMoves={mode === 'move' ? legalMoves : []}
-          lastMove={null}
+          lastMove={lastMove}
           canAct
           mode={mode}
           wallOrientation={wallOrientation}
           showGuides={showGuides}
-          onMove={() => undefined}
-          onPlaceWall={(wall) => setWalls((prev) => [...prev, wall])}
+          onMove={moveViewerPawn}
+          onPlaceWall={(wall) => {
+            setWalls((prev) => [...prev, wall]);
+            setLastMove({ kind: 'wall', playerId: me.id, wall });
+          }}
           className="mx-auto max-w-xl"
         />
 
@@ -175,11 +227,7 @@ export function QuoridorLayoutDemoPage() {
               <select
                 className="rounded-md border border-rule bg-transparent px-2 py-1"
                 value={playerCount}
-                onChange={(e) => {
-                  setPlayerCount(Number(e.target.value) as 2 | 4);
-                  setWalls([]);
-                  setViewerSeat('bottom');
-                }}
+                onChange={(e) => resetPlayers(Number(e.target.value) as 2 | 4)}
               >
                 <option value={2}>2</option>
                 <option value={4}>4</option>
@@ -233,6 +281,15 @@ export function QuoridorLayoutDemoPage() {
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setWalls([])}>
               Clear walls
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => demoJump('straight')}>
+              Demo jump
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => demoJump('diagonal')}>
+              Demo diagonal
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => resetPlayers(playerCount)}>
+              Reset pawns
             </Button>
           </div>
         </section>

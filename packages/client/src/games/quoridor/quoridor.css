@@ -1,0 +1,84 @@
+/* Pawn hop during jumps — applied on the inner face so left/top glide stays independent. */
+@keyframes quoridor-pawn-hop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-38%) scale(1.06);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.quoridor-pawn {
+  pointer-events: none;
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid rgb(0 0 0 / 35%);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 28%);
+  transform: translate(-50%, -50%);
+  will-change: left, top;
+}
+
+.quoridor-pawn--animate {
+  transition:
+    left 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quoridor-pawn__face {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+}
+
+.quoridor-pawn__face--hop {
+  animation: quoridor-pawn-hop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quoridor-wall {
+  pointer-events: none;
+  position: absolute;
+  z-index: 15;
+  border-radius: 0.125rem;
+  background: #5c4030;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.quoridor-wall--enter {
+  animation: quoridor-wall-enter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes quoridor-wall-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-18%) scale(0.72);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quoridor-pawn--animate {
+    transition: none;
+  }
+
+  .quoridor-pawn__face--hop {
+    animation: none;
+  }
+
+  .quoridor-wall--enter {
+    animation: none;
+  }
+}
