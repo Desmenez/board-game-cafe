@@ -26,7 +26,11 @@ export function ThroughTheDesertGameOverBody({ view, myId }: Props) {
         })}
       </ul>
       {view.scoreBreakdown ? (
-        <ThroughTheDesertScoreBreakdown rows={view.scoreBreakdown} myId={myId} />
+        <ThroughTheDesertScoreBreakdown
+          rows={view.scoreBreakdown}
+          myId={myId}
+          riderByPlayer={Object.fromEntries(view.players.map((p) => [p.id, p.riderColour]))}
+        />
       ) : null}
     </div>
   );

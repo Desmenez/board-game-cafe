@@ -61,34 +61,106 @@ function ImgOrFallback({
   style,
   fallback,
   animate,
+  /** When true, always paint `fallback` and optionally overlay Cloudinary art. */
+  stubPrimary = false,
 }: {
   src: string;
   className?: string;
   style?: CSSProperties;
   fallback: ReactNode;
   animate?: boolean;
+  stubPrimary?: boolean;
 }) {
   const [failed, setFailed] = useState(!src);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
   }, []);
+
+  if (stubPrimary) {
+    return (
+      <span
+        className={cn(
+          'ttd-token-slot',
+          animate && mounted.current && 'ttd-token--enter',
+          className,
+        )}
+        style={style}
+      >
+        <span className="ttd-token-stub-primary">{fallback}</span>
+        {!failed && src ? (
+          <img
+            className="ttd-token-img ttd-token-img--overlay"
+            src={src}
+            alt=""
+            draggable={false}
+            onError={() => setFailed(true)}
+          />
+        ) : null}
+      </span>
+    );
+  }
+
   if (failed) {
     return (
-      <span className={cn(animate && mounted.current && 'ttd-token--enter')} style={style}>
+      <span
+        className={cn(
+          'ttd-token-slot',
+          animate && mounted.current && 'ttd-token--enter',
+          className,
+        )}
+        style={style}
+      >
         {fallback}
       </span>
     );
   }
   return (
     <img
-      className={cn(className, animate && mounted.current && 'ttd-token--enter')}
+      className={cn('ttd-token-img', className, animate && mounted.current && 'ttd-token--enter')}
       style={style}
       src={src}
       alt=""
       draggable={false}
       onError={() => setFailed(true)}
     />
+  );
+}
+
+function CamelStub({
+  colour,
+  rider,
+  isLeader,
+}: {
+  colour: TtdCamelColour;
+  rider?: TtdRiderColour;
+  isLeader: boolean;
+}) {
+  const fill = TTD_CAMEL_HEX[colour];
+  const owner = rider ? TTD_RIDER_HEX[rider] : '#f5f0e6';
+  return (
+    <svg className="ttd-camel-stub" viewBox="0 0 48 44" aria-hidden>
+      <ellipse cx="24" cy="26" rx="16" ry="11" fill={fill} stroke="#1a1208" strokeWidth="2.5" />
+      <ellipse cx="34" cy="18" rx="8" ry="6.5" fill={fill} stroke="#1a1208" strokeWidth="2.2" />
+      <circle cx="37" cy="16" r="1.4" fill="#1a1208" />
+      <path
+        d="M14 34 L12 40 M20 35 L19 41 M28 35 L29 41 M34 34 L36 40"
+        stroke="#1a1208"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        fill="none"
+      />
+      {isLeader ? (
+        <path
+          d="M34 8 L36.2 12.8 L41.5 13.2 L37.4 16.6 L38.6 21.8 L34 19.2 L29.4 21.8 L30.6 16.6 L26.5 13.2 L31.8 12.8 Z"
+          fill="#f6e27a"
+          stroke="#1a1208"
+          strokeWidth="1.2"
+        />
+      ) : null}
+      <circle cx="10" cy="12" r="6" fill={owner} stroke="#fff" strokeWidth="2" />
+      <circle cx="10" cy="12" r="6" fill="none" stroke="#1a1208" strokeWidth="1" />
+    </svg>
   );
 }
 
@@ -164,83 +236,86 @@ export function ThroughTheDesertBoard({
           );
         })}
 
-        {hexes.map((hex) => {
-          const meta = TTD_HEXES[hex.id];
-          if (!meta) return null;
-          if (smallMap && !meta.inSmallMap && meta.terrain !== 'mountain') return null;
-          const point = ttdHexCenter(layout, meta.q, meta.r);
+        <div className="ttd-board__tokens" aria-hidden={false}>
+          {hexes.map((hex) => {
+            const meta = TTD_HEXES[hex.id];
+            if (!meta) return null;
+            if (smallMap && !meta.inSmallMap && meta.terrain !== 'mountain') return null;
+            const point = ttdHexCenter(layout, meta.q, meta.r);
+            const tokenW = layout.hexSize * 2;
 
-          return (
-            <span key={`tok-${hex.id}`}>
-              {hex.hasOasis ? (
-                <ImgOrFallback
-                  src={ttdOasisSrc()}
-                  className="ttd-token"
-                  style={{
-                    left: `${point.left}%`,
-                    top: `${point.top}%`,
-                    width: `${layout.hexSize * 2 * (layout.oasisSize / 100)}%`,
-                  }}
-                  fallback={
-                    <span
-                      className="ttd-oasis-fallback"
-                      style={{ left: `${point.left}%`, top: `${point.top}%` }}
-                      aria-hidden
-                    >
-                      <svg viewBox="0 0 24 24" width="100%" height="100%">
-                        <circle cx="12" cy="8" r="5" fill="#2f7d4a" />
-                        <rect x="11" y="10" width="2" height="10" rx="1" fill="#5a3d22" />
-                      </svg>
-                    </span>
-                  }
-                />
-              ) : null}
+            return (
+              <span key={`tok-${hex.id}`}>
+                {hex.hasOasis ? (
+                  <ImgOrFallback
+                    src={ttdOasisSrc()}
+                    className="ttd-token"
+                    style={{
+                      left: `${point.left}%`,
+                      top: `${point.top}%`,
+                      width: `${tokenW * (layout.oasisSize / 100)}%`,
+                    }}
+                    fallback={
+                      <span className="ttd-oasis-fallback" aria-hidden>
+                        <svg viewBox="0 0 24 24" width="100%" height="100%">
+                          <circle
+                            cx="12"
+                            cy="8"
+                            r="5"
+                            fill="#2f7d4a"
+                            stroke="#1a1208"
+                            strokeWidth="1"
+                          />
+                          <rect x="11" y="10" width="2" height="10" rx="1" fill="#5a3d22" />
+                        </svg>
+                      </span>
+                    }
+                  />
+                ) : null}
 
-              {hex.waterPresent && !hex.piece ? (
-                <ImgOrFallback
-                  src={
-                    hex.waterToken
-                      ? ttdWaterSrc(hex.waterToken, layout.boardTheme === 'night' ? 'night' : 'day')
-                      : ''
-                  }
-                  className="ttd-token"
-                  style={{
-                    left: `${point.left}%`,
-                    top: `${point.top}%`,
-                    width: `${layout.hexSize * 2 * (layout.waterSize / 100)}%`,
-                  }}
-                  fallback={
-                    <span
-                      className={cn(
-                        'ttd-water-fallback',
-                        !showWaterValues && 'ttd-water-fallback--hidden',
-                      )}
-                      style={{
-                        left: `${point.left}%`,
-                        top: `${point.top}%`,
-                        width: `${layout.hexSize * 1.1}%`,
-                        height: `${layout.hexSize * 1.1}%`,
-                      }}
-                    >
-                      {showWaterValues && hex.waterToken ? hex.waterToken : '•'}
-                    </span>
-                  }
-                />
-              ) : null}
+                {hex.waterPresent && !hex.piece ? (
+                  <ImgOrFallback
+                    src={
+                      hex.waterToken
+                        ? ttdWaterSrc(
+                            hex.waterToken,
+                            layout.boardTheme === 'night' ? 'night' : 'day',
+                          )
+                        : ''
+                    }
+                    className="ttd-token"
+                    style={{
+                      left: `${point.left}%`,
+                      top: `${point.top}%`,
+                      width: `${tokenW * (layout.waterSize / 100)}%`,
+                    }}
+                    fallback={
+                      <span
+                        className={cn(
+                          'ttd-water-fallback',
+                          !showWaterValues && 'ttd-water-fallback--hidden',
+                        )}
+                      >
+                        {showWaterValues && hex.waterToken ? hex.waterToken : '•'}
+                      </span>
+                    }
+                  />
+                ) : null}
 
-              {hex.piece ? (
-                <CamelToken
-                  colour={hex.piece.colour}
-                  rider={riderByPlayer[hex.piece.playerId]}
-                  isLeader={hex.piece.isLeader}
-                  left={point.left}
-                  top={point.top}
-                  sizePct={layout.hexSize * 2 * (layout.camelSize / 100)}
-                />
-              ) : null}
-            </span>
-          );
-        })}
+                {hex.piece ? (
+                  <CamelToken
+                    colour={hex.piece.colour}
+                    rider={riderByPlayer[hex.piece.playerId]}
+                    isLeader={hex.piece.isLeader}
+                    left={point.left}
+                    top={point.top}
+                    sizePct={tokenW * (layout.camelSize / 100)}
+                  />
+                ) : null}
+              </span>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -262,30 +337,16 @@ function CamelToken({
   sizePct: number;
 }) {
   const src = isLeader && rider ? ttdLeaderSrc(colour, rider) : ttdCamelSrc(colour);
-  const ring = rider ? TTD_RIDER_HEX[rider] : '#fff';
+  const stub = <CamelStub colour={colour} rider={rider} isLeader={isLeader} />;
 
   return (
     <ImgOrFallback
       src={src}
       className="ttd-token ttd-token--camel"
       animate
+      stubPrimary
       style={{ left: `${left}%`, top: `${top}%`, width: `${sizePct}%` }}
-      fallback={
-        <span
-          className={cn('ttd-camel-fallback', isLeader && 'ttd-camel-fallback--leader')}
-          style={{
-            left: `${left}%`,
-            top: `${top}%`,
-            width: `${sizePct}%`,
-            height: `${sizePct * 0.85}%`,
-            background: TTD_CAMEL_HEX[colour],
-            color: ring,
-          }}
-        >
-          <span className="ttd-camel-fallback__ring" style={{ borderColor: ring }} />
-          {isLeader ? '★' : ''}
-        </span>
-      }
+      fallback={stub}
     />
   );
 }

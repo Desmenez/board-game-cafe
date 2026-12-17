@@ -1,6 +1,7 @@
 import type { TtdPlayerView } from 'shared';
 import type { RosterSeat } from '../../../components/player-roster';
 import { TTD_RIDER_HEX } from '../art';
+import { cn } from '../../../utils/cn';
 
 export function buildThroughTheDesertRosterSeats(view: TtdPlayerView): RosterSeat[] {
   return view.players.map((p, i) => {
@@ -12,7 +13,9 @@ export function buildThroughTheDesertRosterSeats(view: TtdPlayerView): RosterSea
     return {
       id: p.id,
       name: p.name,
-      active: isActive,
+      // No `active` → no built-in «ตา» badge. Turn is the gold seat ring only.
+      active: false,
+      className: cn(isActive && 'ttd-roster-seat--turn'),
       leading: (
         <span className="ttd-roster-seat-index" aria-hidden>
           {i + 1}

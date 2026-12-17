@@ -42,7 +42,7 @@ export const DEFAULT_THROUGH_THE_DESERT_LAYOUT: ThroughTheDesertBoardLayout = {
   rowOffset: 0,
   showBoardImage: false,
   boardTheme: 'none',
-  camelSize: 72,
+  camelSize: 88,
   oasisSize: 70,
   waterSize: 42,
 };

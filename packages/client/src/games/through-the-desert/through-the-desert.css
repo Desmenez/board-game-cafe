@@ -4,12 +4,57 @@
   --ttd-oasis: #2f7d4a;
   --ttd-water: #3a7ca5;
   --ttd-mountain: #6b635a;
-  --ttd-legal: rgba(255, 236, 160, 0.55);
+  --ttd-legal: #ffe566;
+  --ttd-legal-stroke: #fff8c0;
   --ttd-enclosed: rgba(40, 30, 20, 0.35);
+  /* Clear fixed .status-bar (top:12px + ~36px pill) on mobile; md keeps GameShell pt-12 */
+  padding-top: 3.25rem !important;
+}
+
+@media (min-width: 768px) {
+  .ttd-page {
+    padding-top: 3rem !important;
+  }
 }
 
 .ttd-roster.sticky {
   backdrop-filter: blur(8px);
+}
+
+/*
+ * layout="grid" Embla duplicates seats for loop. Size slides to fit N unique seats
+ * and hide the loop copies so each player appears once (Marrakech chrome, no carousel tiling).
+ */
+.ttd-roster {
+  --ttd-roster-gap: 0.75rem;
+  --ttd-roster-count: 2;
+}
+
+.ttd-roster-fit[data-roster-count='2'] {
+  --ttd-roster-count: 2;
+}
+.ttd-roster-fit[data-roster-count='3'] {
+  --ttd-roster-count: 3;
+}
+.ttd-roster-fit[data-roster-count='4'] {
+  --ttd-roster-count: 4;
+}
+.ttd-roster-fit[data-roster-count='5'] {
+  --ttd-roster-count: 5;
+}
+
+.ttd-roster .player-roster__slide {
+  width: calc(
+    (100% - (var(--ttd-roster-count) - 1) * var(--ttd-roster-gap)) / var(--ttd-roster-count)
+  );
+  max-width: none;
+}
+
+.ttd-roster-fit[data-roster-count='2'] .player-roster__slide:nth-child(n + 3),
+.ttd-roster-fit[data-roster-count='3'] .player-roster__slide:nth-child(n + 4),
+.ttd-roster-fit[data-roster-count='4'] .player-roster__slide:nth-child(n + 5),
+.ttd-roster-fit[data-roster-count='5'] .player-roster__slide:nth-child(n + 6) {
+  display: none !important;
 }
 
 .ttd-roster-seat-index {
@@ -30,6 +75,23 @@
   border-radius: 999px;
   border: 1px solid color-mix(in oklab, var(--text-primary) 25%, transparent);
   flex-shrink: 0;
+}
+
+/* Turn without the built-in «ตา» badge (active stays false) */
+.ttd-roster-seat--turn {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--accent-hover) 75%, white);
+  background: color-mix(in oklch, var(--accent) 16%, var(--bg-secondary));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent-hover) 45%, transparent);
+}
+
+.ttd-roster-seat--turn .player-roster__leading > * {
+  color: #fffbeb;
+  background: color-mix(in srgb, var(--warning) 58%, var(--bg-secondary));
+  border-block-end-color: color-mix(in srgb, var(--warning) 75%, white);
+  border-inline-start-color: color-mix(in srgb, var(--warning) 75%, white);
 }
 
 .ttd-board {
@@ -58,6 +120,13 @@
   inset: 0;
 }
 
+.ttd-board__tokens {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
 .ttd-hex {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -70,6 +139,10 @@
 
 .ttd-hex--clickable {
   cursor: pointer;
+}
+
+.ttd-hex--legal {
+  z-index: 2;
 }
 
 .ttd-hex__shape {
@@ -118,26 +191,76 @@
 
 .ttd-hex--legal .ttd-hex__shape {
   fill: var(--ttd-legal);
-  stroke: #ffe27a;
-  stroke-width: 2;
-  filter: drop-shadow(0 0 4px rgba(255, 220, 120, 0.45));
+  stroke: var(--ttd-legal-stroke);
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 6px rgba(255, 230, 100, 0.85));
+  animation: ttd-legal-pulse 1.4s ease-in-out infinite;
 }
 
 .ttd-hex--selected .ttd-hex__shape {
   stroke: #fff6c8;
-  stroke-width: 2.5;
+  stroke-width: 3.5;
 }
 
+.ttd-token-slot,
 .ttd-token {
   position: absolute;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 3;
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+
+img.ttd-token,
+img.ttd-token-img.ttd-token {
   object-fit: contain;
 }
 
 .ttd-token--camel {
-  z-index: 4;
+  z-index: 6;
+}
+
+.ttd-token-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.ttd-token-stub-primary {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.ttd-token-stub-primary .ttd-camel-stub {
+  width: 100%;
+  height: auto;
+}
+
+.ttd-token-img--overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Soften art so the high-contrast stub silhouette still reads on sand */
+  opacity: 0.92;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.ttd-camel-stub {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 .ttd-token--enter {
@@ -152,6 +275,10 @@
   .ttd-hex__shape {
     transition: none;
   }
+
+  .ttd-hex--legal .ttd-hex__shape {
+    animation: none;
+  }
 }
 
 @keyframes ttd-token-in {
@@ -165,46 +292,30 @@
   }
 }
 
-.ttd-camel-fallback {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 4;
-  border-radius: 50% 50% 45% 45%;
-  display: grid;
-  place-items: center;
-  font-size: 0.55rem;
-  font-weight: 700;
-  color: #1a1208;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-}
-
-.ttd-camel-fallback__ring {
-  position: absolute;
-  inset: -15%;
-  border-radius: 999px;
-  border: 2px solid currentColor;
-  opacity: 0.95;
-  pointer-events: none;
-}
-
-.ttd-camel-fallback--leader {
-  box-shadow:
-    0 0 0 2px #fff8,
-    0 1px 4px rgba(0, 0, 0, 0.4);
+@keyframes ttd-legal-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 4px rgba(255, 230, 100, 0.65));
+    opacity: 0.92;
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(255, 240, 140, 1));
+    opacity: 1;
+  }
 }
 
 .ttd-water-fallback {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: 999px;
   background: radial-gradient(circle at 35% 30%, #7ec8e8, #2a6f96);
   color: #fff;
   font-size: 0.55rem;
   font-weight: 800;
-  display: grid;
-  place-items: center;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  line-height: 1;
 }
 
 .ttd-water-fallback--hidden {
@@ -213,11 +324,8 @@
 }
 
 .ttd-oasis-fallback {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  width: 1.4rem;
-  height: 1.4rem;
+  display: block;
+  width: 100%;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 
@@ -260,20 +368,40 @@
 
 .ttd-score-table {
   width: 100%;
+  min-width: 36rem;
   border-collapse: collapse;
   font-size: 0.85rem;
 }
 
 .ttd-score-table th,
 .ttd-score-table td {
-  padding: 0.35rem 0.5rem;
+  padding: 0.4rem 0.55rem;
   text-align: center;
+  white-space: nowrap;
   border-bottom: 1px solid color-mix(in oklab, var(--text-primary) 12%, transparent);
 }
 
-.ttd-score-table th:first-child,
-.ttd-score-table td:first-child {
-  text-align: left;
+.ttd-score-table__player {
+  text-align: left !important;
+  min-width: 7.5rem;
+}
+
+.ttd-score-table__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.ttd-score-table__group {
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  background: color-mix(in oklab, var(--bg-elevated) 55%, transparent);
+}
+
+.ttd-score-table__colour {
+  min-width: 2.25rem;
+  background: color-mix(in oklab, var(--bg-elevated) 35%, transparent);
 }
 
 .ttd-layout-demo {

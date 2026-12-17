@@ -19,7 +19,7 @@ export const TTD_RIDER_LABEL_TH: Record<TtdRiderColour, string> = {
 
 /** CSS fallback swatches when Cloudinary art 404s. */
 export const TTD_CAMEL_HEX: Record<TtdCamelColour, string> = {
-  yellow: '#e6c84a',
+  yellow: '#f0b400',
   green: '#3f9b5a',
   red: '#c94a3a',
   teal: '#2a9b8f',
