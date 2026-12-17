@@ -811,12 +811,11 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: '7-wonders-duel-chip',
     plate2: '7-wonders-duel-plate-2.mp4',
   }),
-  // Art may land later under board-game-cafe-achievements/spots/
   ...gameCosmeticTrack('spots', 'Spots', 'โฮ่ง! แต้มครบแล้ว!', {
-    icon: 'spots-icon',
-    plate1: 'spots-plate-1',
-    chip: 'spots-chip',
-    plate2: 'spots-plate-2.mp4',
+    icon: 'v1797492399/spots-icon',
+    plate1: 'v1797492402/spots-plate-1',
+    chip: 'v1797492404/spots-chip',
+    plate2: 'v1797492408/spots-plate-2.mp4',
   }),
 ];
 
