@@ -111,7 +111,10 @@ export function QuoridorBoard({
     [legalMoves, mySeat],
   );
 
-  const hoverLogical = hoverViewWall != null ? quoridorFromViewWall(hoverViewWall, mySeat) : null;
+  const activeHover: QuoridorWall | null = hoverViewWall
+    ? { ...hoverViewWall, orientation: wallOrientation }
+    : null;
+  const hoverLogical = activeHover != null ? quoridorFromViewWall(activeHover, mySeat) : null;
   const hoverLegal =
     hoverLogical != null && quoridorIsLegalWallPlacement(walls, players, hoverLogical);
 
@@ -162,13 +165,13 @@ export function QuoridorBoard({
         {goalHighlights.map((g) => (
           <div
             key={`goal-${g.r}-${g.c}-${g.color}`}
-            className="pointer-events-none absolute rounded-sm"
+            className="pointer-events-none absolute z-[2] rounded-sm"
             style={{
               left: `${cellCenterPct(g.c, layout) - cell / 2}%`,
               top: `${cellCenterPct(g.r, layout) - cell / 2}%`,
               width: `${cell}%`,
               height: `${cell}%`,
-              background: `color-mix(in srgb, ${g.color} 18%, transparent)`,
+              background: `color-mix(in srgb, ${g.color} 22%, transparent)`,
             }}
           />
         ))}
@@ -188,7 +191,7 @@ export function QuoridorBoard({
                 disabled={!isLegal}
                 aria-label={`ช่องแถว ${vr + 1} คอลัมน์ ${vc + 1}`}
                 className={cn(
-                  'absolute rounded-[0.2rem] border border-black/20 transition',
+                  'absolute z-[1] rounded-[0.2rem] border border-black/20 transition',
                   isLegal
                     ? 'cursor-pointer bg-[color-mix(in_srgb,var(--color-pear)_35%,#c8b89a)] ring-2 ring-[var(--color-pear)] hover:brightness-110'
                     : 'bg-[#c4b59a]',
@@ -225,11 +228,11 @@ export function QuoridorBoard({
           />
         ))}
 
-        {mode === 'wall' && hoverViewWall ? (
+        {mode === 'wall' && activeHover ? (
           <div
             className="pointer-events-none absolute z-[16] rounded-sm opacity-85"
             style={{
-              ...wallBarStyle(hoverViewWall, layout, cell),
+              ...wallBarStyle(activeHover, layout, cell),
               background: hoverLegal ? '#3d9e6b' : '#d64545',
             }}
           />

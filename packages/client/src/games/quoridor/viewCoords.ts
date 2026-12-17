@@ -49,7 +49,7 @@ export function quoridorFromViewCoord(
  * Wall anchors follow the same seat transform as squares (orientation flips on 90°).
  *
  * left:  H(wr,wc) → V(nw-wc, wr); V(wr,wc) → H(nw-wc, wr)
- * right: H(wr,wc) → V(wr, nw-wc); V(wr,wc) → H(wr, nw-wc)
+ * right: H(wr,wc) → V(wc, nw-wr); V(wr,wc) → H(wc, nw-wr)
  * top:   (wr,wc) → (nw-wr, nw-wc), orientation unchanged
  */
 export function quoridorToViewWall(wall: QuoridorWall, viewerSeat: QuoridorSeat): QuoridorWall {
@@ -71,8 +71,8 @@ export function quoridorToViewWall(wall: QuoridorWall, viewerSeat: QuoridorSeat)
       };
     case 'right':
       return {
-        r: wall.r,
-        c: nw - wall.c,
+        r: wall.c,
+        c: nw - wall.r,
         orientation: wall.orientation === 'H' ? 'V' : 'H',
       };
   }
@@ -97,10 +97,9 @@ export function quoridorFromViewWall(wall: QuoridorWall, viewerSeat: QuoridorSea
         orientation: wall.orientation === 'H' ? 'V' : 'H',
       };
     case 'right':
-      // Self-inverse on the c-flip + orientation flip.
       return {
-        r: wall.r,
-        c: nw - wall.c,
+        r: nw - wall.c,
+        c: wall.r,
         orientation: wall.orientation === 'H' ? 'V' : 'H',
       };
   }
