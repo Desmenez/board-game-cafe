@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CANT_STOP_COLOR_HEX,
-  CANT_STOP_COLOR_LABEL,
   type CantStopAction,
   type CantStopColumn,
   type CantStopPairingOption,
@@ -39,7 +38,6 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
 
   const rosterSeats = useMemo(() => buildCantStopRosterSeats(view), [view]);
   const activePlayer = view.players.find((player) => player.id === view.currentPlayerId);
-  const me = view.players.find((player) => player.id === myId);
   const iWon = Boolean(view.result?.winners.includes(myId));
 
   const highlightColumns = useMemo(() => {
@@ -48,6 +46,16 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
   }, [hoverOption]);
 
   const send = (action: CantStopAction) => sendAction(action);
+
+  const actionProps = {
+    view,
+    isMyTurn,
+    myId,
+    onRoll: () => send({ type: 'roll' as const }),
+    onStop: () => send({ type: 'stop' as const }),
+    onChoose: (optionId: string) => send({ type: 'choose-pairing' as const, optionId }),
+    onHighlightOption: setHoverOption,
+  };
 
   const subtitle =
     view.phase === 'game_over'
@@ -101,33 +109,24 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
             players={view.players}
             claimedColumns={view.claimedColumns}
             runners={view.runners}
+            currentPlayerId={view.currentPlayerId}
+            lastBustInfo={view.lastBustInfo}
             highlightColumns={highlightColumns}
             className="mx-auto max-w-xl"
           >
             <CantStopBustOverlay bustInfo={view.lastBustInfo} />
           </CantStopBoard>
-          <CantStopActionPanel
-            view={view}
-            isMyTurn={isMyTurn}
-            onRoll={() => send({ type: 'roll' })}
-            onStop={() => send({ type: 'stop' })}
-            onChoose={(optionId) => send({ type: 'choose-pairing', optionId })}
-            onHighlightOption={setHoverOption}
-          />
-          {me ? (
-            <p className="flex flex-wrap items-center justify-center gap-2 text-center text-xs text-ink-3">
-              <span
-                className="inline-block size-2.5 rounded-full border border-black/30"
-                style={{ background: CANT_STOP_COLOR_HEX[me.color] }}
-                aria-hidden
-              />
-              สีของคุณ: {CANT_STOP_COLOR_LABEL[me.color]} · เคลม {me.claimCount}/3 · ตัววิ่งขาว =
-              ความคืบหน้าเทิร์นนี้
-            </p>
-          ) : null}
+
+          {/* Mobile: actions directly under the board, sticky at viewport bottom. */}
+          <div className="cant-stop-action-dock lg:hidden">
+            <CantStopActionPanel {...actionProps} variant="dock" />
+          </div>
         </section>
 
-        <CantStopActivityPanel view={view} myId={myId} />
+        <CantStopActivityPanel
+          view={view}
+          actions={<CantStopActionPanel {...actionProps} variant="panel" />}
+        />
       </div>
 
       {view.phase === 'game_over' ? (

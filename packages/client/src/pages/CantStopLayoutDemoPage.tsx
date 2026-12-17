@@ -5,7 +5,7 @@ import {
   CANT_STOP_COLUMN_LENGTH,
   type CantStopBustInfo,
   type CantStopColumn,
-  type CantStopLogEntry,
+  type CantStopPairingOption,
   type CantStopPlayerView,
   type CantStopPublicPlayer,
 } from 'shared';
@@ -16,9 +16,12 @@ import {
   type CantStopBoardLayout,
   type PercentPos,
 } from '../games/cant-stop/boardLayout';
+import { PlayerRosterStrip } from '../components/player-roster';
+import { CantStopActionPanel } from '../games/cant-stop/components/CantStopActionPanel';
 import { CantStopActivityPanel } from '../games/cant-stop/components/CantStopActivityPanel';
 import { CantStopBoard } from '../games/cant-stop/components/CantStopBoard';
 import { CantStopBustOverlay } from '../games/cant-stop/components/CantStopBustOverlay';
+import { buildCantStopRosterSeats } from '../games/cant-stop/components/cantStopRosterSeats';
 
 type EditTarget =
   | { kind: 'pieceSize' }
@@ -66,101 +69,40 @@ function mockPlayers(): CantStopPublicPlayer[] {
   ];
 }
 
-function mockLog(): CantStopLogEntry[] {
-  return [
-    {
-      id: 'log-5',
-      seq: 5,
-      kind: 'bust',
-      playerId: 'p3',
-      playerName: 'ชาลี',
-      color: 'green',
-      text: 'บัส! ทอยได้ 2-3-4-5 — ตัววิ่งหาย หมดตา',
-      highlight: true,
-    },
-    {
-      id: 'log-4',
-      seq: 4,
-      kind: 'claim',
-      playerId: 'p1',
-      playerName: 'อลิซ',
-      color: 'red',
-      text: 'ยึดคอลัมน์ 2!',
-      highlight: true,
-    },
-    {
-      id: 'log-3',
-      seq: 3,
-      kind: 'stop',
-      playerId: 'p1',
-      playerName: 'อลิซ',
-      color: 'red',
-      text: 'หยุด — บันทึกคอลัมน์ 2, 7, 10',
-    },
-    {
-      id: 'log-2',
-      seq: 2,
-      kind: 'choose',
-      playerId: 'p1',
-      playerName: 'อลิซ',
-      color: 'red',
-      text: 'เลือก 8 + 8 → เดิน 8 สองช่อง',
-    },
-    {
-      id: 'log-1',
-      seq: 1,
-      kind: 'roll',
-      playerId: 'p1',
-      playerName: 'อลิซ',
-      color: 'red',
-      text: 'ทอยได้ 5-3-5-3',
-    },
-  ];
-}
-
-function mockBustInfo(): CantStopBustInfo {
+function mockBustInfo(
+  seq: number,
+  lost: Partial<Record<CantStopColumn, number>>,
+): CantStopBustInfo {
   return {
-    seq: 99,
-    playerId: 'p3',
-    playerName: 'ชาลี',
-    color: 'green',
+    seq,
+    playerId: 'p2',
+    playerName: 'บ๊อบ',
+    color: 'blue',
     dice: [2, 3, 4, 5],
-    lostRunners: { 5: 4, 7: 6, 9: 3 },
+    lostRunners: lost,
   };
 }
 
-function mockView(
-  players: CantStopPublicPlayer[],
-  claimedColumns: Partial<Record<CantStopColumn, string>>,
-  runners: Partial<Record<CantStopColumn, number>>,
-  bustPreview: boolean,
-): CantStopPlayerView {
-  const bust = bustPreview ? mockBustInfo() : null;
-  return {
-    phase: 'playing',
-    turnPhase: 'decide',
-    playerOrder: players.map((p) => p.id),
-    currentPlayerId: 'p2',
-    canAct: false,
-    players,
-    claimedColumns,
-    runners,
-    runnerCount: Object.keys(runners).length,
-    dice: null,
-    lastDice: [5, 3, 5, 3],
-    pairingOptions: [],
-    hasRolledThisTurn: true,
-    canStop: false,
-    canRoll: false,
-    lastEvent: bust
-      ? 'ชาลี ทอยได้ 2-3-4-5 — บัส! ตัววิ่งหาย หมดตา'
-      : 'บ๊อบ หยุด — บันทึกคอลัมน์ 5, 11',
-    lastBust: Boolean(bust),
-    lastBustInfo: bust,
-    log: mockLog(),
-    result: null,
-  };
-}
+const DEMO_PAIRINGS: CantStopPairingOption[] = [
+  {
+    id: 'opt-6-11',
+    pairs: [
+      [1, 5],
+      [5, 6],
+    ],
+    sums: [6, 11],
+    moves: [6, 11],
+  },
+  {
+    id: 'opt-7-10',
+    pairs: [
+      [2, 5],
+      [4, 6],
+    ],
+    sums: [7, 10],
+    moves: [7, 10],
+  },
+];
 
 function targetValue(layout: CantStopBoardLayout, target: EditTarget): number {
   if (target.kind === 'pieceSize') return layout.pieceSize;
@@ -194,20 +136,47 @@ export function CantStopLayoutDemoPage() {
   const [showGuides, setShowGuides] = useState(true);
   const [bustPreview, setBustPreview] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [players, setPlayers] = useState(mockPlayers);
+  const [runners, setRunners] = useState(
+    () => ({ 7: 6, 5: 4, 9: 3 }) as Partial<Record<CantStopColumn, number>>,
+  );
+  const [bustInfo, setBustInfo] = useState<CantStopBustInfo | null>(null);
+  const [bustSeq, setBustSeq] = useState(1);
+  const [turnPhase, setTurnPhase] = useState<'roll' | 'choose' | 'decide'>('decide');
+  const [hoverOption, setHoverOption] = useState<CantStopPairingOption | null>(null);
 
-  const players = useMemo(() => mockPlayers(), []);
   const claimedColumns = useMemo(
     () => ({ 2: 'p1', 12: 'p2' }) as Partial<Record<CantStopColumn, string>>,
     [],
   );
-  const runners = useMemo(
-    () => ({ 7: 6, 5: 4, 9: 3 }) as Partial<Record<CantStopColumn, number>>,
-    [],
-  );
-  const view = useMemo(
-    () => mockView(players, claimedColumns, runners, bustPreview),
-    [players, claimedColumns, runners, bustPreview],
-  );
+
+  const view = useMemo((): CantStopPlayerView => {
+    const bust = bustPreview ? mockBustInfo(99, { 5: 4, 7: 6, 9: 3 }) : bustInfo;
+    return {
+      phase: 'playing',
+      turnPhase,
+      playerOrder: players.map((p) => p.id),
+      currentPlayerId: 'p2',
+      canAct: true,
+      players,
+      claimedColumns,
+      runners,
+      runnerCount: Object.keys(runners).length,
+      dice: turnPhase === 'choose' ? [1, 5, 5, 6] : null,
+      lastDice: [5, 3, 5, 3],
+      pairingOptions: turnPhase === 'choose' ? DEMO_PAIRINGS : [],
+      hasRolledThisTurn: true,
+      canStop: Object.keys(runners).length > 0,
+      canRoll: turnPhase !== 'choose',
+      lastEvent: bust
+        ? 'บ๊อบ ทอยได้ 2-3-4-5 — บัส! ตัววิ่งหาย หมดตา'
+        : 'บ๊อบ หยุด — บันทึกคอลัมน์ 5, 11',
+      lastBust: Boolean(bust),
+      lastBustInfo: bust,
+      log: [],
+      result: null,
+    };
+  }, [players, claimedColumns, runners, bustPreview, bustInfo, turnPhase]);
 
   const maxSpace = CANT_STOP_COLUMN_LENGTH[column] - 1;
   const safeSpace = Math.min(space, maxSpace);
@@ -249,6 +218,62 @@ export function CantStopLayoutDemoPage() {
     window.setTimeout(() => setCopied(false), 1500);
   }, [layout]);
 
+  const advanceRunner = useCallback((col: CantStopColumn) => {
+    setRunners((prev) => {
+      const max = CANT_STOP_COLUMN_LENGTH[col] - 1;
+      const cur = prev[col];
+      if (cur == null) return { ...prev, [col]: 1 };
+      if (cur >= max) return prev;
+      return { ...prev, [col]: cur + 1 };
+    });
+    setTurnPhase('decide');
+    setBustInfo(null);
+  }, []);
+
+  const demoStop = useCallback(() => {
+    setPlayers((prev) =>
+      prev.map((p) => {
+        if (p.id !== 'p2') return p;
+        const markers = { ...p.markers };
+        for (const [colStr, space] of Object.entries(runners)) {
+          markers[Number(colStr) as CantStopColumn] = space;
+        }
+        return { ...p, markers };
+      }),
+    );
+    setRunners({});
+    setBustInfo(null);
+    setTurnPhase('roll');
+  }, [runners]);
+
+  const demoBust = useCallback(() => {
+    const lost = { ...runners };
+    const seq = bustSeq + 1;
+    setBustSeq(seq);
+    setBustInfo(mockBustInfo(seq, lost));
+    setRunners({});
+    setTurnPhase('roll');
+  }, [runners, bustSeq]);
+
+  const actionProps = {
+    view,
+    isMyTurn: true,
+    myId: 'p2',
+    onRoll: () => setTurnPhase('choose'),
+    onStop: demoStop,
+    onChoose: (optionId: string) => {
+      const option = DEMO_PAIRINGS.find((o) => o.id === optionId);
+      if (!option) return;
+      for (const col of option.moves) advanceRunner(col);
+      setTurnPhase('decide');
+    },
+    onHighlightOption: setHoverOption,
+  };
+
+  const highlightColumns = hoverOption
+    ? ([...new Set(hoverOption.moves)] as CantStopColumn[])
+    : ([7, 5, 9] as CantStopColumn[]);
+
   return (
     <div className="cant-stop-demo app-night-page min-h-dvh p-4 text-[var(--text-1)]">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
@@ -256,30 +281,51 @@ export function CantStopLayoutDemoPage() {
           <div>
             <p className="text-xs uppercase tracking-wide text-ink-3">Layout lab</p>
             <h1 className="text-2xl font-semibold">Can&apos;t Stop</h1>
-            <p className="text-sm text-ink-3">/dev/cant-stop-layout</p>
+            <p className="text-sm text-ink-3">
+              /dev/cant-stop-layout · roster ด้านบน · actions ในแผงขวา (เดสก์ท็อป) / sticky
+              ใต้กระดาน (มือถือ)
+            </p>
           </div>
           <Link className="text-sm text-[var(--color-pear)] underline" to="/">
             ← Home
           </Link>
         </header>
 
+        <PlayerRosterStrip
+          layout="row"
+          myId="p2"
+          ariaLabel="ผู้เล่น Can't Stop (demo)"
+          seats={buildCantStopRosterSeats(view)}
+        />
+
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-          <CantStopBoard
-            layout={layout}
-            players={players}
-            claimedColumns={claimedColumns}
-            runners={runners}
-            showGuides={showGuides}
-            highlightColumns={[7, 5, 9]}
-            className="mx-auto max-w-2xl flex-1"
-          >
-            <CantStopBustOverlay
-              bustInfo={bustPreview ? mockBustInfo() : null}
+          <section className="card min-w-0 flex-1 space-y-3 p-3 sm:p-4">
+            <CantStopBoard
               layout={layout}
-              forceShow={bustPreview}
-            />
-          </CantStopBoard>
-          <CantStopActivityPanel view={view} myId="p1" />
+              players={players}
+              claimedColumns={claimedColumns}
+              runners={runners}
+              currentPlayerId="p2"
+              lastBustInfo={view.lastBustInfo}
+              showGuides={showGuides}
+              highlightColumns={highlightColumns}
+              className="mx-auto max-w-2xl"
+            >
+              <CantStopBustOverlay
+                bustInfo={bustPreview || bustInfo ? view.lastBustInfo : null}
+                layout={layout}
+                forceShow={bustPreview}
+              />
+            </CantStopBoard>
+            <div className="cant-stop-action-dock lg:hidden">
+              <CantStopActionPanel {...actionProps} variant="dock" />
+            </div>
+          </section>
+
+          <CantStopActivityPanel
+            view={view}
+            actions={<CantStopActionPanel {...actionProps} variant="panel" />}
+          />
         </div>
 
         <section className="card space-y-3 p-4">
@@ -307,6 +353,30 @@ export function CantStopLayoutDemoPage() {
               onClick={() => setBustPreview((v) => !v)}
             >
               {bustPreview ? 'Hide bust banner' : 'Preview bust banner'}
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => advanceRunner(7)}>
+              Advance runner 7
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => advanceRunner(5)}>
+              Advance runner 5
+            </Button>
+            <Button size="xs" variant="ghost" onClick={demoStop}>
+              Demo stop → pulse
+            </Button>
+            <Button size="xs" variant="ghost" onClick={demoBust}>
+              Demo bust → fade
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                setPlayers(mockPlayers());
+                setRunners({ 7: 6, 5: 4, 9: 3 });
+                setBustInfo(null);
+                setTurnPhase('decide');
+              }}
+            >
+              Reset markers
             </Button>
           </div>
 

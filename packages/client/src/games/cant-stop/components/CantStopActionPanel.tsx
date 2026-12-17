@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react';
 import {
+  CANT_STOP_COLOR_HEX,
+  CANT_STOP_COLOR_LABEL,
   cantStopFormatMoves,
   cantStopFormatPairSums,
   type CantStopPairingOption,
@@ -10,11 +13,15 @@ import { cn } from '../../../utils/cn';
 type Props = {
   view: CantStopPlayerView;
   isMyTurn: boolean;
+  myId: string;
   onRoll: () => void;
   onStop: () => void;
   onChoose: (optionId: string) => void;
   /** Hover / focus a pairing so the board can highlight its move columns. */
   onHighlightOption?: (option: CantStopPairingOption | null) => void;
+  className?: string;
+  /** Compact sticky dock under the board on mobile. */
+  variant?: 'panel' | 'dock';
 };
 
 function formatPairs(option: CantStopPairingOption): string {
@@ -27,15 +34,17 @@ function PairingList({
   interactive,
   onChoose,
   onHighlightOption,
+  compact,
 }: {
   options: CantStopPairingOption[];
   interactive: boolean;
   onChoose?: (optionId: string) => void;
   onHighlightOption?: (option: CantStopPairingOption | null) => void;
+  compact?: boolean;
 }) {
   if (options.length === 0) return null;
   return (
-    <ul className="space-y-2">
+    <ul className={cn('space-y-2', compact && 'max-h-36 overflow-y-auto pr-0.5')}>
       {options.map((option) => {
         const body = (
           <>
@@ -81,11 +90,11 @@ function PairingList({
 
 function DiceFaces({ dice }: { dice: [number, number, number, number] }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {dice.map((face, i) => (
         <span
           key={`die-${i}-${face}`}
-          className="flex size-10 items-center justify-center rounded-lg border border-rule bg-paper-2 font-display text-xl font-bold text-ink shadow-sm"
+          className="flex size-9 items-center justify-center rounded-lg border border-rule bg-paper-2 font-display text-lg font-bold text-ink shadow-sm sm:size-10 sm:text-xl"
         >
           {face}
         </span>
@@ -94,21 +103,43 @@ function DiceFaces({ dice }: { dice: [number, number, number, number] }) {
   );
 }
 
+function ColorFooter({ view, myId }: { view: CantStopPlayerView; myId: string }) {
+  const me = view.players.find((player) => player.id === myId);
+  if (!me) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
+      <span
+        className="inline-block size-2.5 rounded-full border border-black/30"
+        style={{ background: CANT_STOP_COLOR_HEX[me.color] }}
+        aria-hidden
+      />
+      สีของคุณ: {CANT_STOP_COLOR_LABEL[me.color]} · เคลม {me.claimCount}/3 · ตัววิ่งขาว =
+      ความคืบหน้าเทิร์นนี้
+    </p>
+  );
+}
+
 export function CantStopActionPanel({
   view,
   isMyTurn,
+  myId,
   onRoll,
   onStop,
   onChoose,
   onHighlightOption,
+  className,
+  variant = 'panel',
 }: Props) {
   if (view.phase === 'game_over') return null;
 
+  const compact = variant === 'dock';
+
+  let body: ReactNode;
   if (view.turnPhase === 'choose' && view.dice) {
-    return (
-      <div className="space-y-3">
+    body = (
+      <div className="space-y-2.5">
         <DiceFaces dice={view.dice} />
-        <p className="text-center text-sm text-ink-2">
+        <p className="text-sm text-ink-2">
           {isMyTurn ? 'เลือกคู่ผลรวมที่ถูกกฎหมาย' : 'รอผู้เล่นคนอื่นเลือกคู่ — ตัวเลือกด้านล่าง'}
         </p>
         <PairingList
@@ -116,27 +147,33 @@ export function CantStopActionPanel({
           interactive={isMyTurn}
           onChoose={onChoose}
           onHighlightOption={onHighlightOption}
+          compact={compact}
         />
+      </div>
+    );
+  } else if (!isMyTurn) {
+    body = (
+      <p className="text-sm text-ink-2">
+        รอผู้เล่นคนอื่น{view.turnPhase === 'decide' ? 'ทอยต่อหรือหยุด' : 'ทอยลูกเต๋า'}
+      </p>
+    );
+  } else {
+    body = (
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="md" variant="primary" disabled={!view.canRoll} onClick={onRoll}>
+          ทอยลูกเต๋า
+        </Button>
+        <Button size="md" variant="secondary" disabled={!view.canStop} onClick={onStop}>
+          หยุด / เซฟ
+        </Button>
       </div>
     );
   }
 
-  if (!isMyTurn) {
-    return (
-      <p className="text-center text-sm text-ink-2">
-        รอผู้เล่นคนอื่น{view.turnPhase === 'decide' ? 'ทอยต่อหรือหยุด' : 'ทอยลูกเต๋า'}
-      </p>
-    );
-  }
-
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
-      <Button size="md" variant="primary" disabled={!view.canRoll} onClick={onRoll}>
-        ทอยลูกเต๋า
-      </Button>
-      <Button size="md" variant="secondary" disabled={!view.canStop} onClick={onStop}>
-        หยุด / เซฟ
-      </Button>
+    <div className={cn('space-y-2', className)}>
+      {body}
+      <ColorFooter view={view} myId={myId} />
     </div>
   );
 }
