@@ -124,6 +124,8 @@ export interface SpotsState {
   turn: SpotsTurnState;
   lastEvent: string;
   result: GameResult | null;
+  /** Per-room monotonic counter for dog instance ids (never share across rooms). */
+  nextInstanceSeq: number;
 }
 
 export type SpotsAction =

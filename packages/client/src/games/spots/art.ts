@@ -24,8 +24,37 @@ export function spotsTrickUrl(trickId: string): string {
   return imageMap.spots.tricks[trickId as keyof typeof imageMap.spots.tricks] ?? '';
 }
 
-export function spotsYardUrl(): string {
+/**
+ * Yard art by seat index (0 → yard-1 … 3 → yard-4).
+ * Prefer the seat variant; onError should try `spotsYardFallbackUrl()` then the CSS stub.
+ */
+export function spotsYardUrl(seatIndex = 0): string {
+  const variant = ((Math.max(0, seatIndex) % 4) + 1) as 1 | 2 | 3 | 4;
+  const key = `yard-${variant}` as const;
+  return imageMap.spots[key] || imageMap.spots.yard;
+}
+
+/** Legacy shared yard key (equals variant 1 on Cloudinary). */
+export function spotsYardFallbackUrl(): string {
   return imageMap.spots.yard;
+}
+
+/**
+ * onError chain for yard art: seat variant → legacy `yard` → CSS stub sibling.
+ * Requires the next sibling to be the hidden stub (same pattern as spotsImgOnError).
+ */
+export function spotsYardImgOnError(e: { currentTarget: HTMLImageElement }): void {
+  const img = e.currentTarget;
+  if (img.dataset.spotsYardFallback !== '1') {
+    img.dataset.spotsYardFallback = '1';
+    const fallback = spotsYardFallbackUrl();
+    // Only swap if we were on a numbered variant (`…/yard-2`, etc.).
+    if (fallback && /\/yard-\d/.test(img.src)) {
+      img.src = fallback;
+      return;
+    }
+  }
+  spotsImgOnError(e);
 }
 
 export function spotsTreatUrl(): string {

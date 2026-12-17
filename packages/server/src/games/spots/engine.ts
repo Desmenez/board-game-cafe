@@ -41,10 +41,13 @@ const reject = (message: string): never => {
   throw new GameActionRejectedError(message);
 };
 
-let instanceCounter = 0;
-function nextInstanceId(prefix: string): string {
-  instanceCounter += 1;
-  return `${prefix}-${instanceCounter}`;
+function assertCurrentPlayer(state: SpotsState, playerId: string): void {
+  if (state.currentPlayerId !== playerId) reject('ยังไม่ถึงตาคุณ');
+}
+
+function nextInstanceId(state: SpotsState, prefix: string): string {
+  state.nextInstanceSeq += 1;
+  return `${prefix}-${state.nextInstanceSeq}`;
 }
 
 function cloneState(state: SpotsState): SpotsState {
@@ -76,10 +79,10 @@ function playerOf(state: SpotsState, playerId: string): SpotsPlayer {
   return player;
 }
 
-function makeDogInstance(dogId: string): SpotsDogInstance {
+function makeDogInstance(state: SpotsState, dogId: string): SpotsDogInstance {
   const def = getSpotsDog(dogId);
   return {
-    instanceId: nextInstanceId('dog'),
+    instanceId: nextInstanceId(state, 'dog'),
     dogId,
     scored: false,
     placedDice: def.spots.map(() => null),
@@ -90,7 +93,7 @@ function drawDog(state: SpotsState, player: SpotsPlayer): boolean {
   if (player.dogs.length >= SPOTS_MAX_DOGS) return false;
   const nextId = state.dogDeck.shift();
   if (!nextId) return false;
-  player.dogs.push(makeDogInstance(nextId));
+  player.dogs.push(makeDogInstance(state, nextId));
   return true;
 }
 
@@ -245,13 +248,15 @@ function enterPlacing(
   trickId: string,
   stepIndex: number,
   values: SpotsDieValue[],
+  options?: { allowReroll?: boolean },
 ): void {
+  const allowReroll = options?.allowReroll ?? true;
   state.turn = {
     mode: 'placing',
     trickId,
     stepIndex,
     pending: pendingFromValues(values),
-    canReroll: values.length > 0,
+    canReroll: allowReroll && values.length > 0,
     optionalCount: 0,
     fetchRoll: [],
   };
@@ -405,8 +410,13 @@ function startTrick(state: SpotsState, player: SpotsPlayer, trickId: string): vo
   continueTrick(state, trickId, 0);
 }
 
-function resolveOptionalRoll(state: SpotsState, doIt: boolean): SpotsState {
+function resolveOptionalRoll(
+  state: SpotsState,
+  playerId: string,
+  doIt: boolean,
+): SpotsState {
   const next = cloneState(state);
+  assertCurrentPlayer(next, playerId);
   const turn = next.turn;
   if (turn.mode !== 'may-roll' && turn.mode !== 'may-repeat') {
     return reject('ตอนนี้เลือกรอลไม่ได้');
@@ -424,7 +434,14 @@ function resolveOptionalRoll(state: SpotsState, doIt: boolean): SpotsState {
     return next;
   }
 
+  if (next.diceSupply <= 0) {
+    return reject('ลูกเต๋าในกองหมด ทอยเพิ่มไม่ได้');
+  }
+
   const got = takeDiceFromSupply(next, turn.optionalCount);
+  if (got <= 0) {
+    return reject('ลูกเต๋าในกองหมด ทอยเพิ่มไม่ได้');
+  }
   const values = rollDice(got);
   const player = playerOf(next, next.currentPlayerId);
   next.lastEvent = `${player.name} ทอยเพิ่ม ${got} ลูก`;
@@ -459,8 +476,8 @@ function enterPlacingForRepeat(
     fetchRoll: [],
   };
   if (values.length === 0) {
-    // No dice — offer repeat again.
-    continueTrick(state, trickId, repeatStepIndex);
+    // Should not happen when supply was checked; end the repeat step safely.
+    continueTrick(state, trickId, repeatStepIndex + 1);
   }
 }
 
@@ -469,27 +486,43 @@ function setup(players: Player[]): SpotsState {
     throw new Error(`Spots ต้องมีผู้เล่น ${SPOTS_MIN_PLAYERS}–${SPOTS_MAX_PLAYERS} คน`);
   }
 
-  instanceCounter = 0;
   const deck = shuffle(SPOTS_DOGS.map((d) => d.id));
-  let diceSupply = SPOTS_DICE_TOTAL;
-  let treatSupply = SPOTS_TREAT_TOTAL;
-
   const playerOrder = players.map((p) => p.id);
-  const spotsPlayers: Record<string, SpotsPlayer> = {};
+  const tricks: SpotsTrickTile[] = SPOTS_STARTER_TRICK_IDS.map((trickId) => ({
+    trickId,
+    faceUp: true,
+    treats: 0,
+  }));
+
+  // Allocate state first so dog instance ids are scoped to this room.
+  const state: SpotsState = {
+    phase: 'playing',
+    playerOrder,
+    currentPlayerId: playerOrder[0]!,
+    players: {},
+    dogDeck: deck,
+    tricks,
+    diceSupply: SPOTS_DICE_TOTAL,
+    treatSupply: SPOTS_TREAT_TOTAL,
+    turn: createEmptySpotsTurn(),
+    lastEvent: 'เริ่มเกม Spots',
+    result: null,
+    nextInstanceSeq: 0,
+  };
 
   for (const p of players) {
     const dogs: SpotsDogInstance[] = [];
     for (let i = 0; i < SPOTS_STARTING_DOGS; i += 1) {
-      const dogId = deck.shift();
-      if (dogId) dogs.push(makeDogInstance(dogId));
+      const dogId = state.dogDeck.shift();
+      if (dogId) dogs.push(makeDogInstance(state, dogId));
     }
-    const treatTake = Math.min(SPOTS_STARTING_TREATS, treatSupply);
-    treatSupply -= treatTake;
-    const dieTake = Math.min(1, diceSupply);
-    diceSupply -= dieTake;
+    const treatTake = Math.min(SPOTS_STARTING_TREATS, state.treatSupply);
+    state.treatSupply -= treatTake;
+    const dieTake = Math.min(1, state.diceSupply);
+    state.diceSupply -= dieTake;
     const buried: SpotsDieValue[] = dieTake > 0 ? [rollDie()] : [];
 
-    spotsPlayers[p.id] = {
+    state.players[p.id] = {
       id: p.id,
       name: p.name,
       dogs,
@@ -501,7 +534,7 @@ function setup(players: Player[]): SpotsState {
   // First player: highest buried die; ties — only tied players reroll.
   let candidates = [...playerOrder];
   while (candidates.length > 1) {
-    const values = candidates.map((id) => spotsPlayers[id]!.yard[0] ?? 0);
+    const values = candidates.map((id) => state.players[id]!.yard[0] ?? 0);
     const best = Math.max(...values);
     const tied = candidates.filter((_, i) => values[i] === best);
     if (tied.length === 1) {
@@ -509,41 +542,22 @@ function setup(players: Player[]): SpotsState {
       break;
     }
     for (const id of tied) {
-      const p = spotsPlayers[id]!;
+      const p = state.players[id]!;
       // Reroll in place (same physical die).
       p.yard = [rollDie()];
     }
     candidates = tied;
   }
 
-  const tricks: SpotsTrickTile[] = SPOTS_STARTER_TRICK_IDS.map((trickId) => ({
-    trickId,
-    faceUp: true,
-    treats: 0,
-  }));
-
-  const state: SpotsState = {
-    phase: 'playing',
-    playerOrder,
-    currentPlayerId: candidates[0]!,
-    players: spotsPlayers,
-    dogDeck: deck,
-    tricks,
-    diceSupply,
-    treatSupply,
-    turn: createEmptySpotsTurn(),
-    lastEvent: 'เริ่มเกม Spots',
-    result: null,
-  };
-
+  state.currentPlayerId = candidates[0]!;
   beginTurn(state);
   return state;
 }
 
 function handleChooseTrick(state: SpotsState, playerId: string, trickId: string): SpotsState {
   const next = cloneState(state);
+  assertCurrentPlayer(next, playerId);
   if (next.turn.mode !== 'choose') return reject('ตอนนี้เลือกทริกไม่ได้');
-  if (next.currentPlayerId !== playerId) return reject('ยังไม่ถึงตาคุณ');
   const player = playerOf(next, playerId);
   startTrick(next, player, trickId);
   return next;
@@ -551,8 +565,8 @@ function handleChooseTrick(state: SpotsState, playerId: string, trickId: string)
 
 function handleSlowScore(state: SpotsState, playerId: string): SpotsState {
   const next = cloneState(state);
+  assertCurrentPlayer(next, playerId);
   if (next.turn.mode !== 'choose') return reject('ตอนนี้ Score ไม่ได้');
-  if (next.currentPlayerId !== playerId) return reject('ยังไม่ถึงตาคุณ');
   const player = playerOf(next, playerId);
   if (!spotsHasCompleteGrey(player.dogs)) {
     return reject('ต้องมีหมาที่ครบช่องอย่างน้อย 1 ใบ');
@@ -566,7 +580,7 @@ function handleSlowScore(state: SpotsState, playerId: string): SpotsState {
 
 function handleReroll(state: SpotsState, playerId: string): SpotsState {
   const next = cloneState(state);
-  if (next.currentPlayerId !== playerId) return reject('ยังไม่ถึงตาคุณ');
+  assertCurrentPlayer(next, playerId);
   const turn = next.turn;
   if (!turn.canReroll) return reject('รีโรลด้วยขนมไม่ได้แล้ว');
   const player = playerOf(next, playerId);
@@ -605,7 +619,7 @@ function handlePlaceDie(
   spotIndex: number,
 ): SpotsState {
   const next = cloneState(state);
-  if (next.currentPlayerId !== playerId) return reject('ยังไม่ถึงตาคุณ');
+  assertCurrentPlayer(next, playerId);
   if (next.turn.mode !== 'placing') return reject('ตอนนี้วางลูกเต๋าไม่ได้');
   const player = playerOf(next, playerId);
   const die = next.turn.pending.find((d) => d.index === dieIndex);
@@ -637,7 +651,7 @@ function buryOne(state: SpotsState, player: SpotsPlayer, die: SpotsPendingDie): 
 
 function handleBuryDie(state: SpotsState, playerId: string, dieIndex: number): SpotsState {
   const next = cloneState(state);
-  if (next.currentPlayerId !== playerId) return reject('ยังไม่ถึงตาคุณ');
+  assertCurrentPlayer(next, playerId);
   if (next.turn.mode !== 'placing') return reject('ตอนนี้ฝังลูกเต๋าไม่ได้');
   const player = playerOf(next, playerId);
   const die = next.turn.pending.find((d) => d.index === dieIndex);
@@ -667,7 +681,7 @@ function handleBuryDie(state: SpotsState, playerId: string, dieIndex: number): S
 
 function handleBuryRemaining(state: SpotsState, playerId: string): SpotsState {
   const next = cloneState(state);
-  if (next.currentPlayerId !== playerId) return reject('ยังไม่ถึงตาคุณ');
+  assertCurrentPlayer(next, playerId);
   if (next.turn.mode !== 'placing') return reject('ตอนนี้ฝังลูกเต๋าไม่ได้');
   const player = playerOf(next, playerId);
 
@@ -692,12 +706,15 @@ function handleFetchChoose(
   value: SpotsDieValue,
 ): SpotsState {
   const next = cloneState(state);
-  if (next.currentPlayerId !== playerId) return reject('ยังไม่ถึงตาคุณ');
+  assertCurrentPlayer(next, playerId);
   if (next.turn.mode !== 'fetch-choose') return reject('ตอนนี้เลือกเลข Fetch ไม่ได้');
   if (value < 1 || value > 6) return reject('เลขไม่ถูกต้อง');
 
   const roll = next.turn.fetchRoll;
   const keep = roll.filter((v) => v === value);
+  if (keep.length === 0) {
+    return reject('เลขนี้ไม่มีในผลการทอย');
+  }
   const discard = roll.length - keep.length;
   returnDiceToSupply(next, discard);
 
@@ -706,12 +723,15 @@ function handleFetchChoose(
   if (!trickId) return reject('ไม่มีทริก');
 
   next.lastEvent = `${playerOf(next, playerId).name} Fetch เลือก ${value} (${keep.length} ลูก)`;
-  enterPlacing(next, trickId, stepIndex, keep);
+  // Treat reroll is only for the full Fetch roll (fetch-choose), never the kept subset.
+  enterPlacing(next, trickId, stepIndex, keep, { allowReroll: false });
   return next;
 }
 
 function onAction(state: SpotsState, playerId: string, action: SpotsAction): SpotsState {
   if (state.phase === 'game_over') return reject('เกมจบแล้ว');
+  // Central turn-owner gate — every action must belong to the current player.
+  assertCurrentPlayer(state, playerId);
 
   switch (action.type) {
     case 'choose-trick':
@@ -735,7 +755,7 @@ function onAction(state: SpotsState, playerId: string, action: SpotsAction): Spo
     case 'choose-fetch-number':
       return handleFetchChoose(state, playerId, action.value);
     case 'decide-optional':
-      return resolveOptionalRoll(state, action.doIt);
+      return resolveOptionalRoll(state, playerId, action.doIt);
     default:
       return reject('แอ็กชันไม่รู้จัก');
   }
@@ -766,15 +786,12 @@ function getPlayerView(state: SpotsState, playerId: string): SpotsPlayerView {
     state.tricks.map((t) => [t.trickId, getSpotsTrick(t.trickId)]),
   );
 
-  // Include defs for every dog currently in play + remaining deck ids (for names).
+  // Only dogs currently on the board — never iterate dogDeck (leaks draw order via key order).
   const dogDefs: Record<string, (typeof SPOTS_DOG_BY_ID)[string]> = {};
   for (const p of Object.values(state.players)) {
     for (const d of p.dogs) {
       dogDefs[d.dogId] = getSpotsDog(d.dogId);
     }
-  }
-  for (const id of state.dogDeck) {
-    dogDefs[id] = getSpotsDog(id);
   }
 
   return {

@@ -1,21 +1,23 @@
 import { SPOTS_YARD_SAFE_MAX, type SpotsDieValue } from 'shared';
 import { Dice } from '../../../components/ui';
 import { cn } from '../../../utils/cn';
-import { spotsImgOnError, spotsTreatUrl, spotsYardUrl } from '../art';
+import { spotsTreatUrl, spotsYardImgOnError, spotsYardUrl } from '../art';
 import type { SpotsBoardLayout } from '../boardLayout';
 
 type Props = {
   yard: SpotsDieValue[];
   yardTotal: number;
   treats: number;
+  /** Seat index in playerOrder (0–3) → yard-1…yard-4 art. */
+  seatIndex?: number;
   layout?: SpotsBoardLayout;
   compact?: boolean;
 };
 
-export function SpotsYard({ yard, yardTotal, treats, compact }: Props) {
+export function SpotsYard({ yard, yardTotal, treats, seatIndex = 0, compact }: Props) {
   const nearBust = yardTotal >= SPOTS_YARD_SAFE_MAX - 1;
   const busted = yardTotal > SPOTS_YARD_SAFE_MAX;
-  const yardUrl = spotsYardUrl();
+  const yardUrl = spotsYardUrl(seatIndex);
   const treatUrl = spotsTreatUrl();
 
   return (
@@ -31,10 +33,13 @@ export function SpotsYard({ yard, yardTotal, treats, compact }: Props) {
           alt=""
           aria-hidden
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
-          onError={spotsImgOnError}
+          onError={spotsYardImgOnError}
         />
       ) : null}
-      <div hidden={Boolean(yardUrl)} className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-900/40 to-stone-900/60" />
+      <div
+        hidden={Boolean(yardUrl)}
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-900/40 to-stone-900/60"
+      />
 
       <div className="relative flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -61,7 +66,11 @@ export function SpotsYard({ yard, yardTotal, treats, compact }: Props) {
                 src={treatUrl}
                 alt="treat"
                 className="h-full w-full object-cover"
-                onError={spotsImgOnError}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                  const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                  if (fallback) fallback.hidden = false;
+                }}
               />
             ) : null}
             <span

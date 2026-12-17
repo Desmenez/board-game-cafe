@@ -1088,7 +1088,12 @@ export const imageMap = {
     ) as Record<(typeof trickIds)[number], string>;
     return {
       cover: cloudinaryImage(`${base}/cover`),
+      /** Alias of yard-1 (legacy key). */
       yard: cloudinaryImage(`${base}/yard`),
+      'yard-1': cloudinaryImage(`${base}/yard-1`),
+      'yard-2': cloudinaryImage(`${base}/yard-2`),
+      'yard-3': cloudinaryImage(`${base}/yard-3`),
+      'yard-4': cloudinaryImage(`${base}/yard-4`),
       treat: cloudinaryImage(`${base}/treat`),
       dogs: { grey, blue },
       tricks,

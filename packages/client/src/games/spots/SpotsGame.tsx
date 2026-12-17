@@ -104,6 +104,7 @@ export function SpotsGame({ gameState, myId, sendAction, onLeave, onRestart }: P
       <div className="grid gap-3 lg:grid-cols-2">
         {view.players.map((player) => {
           const isMe = player.id === myId;
+          const seatIndex = Math.max(0, view.playerOrder.indexOf(player.id));
           return (
             <section
               key={player.id}
@@ -148,6 +149,7 @@ export function SpotsGame({ gameState, myId, sendAction, onLeave, onRestart }: P
                 yard={player.yard}
                 yardTotal={player.yardTotal}
                 treats={player.treats}
+                seatIndex={seatIndex}
                 compact={!isMe}
               />
             </section>

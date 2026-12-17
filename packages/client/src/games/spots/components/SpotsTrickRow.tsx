@@ -65,7 +65,7 @@ export function SpotsTrickRow({ tiles, trickDefs, canChoose, onChoose }: Props) 
                 )}
               </div>
               {tile.treats > 0 ? (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[0.65rem] font-bold text-black shadow">
+                <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[0.65rem] font-bold text-black shadow">
                   +{tile.treats}
                 </span>
               ) : null}

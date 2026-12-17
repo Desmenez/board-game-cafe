@@ -43,11 +43,19 @@ export function SpotsActionPanel({
 
   if (turn.mode === 'may-roll' || turn.mode === 'may-repeat') {
     const label = turn.mode === 'may-repeat' ? 'ทอยอีก 1 ลูก?' : 'ทอยเพิ่มไหม?';
+    const canRoll = view.diceSupply > 0;
     return (
       <div className="space-y-2 rounded-xl border border-white/10 bg-[var(--bg-elevated)] p-3">
         <p className="text-sm font-medium">{label}</p>
+        {!canRoll ? (
+          <p className="text-xs text-amber-300">ลูกเต๋าในกองหมด — ทอยเพิ่มไม่ได้</p>
+        ) : null}
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => send({ type: 'decide-optional', doIt: true })}>
+          <Button
+            variant="primary"
+            disabled={!canRoll}
+            onClick={() => send({ type: 'decide-optional', doIt: true })}
+          >
             ทอย {turn.optionalCount}
           </Button>
           <Button variant="ghost" onClick={() => send({ type: 'decide-optional', doIt: false })}>

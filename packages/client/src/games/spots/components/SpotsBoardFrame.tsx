@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../../utils/cn';
-import { spotsImgOnError, spotsYardUrl } from '../art';
+import { spotsYardImgOnError, spotsYardUrl } from '../art';
 import type { SpotsBoardLayout } from '../boardLayout';
 
 type Props = {
@@ -11,6 +11,8 @@ type Props = {
   showGuides?: boolean;
   dogCount?: number;
   buriedCount?: number;
+  /** Seat index for yard-1…yard-4 preview. */
+  seatIndex?: number;
 };
 
 /**
@@ -24,8 +26,9 @@ export function SpotsBoardFrame({
   showGuides,
   dogCount = 3,
   buriedCount = 3,
+  seatIndex = 0,
 }: Props) {
-  const yardUrl = spotsYardUrl();
+  const yardUrl = spotsYardUrl(seatIndex);
   const dogs = Array.from({ length: dogCount }, (_, i) => i);
   const dice = Array.from({ length: buriedCount }, (_, i) => i);
   const dogRowWidth = dogCount * layout.dogWidth + Math.max(0, dogCount - 1) * layout.dogGap;
@@ -43,7 +46,7 @@ export function SpotsBoardFrame({
           src={yardUrl}
           alt=""
           className="absolute inset-0 h-full w-full object-cover opacity-40"
-          onError={spotsImgOnError}
+          onError={spotsYardImgOnError}
         />
       ) : null}
       <div
