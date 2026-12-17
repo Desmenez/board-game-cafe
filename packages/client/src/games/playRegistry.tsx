@@ -37,11 +37,13 @@ import type {
   SwdPlayerView,
   SpotsPlayerView,
   CantStopPlayerView,
+  LostCitiesPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
 import { CantStopGame } from './cant-stop/CantStopGame';
+import { LostCitiesGame } from './lost-cities/LostCitiesGame';
 import { AvalonGame } from './avalon/AvalonGame';
 import { CamelUpGame } from './camel-up/CamelUpGame';
 import { CodenamesGame } from './codenames/CodenamesGame';
@@ -219,6 +221,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   spots: (ctx) => <SpotsGame {...base(ctx)} gameState={ctx.gameState as SpotsPlayerView} />,
   'cant-stop': (ctx) => (
     <CantStopGame {...base(ctx)} gameState={ctx.gameState as CantStopPlayerView} />
+  ),
+  'lost-cities': (ctx) => (
+    <LostCitiesGame {...base(ctx)} gameState={ctx.gameState as LostCitiesPlayerView} />
   ),
 };
 

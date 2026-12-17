@@ -63,6 +63,7 @@ export * from './games/quoridor/types.js';
 export * from './games/7-wonders-duel/index.js';
 export * from './games/spots/index.js';
 export * from './games/cant-stop/types.js';
+export * from './games/lost-cities/types.js';
 export * from './games/skull/types.js';
 export * from './games/spicy/types.js';
 export * from './games/spicy/deck.js';

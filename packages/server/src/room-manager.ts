@@ -131,6 +131,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { boardVariant: 'words' };
     case 'wavelength':
       return { mode: 'teams' };
+    case 'lost-cities':
+      return { totalRounds: 3 };
     default:
       return undefined;
   }

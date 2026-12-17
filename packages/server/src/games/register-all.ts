@@ -37,3 +37,4 @@ import './quoridor/index.js';
 import './7-wonders-duel/index.js';
 import './spots/index.js';
 import './cant-stop/index.js';
+import './lost-cities/index.js';

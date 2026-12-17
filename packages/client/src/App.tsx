@@ -17,6 +17,7 @@ import { SevenWondersDuelLayoutDemoPage } from './pages/SevenWondersDuelLayoutDe
 import { SpotsLayoutDemoPage } from './pages/SpotsLayoutDemoPage';
 import { CantStopLayoutDemoPage } from './pages/CantStopLayoutDemoPage';
 import { QuoridorLayoutDemoPage } from './pages/QuoridorLayoutDemoPage';
+import { LostCitiesLayoutDemoPage } from './pages/LostCitiesLayoutDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
 import { AuthProvider } from './auth/AuthProvider';
@@ -116,6 +117,7 @@ function App() {
                   <Route path="/dev/spots-layout" element={<SpotsLayoutDemoPage />} />
                   <Route path="/dev/cant-stop-layout" element={<CantStopLayoutDemoPage />} />
                   <Route path="/dev/quoridor-layout" element={<QuoridorLayoutDemoPage />} />
+                  <Route path="/dev/lost-cities-layout" element={<LostCitiesLayoutDemoPage />} />
                 </>
               ) : null}
             </Routes>

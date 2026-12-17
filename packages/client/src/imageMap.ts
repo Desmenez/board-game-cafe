@@ -1028,6 +1028,36 @@ export const imageMap = {
   quoridor: {
     cover: cloudinaryImage('v1797500529/board-game-cafe/quoridor/cover'),
   },
+  /**
+   * Lost Cities — public ids under `board-game-cafe/lost-cities/` (no version pins yet).
+   * UI keeps CSS stubs + onError when delivery 404s.
+   */
+  lostCities: (() => {
+    const base = 'board-game-cafe/lost-cities';
+    const colourIds = ['yellow', 'blue', 'purple', 'green', 'orange'] as const;
+    const numbers = [2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+    const faces = Object.fromEntries(
+      colourIds.map((colour) => [
+        colour,
+        Object.fromEntries(
+          numbers.map((n) => [n, cloudinaryImage(`${base}/cards/${colour}-${n}`)]),
+        ) as Record<(typeof numbers)[number], string>,
+      ]),
+    ) as Record<(typeof colourIds)[number], Record<(typeof numbers)[number], string>>;
+    const wagers = Object.fromEntries(
+      colourIds.map((colour) => [colour, cloudinaryImage(`${base}/cards/${colour}-wager`)]),
+    ) as Record<(typeof colourIds)[number], string>;
+    const piles = Object.fromEntries(
+      colourIds.map((colour) => [colour, cloudinaryImage(`${base}/piles/${colour}`)]),
+    ) as Record<(typeof colourIds)[number], string>;
+    return {
+      cover: cloudinaryImage(`${base}/cover`),
+      cardBack: cloudinaryImage(`${base}/cards/back`),
+      faces,
+      wagers,
+      piles,
+    };
+  })(),
   spots: (() => {
     const base = 'board-game-cafe/spots';
     const dogIds = [
