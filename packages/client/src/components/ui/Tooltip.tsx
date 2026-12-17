@@ -64,7 +64,7 @@ export function Tooltip({
     if (x + tipW > window.innerWidth - 8) x = window.innerWidth - tipW - 8;
     // Prefer below; if that would leave the viewport, flip above the trigger.
     // Use translateY(-100%) so short tips sit flush without a fixed tipH guess.
-    if (y > window.innerHeight - 48) {
+    if (y > window.innerHeight - 120) {
       flipped = true;
       y = rect.top - 8;
     }

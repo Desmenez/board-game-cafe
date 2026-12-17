@@ -14,7 +14,11 @@ import { SwdWonderFace } from '../games/7-wonders-duel/components/SwdWonderFace'
 import { swdWonderMetaLine } from '../games/7-wonders-duel/labels';
 import {
   DEFAULT_SWD_LAYOUT,
+  SWD_CONFLICT_POSITIONS,
+  SWD_LOOT_POSITIONS,
   type SevenWondersDuelBoardLayout,
+  type SwdConflictPos,
+  type SwdLootPos,
 } from '../games/7-wonders-duel/boardLayout';
 
 type ScalarField =
@@ -26,19 +30,32 @@ type ScalarField =
   | 'trackLeft'
   | 'trackTop'
   | 'trackLength'
-  | 'tokenSize';
+  | 'tokenSize'
+  | 'conflictTokenSize'
+  | 'progressTokenSize'
+  | 'lootCoverSize';
 
-const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> = [
-  { id: 'originLeft', label: 'Structure origin left', min: 30, max: 70 },
-  { id: 'originTop', label: 'Structure origin top', min: 20, max: 70 },
-  { id: 'structureCardWidth', label: 'Card width % (fallback)', min: 8, max: 22 },
-  { id: 'structureRowGap', label: 'Row gap % (fallback)', min: 8, max: 22 },
-  { id: 'structureColGap', label: 'Col gap % (fallback)', min: 4, max: 14 },
-  { id: 'trackLeft', label: 'Military track left', min: 30, max: 70 },
-  { id: 'trackTop', label: 'Military track top', min: 2, max: 20 },
-  { id: 'trackLength', label: 'Military track length', min: 40, max: 90 },
-  { id: 'tokenSize', label: 'Conflict token size', min: 1.5, max: 6 },
-];
+type EditTarget =
+  | { kind: 'scalar'; id: ScalarField }
+  | { kind: 'conflict'; pos: SwdConflictPos; axis: 'left' | 'top' }
+  | { kind: 'progress'; index: number; axis: 'left' | 'top' }
+  | { kind: 'loot'; pos: SwdLootPos; axis: 'left' | 'top' };
+
+const SCALAR_TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> =
+  [
+    { id: 'originLeft', label: 'Structure origin left', min: 30, max: 70 },
+    { id: 'originTop', label: 'Structure origin top', min: 20, max: 70 },
+    { id: 'structureCardWidth', label: 'Card width % (fallback)', min: 8, max: 22 },
+    { id: 'structureRowGap', label: 'Row gap % (fallback)', min: 8, max: 22 },
+    { id: 'structureColGap', label: 'Col gap % (fallback)', min: 4, max: 14 },
+    { id: 'trackLeft', label: 'CSS track left', min: 30, max: 70 },
+    { id: 'trackTop', label: 'CSS track top', min: 2, max: 20 },
+    { id: 'trackLength', label: 'CSS track length', min: 40, max: 90 },
+    { id: 'tokenSize', label: 'CSS conflict token size', min: 1.5, max: 6 },
+    { id: 'conflictTokenSize', label: 'Art conflict token size', min: 2, max: 8 },
+    { id: 'progressTokenSize', label: 'Art progress token size', min: 5, max: 14 },
+    { id: 'lootCoverSize', label: 'Art loot cover size', min: 3, max: 10 },
+  ];
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
@@ -64,6 +81,12 @@ function scalarValue(layout: SevenWondersDuelBoardLayout, target: ScalarField): 
       return layout.militaryTrack.length;
     case 'tokenSize':
       return layout.militaryTrack.tokenSize;
+    case 'conflictTokenSize':
+      return layout.conflictTokenSize;
+    case 'progressTokenSize':
+      return layout.progressTokenSize;
+    case 'lootCoverSize':
+      return layout.lootCoverSize;
   }
 }
 
@@ -104,16 +127,106 @@ function withScalar(
       return { ...layout, militaryTrack: { ...layout.militaryTrack, length: next } };
     case 'tokenSize':
       return { ...layout, militaryTrack: { ...layout.militaryTrack, tokenSize: next } };
+    case 'conflictTokenSize':
+      return { ...layout, conflictTokenSize: next };
+    case 'progressTokenSize':
+      return { ...layout, progressTokenSize: next };
+    case 'lootCoverSize':
+      return { ...layout, lootCoverSize: next };
   }
 }
 
-function mockView(age: 1 | 2 | 3): SwdPlayerView {
+function targetValue(layout: SevenWondersDuelBoardLayout, target: EditTarget): number {
+  switch (target.kind) {
+    case 'scalar':
+      return scalarValue(layout, target.id);
+    case 'conflict':
+      return layout.conflictSlots[target.pos][target.axis];
+    case 'progress':
+      return layout.progressWells[target.index]?.[target.axis] ?? 0;
+    case 'loot':
+      return layout.lootSlots[target.pos][target.axis];
+  }
+}
+
+function withTarget(
+  layout: SevenWondersDuelBoardLayout,
+  target: EditTarget,
+  value: number,
+): SevenWondersDuelBoardLayout {
+  const next = round(value);
+  switch (target.kind) {
+    case 'scalar':
+      return withScalar(layout, target.id, next);
+    case 'conflict': {
+      const slot = { ...layout.conflictSlots[target.pos], [target.axis]: next };
+      return {
+        ...layout,
+        conflictSlots: { ...layout.conflictSlots, [target.pos]: slot },
+      };
+    }
+    case 'progress': {
+      const wells = layout.progressWells.map((well, i) =>
+        i === target.index ? { ...well, [target.axis]: next } : well,
+      );
+      return { ...layout, progressWells: wells };
+    }
+    case 'loot': {
+      const slot = { ...layout.lootSlots[target.pos], [target.axis]: next };
+      return {
+        ...layout,
+        lootSlots: { ...layout.lootSlots, [target.pos]: slot },
+      };
+    }
+  }
+}
+
+function targetBounds(target: EditTarget): { min: number; max: number; label: string } {
+  switch (target.kind) {
+    case 'scalar': {
+      const meta = SCALAR_TARGETS.find((t) => t.id === target.id)!;
+      return { min: meta.min, max: meta.max, label: meta.label };
+    }
+    case 'conflict':
+      return {
+        min: 0,
+        max: 100,
+        label: `Conflict ${target.pos} ${target.axis}`,
+      };
+    case 'progress':
+      return {
+        min: 0,
+        max: 100,
+        label: `Progress well ${target.index + 1} ${target.axis}`,
+      };
+    case 'loot':
+      return {
+        min: 0,
+        max: 100,
+        label: `Loot ${target.pos} ${target.axis}`,
+      };
+  }
+}
+
+function mockView(age: 1 | 2 | 3, conflictPawn: number, takenLoot: boolean): SwdPlayerView {
   const slots = buildSwdStructureSlots(age);
+  const militaryLoot = takenLoot
+    ? [
+        { pos: -3, coins: 2 },
+        { pos: 6, coins: 5 },
+      ]
+    : [
+        { pos: -6, coins: 5 },
+        { pos: -3, coins: 2 },
+        { pos: 3, coins: 2 },
+        { pos: 6, coins: 5 },
+      ];
   return {
     phase: 'playing',
     age,
-    myPlayerId: 'p1',
-    currentPlayerId: 'p1',
+    // Seat as P1 (index 1) so the lab sees unmirrored art while tuning %.
+    myPlayerId: 'p2',
+    currentPlayerId: 'p2',
     canAct: true,
     players: [
       {
@@ -135,12 +248,9 @@ function mockView(age: 1 | 2 | 3): SwdPlayerView {
         scienceSymbols: [],
       },
     ],
-    conflictPawn: 2,
-    conflictFromMySide: 2,
-    militaryLoot: [
-      { pos: 3, coins: 2 },
-      { pos: 6, coins: 5 },
-    ],
+    conflictPawn,
+    conflictFromMySide: conflictPawn,
+    militaryLoot,
     structure: slots.map((s, i) => ({
       slotIndex: s.index,
       row: s.row,
@@ -166,7 +276,7 @@ function mockView(age: 1 | 2 | 3): SwdPlayerView {
       cardBack: `age-${age}` as const,
     })),
     discard: [],
-    boardProgress: [],
+    boardProgress: SWD_PROGRESS_TOKENS.slice(0, 5),
     draftOffer: [],
     draftPickIndex: 0,
     wondersBuiltCount: 0,
@@ -184,16 +294,22 @@ function mockView(age: 1 | 2 | 3): SwdPlayerView {
 
 export function SevenWondersDuelLayoutDemoPage() {
   const [layout, setLayout] = useState(() => structuredClone(DEFAULT_SWD_LAYOUT));
-  const [target, setTarget] = useState<ScalarField>('originLeft');
+  const [target, setTarget] = useState<EditTarget>({ kind: 'scalar', id: 'conflictTokenSize' });
   const [age, setAge] = useState<1 | 2 | 3>(1);
+  const [conflictPawn, setConflictPawn] = useState(2);
+  const [takenLoot, setTakenLoot] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
+  const [showBoardGuides, setShowBoardGuides] = useState(true);
 
-  const activeTarget = useMemo(() => TARGETS.find((t) => t.id === target) ?? TARGETS[0]!, [target]);
-  const view = useMemo(() => mockView(age), [age]);
+  const bounds = useMemo(() => targetBounds(target), [target]);
+  const view = useMemo(
+    () => mockView(age, conflictPawn, takenLoot),
+    [age, conflictPawn, takenLoot],
+  );
 
-  const updateScalar = useCallback(
-    (value: number) => setLayout((current) => withScalar(current, target, value)),
+  const updateValue = useCallback(
+    (value: number) => setLayout((current) => withTarget(current, target, value)),
     [target],
   );
 
@@ -201,13 +317,13 @@ export function SevenWondersDuelLayoutDemoPage() {
     (amount: number) => {
       setLayout((current) => {
         const next = Math.min(
-          activeTarget.max,
-          Math.max(activeTarget.min, scalarValue(current, target) + amount),
+          bounds.max,
+          Math.max(bounds.min, targetValue(current, target) + amount),
         );
-        return withScalar(current, target, next);
+        return withTarget(current, target, next);
       });
     },
-    [activeTarget.max, activeTarget.min, target],
+    [bounds.max, bounds.min, target],
   );
 
   const copyLayout = async () => {
@@ -260,27 +376,104 @@ export function SevenWondersDuelLayoutDemoPage() {
               </select>
             </label>
             <label className="block text-xs">
-              Target
+              Conflict pawn
               <select
                 className="mt-1 w-full rounded border border-white/20 bg-transparent px-2 py-1"
-                value={target}
-                onChange={(e) => setTarget(e.target.value as ScalarField)}
+                value={conflictPawn}
+                onChange={(e) => setConflictPawn(Number(e.target.value))}
               >
-                {TARGETS.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
+                {SWD_CONFLICT_POSITIONS.map((pos) => (
+                  <option key={pos} value={pos}>
+                    {pos}
                   </option>
                 ))}
               </select>
             </label>
+            <label className="block text-xs">
+              Edit target
+              <select
+                className="mt-1 w-full rounded border border-white/20 bg-transparent px-2 py-1"
+                value={
+                  target.kind === 'scalar'
+                    ? `scalar:${target.id}`
+                    : target.kind === 'conflict'
+                      ? `conflict:${target.pos}:${target.axis}`
+                      : target.kind === 'progress'
+                        ? `progress:${target.index}:${target.axis}`
+                        : `loot:${target.pos}:${target.axis}`
+                }
+                onChange={(e) => {
+                  const [kind, a, b] = e.target.value.split(':');
+                  if (kind === 'scalar') {
+                    setTarget({ kind: 'scalar', id: a as ScalarField });
+                  } else if (kind === 'conflict') {
+                    setTarget({
+                      kind: 'conflict',
+                      pos: Number(a) as SwdConflictPos,
+                      axis: b as 'left' | 'top',
+                    });
+                  } else if (kind === 'progress') {
+                    setTarget({
+                      kind: 'progress',
+                      index: Number(a),
+                      axis: b as 'left' | 'top',
+                    });
+                  } else if (kind === 'loot') {
+                    setTarget({
+                      kind: 'loot',
+                      pos: Number(a) as SwdLootPos,
+                      axis: b as 'left' | 'top',
+                    });
+                  }
+                }}
+              >
+                <optgroup label="Sizes / structure">
+                  {SCALAR_TARGETS.map((t) => (
+                    <option key={t.id} value={`scalar:${t.id}`}>
+                      {t.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Conflict slots (art %)">
+                  {SWD_CONFLICT_POSITIONS.flatMap((pos) => [
+                    <option key={`${pos}-left`} value={`conflict:${pos}:left`}>
+                      Conflict {pos} left
+                    </option>,
+                    <option key={`${pos}-top`} value={`conflict:${pos}:top`}>
+                      Conflict {pos} top
+                    </option>,
+                  ])}
+                </optgroup>
+                <optgroup label="Progress wells (art %)">
+                  {[0, 1, 2, 3, 4].flatMap((index) => [
+                    <option key={`p${index}-left`} value={`progress:${index}:left`}>
+                      Progress {index + 1} left
+                    </option>,
+                    <option key={`p${index}-top`} value={`progress:${index}:top`}>
+                      Progress {index + 1} top
+                    </option>,
+                  ])}
+                </optgroup>
+                <optgroup label="Loot covers (art %)">
+                  {SWD_LOOT_POSITIONS.flatMap((pos) => [
+                    <option key={`l${pos}-left`} value={`loot:${pos}:left`}>
+                      Loot {pos} left
+                    </option>,
+                    <option key={`l${pos}-top`} value={`loot:${pos}:top`}>
+                      Loot {pos} top
+                    </option>,
+                  ])}
+                </optgroup>
+              </select>
+            </label>
             <Slider
-              label={activeTarget.label}
-              min={activeTarget.min}
-              max={activeTarget.max}
+              label={bounds.label}
+              min={bounds.min}
+              max={bounds.max}
               step={0.1}
-              value={scalarValue(layout, target)}
-              valueLabel={`${scalarValue(layout, target)}%`}
-              onChange={(event) => updateScalar(Number(event.target.value))}
+              value={targetValue(layout, target)}
+              valueLabel={`${targetValue(layout, target)}%`}
+              onChange={(event) => updateValue(Number(event.target.value))}
             />
             <div className="flex gap-2">
               <Button type="button" variant="secondary" onClick={() => nudge(-0.5)}>
@@ -298,14 +491,35 @@ export function SevenWondersDuelLayoutDemoPage() {
               />
               Show slot labels
             </label>
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={showBoardGuides}
+                onChange={(e) => setShowBoardGuides(e.target.checked)}
+              />
+              Show progress well guides
+            </label>
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={takenLoot}
+                onChange={(e) => setTakenLoot(e.target.checked)}
+              />
+              Simulate taken loot (−6 &amp; +3)
+            </label>
           </aside>
 
           <div className="space-y-3">
             <p className="text-xs text-ink-2">
-              Live board uses pixel sizing (ResizeObserver). Percent sliders still tune military
-              track + Copy JSON defaults.
+              Printed board uses Cloudinary <code>a_-90</code> + pinned version. Nudge conflict /
+              progress / loot % then Copy JSON into <code>boardLayout.ts</code>.
             </p>
-            <SwdBoardFrame view={view} layout={layout} showLabels={showLabels} />
+            <SwdBoardFrame
+              view={view}
+              layout={layout}
+              showLabels={showLabels}
+              showBoardGuides={showBoardGuides}
+            />
 
             <section className="card space-y-2 p-3">
               <h2 className="text-sm font-semibold">Wonders (2×2-style grid)</h2>

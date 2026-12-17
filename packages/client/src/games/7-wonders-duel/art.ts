@@ -32,6 +32,8 @@ export const SWD_CARD_BACK_MAX_WIDTH = 332;
 export const SWD_PROGRESS_MAX_WIDTH = 400;
 /** Wonder faces are 1476×960. */
 export const SWD_WONDER_MAX_WIDTH = 960;
+/** Horizontal board strip after a_-90 (~3796×1072 source). */
+export const SWD_BOARD_MAX_WIDTH = 1600;
 
 export function swdRequestWidth(displayPx: number, maxWidth: number): number {
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 2;
@@ -45,7 +47,10 @@ export function swdArtUrl(artKey: string, opts?: { width?: number }): string {
   let url = '';
   let maxWidth = Number.POSITIVE_INFINITY;
   if (artKey === 'cover') url = map.cover;
-  else if (artKey === 'board') url = map.board;
+  else if (artKey === 'board') {
+    url = map.board;
+    maxWidth = SWD_BOARD_MAX_WIDTH;
+  }
   else if (artKey.startsWith('backs/')) {
     const key = artKey.replace('backs/', '') as SwdArtBackKey;
     url = map.backs[key] ?? '';

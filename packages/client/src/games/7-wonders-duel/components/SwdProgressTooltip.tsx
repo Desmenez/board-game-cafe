@@ -7,6 +7,7 @@ type Props = {
   children: ReactElement;
   /** Skip tooltip for face-down / unknown backs. */
   disabled?: boolean;
+  className?: string;
 };
 
 export function SwdProgressTooltipContent({ token }: { token: SwdProgressDef }) {
@@ -26,7 +27,11 @@ export function SwdProgressTooltipContent({ token }: { token: SwdProgressDef }) 
 }
 
 /** Wraps a progress token face with bilingual effect tooltip. */
-export function SwdProgressTooltip({ token, children, disabled }: Props) {
+export function SwdProgressTooltip({ token, children, disabled, className }: Props) {
   if (disabled) return children;
-  return <Tooltip content={<SwdProgressTooltipContent token={token} />}>{children}</Tooltip>;
+  return (
+    <Tooltip className={className} content={<SwdProgressTooltipContent token={token} />}>
+      {children}
+    </Tooltip>
+  );
 }

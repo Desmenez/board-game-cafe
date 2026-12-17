@@ -890,7 +890,11 @@ export const imageMap = {
   },
   sevenWondersDuel: {
     cover: cloudinaryImage('board-game-cafe/7-wonders-duel/cover'),
-    board: cloudinaryImage('board-game-cafe/7-wonders-duel/board'),
+    /**
+     * Portrait board (1072×3796) delivered horizontal via `a_-90`.
+     * Pin version so overlay % in boardLayout stay valid.
+     */
+    board: cloudinaryImage('a_-90/v1797485796/board-game-cafe/7-wonders-duel/board'),
     backs: {
       'age-1': cloudinaryImage('board-game-cafe/7-wonders-duel/backs/age-1'),
       'age-2': cloudinaryImage('board-game-cafe/7-wonders-duel/backs/age-2'),
