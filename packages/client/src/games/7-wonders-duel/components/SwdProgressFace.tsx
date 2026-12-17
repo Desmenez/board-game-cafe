@@ -5,13 +5,18 @@ import { swdArtUrl, swdProgressStubStyle } from '../art';
 type Props = {
   token: SwdProgressDef;
   selected?: boolean;
+  /** Show the progress token back (e.g. face-down / unrevealed). */
+  faceDown?: boolean;
   compact?: boolean;
   onClick?: () => void;
   className?: string;
 };
 
-export function SwdProgressFace({ token, selected, compact, onClick, className }: Props) {
-  const url = swdArtUrl(`progress/${token.id}`);
+export function SwdProgressFace({ token, selected, faceDown, compact, onClick, className }: Props) {
+  const requestWidth = compact ? 96 : 160;
+  const faceUrl = swdArtUrl(`progress/${token.id}`, { width: requestWidth });
+  const backUrl = swdArtUrl('backs/progress', { width: requestWidth });
+  const url = faceDown ? backUrl : faceUrl;
   const stub = swdProgressStubStyle(token.id);
   const Tag = onClick ? 'button' : 'div';
 
@@ -26,13 +31,13 @@ export function SwdProgressFace({ token, selected, compact, onClick, className }
         onClick && 'cursor-pointer hover:scale-[1.05]',
         className,
       )}
-      title={token.name}
+      title={faceDown ? 'Progress token' : token.name}
     >
       {url ? (
         <img
           src={url}
-          alt={token.name}
-          className="h-full w-full object-cover"
+          alt={faceDown ? 'Progress back' : token.name}
+          className="absolute inset-0 h-full w-full object-cover"
           onError={(e) => {
             e.currentTarget.style.display = 'none';
             const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
@@ -43,12 +48,12 @@ export function SwdProgressFace({ token, selected, compact, onClick, className }
       <div
         hidden={Boolean(url)}
         className={cn(
-          'flex h-full w-full items-center justify-center p-1 text-center leading-tight text-white',
+          'absolute inset-0 flex items-center justify-center p-1 text-center leading-tight text-white',
           compact ? 'text-[0.45rem]' : 'text-[0.55rem]',
         )}
         style={{ background: stub.background }}
       >
-        <span className="font-semibold">{token.name}</span>
+        <span className="font-semibold">{faceDown ? '?' : token.name}</span>
       </div>
     </Tag>
   );

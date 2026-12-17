@@ -895,6 +895,9 @@ export const imageMap = {
       'age-1': cloudinaryImage('board-game-cafe/7-wonders-duel/backs/age-1'),
       'age-2': cloudinaryImage('board-game-cafe/7-wonders-duel/backs/age-2'),
       'age-3': cloudinaryImage('board-game-cafe/7-wonders-duel/backs/age-3'),
+      guild: cloudinaryImage('board-game-cafe/7-wonders-duel/backs/guild'),
+      wonder: cloudinaryImage('board-game-cafe/7-wonders-duel/backs/wonder'),
+      progress: cloudinaryImage('board-game-cafe/7-wonders-duel/backs/progress'),
     },
     wonders: {
       'the-appian-way': cloudinaryImage('board-game-cafe/7-wonders-duel/wonders/the-appian-way'),

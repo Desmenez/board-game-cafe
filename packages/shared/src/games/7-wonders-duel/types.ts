@@ -26,6 +26,9 @@ export type SwdChainSymbol =
 
 export type SwdAge = 1 | 2 | 3;
 
+/** Card-back art key for face-down structure cards (guilds use their own purple back). */
+export type SwdCardBack = 'age-1' | 'age-2' | 'age-3' | 'guild';
+
 export type SwdPhase =
   | 'wonder_draft'
   | 'playing'
@@ -246,7 +249,8 @@ export interface SwdPlayerView {
     removed: boolean;
     /** null when face-down and not yet revealed to anyone. */
     card: SwdCardDef | null;
-    cardBackAge: SwdAge;
+    /** Which back art to show when face-down (guild ≠ age-3). */
+    cardBack: SwdCardBack;
   }>;
   discard: SwdCardDef[];
   boardProgress: SwdProgressDef[];

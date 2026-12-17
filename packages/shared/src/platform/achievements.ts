@@ -809,7 +809,7 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     icon: '7-wonders-duel-icon',
     plate1: '7-wonders-duel-plate-1',
     chip: '7-wonders-duel-chip',
-    plate2: '7-wonders-duel-plate-2',
+    plate2: '7-wonders-duel-plate-2.mp4',
   }),
 ];
 

@@ -707,9 +707,10 @@ function getPlayerView(state: SwdState, playerId: string): SwdPlayerView {
         faceUp: entry.faceUp,
         removed: entry.removed,
         card: show ? getSwdCard(entry.cardId) : null,
-        cardBackAge: (getSwdCard(entry.cardId).age === 'guild'
-          ? 3
-          : getSwdCard(entry.cardId).age) as SwdAge,
+        cardBack: (() => {
+          const age = getSwdCard(entry.cardId).age;
+          return age === 'guild' ? 'guild' : (`age-${age}` as const);
+        })(),
       };
     }),
     discard: internal.discard.map((id) => getSwdCard(id)),

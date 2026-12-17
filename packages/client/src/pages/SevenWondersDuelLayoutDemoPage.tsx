@@ -162,7 +162,7 @@ function mockView(age: 1 | 2 | 3): SwdPlayerView {
             effects: [],
           }
         : null,
-      cardBackAge: age,
+      cardBack: `age-${age}` as const,
     })),
     discard: [],
     boardProgress: [],
@@ -310,6 +310,8 @@ export function SevenWondersDuelLayoutDemoPage() {
                   <SwdWonderFace key={w.id} wonder={w} compact />
                 ))}
               </div>
+              <p className="text-xs text-ink-2">Face-down wonder back</p>
+              <SwdWonderFace wonder={SWD_WONDERS[0]!} faceDown compact />
             </section>
 
             <section className="card space-y-2 p-3">
@@ -326,6 +328,8 @@ export function SevenWondersDuelLayoutDemoPage() {
                   </div>
                 ))}
               </div>
+              <p className="text-xs text-ink-2">Face-down progress back</p>
+              <SwdProgressFace token={SWD_PROGRESS_TOKENS[0]!} faceDown />
             </section>
           </div>
         </div>

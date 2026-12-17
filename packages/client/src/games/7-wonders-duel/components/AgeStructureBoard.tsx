@@ -1,6 +1,6 @@
 import type { SwdPlayerView } from 'shared';
 import { cn } from '../../../utils/cn';
-import { swdArtUrl } from '../art';
+import { swdArtUrl, swdGuildBackStubStyle } from '../art';
 import { DEFAULT_SWD_LAYOUT, type SevenWondersDuelBoardLayout } from '../boardLayout';
 import { SwdCardFace } from './SwdCardFace';
 
@@ -31,7 +31,10 @@ export function AgeStructureBoard({
       {active.map((slot) => {
         const left = layout.structureOrigin.left + (slot.absCol - 6) * (layout.structureColGap / 2);
         const top = layout.structureOrigin.top + (slot.row - maxRow / 2) * layout.structureRowGap;
-        const backUrl = swdArtUrl(`backs/age-${slot.cardBackAge}`);
+        const backKey = `backs/${slot.cardBack}` as const;
+        const backUrl = swdArtUrl(backKey);
+        const isGuildBack = slot.cardBack === 'guild';
+        const guildStub = swdGuildBackStubStyle();
         const canPick = Boolean(onSelectSlot && slot.accessible && view.canAct);
 
         return (
@@ -59,10 +62,12 @@ export function AgeStructureBoard({
                 disabled={!canPick}
                 onClick={canPick ? () => onSelectSlot?.(slot.slotIndex) : undefined}
                 className={cn(
-                  'relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden rounded-md border border-white/20 bg-slate-800 text-[0.5rem] text-white/80',
+                  'relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden rounded-md border border-white/20 text-[0.5rem] text-white/80',
+                  !isGuildBack && 'bg-slate-800',
                   canPick && 'hover:ring-2 hover:ring-[var(--color-pear)]',
                   selectedSlot === slot.slotIndex && 'ring-2 ring-[var(--color-pear)]',
                 )}
+                style={isGuildBack ? { background: guildStub.background } : undefined}
               >
                 {backUrl ? (
                   <img
@@ -74,7 +79,9 @@ export function AgeStructureBoard({
                     }}
                   />
                 ) : null}
-                <span className="relative z-[1]">Age {slot.cardBackAge}</span>
+                <span className="relative z-[1]">
+                  {isGuildBack ? 'Guild' : slot.cardBack.replace('age-', 'Age ')}
+                </span>
               </button>
             )}
             {showLabels ? (

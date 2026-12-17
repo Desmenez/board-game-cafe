@@ -11,30 +11,40 @@ const COLOR_HEX: Record<string, string> = {
   purple: '#7C3AED',
 };
 
+export type SwdArtBackKey = 'age-1' | 'age-2' | 'age-3' | 'guild' | 'wonder' | 'progress';
+
 function lookup(record: Record<string, string>, key: string): string {
   return record[key] ?? '';
 }
 
+/** Insert a Cloudinary width transform into a delivery URL built by `cloudinaryImage`. */
+export function withCloudinaryWidth(url: string, width: number): string {
+  if (!url || !Number.isFinite(width) || width <= 0) return url;
+  const marker = '/upload/q_auto/f_auto/';
+  const idx = url.indexOf(marker);
+  if (idx < 0) return url;
+  return `${url.slice(0, idx)}${marker}w_${Math.round(width)}/${url.slice(idx + marker.length)}`;
+}
+
 /** Resolve a Cloudinary URL; empty string means use CSS stub. */
-export function swdArtUrl(artKey: string): string {
+export function swdArtUrl(artKey: string, opts?: { width?: number }): string {
   const map = imageMap.sevenWondersDuel;
   if (!map) return '';
-  if (artKey === 'cover') return map.cover;
-  if (artKey === 'board') return map.board;
-  if (artKey.startsWith('backs/')) {
-    const age = artKey.replace('backs/', '') as 'age-1' | 'age-2' | 'age-3';
-    return map.backs[age] ?? '';
+  let url = '';
+  if (artKey === 'cover') url = map.cover;
+  else if (artKey === 'board') url = map.board;
+  else if (artKey.startsWith('backs/')) {
+    const key = artKey.replace('backs/', '') as SwdArtBackKey;
+    url = map.backs[key] ?? '';
+  } else if (artKey.startsWith('cards/')) {
+    url = lookup(map.cards as Record<string, string>, artKey.replace('cards/', ''));
+  } else if (artKey.startsWith('wonders/')) {
+    url = lookup(map.wonders as Record<string, string>, artKey.replace('wonders/', ''));
+  } else if (artKey.startsWith('progress/')) {
+    url = lookup(map.progress as Record<string, string>, artKey.replace('progress/', ''));
   }
-  if (artKey.startsWith('cards/')) {
-    return lookup(map.cards as Record<string, string>, artKey.replace('cards/', ''));
-  }
-  if (artKey.startsWith('wonders/')) {
-    return lookup(map.wonders as Record<string, string>, artKey.replace('wonders/', ''));
-  }
-  if (artKey.startsWith('progress/')) {
-    return lookup(map.progress as Record<string, string>, artKey.replace('progress/', ''));
-  }
-  return '';
+  if (url && opts?.width) return withCloudinaryWidth(url, opts.width);
+  return url;
 }
 
 export function swdCardStubStyle(cardId: string): { background: string; label: string } {
@@ -59,6 +69,14 @@ export function swdProgressStubStyle(tokenId: string): { background: string; lab
   return {
     background: 'linear-gradient(160deg, #0f766ecc, #134e4a88)',
     label: token?.name ?? tokenId,
+  };
+}
+
+/** Darker purple stub for face-down guild card backs. */
+export function swdGuildBackStubStyle(): { background: string; label: string } {
+  return {
+    background: 'linear-gradient(160deg, #4c1d95, #1e1b4b)',
+    label: 'Guild',
   };
 }
 
