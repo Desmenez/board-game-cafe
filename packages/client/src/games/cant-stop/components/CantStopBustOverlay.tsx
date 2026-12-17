@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CANT_STOP_COLOR_HEX, type CantStopBustInfo, type CantStopColumn } from 'shared';
 import { cn } from '../../../utils/cn';
 import {
@@ -29,19 +29,36 @@ export function CantStopBustOverlay({
   className,
 }: Props) {
   const [visibleSeq, setVisibleSeq] = useState<number | null>(null);
+  const shownSeqRef = useRef<number | null>(null);
+  const forceShowRef = useRef(Boolean(forceShow));
 
   useEffect(() => {
-    if (forceShow && bustInfo) {
-      setVisibleSeq(bustInfo.seq);
+    const wasForceShow = forceShowRef.current;
+    forceShowRef.current = Boolean(forceShow);
+
+    if (forceShow) {
+      if (bustInfo) setVisibleSeq(bustInfo.seq);
       return;
     }
-    if (!bustInfo) return;
-    setVisibleSeq(bustInfo.seq);
+
+    // Leaving the layout-lab preview: hide without starting a timed show.
+    if (wasForceShow) {
+      setVisibleSeq(null);
+      return;
+    }
+
+    const seq = bustInfo?.seq;
+    if (seq == null) return;
+    // Already finished this seq (e.g. effect re-run) — do not replay.
+    if (shownSeqRef.current === seq) return;
+
+    setVisibleSeq(seq);
     const timer = window.setTimeout(() => {
-      setVisibleSeq((current) => (current === bustInfo.seq ? null : current));
+      shownSeqRef.current = seq;
+      setVisibleSeq((current) => (current === seq ? null : current));
     }, BUST_MS);
     return () => window.clearTimeout(timer);
-  }, [bustInfo?.seq, forceShow, bustInfo]);
+  }, [bustInfo?.seq, forceShow]);
 
   const show = Boolean(bustInfo && (forceShow || visibleSeq === bustInfo.seq));
   if (!show || !bustInfo) return null;

@@ -119,9 +119,9 @@ function LogList({ log }: { log: CantStopLogEntry[] }) {
           key={entry.id}
           className={cn(
             'rounded-md border px-2 py-1.5 text-xs leading-snug',
-            entry.kind === 'bust' || entry.highlight
+            entry.kind === 'bust'
               ? 'border-red-500/40 bg-red-950/30 text-red-100'
-              : entry.kind === 'claim' || entry.kind === 'win'
+              : entry.kind === 'claim' || entry.kind === 'win' || entry.highlight
                 ? 'border-amber-400/40 bg-amber-950/25 text-amber-50'
                 : 'border-rule/80 bg-paper-2/80 text-ink-2',
           )}
