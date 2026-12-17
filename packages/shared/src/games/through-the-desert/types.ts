@@ -38,7 +38,10 @@ export const TTD_AREA_POINTS_PER_EMPTY_HEX = 1;
 export const TTD_WATER_TOKEN_VALUES = [1, 2, 3] as const;
 export type TtdWaterValue = (typeof TTD_WATER_TOKEN_VALUES)[number];
 
-/** 15 of each value → 45 tokens on the full map. */
+/**
+ * Bag composition for shuffling onto printed waterhole cells.
+ * Mountain side has 43 holes; night side 35 — deal from this bag (and extras if needed).
+ */
 export const TTD_WATER_TOKENS_PER_VALUE = 15;
 
 export type TtdPhase = 'place_leaders' | 'place_camels' | 'game_over';
@@ -51,15 +54,36 @@ export type TtdAction =
 
 export type TtdTerrain = 'desert' | 'mountain' | 'oasis_pool' | 'water_hole';
 
+/** Printed board side — `day` = mountain side (default), `night` = reverse. */
+export type TtdBoardSide = 'day' | 'night';
+
 export interface TtdHexStatic {
   id: number;
-  /** Axial q (pointy-top). */
+  /** Offset column (flat-top printed grid). */
+  col: number;
+  /** Offset row (flat-top printed grid). */
+  row: number;
+  /** Axial q (derived from offset; useful for debugging). */
   q: number;
-  /** Axial r (pointy-top). */
+  /** Axial r (derived from offset; useful for debugging). */
   r: number;
   terrain: TtdTerrain;
-  /** False = outside the 2–3 player divider (unused on small map). */
-  inSmallMap: boolean;
+}
+
+export interface TtdLobbyOptions {
+  /** Mountain side (`day`) is the default / base map. */
+  boardSide: TtdBoardSide;
+}
+
+export function defaultTtdLobbyOptions(): TtdLobbyOptions {
+  return { boardSide: 'day' };
+}
+
+export function parseTtdLobbyOptions(raw: unknown): TtdLobbyOptions {
+  const defaults = defaultTtdLobbyOptions();
+  if (!raw || typeof raw !== 'object') return defaults;
+  const o = raw as Record<string, unknown>;
+  return { boardSide: o.boardSide === 'night' ? 'night' : 'day' };
 }
 
 export interface TtdPiece {
@@ -121,8 +145,13 @@ export interface TtdPlayerSeat {
 export interface TtdState {
   phase: TtdPhase;
   playerCount: number;
-  /** True when using the small map (2–3 players). */
+  /**
+   * Reserved for a 2–3p divider. Printed Allplay grid has no divider data —
+   * always `false` (full board) until a small-area map is provided.
+   */
   smallMap: boolean;
+  /** Printed board side in play. */
+  boardSide: TtdBoardSide;
   playerOrder: string[];
   activePlayerId: string;
   players: Record<string, TtdPlayerSeat>;
@@ -183,6 +212,7 @@ export interface TtdPlayerView {
   phase: TtdPhase;
   playerCount: number;
   smallMap: boolean;
+  boardSide: TtdBoardSide;
   playerOrder: string[];
   activePlayerId: string;
   myId: string;

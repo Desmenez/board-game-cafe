@@ -12,20 +12,23 @@ import {
   ttdCamelsForTurnIndex,
   ttdComputeScoreBreakdown,
   ttdDetectEnclosures,
+  ttdHexesForSide,
   ttdIsInPlay,
   ttdLeadersRemaining,
   ttdLegalCamelHexIds,
   ttdLegalLeaderColours,
   ttdLegalLeaderHexIds,
   ttdOasisPoolHexes,
+  parseTtdLobbyOptions,
   ttdPlayerHasAnyLegalCamel,
   ttdSupplyForPlayerCount,
+  ttdWaterholeHexes,
   ttdWinnersFromBreakdown,
-  TTD_HEXES,
   type GameDefinition,
   type GameResult,
   type Player,
   type TtdAction,
+  type TtdBoardSide,
   type TtdCamelColour,
   type TtdHexState,
   type TtdPlayerSeat,
@@ -70,38 +73,26 @@ function buildWaterBag(): TtdWaterValue[] {
   return shuffle(bag);
 }
 
-function initHexes(smallMap: boolean): TtdHexState[] {
-  const pools = ttdOasisPoolHexes(smallMap);
-  const oasisCount = Math.min(5, pools.length);
-  const oasisChosen = new Set(
-    shuffle(pools)
-      .slice(0, oasisCount)
-      .map((h) => h.id),
-  );
-
-  const waterSpots = TTD_HEXES.filter((meta) => {
-    if (!ttdIsInPlay(meta, smallMap) && meta.terrain !== 'mountain') return false;
-    if (meta.terrain === 'mountain') return false;
-    if (smallMap && !meta.inSmallMap) return false;
-    if (oasisChosen.has(meta.id)) return false;
-    return meta.terrain === 'water_hole' || meta.terrain === 'oasis_pool';
-  });
-
-  const bag = buildWaterBag();
-  const tokensNeeded = waterSpots.length;
-  const tokens = bag.slice(0, tokensNeeded);
+function initHexes(boardSide: TtdBoardSide): TtdHexState[] {
+  const hexes = ttdHexesForSide(boardSide);
+  // Printed oasis cells all get a palm (Allplay 2024 — 7 oases).
+  const oasisIds = new Set(ttdOasisPoolHexes(boardSide).map((h) => h.id));
+  // Randomised 1/2/3 values on printed waterhole cells only.
+  const waterSpots = ttdWaterholeHexes(boardSide);
+  let bag = buildWaterBag();
+  while (bag.length < waterSpots.length) {
+    bag = bag.concat(buildWaterBag());
+  }
   const tokenByHex = new Map<number, TtdWaterValue>();
   shuffle(waterSpots).forEach((spot, i) => {
-    const v = tokens[i];
-    if (v != null) tokenByHex.set(spot.id, v);
+    tokenByHex.set(spot.id, bag[i]!);
   });
 
-  return TTD_HEXES.map((meta) => {
-    const inPlay = ttdIsInPlay(meta, smallMap) || meta.terrain === 'mountain';
-    const hasOasis = oasisChosen.has(meta.id);
+  return hexes.map((meta) => {
+    const hasOasis = oasisIds.has(meta.id);
     return {
       id: meta.id,
-      waterToken: inPlay && !hasOasis ? (tokenByHex.get(meta.id) ?? null) : null,
+      waterToken: ttdIsInPlay(meta) && !hasOasis ? (tokenByHex.get(meta.id) ?? null) : null,
       hasOasis,
       enclosed: false,
       piece: null,
@@ -185,7 +176,7 @@ function scoreOasisLinks(
   hexId: number,
 ): void {
   const scored = new Set(seat.oasisScored[colour] ?? []);
-  for (const oasisId of ttdAdjacentOasisIds(hexId, state.hexes)) {
+  for (const oasisId of ttdAdjacentOasisIds(state.boardSide, hexId, state.hexes)) {
     if (scored.has(oasisId)) continue;
     scored.add(oasisId);
     seat.oasisPoints += TTD_OASIS_POINTS;
@@ -212,11 +203,13 @@ function applyEnclosureRewards(
   seat.oasisScored[colour] = [...scored];
 }
 
-function setup(players: Player[]): TtdState {
+function setup(players: Player[], options?: unknown): TtdState {
   const n = players.length;
   if (n < 2 || n > 5) throw new Error('Through the Desert ต้องมีผู้เล่น 2–5 คน');
 
-  const smallMap = n <= 3;
+  const { boardSide } = parseTtdLobbyOptions(options);
+  // Printed Allplay grid has no 2–3p divider — always full board.
+  const smallMap = false;
   const playerOrder = shuffle(players.map((p) => p.id));
   const riders = shuffle([...TTD_RIDER_COLOURS]).slice(0, n);
   const seats: Record<string, TtdPlayerSeat> = {};
@@ -236,13 +229,14 @@ function setup(players: Player[]): TtdState {
   });
 
   const state: TtdState = {
-    phase: n === 5 ? 'place_leaders' : 'place_leaders',
+    phase: 'place_leaders',
     playerCount: n,
     smallMap,
+    boardSide,
     playerOrder,
     activePlayerId: playerOrder[0]!,
     players: seats,
-    hexes: initHexes(smallMap),
+    hexes: initHexes(boardSide),
     supply: emptySupply(n),
     enclosures: [],
     camelsLeftThisTurn: 0,
@@ -258,11 +252,6 @@ function setup(players: Player[]): TtdState {
     result: null,
     scoreBreakdown: null,
   };
-
-  // For 5p we still use place_leaders phase but gate on pendingColourBans first.
-  if (n === 5) {
-    state.phase = 'place_leaders';
-  }
 
   return state;
 }
@@ -449,6 +438,7 @@ function getPlayerView(state: TtdState, playerId: string): TtdPlayerView {
     phase: state.phase,
     playerCount: state.playerCount,
     smallMap: state.smallMap,
+    boardSide: state.boardSide,
     playerOrder: [...state.playerOrder],
     activePlayerId: state.activePlayerId,
     myId: playerId,

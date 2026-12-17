@@ -1,6 +1,6 @@
 import type { TtdPlayerView } from 'shared';
 import type { RosterSeat } from '../../../components/player-roster';
-import { TTD_RIDER_HEX } from '../art';
+import { TTD_RIDER_HEX, TTD_RIDER_LABEL_TH } from '../art';
 import { cn } from '../../../utils/cn';
 
 export function buildThroughTheDesertRosterSeats(view: TtdPlayerView): RosterSeat[] {
@@ -9,6 +9,7 @@ export function buildThroughTheDesertRosterSeats(view: TtdPlayerView): RosterSea
       (view.pendingColourBans[0] === p.id ||
         (view.pendingColourBans.length === 0 && p.id === view.activePlayerId)) &&
       view.phase !== 'game_over';
+    const riderLabel = TTD_RIDER_LABEL_TH[p.riderColour];
 
     return {
       id: p.id,
@@ -31,8 +32,8 @@ export function buildThroughTheDesertRosterSeats(view: TtdPlayerView): RosterSea
         <span
           className="ttd-roster-dot"
           style={{ background: TTD_RIDER_HEX[p.riderColour] }}
-          title={p.riderColour}
-          aria-label={`สีผู้เล่น ${p.riderColour}`}
+          title={riderLabel}
+          aria-label={`สีผู้เล่น ${riderLabel}`}
         />
       ),
     };

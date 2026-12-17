@@ -11,7 +11,7 @@ import { PlayerRosterStrip } from '../../components/player-roster';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import { TTD_CAMEL_HEX, TTD_CAMEL_LABEL_TH } from './art';
-import { DEFAULT_THROUGH_THE_DESERT_LAYOUT } from './boardLayout';
+import { layoutForBoardSide } from './boardLayout';
 import { ThroughTheDesertBoard } from './components/ThroughTheDesertBoard';
 import { ThroughTheDesertGameOverBody } from './components/ThroughTheDesertGameOverBody';
 import { buildThroughTheDesertRosterSeats } from './components/throughTheDesertRosterSeats';
@@ -123,12 +123,11 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
         <div className="min-w-0 flex-1">
           <ThroughTheDesertBoard
-            layout={DEFAULT_THROUGH_THE_DESERT_LAYOUT}
+            layout={layoutForBoardSide(view.boardSide)}
+            boardSide={view.boardSide}
             hexes={view.hexes}
             riderByPlayer={riderByPlayer}
-            smallMap={view.smallMap}
             legalHexIds={legalHexIds}
-            showWaterValues
             onHexClick={isMe ? onHexClick : undefined}
           />
         </div>

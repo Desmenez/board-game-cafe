@@ -21,6 +21,7 @@ import { TicketToRideLobbyOptions } from './ticket-to-ride/TicketToRideLobbyOpti
 import { CodenamesLobbyOptions } from './codenames/CodenamesLobbyOptions';
 import { WavelengthLobbyOptions } from './wavelength/WavelengthLobbyOptions';
 import { LostCitiesLobbyOptions } from './lost-cities/LostCitiesLobbyOptions';
+import { ThroughTheDesertLobbyOptions } from './through-the-desert/ThroughTheDesertLobbyOptions';
 import type { LobbyOptionsProps } from './types';
 
 const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | undefined> = {
@@ -45,6 +46,7 @@ const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | un
   codenames: CodenamesLobbyOptions,
   wavelength: WavelengthLobbyOptions,
   'lost-cities': LostCitiesLobbyOptions,
+  'through-the-desert': ThroughTheDesertLobbyOptions,
 };
 
 export function getLobbyOptionsComponent(gameId: string): ComponentType<LobbyOptionsProps> {

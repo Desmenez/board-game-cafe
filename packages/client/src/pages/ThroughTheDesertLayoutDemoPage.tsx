@@ -1,12 +1,20 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TTD_CAMEL_COLOURS, TTD_HEXES, type TtdCamelColour, type TtdRiderColour } from 'shared';
+import {
+  TTD_BOARD_DAY,
+  TTD_BOARD_NIGHT,
+  TTD_CAMEL_COLOURS,
+  ttdHexesForSide,
+  type TtdBoardSide,
+  type TtdCamelColour,
+  type TtdRiderColour,
+} from 'shared';
 import { Button, Slider } from '../components/ui';
 import {
   DEFAULT_THROUGH_THE_DESERT_LAYOUT,
+  layoutForBoardSide,
   type ThroughTheDesertBoardLayout,
   type TtdBoardTheme,
-  type TtdHexOrientation,
 } from '../games/through-the-desert/boardLayout';
 import {
   ThroughTheDesertBoard,
@@ -16,11 +24,12 @@ import '../games/through-the-desert/through-the-desert.css';
 
 type ScalarField = keyof Pick<
   ThroughTheDesertBoardLayout,
-  | 'hexSize'
-  | 'originX'
-  | 'originY'
-  | 'colOffset'
-  | 'rowOffset'
+  | 'columnSpacing'
+  | 'rowSpacing'
+  | 'latticeOriginX'
+  | 'latticeOriginY'
+  | 'hexWidth'
+  | 'hexHeight'
   | 'camelSize'
   | 'oasisSize'
   | 'waterSize'
@@ -33,11 +42,12 @@ const SLIDERS: ReadonlyArray<{
   max: number;
   step: number;
 }> = [
-  { id: 'hexSize', label: 'Hex size %', min: 2, max: 10, step: 0.05 },
-  { id: 'originX', label: 'Origin X %', min: 0, max: 100, step: 0.5 },
-  { id: 'originY', label: 'Origin Y %', min: 0, max: 100, step: 0.5 },
-  { id: 'colOffset', label: 'Col offset (hex)', min: -3, max: 3, step: 0.05 },
-  { id: 'rowOffset', label: 'Row offset (hex)', min: -3, max: 3, step: 0.05 },
+  { id: 'latticeOriginX', label: 'Lattice origin X (px)', min: 0, max: 400, step: 0.5 },
+  { id: 'latticeOriginY', label: 'Lattice origin Y (px)', min: 0, max: 400, step: 0.5 },
+  { id: 'columnSpacing', label: 'Column spacing (px)', min: 40, max: 120, step: 0.05 },
+  { id: 'rowSpacing', label: 'Row spacing (px)', min: 40, max: 140, step: 0.05 },
+  { id: 'hexWidth', label: 'Hex width (px)', min: 40, max: 160, step: 0.05 },
+  { id: 'hexHeight', label: 'Hex height (px)', min: 40, max: 160, step: 0.05 },
   { id: 'camelSize', label: 'Camel size % of hex', min: 40, max: 100, step: 1 },
   { id: 'oasisSize', label: 'Oasis size % of hex', min: 40, max: 100, step: 1 },
   { id: 'waterSize', label: 'Water size % of hex', min: 20, max: 80, step: 1 },
@@ -47,22 +57,18 @@ function round(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
-function demoHexes(smallMap: boolean): TtdBoardHex[] {
-  const oasisPools = TTD_HEXES.filter(
-    (h) => h.terrain === 'oasis_pool' && (!smallMap || h.inSmallMap),
-  ).slice(0, 5);
-  const oasisIds = new Set(oasisPools.map((h) => h.id));
+function demoHexes(side: TtdBoardSide): TtdBoardHex[] {
+  const staticHexes = ttdHexesForSide(side);
+  const oasisIds = new Set(staticHexes.filter((h) => h.terrain === 'oasis_pool').map((h) => h.id));
   const camels = TTD_CAMEL_COLOURS;
 
-  return TTD_HEXES.map((meta, i) => {
-    const out = smallMap && !meta.inSmallMap && meta.terrain !== 'mountain';
+  return staticHexes.map((meta, i) => {
     const hasOasis = oasisIds.has(meta.id);
-    const waterPresent =
-      !out && !hasOasis && (meta.terrain === 'water_hole' || meta.terrain === 'oasis_pool');
+    const waterPresent = meta.terrain === 'water_hole';
     let piece: TtdBoardHex['piece'] = null;
-    if (!out && meta.terrain === 'desert' && i % 37 === 0) {
+    if (meta.terrain === 'desert' && i % 41 === 0) {
       const colour = camels[i % camels.length] as TtdCamelColour;
-      piece = { playerId: `p${(i % 3) + 1}`, colour, isLeader: i % 74 === 0 };
+      piece = { playerId: `p${(i % 3) + 1}`, colour, isLeader: i % 82 === 0 };
     }
     return {
       id: meta.id,
@@ -77,32 +83,50 @@ function demoHexes(smallMap: boolean): TtdBoardHex[] {
 
 export function ThroughTheDesertLayoutDemoPage() {
   const [layout, setLayout] = useState(() => structuredClone(DEFAULT_THROUGH_THE_DESERT_LAYOUT));
-  const [target, setTarget] = useState<ScalarField>('hexSize');
-  const [smallMap, setSmallMap] = useState(false);
+  const [target, setTarget] = useState<ScalarField>('latticeOriginX');
   const [showLabels, setShowLabels] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const boardSide: TtdBoardSide = layout.boardTheme === 'night' ? 'night' : 'day';
   const active = SLIDERS.find((s) => s.id === target) ?? SLIDERS[0]!;
-  const hexes = useMemo(() => demoHexes(smallMap), [smallMap]);
+  const hexes = useMemo(() => demoHexes(boardSide), [boardSide]);
   const riderByPlayer: Record<string, TtdRiderColour> = {
     p1: 'blue',
     p2: 'orange',
     p3: 'pink',
   };
 
+  const applySide = (theme: TtdBoardTheme) => {
+    const next = layoutForBoardSide(theme === 'night' ? 'night' : 'day');
+    setLayout((prev) => ({
+      ...next,
+      showBoardImage: prev.showBoardImage,
+      camelSize: prev.camelSize,
+      oasisSize: prev.oasisSize,
+      waterSize: prev.waterSize,
+      boardTheme: theme,
+    }));
+  };
+
   const copyJson = async () => {
+    const metrics = boardSide === 'night' ? TTD_BOARD_NIGHT : TTD_BOARD_DAY;
     const payload = {
-      hexSize: round(layout.hexSize),
-      originX: round(layout.originX),
-      originY: round(layout.originY),
+      imageWidth: layout.imageWidth,
+      imageHeight: layout.imageHeight,
+      columnSpacing: round(layout.columnSpacing),
+      rowSpacing: round(layout.rowSpacing),
+      latticeOriginX: round(layout.latticeOriginX),
+      latticeOriginY: round(layout.latticeOriginY),
+      shiftedParity: layout.shiftedParity,
+      hexWidth: round(layout.hexWidth),
+      hexHeight: round(layout.hexHeight),
       orientation: layout.orientation,
-      colOffset: round(layout.colOffset),
-      rowOffset: round(layout.rowOffset),
       showBoardImage: layout.showBoardImage,
       boardTheme: layout.boardTheme,
       camelSize: round(layout.camelSize),
       oasisSize: round(layout.oasisSize),
       waterSize: round(layout.waterSize),
+      note: `Paste metrics into TTD_BOARD_${boardSide.toUpperCase()} (defaults from printed grid: ${metrics.hexes.length} hexes). Small-map divider: not in printed data.`,
     };
     await navigator.clipboard.writeText(`${JSON.stringify(payload, null, 2)}\n`);
     setCopied(true);
@@ -115,7 +139,8 @@ export function ThroughTheDesertLayoutDemoPage() {
         <div>
           <h1 className="m-0 text-lg font-semibold">Through the Desert · layout lab</h1>
           <p className="m-0 text-xs opacity-70">
-            · /dev/through-the-desert-layout · ค่าเริ่มต้นไม่โชว์รูปบอร์ดจนกว่าจะคาลิเบรต hex
+            · /dev/through-the-desert-layout · flat-top overlay on printed Allplay board · 2–3p
+            small area not in grid data
           </p>
         </div>
         <Link to="/" className="text-sm underline opacity-80">
@@ -127,10 +152,9 @@ export function ThroughTheDesertLayoutDemoPage() {
         <div className="min-w-0 flex-1">
           <ThroughTheDesertBoard
             layout={layout}
+            boardSide={boardSide}
             hexes={hexes}
             riderByPlayer={riderByPlayer}
-            smallMap={smallMap}
-            showWaterValues
             showLabels={showLabels}
             legalHexIds={hexes
               .filter((h) => h.waterPresent)
@@ -169,39 +193,21 @@ export function ThroughTheDesertLayoutDemoPage() {
           />
 
           <label className="flex flex-col gap-1 text-sm">
-            Orientation
-            <select
-              className="rounded border border-[var(--border)] bg-transparent px-2 py-1"
-              value={layout.orientation}
-              onChange={(e) =>
-                setLayout((prev) => ({
-                  ...prev,
-                  orientation: e.target.value as TtdHexOrientation,
-                }))
-              }
-            >
-              <option value="pointy">pointy</option>
-              <option value="flat">flat</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-sm">
-            Board theme
+            Board side / theme
             <select
               className="rounded border border-[var(--border)] bg-transparent px-2 py-1"
               value={layout.boardTheme}
-              onChange={(e) =>
-                setLayout((prev) => ({
-                  ...prev,
-                  boardTheme: e.target.value as TtdBoardTheme,
-                }))
-              }
+              onChange={(e) => applySide(e.target.value as TtdBoardTheme)}
             >
-              <option value="none">none (procedural)</option>
-              <option value="day">day</option>
+              <option value="day">day (mountain / printed default)</option>
               <option value="night">night</option>
             </select>
           </label>
+
+          <p className="m-0 text-xs opacity-70">
+            shiftedParity: <code>{layout.shiftedParity}</code> · hexes:{' '}
+            {boardSide === 'night' ? TTD_BOARD_NIGHT.hexes.length : TTD_BOARD_DAY.hexes.length}
+          </p>
 
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -209,16 +215,7 @@ export function ThroughTheDesertLayoutDemoPage() {
               checked={layout.showBoardImage}
               onChange={(e) => setLayout((prev) => ({ ...prev, showBoardImage: e.target.checked }))}
             />
-            showBoardImage (ปิดไว้จนกว่าจะได้ขนาดรูป + hex metrics)
-          </label>
-
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={smallMap}
-              onChange={(e) => setSmallMap(e.target.checked)}
-            />
-            small map (2–3p)
+            showBoardImage
           </label>
 
           <label className="flex items-center gap-2 text-sm">
@@ -227,7 +224,7 @@ export function ThroughTheDesertLayoutDemoPage() {
               checked={showLabels}
               onChange={(e) => setShowLabels(e.target.checked)}
             />
-            show hex ids
+            show col,row labels
           </label>
 
           <div className="flex flex-wrap gap-2">
@@ -237,7 +234,7 @@ export function ThroughTheDesertLayoutDemoPage() {
             <Button
               type="button"
               variant="ghost"
-              onClick={() => setLayout(structuredClone(DEFAULT_THROUGH_THE_DESERT_LAYOUT))}
+              onClick={() => setLayout(structuredClone(layoutForBoardSide(boardSide)))}
             >
               Reset
             </Button>

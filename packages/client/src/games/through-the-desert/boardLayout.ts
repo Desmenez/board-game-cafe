@@ -1,82 +1,107 @@
 /**
  * Through the Desert hex overlay — tune against printed board art at
- * `/dev/through-the-desert-layout`. Defaults render a pure SVG/CSS grid
- * with no board image until hex size / origin are calibrated.
+ * `/dev/through-the-desert-layout`. Defaults match the Allplay 2024 mountain
+ * side (board-day) grid fit.
  */
-export type TtdHexOrientation = 'pointy' | 'flat';
 
-export type TtdBoardTheme = 'none' | 'day' | 'night';
+import { TTD_BOARD_DAY, TTD_BOARD_NIGHT, type TtdBoardMetrics, type TtdOffsetParity } from 'shared';
+import type { TtdBoardSide } from 'shared';
+
+export type TtdHexOrientation = 'flat';
+
+export type TtdBoardTheme = 'day' | 'night';
 
 export interface ThroughTheDesertBoardLayout {
-  /** Flat-to-flat hex size as % of the board box width. */
-  hexSize: number;
-  /** Axial (0,0) center X as % of board box width. */
-  originX: number;
-  /** Axial (0,0) center Y as % of board box height. */
-  originY: number;
+  /** Image pixel width of the printed board art. */
+  imageWidth: number;
+  /** Image pixel height of the printed board art. */
+  imageHeight: number;
+  columnSpacing: number;
+  rowSpacing: number;
+  latticeOriginX: number;
+  latticeOriginY: number;
+  shiftedParity: TtdOffsetParity;
+  /** Printed hex width (point-to-point) in image pixels. */
+  hexWidth: number;
+  /** Printed hex height (flat-to-flat) in image pixels. */
+  hexHeight: number;
   orientation: TtdHexOrientation;
-  /** Extra column shift in hex units (aligns printed grid). */
-  colOffset: number;
-  /** Extra row shift in hex units. */
-  rowOffset: number;
   /**
-   * When false (default), ignore board art and draw the procedural desert.
-   * Flip on in the layout lab once image size + hex metrics arrive.
+   * When false, ignore board art and draw a flat desert fill.
+   * Defaults on — printed art is the play surface.
    */
   showBoardImage: boolean;
   boardTheme: TtdBoardTheme;
-  /** Camel / leader token size as % of hexSize. */
+  /** Camel / leader token size as % of hexWidth. */
   camelSize: number;
-  /** Oasis palm size as % of hexSize. */
+  /** Oasis palm size as % of hexWidth. */
   oasisSize: number;
-  /** Water-hole token size as % of hexSize. */
+  /** Water-hole token size as % of hexWidth. */
   waterSize: number;
 }
 
-export const DEFAULT_THROUGH_THE_DESERT_LAYOUT: ThroughTheDesertBoardLayout = {
-  hexSize: 5.2,
-  originX: 50,
-  originY: 50,
-  orientation: 'pointy',
-  colOffset: 0,
-  rowOffset: 0,
-  showBoardImage: false,
-  boardTheme: 'none',
-  camelSize: 88,
-  oasisSize: 70,
-  waterSize: 42,
-};
+function fromMetrics(metrics: TtdBoardMetrics, theme: TtdBoardTheme): ThroughTheDesertBoardLayout {
+  return {
+    imageWidth: metrics.imageWidth,
+    imageHeight: metrics.imageHeight,
+    columnSpacing: metrics.columnSpacing,
+    rowSpacing: metrics.rowSpacing,
+    latticeOriginX: metrics.latticeOriginX,
+    latticeOriginY: metrics.latticeOriginY,
+    shiftedParity: metrics.shiftedParity,
+    hexWidth: metrics.hexWidth,
+    hexHeight: metrics.hexHeight,
+    orientation: 'flat',
+    showBoardImage: true,
+    boardTheme: theme,
+    camelSize: 72,
+    oasisSize: 70,
+    waterSize: 42,
+  };
+}
+
+export const DEFAULT_THROUGH_THE_DESERT_LAYOUT: ThroughTheDesertBoardLayout = fromMetrics(
+  TTD_BOARD_DAY,
+  'day',
+);
+
+export const NIGHT_THROUGH_THE_DESERT_LAYOUT: ThroughTheDesertBoardLayout = fromMetrics(
+  TTD_BOARD_NIGHT,
+  'night',
+);
+
+export function layoutForBoardSide(side: TtdBoardSide): ThroughTheDesertBoardLayout {
+  return side === 'night'
+    ? structuredClone(NIGHT_THROUGH_THE_DESERT_LAYOUT)
+    : structuredClone(DEFAULT_THROUGH_THE_DESERT_LAYOUT);
+}
 
 export type TtdLayoutPoint = { left: number; top: number };
 
-/**
- * Center of an axial hex as % of the board box.
- * Pointy-top: width = size, height = size * √3/2 * 2 / (√3/2 wait) —
- * Using size as the horizontal width (flat-to-flat for flat-top, or vertex width for pointy).
- *
- * Pointy-top (redblobgames):
- *   x = size * √3 * (q + r/2)
- *   y = size * 3/2 * r
- * where size is the hex outer radius (center → vertex).
- *
- * We treat `hexSize` as that radius, expressed as % of board width for x,
- * and scaled by board aspect for y via the same % units (square % box assumed
- * for lab; board CSS keeps aspect).
- */
+/** Centre of an offset hex as % of the board image box. */
 export function ttdHexCenter(
   layout: ThroughTheDesertBoardLayout,
-  q: number,
-  r: number,
+  col: number,
+  row: number,
 ): TtdLayoutPoint {
-  const q2 = q + layout.colOffset;
-  const r2 = r + layout.rowOffset;
-  const size = layout.hexSize;
-  if (layout.orientation === 'pointy') {
-    const x = size * Math.sqrt(3) * (q2 + r2 / 2);
-    const y = size * (3 / 2) * r2;
-    return { left: layout.originX + x, top: layout.originY + y };
-  }
-  const x = size * (3 / 2) * q2;
-  const y = size * Math.sqrt(3) * (r2 + q2 / 2);
-  return { left: layout.originX + x, top: layout.originY + y };
+  const colIsShifted = layout.shiftedParity === 'even' ? (col & 1) === 0 : (col & 1) === 1;
+  const originIsShifted = layout.shiftedParity === 'even';
+  const x = layout.latticeOriginX + col * layout.columnSpacing;
+  const y =
+    layout.latticeOriginY +
+    row * layout.rowSpacing +
+    (colIsShifted ? layout.rowSpacing / 2 : 0) -
+    (originIsShifted ? layout.rowSpacing / 2 : 0);
+  return {
+    left: (x / layout.imageWidth) * 100,
+    top: (y / layout.imageHeight) * 100,
+  };
+}
+
+export function ttdHexWidthPct(layout: ThroughTheDesertBoardLayout): number {
+  return (layout.hexWidth / layout.imageWidth) * 100;
+}
+
+export function ttdHexHeightPct(layout: ThroughTheDesertBoardLayout): number {
+  return (layout.hexHeight / layout.imageHeight) * 100;
 }

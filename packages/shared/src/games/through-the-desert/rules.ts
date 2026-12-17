@@ -5,6 +5,7 @@ import {
   TTD_LARGEST_CARAVAN_SOLE,
   TTD_LARGEST_CARAVAN_TIE,
   TTD_OASIS_POINTS,
+  type TtdBoardSide,
   type TtdCamelColour,
   type TtdEnclosure,
   type TtdHexState,
@@ -43,30 +44,34 @@ function isEmptyForFlood(hex: TtdHexState): boolean {
   return hex.piece == null && !hex.enclosed;
 }
 
+function sideOf(state: TtdState): TtdBoardSide {
+  return state.boardSide;
+}
+
 /** True if hex is a mountain or outside the active map (board edge for flood purposes). */
-function isBlockingBorder(hexId: number, smallMap: boolean): boolean {
-  const meta = ttdHex(hexId);
+function isBlockingBorder(side: TtdBoardSide, hexId: number): boolean {
+  const meta = ttdHex(side, hexId);
   if (!meta) return true;
   if (meta.terrain === 'mountain') return true;
-  if (smallMap && !meta.inSmallMap) return true;
   return false;
 }
 
 export function ttdLegalLeaderHexIds(state: TtdState): number[] {
+  const side = sideOf(state);
   const leaderHexIds = new Set(state.hexes.filter((h) => h.piece?.isLeader).map((h) => h.id));
   const oasisHexIds = new Set(state.hexes.filter((h) => h.hasOasis).map((h) => h.id));
 
   return state.hexes
     .filter((hex) => {
-      const meta = ttdHex(hex.id);
-      if (!meta || !ttdIsInPlay(meta, state.smallMap)) return false;
+      const meta = ttdHex(side, hex.id);
+      if (!meta || !ttdIsInPlay(meta)) return false;
       if (hex.piece) return false;
       if (hex.hasOasis) return false;
       if (hex.waterToken != null) return false;
       if (hex.enclosed) return false;
       // Not adjacent to oasis or any leader
-      for (const n of ttdNeighbors(hex.id)) {
-        if (!ttdIsInPlay(n, state.smallMap) && n.terrain !== 'mountain') continue;
+      for (const n of ttdNeighbors(side, hex.id)) {
+        if (!ttdIsInPlay(n) && n.terrain !== 'mountain') continue;
         if (oasisHexIds.has(n.id)) return false;
         if (leaderHexIds.has(n.id)) return false;
       }
@@ -102,6 +107,7 @@ export function ttdLegalCamelHexIds(
   playerId: string,
   colour: TtdCamelColour,
 ): number[] {
+  const side = sideOf(state);
   const seat = state.players[playerId];
   if (!seat?.colours.includes(colour)) return [];
   if ((state.supply[colour] ?? 0) <= 0) return [];
@@ -121,21 +127,21 @@ export function ttdLegalCamelHexIds(
 
   const candidates = new Set<number>();
   for (const id of mine) {
-    for (const n of ttdNeighbors(id)) {
-      if (!ttdIsInPlay(n, state.smallMap)) continue;
+    for (const n of ttdNeighbors(side, id)) {
+      if (!ttdIsInPlay(n)) continue;
       candidates.add(n.id);
     }
   }
 
   return [...candidates].filter((id) => {
     const hex = state.hexes[id];
-    const meta = ttdHex(id);
-    if (!hex || !meta || !ttdIsInPlay(meta, state.smallMap)) return false;
+    const meta = ttdHex(side, id);
+    if (!hex || !meta || !ttdIsInPlay(meta)) return false;
     if (hex.piece) return false;
     if (hex.hasOasis) return false;
     if (hex.enclosed) return false;
     // Must not be adjacent to another player's same-colour caravan
-    for (const n of ttdNeighbors(id)) {
+    for (const n of ttdNeighbors(side, id)) {
       if (enemySame.has(n.id)) return false;
     }
     return true;
@@ -158,11 +164,12 @@ export function ttdDetectEnclosures(
   colour: TtdCamelColour,
   fromHexId: number,
 ): TtdEnclosure[] {
+  const side = sideOf(state);
   const visited = new Set<number>();
   const found: TtdEnclosure[] = [];
 
-  for (const n of ttdNeighbors(fromHexId)) {
-    if (!ttdIsInPlay(n, state.smallMap)) continue;
+  for (const n of ttdNeighbors(side, fromHexId)) {
+    if (!ttdIsInPlay(n)) continue;
     const start = state.hexes[n.id];
     if (!start || !isEmptyForFlood(start)) continue;
     if (visited.has(n.id)) continue;
@@ -175,8 +182,8 @@ export function ttdDetectEnclosures(
     while (queue.length > 0) {
       const cur = queue.shift()!;
       region.push(cur);
-      for (const nb of ttdNeighbors(cur)) {
-        if (isBlockingBorder(nb.id, state.smallMap)) continue;
+      for (const nb of ttdNeighbors(side, cur)) {
+        if (isBlockingBorder(side, nb.id)) continue;
         const cell = state.hexes[nb.id];
         if (!cell) continue;
         if (cell.piece) {
@@ -196,7 +203,7 @@ export function ttdDetectEnclosures(
 
     // Region must actually touch this caravan (at least one neighbour is ours).
     const touchesCaravan = region.some((id) =>
-      ttdNeighbors(id).some((nb) => {
+      ttdNeighbors(side, id).some((nb) => {
         const cell = state.hexes[nb.id];
         return cell?.piece?.playerId === playerId && cell.piece.colour === colour;
       }),
@@ -220,8 +227,12 @@ export function ttdDetectEnclosures(
   return found;
 }
 
-export function ttdAdjacentOasisIds(hexId: number, hexes: readonly TtdHexState[]): number[] {
-  return ttdNeighbors(hexId)
+export function ttdAdjacentOasisIds(
+  side: TtdBoardSide,
+  hexId: number,
+  hexes: readonly TtdHexState[],
+): number[] {
+  return ttdNeighbors(side, hexId)
     .filter((n) => hexes[n.id]?.hasOasis)
     .map((n) => n.id);
 }

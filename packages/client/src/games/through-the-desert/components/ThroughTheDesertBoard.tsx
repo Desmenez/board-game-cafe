@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { TTD_HEXES, type TtdCamelColour, type TtdRiderColour, type TtdWaterValue } from 'shared';
+import {
+  ttdHexesForSide,
+  type TtdBoardSide,
+  type TtdCamelColour,
+  type TtdRiderColour,
+  type TtdWaterValue,
+} from 'shared';
 import { cn } from '../../../utils/cn';
 import {
   TTD_CAMEL_HEX,
@@ -12,7 +18,10 @@ import {
 } from '../art';
 import {
   DEFAULT_THROUGH_THE_DESERT_LAYOUT,
+  layoutForBoardSide,
   ttdHexCenter,
+  ttdHexHeightPct,
+  ttdHexWidthPct,
   type ThroughTheDesertBoardLayout,
 } from '../boardLayout';
 import '../through-the-desert.css';
@@ -32,10 +41,10 @@ export type TtdBoardHex = {
 
 type Props = {
   layout?: ThroughTheDesertBoardLayout;
+  boardSide?: TtdBoardSide;
   hexes: readonly TtdBoardHex[];
   /** playerId → rider colour for ownership rings / leaders */
   riderByPlayer: Record<string, TtdRiderColour>;
-  smallMap?: boolean;
   legalHexIds?: readonly number[];
   selectedHexId?: number | null;
   showWaterValues?: boolean;
@@ -43,13 +52,13 @@ type Props = {
   onHexClick?: (hexId: number) => void;
 };
 
-function hexPolygonPoints(orientation: 'pointy' | 'flat'): string {
-  // Unit hex centered at 50,50 in a 100×100 viewBox
+function hexPolygonPoints(): string {
+  // Flat-top unit hex centered at 50,50 in a 100×100 viewBox
   const pts: string[] = [];
   for (let i = 0; i < 6; i += 1) {
-    const angle = ((orientation === 'pointy' ? 30 : 0) + i * 60) * (Math.PI / 180);
-    const x = 50 + 48 * Math.cos(angle);
-    const y = 50 + 48 * Math.sin(angle);
+    const angle = i * 60 * (Math.PI / 180);
+    const x = 50 + 50 * Math.cos(angle);
+    const y = 50 + 50 * Math.sin(angle);
     pts.push(`${x.toFixed(2)},${y.toFixed(2)}`);
   }
   return pts.join(' ');
@@ -61,45 +70,18 @@ function ImgOrFallback({
   style,
   fallback,
   animate,
-  /** When true, always paint `fallback` and optionally overlay Cloudinary art. */
-  stubPrimary = false,
 }: {
   src: string;
   className?: string;
   style?: CSSProperties;
   fallback: ReactNode;
   animate?: boolean;
-  stubPrimary?: boolean;
 }) {
   const [failed, setFailed] = useState(!src);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
   }, []);
-
-  if (stubPrimary) {
-    return (
-      <span
-        className={cn(
-          'ttd-token-slot',
-          animate && mounted.current && 'ttd-token--enter',
-          className,
-        )}
-        style={style}
-      >
-        <span className="ttd-token-stub-primary">{fallback}</span>
-        {!failed && src ? (
-          <img
-            className="ttd-token-img ttd-token-img--overlay"
-            src={src}
-            alt=""
-            draggable={false}
-            onError={() => setFailed(true)}
-          />
-        ) : null}
-      </span>
-    );
-  }
 
   if (failed) {
     return (
@@ -165,41 +147,44 @@ function CamelStub({
 }
 
 export function ThroughTheDesertBoard({
-  layout = DEFAULT_THROUGH_THE_DESERT_LAYOUT,
+  layout: layoutProp,
+  boardSide = 'day',
   hexes,
   riderByPlayer,
-  smallMap = false,
   legalHexIds = [],
   selectedHexId = null,
   showWaterValues = false,
   showLabels = false,
   onHexClick,
 }: Props) {
+  const layout = layoutProp ?? layoutForBoardSide(boardSide) ?? DEFAULT_THROUGH_THE_DESERT_LAYOUT;
+  const side: TtdBoardSide = layout.boardTheme === 'night' ? 'night' : boardSide;
+  const staticHexes = ttdHexesForSide(side);
   const legal = new Set(legalHexIds);
   const byId = new Map(hexes.map((h) => [h.id, h]));
-  const poly = hexPolygonPoints(layout.orientation);
-  const showArt =
-    layout.showBoardImage &&
-    layout.boardTheme !== 'none' &&
-    Boolean(ttdBoardSrc(layout.boardTheme));
+  const poly = hexPolygonPoints();
+  const showArt = layout.showBoardImage && Boolean(ttdBoardSrc(layout.boardTheme));
+  const hexW = ttdHexWidthPct(layout);
+  const hexH = ttdHexHeightPct(layout);
 
-  const boardStyle: CSSProperties | undefined = showArt
-    ? { backgroundImage: `url("${ttdBoardSrc(layout.boardTheme as 'day' | 'night')}")` }
-    : undefined;
-
-  const hexPct = layout.hexSize * 2; // diameter ≈ 2 * radius
+  const boardStyle: CSSProperties = {
+    aspectRatio: `${layout.imageWidth} / ${layout.imageHeight}`,
+    ...(showArt ? { backgroundImage: `url("${ttdBoardSrc(layout.boardTheme)}")` } : undefined),
+  };
 
   return (
-    <div className={cn('ttd-board', showArt && 'ttd-board--has-art')} style={boardStyle}>
+    <div
+      className={cn('ttd-board', showArt && 'ttd-board--has-art', !showArt && 'ttd-board--plain')}
+      style={boardStyle}
+    >
       <div className="ttd-board__field">
-        {TTD_HEXES.map((meta) => {
+        {staticHexes.map((meta) => {
           const state = byId.get(meta.id);
-          const outOfPlay = smallMap && !meta.inSmallMap && meta.terrain !== 'mountain';
-          const point = ttdHexCenter(layout, meta.q, meta.r);
+          const point = ttdHexCenter(layout, meta.col, meta.row);
           const isLegal = legal.has(meta.id);
           const selected = selectedHexId === meta.id;
           const terrain = meta.terrain;
-          const clickable = Boolean(onHexClick) && !outOfPlay && terrain !== 'mountain';
+          const clickable = Boolean(onHexClick) && terrain !== 'mountain';
 
           return (
             <button
@@ -208,7 +193,7 @@ export function ThroughTheDesertBoard({
               className={cn(
                 'ttd-hex',
                 `ttd-hex--${terrain}`,
-                outOfPlay && 'ttd-hex--out',
+                showArt && 'ttd-hex--overlay',
                 state?.enclosed && 'ttd-hex--enclosed',
                 isLegal && 'ttd-hex--legal',
                 selected && 'ttd-hex--selected',
@@ -217,32 +202,36 @@ export function ThroughTheDesertBoard({
               style={{
                 left: `${point.left}%`,
                 top: `${point.top}%`,
-                width: `${hexPct}%`,
-                aspectRatio: '1',
+                width: `${hexW}%`,
+                height: `${hexH}%`,
               }}
               disabled={!clickable}
               onClick={() => onHexClick?.(meta.id)}
               aria-label={`hex ${meta.id}`}
             >
-              <svg className="ttd-hex__shape" viewBox="0 0 100 100" aria-hidden>
+              <svg
+                className="ttd-hex__shape"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden
+              >
                 <polygon points={poly} />
               </svg>
               {showLabels ? (
-                <span className="absolute inset-0 grid place-items-center text-[0.45rem] opacity-60">
-                  {meta.id}
+                <span className="absolute inset-0 grid place-items-center text-[0.45rem] opacity-80">
+                  {meta.col},{meta.row}
                 </span>
               ) : null}
             </button>
           );
         })}
 
-        <div className="ttd-board__tokens" aria-hidden={false}>
+        <div className="ttd-board__tokens">
           {hexes.map((hex) => {
-            const meta = TTD_HEXES[hex.id];
+            const meta = staticHexes[hex.id];
             if (!meta) return null;
-            if (smallMap && !meta.inSmallMap && meta.terrain !== 'mountain') return null;
-            const point = ttdHexCenter(layout, meta.q, meta.r);
-            const tokenW = layout.hexSize * 2;
+            const point = ttdHexCenter(layout, meta.col, meta.row);
+            const tokenW = hexW;
 
             return (
               <span key={`tok-${hex.id}`}>
@@ -344,7 +333,6 @@ function CamelToken({
       src={src}
       className="ttd-token ttd-token--camel"
       animate
-      stubPrimary
       style={{ left: `${left}%`, top: `${top}%`, width: `${sizePct}%` }}
       fallback={stub}
     />

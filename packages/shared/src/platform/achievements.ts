@@ -838,11 +838,11 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
   }),
   ...gameCosmeticTrack('through-the-desert', 'Through the Desert', 'ข้ามทะเลทรายไป!', {
     // Media Library folder: board-game-cafe-achievements/through-the-desert/
-    // Version ids TBD — public ids ready for upload.
-    icon: 'board-game-cafe-achievements/through-the-desert/icon',
-    plate1: 'board-game-cafe-achievements/through-the-desert/plate-1',
-    chip: 'board-game-cafe-achievements/through-the-desert/chip',
-    plate2: 'board-game-cafe-achievements/through-the-desert/plate-2.mp4',
+    // Public ids are top-level `through-the-desert-*` (plate-2 is an 8s mp4).
+    icon: 'v1797521057/through-the-desert-icon',
+    plate1: 'v1797521057/through-the-desert-plate-1',
+    chip: 'v1797521058/through-the-desert-chip',
+    plate2: 'v1797521063/through-the-desert-plate-2.mp4',
   }),
 ];
 
