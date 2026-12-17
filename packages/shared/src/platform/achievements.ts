@@ -823,12 +823,11 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797497913/cant-stop-chip',
     plate2: 'v1797497920/cant-stop-plate-2.mp4',
   }),
-  // Art may land later under board-game-cafe-achievements/quoridor/
   ...gameCosmeticTrack('quoridor', 'Quoridor', 'ทางตันแล้วจ้า!', {
-    icon: 'board-game-cafe-achievements/quoridor/quoridor-icon',
-    plate1: 'board-game-cafe-achievements/quoridor/quoridor-plate-1',
-    chip: 'board-game-cafe-achievements/quoridor/quoridor-chip',
-    plate2: 'board-game-cafe-achievements/quoridor/quoridor-plate-2.mp4',
+    icon: 'v1797500885/quoridor-icon',
+    plate1: 'v1797500887/quoridor-plate-1',
+    chip: 'v1797500889/quoridor-chip',
+    plate2: 'v1797500893/quoridor-plate-2.mp4',
   }),
 ];
 

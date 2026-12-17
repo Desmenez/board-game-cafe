@@ -1026,7 +1026,7 @@ export const imageMap = {
     board: cloudinaryImage('v1797497364/board-game-cafe/cant-stop/board'),
   },
   quoridor: {
-    cover: cloudinaryImage('board-game-cafe/quoridor/cover'),
+    cover: cloudinaryImage('v1797500529/board-game-cafe/quoridor/cover'),
   },
   spots: (() => {
     const base = 'board-game-cafe/spots';
