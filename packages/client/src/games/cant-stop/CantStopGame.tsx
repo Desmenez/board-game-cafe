@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import type {
-  CantStopAction,
-  CantStopColumn,
-  CantStopPairingOption,
-  CantStopPlayerView,
+import {
+  CANT_STOP_COLOR_HEX,
+  CANT_STOP_COLOR_LABEL,
+  type CantStopAction,
+  type CantStopColumn,
+  type CantStopPairingOption,
+  type CantStopPlayerView,
 } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
 import { PlayerRosterStrip } from '../../components/player-roster';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { CANT_STOP_COLOR_LABEL } from './art';
+import './cant-stop.css';
 import { CantStopActionPanel } from './components/CantStopActionPanel';
+import { CantStopActivityPanel } from './components/CantStopActivityPanel';
 import { CantStopBoard } from './components/CantStopBoard';
+import { CantStopBustOverlay } from './components/CantStopBustOverlay';
 import { buildCantStopRosterSeats } from './components/cantStopRosterSeats';
 
 type Props = {
@@ -86,34 +90,45 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
         seats={rosterSeats}
       />
 
-      <section className="card space-y-3 p-3 sm:p-4">
-        <p
-          className={`text-center text-sm ${view.lastBust ? 'font-semibold text-[var(--color-error)]' : 'text-ink-2'}`}
-        >
-          {view.lastEvent}
-        </p>
-        <CantStopBoard
-          players={view.players}
-          claimedColumns={view.claimedColumns}
-          runners={view.runners}
-          highlightColumns={highlightColumns}
-          className="mx-auto max-w-xl"
-        />
-        <CantStopActionPanel
-          view={view}
-          isMyTurn={isMyTurn}
-          onRoll={() => send({ type: 'roll' })}
-          onStop={() => send({ type: 'stop' })}
-          onChoose={(optionId) => send({ type: 'choose-pairing', optionId })}
-          onHighlightOption={setHoverOption}
-        />
-        {me ? (
-          <p className="text-center text-xs text-ink-3">
-            สีของคุณ: {CANT_STOP_COLOR_LABEL[me.color]} · เคลม {me.claimCount}/3 · ตัววิ่งขาว =
-            ความคืบหน้าเทิร์นนี้
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+        <section className="card min-w-0 flex-1 space-y-3 p-3 sm:p-4">
+          <p
+            className={`text-center text-sm ${view.lastBust ? 'font-semibold text-[var(--color-error)]' : 'text-ink-2'}`}
+          >
+            {view.lastEvent}
           </p>
-        ) : null}
-      </section>
+          <CantStopBoard
+            players={view.players}
+            claimedColumns={view.claimedColumns}
+            runners={view.runners}
+            highlightColumns={highlightColumns}
+            className="mx-auto max-w-xl"
+          >
+            <CantStopBustOverlay bustInfo={view.lastBustInfo} />
+          </CantStopBoard>
+          <CantStopActionPanel
+            view={view}
+            isMyTurn={isMyTurn}
+            onRoll={() => send({ type: 'roll' })}
+            onStop={() => send({ type: 'stop' })}
+            onChoose={(optionId) => send({ type: 'choose-pairing', optionId })}
+            onHighlightOption={setHoverOption}
+          />
+          {me ? (
+            <p className="flex flex-wrap items-center justify-center gap-2 text-center text-xs text-ink-3">
+              <span
+                className="inline-block size-2.5 rounded-full border border-black/30"
+                style={{ background: CANT_STOP_COLOR_HEX[me.color] }}
+                aria-hidden
+              />
+              สีของคุณ: {CANT_STOP_COLOR_LABEL[me.color]} · เคลม {me.claimCount}/3 · ตัววิ่งขาว =
+              ความคืบหน้าเทิร์นนี้
+            </p>
+          ) : null}
+        </section>
+
+        <CantStopActivityPanel view={view} myId={myId} />
+      </div>
 
       {view.phase === 'game_over' ? (
         <GameOverModal
@@ -144,16 +159,7 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
                   >
                     <span
                       className="inline-block size-3.5 shrink-0 rounded-full border border-black/30"
-                      style={{
-                        background:
-                          player.color === 'red'
-                            ? '#e24b4b'
-                            : player.color === 'blue'
-                              ? '#3d7fd9'
-                              : player.color === 'green'
-                                ? '#2f9e6b'
-                                : '#e0b12a',
-                      }}
+                      style={{ background: CANT_STOP_COLOR_HEX[player.color] }}
                       aria-hidden
                     />
                     <PlayerIdentity

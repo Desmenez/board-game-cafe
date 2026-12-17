@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+import { CANT_STOP_COLOR_HEX, type CantStopBustInfo, type CantStopColumn } from 'shared';
+import { cn } from '../../../utils/cn';
+import {
+  DEFAULT_CANT_STOP_LAYOUT,
+  type CantStopBoardLayout,
+  cantStopSpacePos,
+} from '../boardLayout';
+
+const BUST_MS = 2500;
+
+type Props = {
+  bustInfo: CantStopBustInfo | null;
+  layout?: CantStopBoardLayout;
+  /** When true, keep showing (layout lab preview). */
+  forceShow?: boolean;
+  className?: string;
+};
+
+/**
+ * Board-centered bust banner (~2.5s) + flash of lost runner positions.
+ * Fires once per `bustInfo.seq` so every client (including waiters) sees it.
+ */
+export function CantStopBustOverlay({
+  bustInfo,
+  layout = DEFAULT_CANT_STOP_LAYOUT,
+  forceShow,
+  className,
+}: Props) {
+  const [visibleSeq, setVisibleSeq] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (forceShow && bustInfo) {
+      setVisibleSeq(bustInfo.seq);
+      return;
+    }
+    if (!bustInfo) return;
+    setVisibleSeq(bustInfo.seq);
+    const timer = window.setTimeout(() => {
+      setVisibleSeq((current) => (current === bustInfo.seq ? null : current));
+    }, BUST_MS);
+    return () => window.clearTimeout(timer);
+  }, [bustInfo?.seq, forceShow, bustInfo]);
+
+  const show = Boolean(bustInfo && (forceShow || visibleSeq === bustInfo.seq));
+  if (!show || !bustInfo) return null;
+
+  const lostEntries = Object.entries(bustInfo.lostRunners) as Array<[string, number]>;
+
+  return (
+    <div
+      className={cn('pointer-events-none absolute inset-0 z-20 overflow-hidden', className)}
+      aria-live="assertive"
+    >
+      {lostEntries.map(([colStr, space]) => {
+        const col = Number(colStr) as CantStopColumn;
+        const pos = cantStopSpacePos(layout, col, space);
+        if (!pos) return null;
+        return (
+          <div
+            key={`lost-${col}-${space}`}
+            className="cant-stop-runner-flash absolute rounded-full border-2 border-white bg-white/90"
+            style={{
+              left: `${pos.left}%`,
+              top: `${pos.top}%`,
+              width: `${layout.pieceSize * 1.15}%`,
+              height: `${layout.pieceSize * 1.15}%`,
+            }}
+            aria-hidden
+          />
+        );
+      })}
+
+      <div
+        className={cn(
+          'cant-stop-bust-banner absolute top-1/2 left-1/2 w-[min(92%,22rem)] -translate-x-1/2 -translate-y-1/2',
+          'rounded-2xl border-2 border-red-400 bg-red-950/95 px-4 py-3 text-center shadow-2xl',
+        )}
+      >
+        <p className="text-[11px] font-bold tracking-[0.2em] text-red-300 uppercase">บัส!</p>
+        <p className="mt-1 flex items-center justify-center gap-2 font-display text-lg font-bold text-white">
+          <span
+            className="inline-block size-3 rounded-full border border-black/40"
+            style={{ background: CANT_STOP_COLOR_HEX[bustInfo.color] }}
+            aria-hidden
+          />
+          {bustInfo.playerName}
+        </p>
+        <div className="mt-2 flex justify-center gap-1.5">
+          {bustInfo.dice.map((face, i) => (
+            <span
+              key={`bust-die-${i}-${face}`}
+              className="flex size-9 items-center justify-center rounded-md border border-red-300/40 bg-red-900/80 font-display text-lg font-bold text-white"
+            >
+              {face}
+            </span>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-red-100">
+          ทอยได้ {bustInfo.dice.join('-')} — ตัววิ่งหาย หมดตา
+        </p>
+      </div>
+    </div>
+  );
+}

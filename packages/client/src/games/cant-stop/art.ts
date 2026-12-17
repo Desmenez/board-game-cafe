@@ -1,19 +1,7 @@
-import type { CantStopColor } from 'shared';
+import { CANT_STOP_COLOR_HEX, CANT_STOP_COLOR_LABEL } from 'shared';
 import { imageMap } from '../../imageMap';
 
-export const CANT_STOP_COLOR_HEX: Record<CantStopColor, string> = {
-  red: '#e24b4b',
-  blue: '#3d7fd9',
-  green: '#2f9e6b',
-  yellow: '#e0b12a',
-};
-
-export const CANT_STOP_COLOR_LABEL: Record<CantStopColor, string> = {
-  red: 'แดง',
-  blue: 'น้ำเงิน',
-  green: 'เขียว',
-  yellow: 'เหลือง',
-};
+export { CANT_STOP_COLOR_HEX, CANT_STOP_COLOR_LABEL };
 
 export function cantStopCoverUrl(): string {
   return imageMap.cantStop.cover;

@@ -1,4 +1,9 @@
-import type { CantStopPairingOption, CantStopPlayerView } from 'shared';
+import {
+  cantStopFormatMoves,
+  cantStopFormatPairSums,
+  type CantStopPairingOption,
+  type CantStopPlayerView,
+} from 'shared';
 import { Button } from '../../../components/ui';
 import { cn } from '../../../utils/cn';
 
@@ -17,14 +22,76 @@ function formatPairs(option: CantStopPairingOption): string {
   return `(${a[0]}+${a[1]}=${option.sums[0]}) · (${b[0]}+${b[1]}=${option.sums[1]})`;
 }
 
-function formatMoves(option: CantStopPairingOption): string {
-  if (option.moves.length === 2 && option.moves[0] === option.moves[1]) {
-    return `เดิน ${option.moves[0]} สองขั้น`;
-  }
-  if (option.moves.length === 2) {
-    return `เดิน ${option.moves[0]} และ ${option.moves[1]}`;
-  }
-  return `เดินเฉพาะ ${option.moves[0]}`;
+function PairingList({
+  options,
+  interactive,
+  onChoose,
+  onHighlightOption,
+}: {
+  options: CantStopPairingOption[];
+  interactive: boolean;
+  onChoose?: (optionId: string) => void;
+  onHighlightOption?: (option: CantStopPairingOption | null) => void;
+}) {
+  if (options.length === 0) return null;
+  return (
+    <ul className="space-y-2">
+      {options.map((option) => {
+        const body = (
+          <>
+            <p className="font-semibold text-ink">
+              {cantStopFormatPairSums(option.sums)} → {cantStopFormatMoves(option.moves)}
+            </p>
+            <p className="text-xs text-ink-3">{formatPairs(option)}</p>
+          </>
+        );
+        if (!interactive) {
+          return (
+            <li
+              key={option.id}
+              className="w-full rounded-lg border border-rule/70 bg-paper-2/70 px-3 py-2 text-left opacity-90"
+            >
+              {body}
+            </li>
+          );
+        }
+        return (
+          <li key={option.id}>
+            <button
+              type="button"
+              className={cn(
+                'w-full rounded-lg border border-rule bg-paper-2 px-3 py-2 text-left transition',
+                'hover:border-[var(--color-pear)] hover:bg-paper-3',
+                'focus-visible:border-[var(--color-pear)] focus-visible:outline-none',
+              )}
+              onClick={() => onChoose?.(option.id)}
+              onMouseEnter={() => onHighlightOption?.(option)}
+              onMouseLeave={() => onHighlightOption?.(null)}
+              onFocus={() => onHighlightOption?.(option)}
+              onBlur={() => onHighlightOption?.(null)}
+            >
+              {body}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function DiceFaces({ dice }: { dice: [number, number, number, number] }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {dice.map((face, i) => (
+        <span
+          key={`die-${i}-${face}`}
+          className="flex size-10 items-center justify-center rounded-lg border border-rule bg-paper-2 font-display text-xl font-bold text-ink shadow-sm"
+        >
+          {face}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 export function CantStopActionPanel({
@@ -37,51 +104,28 @@ export function CantStopActionPanel({
 }: Props) {
   if (view.phase === 'game_over') return null;
 
-  if (!isMyTurn) {
-    return (
-      <p className="text-center text-sm text-ink-2">
-        รอผู้เล่นคนอื่น{view.turnPhase === 'choose' ? 'เลือกคู่' : 'ทอย / หยุด'}
-      </p>
-    );
-  }
-
   if (view.turnPhase === 'choose' && view.dice) {
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {view.dice.map((face, i) => (
-            <span
-              key={`die-${i}-${face}`}
-              className="flex size-10 items-center justify-center rounded-lg border border-rule bg-paper-2 font-display text-xl font-bold text-ink shadow-sm"
-            >
-              {face}
-            </span>
-          ))}
-        </div>
-        <p className="text-center text-sm text-ink-2">เลือกคู่ผลรวมที่ถูกกฎหมาย</p>
-        <ul className="space-y-2">
-          {view.pairingOptions.map((option) => (
-            <li key={option.id}>
-              <button
-                type="button"
-                className={cn(
-                  'w-full rounded-lg border border-rule bg-paper-2 px-3 py-2 text-left transition',
-                  'hover:border-[var(--color-pear)] hover:bg-paper-3',
-                  'focus-visible:border-[var(--color-pear)] focus-visible:outline-none',
-                )}
-                onClick={() => onChoose(option.id)}
-                onMouseEnter={() => onHighlightOption?.(option)}
-                onMouseLeave={() => onHighlightOption?.(null)}
-                onFocus={() => onHighlightOption?.(option)}
-                onBlur={() => onHighlightOption?.(null)}
-              >
-                <p className="font-semibold text-ink">{formatMoves(option)}</p>
-                <p className="text-xs text-ink-3">{formatPairs(option)}</p>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <DiceFaces dice={view.dice} />
+        <p className="text-center text-sm text-ink-2">
+          {isMyTurn ? 'เลือกคู่ผลรวมที่ถูกกฎหมาย' : 'รอผู้เล่นคนอื่นเลือกคู่ — ตัวเลือกด้านล่าง'}
+        </p>
+        <PairingList
+          options={view.pairingOptions}
+          interactive={isMyTurn}
+          onChoose={onChoose}
+          onHighlightOption={onHighlightOption}
+        />
       </div>
+    );
+  }
+
+  if (!isMyTurn) {
+    return (
+      <p className="text-center text-sm text-ink-2">
+        รอผู้เล่นคนอื่น{view.turnPhase === 'decide' ? 'ทอยต่อหรือหยุด' : 'ทอยลูกเต๋า'}
+      </p>
     );
   }
 

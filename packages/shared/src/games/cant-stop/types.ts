@@ -32,7 +32,50 @@ export const CANT_STOP_COLUMN_LENGTH: Record<CantStopColumn, number> = {
 export const CANT_STOP_COLORS = ['red', 'blue', 'green', 'yellow'] as const;
 export type CantStopColor = (typeof CANT_STOP_COLORS)[number];
 
+/** Single source of truth: color id → board marker hex. */
+export const CANT_STOP_COLOR_HEX: Record<CantStopColor, string> = {
+  red: '#e24b4b',
+  blue: '#3d7fd9',
+  green: '#2f9e6b',
+  yellow: '#e0b12a',
+};
+
+/** Single source of truth: color id → Thai label (footer / roster). */
+export const CANT_STOP_COLOR_LABEL: Record<CantStopColor, string> = {
+  red: 'แดง',
+  blue: 'น้ำเงิน',
+  green: 'เขียว',
+  yellow: 'เหลือง',
+};
+
+export const CANT_STOP_LOG_LIMIT = 10;
+
 export type CantStopPhase = 'playing' | 'game_over';
+
+export type CantStopLogKind = 'roll' | 'choose' | 'stop' | 'claim' | 'bust' | 'win' | 'system';
+
+export interface CantStopLogEntry {
+  id: string;
+  seq: number;
+  kind: CantStopLogKind;
+  playerId: string | null;
+  playerName: string | null;
+  color: CantStopColor | null;
+  text: string;
+  /** Emphasize claim / win lines in the activity panel. */
+  highlight?: boolean;
+}
+
+/** Persistent bust card until the next roll; also drives the one-shot overlay via `seq`. */
+export interface CantStopBustInfo {
+  seq: number;
+  playerId: string;
+  playerName: string;
+  color: CantStopColor;
+  dice: [number, number, number, number];
+  /** Runner column → space lost on bust (for flash overlay). */
+  lostRunners: Partial<Record<CantStopColumn, number>>;
+}
 
 /**
  * Turn sub-phase derived for the UI (server stores flags + dice).
@@ -82,8 +125,13 @@ export interface CantStopState {
   claimedColumns: Partial<Record<CantStopColumn, string>>;
   /** Neutral runners this turn: column → space index. */
   runners: Partial<Record<CantStopColumn, number>>;
-  /** Current roll, or null when waiting to roll / after choosing. */
+  /** Current roll while choosing; null after choose / before first roll of turn. */
   dice: [number, number, number, number] | null;
+  /**
+   * Latest four dice faces shown to everyone in the side panel.
+   * Updated on every roll (including bust); kept until the next roll.
+   */
+  lastDice: [number, number, number, number] | null;
   /** Legal options for `dice` (empty when not choosing). */
   pairingOptions: CantStopPairingOption[];
   /** True after the first roll of the turn (bust or success). */
@@ -95,6 +143,12 @@ export interface CantStopState {
   canStop: boolean;
   lastEvent: string;
   lastBust: boolean;
+  /** Bust card + overlay payload; cleared when the next player rolls. */
+  lastBustInfo: CantStopBustInfo | null;
+  /** Monotonic id for log / bust sequences. */
+  eventSeq: number;
+  /** Newest-first activity log (bounded). */
+  log: CantStopLogEntry[];
   result: GameResult | null;
 }
 
@@ -116,14 +170,38 @@ export interface CantStopPlayerView {
   players: CantStopPublicPlayer[];
   claimedColumns: Partial<Record<CantStopColumn, string>>;
   runners: Partial<Record<CantStopColumn, number>>;
+  /** Active player's runner count this turn (0…3). */
+  runnerCount: number;
   dice: [number, number, number, number] | null;
+  /** Latest dice for the side panel (everyone). */
+  lastDice: [number, number, number, number] | null;
+  /**
+   * Pairing options while `turnPhase === 'choose'` — visible to everyone
+   * (interactive only when `canAct`).
+   */
   pairingOptions: CantStopPairingOption[];
   hasRolledThisTurn: boolean;
   canStop: boolean;
   canRoll: boolean;
   lastEvent: string;
   lastBust: boolean;
+  lastBustInfo: CantStopBustInfo | null;
+  log: CantStopLogEntry[];
   result: GameResult | null;
+}
+
+export function cantStopFormatMoves(moves: readonly CantStopColumn[]): string {
+  if (moves.length === 2 && moves[0] === moves[1]) {
+    return `เดิน ${moves[0]} สองช่อง`;
+  }
+  if (moves.length === 2) {
+    return `เดิน ${moves[0]} และ ${moves[1]}`;
+  }
+  return `เดิน ${moves[0]}`;
+}
+
+export function cantStopFormatPairSums(sums: readonly [CantStopColumn, CantStopColumn]): string {
+  return `${sums[0]} + ${sums[1]}`;
 }
 
 export function isCantStopColumn(value: number): value is CantStopColumn {

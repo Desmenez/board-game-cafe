@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import {
+  CANT_STOP_COLOR_HEX,
   CANT_STOP_COLUMNS,
   type CantStopColor,
   type CantStopColumn,
   type CantStopPublicPlayer,
 } from 'shared';
 import { cn } from '../../../utils/cn';
-import { cantStopBoardUrl, cantStopImgOnError, CANT_STOP_COLOR_HEX } from '../art';
+import { cantStopBoardUrl, cantStopImgOnError } from '../art';
 import {
   DEFAULT_CANT_STOP_LAYOUT,
   type CantStopBoardLayout,

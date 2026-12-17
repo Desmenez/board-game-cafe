@@ -3,16 +3,22 @@ import { Link } from 'react-router-dom';
 import {
   CANT_STOP_COLUMNS,
   CANT_STOP_COLUMN_LENGTH,
+  type CantStopBustInfo,
   type CantStopColumn,
+  type CantStopLogEntry,
+  type CantStopPlayerView,
   type CantStopPublicPlayer,
 } from 'shared';
 import { Button, Slider } from '../components/ui';
+import '../games/cant-stop/cant-stop.css';
 import {
   DEFAULT_CANT_STOP_LAYOUT,
   type CantStopBoardLayout,
   type PercentPos,
 } from '../games/cant-stop/boardLayout';
+import { CantStopActivityPanel } from '../games/cant-stop/components/CantStopActivityPanel';
 import { CantStopBoard } from '../games/cant-stop/components/CantStopBoard';
+import { CantStopBustOverlay } from '../games/cant-stop/components/CantStopBustOverlay';
 
 type EditTarget =
   | { kind: 'pieceSize' }
@@ -60,6 +66,102 @@ function mockPlayers(): CantStopPublicPlayer[] {
   ];
 }
 
+function mockLog(): CantStopLogEntry[] {
+  return [
+    {
+      id: 'log-5',
+      seq: 5,
+      kind: 'bust',
+      playerId: 'p3',
+      playerName: 'ชาลี',
+      color: 'green',
+      text: 'บัส! ทอยได้ 2-3-4-5 — ตัววิ่งหาย หมดตา',
+      highlight: true,
+    },
+    {
+      id: 'log-4',
+      seq: 4,
+      kind: 'claim',
+      playerId: 'p1',
+      playerName: 'อลิซ',
+      color: 'red',
+      text: 'ยึดคอลัมน์ 2!',
+      highlight: true,
+    },
+    {
+      id: 'log-3',
+      seq: 3,
+      kind: 'stop',
+      playerId: 'p1',
+      playerName: 'อลิซ',
+      color: 'red',
+      text: 'หยุด — บันทึกคอลัมน์ 2, 7, 10',
+    },
+    {
+      id: 'log-2',
+      seq: 2,
+      kind: 'choose',
+      playerId: 'p1',
+      playerName: 'อลิซ',
+      color: 'red',
+      text: 'เลือก 8 + 8 → เดิน 8 สองช่อง',
+    },
+    {
+      id: 'log-1',
+      seq: 1,
+      kind: 'roll',
+      playerId: 'p1',
+      playerName: 'อลิซ',
+      color: 'red',
+      text: 'ทอยได้ 5-3-5-3',
+    },
+  ];
+}
+
+function mockBustInfo(): CantStopBustInfo {
+  return {
+    seq: 99,
+    playerId: 'p3',
+    playerName: 'ชาลี',
+    color: 'green',
+    dice: [2, 3, 4, 5],
+    lostRunners: { 5: 4, 7: 6, 9: 3 },
+  };
+}
+
+function mockView(
+  players: CantStopPublicPlayer[],
+  claimedColumns: Partial<Record<CantStopColumn, string>>,
+  runners: Partial<Record<CantStopColumn, number>>,
+  bustPreview: boolean,
+): CantStopPlayerView {
+  const bust = bustPreview ? mockBustInfo() : null;
+  return {
+    phase: 'playing',
+    turnPhase: 'decide',
+    playerOrder: players.map((p) => p.id),
+    currentPlayerId: 'p2',
+    canAct: false,
+    players,
+    claimedColumns,
+    runners,
+    runnerCount: Object.keys(runners).length,
+    dice: null,
+    lastDice: [5, 3, 5, 3],
+    pairingOptions: [],
+    hasRolledThisTurn: true,
+    canStop: false,
+    canRoll: false,
+    lastEvent: bust
+      ? 'ชาลี ทอยได้ 2-3-4-5 — บัส! ตัววิ่งหาย หมดตา'
+      : 'บ๊อบ หยุด — บันทึกคอลัมน์ 5, 11',
+    lastBust: Boolean(bust),
+    lastBustInfo: bust,
+    log: mockLog(),
+    result: null,
+  };
+}
+
 function targetValue(layout: CantStopBoardLayout, target: EditTarget): number {
   if (target.kind === 'pieceSize') return layout.pieceSize;
   const pos = layout.columns[target.column]?.[target.space];
@@ -90,6 +192,7 @@ export function CantStopLayoutDemoPage() {
   const [axis, setAxis] = useState<'left' | 'top'>('top');
   const [editPiece, setEditPiece] = useState(false);
   const [showGuides, setShowGuides] = useState(true);
+  const [bustPreview, setBustPreview] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const players = useMemo(() => mockPlayers(), []);
@@ -100,6 +203,10 @@ export function CantStopLayoutDemoPage() {
   const runners = useMemo(
     () => ({ 7: 6, 5: 4, 9: 3 }) as Partial<Record<CantStopColumn, number>>,
     [],
+  );
+  const view = useMemo(
+    () => mockView(players, claimedColumns, runners, bustPreview),
+    [players, claimedColumns, runners, bustPreview],
   );
 
   const maxSpace = CANT_STOP_COLUMN_LENGTH[column] - 1;
@@ -144,7 +251,7 @@ export function CantStopLayoutDemoPage() {
 
   return (
     <div className="cant-stop-demo app-night-page min-h-dvh p-4 text-[var(--text-1)]">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs uppercase tracking-wide text-ink-3">Layout lab</p>
@@ -156,15 +263,24 @@ export function CantStopLayoutDemoPage() {
           </Link>
         </header>
 
-        <CantStopBoard
-          layout={layout}
-          players={players}
-          claimedColumns={claimedColumns}
-          runners={runners}
-          showGuides={showGuides}
-          highlightColumns={[7, 5, 9]}
-          className="mx-auto max-w-2xl"
-        />
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+          <CantStopBoard
+            layout={layout}
+            players={players}
+            claimedColumns={claimedColumns}
+            runners={runners}
+            showGuides={showGuides}
+            highlightColumns={[7, 5, 9]}
+            className="mx-auto max-w-2xl flex-1"
+          >
+            <CantStopBustOverlay
+              bustInfo={bustPreview ? mockBustInfo() : null}
+              layout={layout}
+              forceShow={bustPreview}
+            />
+          </CantStopBoard>
+          <CantStopActivityPanel view={view} myId="p1" />
+        </div>
 
         <section className="card space-y-3 p-4">
           <div className="flex flex-wrap gap-2">
@@ -184,6 +300,13 @@ export function CantStopLayoutDemoPage() {
             </Button>
             <Button size="xs" variant="ghost" onClick={() => setShowGuides((v) => !v)}>
               {showGuides ? 'Hide guides' : 'Show guides'}
+            </Button>
+            <Button
+              size="xs"
+              variant={bustPreview ? 'primary' : 'ghost'}
+              onClick={() => setBustPreview((v) => !v)}
+            >
+              {bustPreview ? 'Hide bust banner' : 'Preview bust banner'}
             </Button>
           </div>
 
