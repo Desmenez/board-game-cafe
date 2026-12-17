@@ -1,4 +1,4 @@
-import type { SpotsDieValue, SpotsDogDef, SpotsDogInstance } from 'shared';
+import { SPOTS_DOG_ART_HEIGHT, SPOTS_DOG_ART_WIDTH, type SpotsDieValue, type SpotsDogDef, type SpotsDogInstance } from 'shared';
 import { Dice } from '../../../components/ui';
 import { cn } from '../../../utils/cn';
 import {
@@ -7,6 +7,9 @@ import {
   spotsDogStubStyle,
   spotsImgOnError,
 } from '../art';
+
+/** Live Cloudinary dog faces are 342×243 WebP. */
+export const SPOTS_DOG_ART_ASPECT = `${SPOTS_DOG_ART_WIDTH} / ${SPOTS_DOG_ART_HEIGHT}`;
 
 type Props = {
   dog: SpotsDogInstance;
@@ -28,15 +31,17 @@ export function SpotsDogCard({
 }: Props) {
   const url = dog.scored ? spotsDogBlueUrl(dog.dogId) : spotsDogGreyUrl(dog.dogId);
   const stub = spotsDogStubStyle(dog.scored);
+  const spotCount = def.spots.length;
+  const dieSize = spotCount >= 4 ? 'h-7 w-7' : 'h-8 w-8';
 
   return (
     <div
       className={cn(
         'relative flex flex-col overflow-hidden rounded-lg border border-white/15 shadow-sm',
-        compact ? 'w-[5.5rem]' : 'w-28 sm:w-32',
+        compact ? 'w-[6.5rem]' : 'w-32 sm:w-36',
       )}
     >
-      <div className={cn('relative w-full', compact ? 'h-16' : 'h-20 sm:h-24')} style={stub}>
+      <div className="relative w-full" style={{ ...stub, aspectRatio: SPOTS_DOG_ART_ASPECT }}>
         {url ? (
           <img
             src={url}
@@ -49,8 +54,8 @@ export function SpotsDogCard({
           hidden={Boolean(url)}
           className="absolute inset-0 flex flex-col justify-between p-1.5 text-[0.65rem] text-white"
         >
-          <span className="font-semibold leading-tight">{def.name.replace(' (placeholder)', '')}</span>
-          <span className="opacity-80">{dog.scored ? 'scored' : 'grey'} · PLACEHOLDER</span>
+          <span className="font-semibold leading-tight">{def.name}</span>
+          <span className="opacity-80">{dog.scored ? 'scored' : 'grey'}</span>
         </div>
         {!dog.scored && def.pawprints > 0 ? (
           <span className="absolute right-1 top-1 rounded bg-black/50 px-1.5 text-[0.65rem] font-medium text-amber-200">
@@ -74,7 +79,8 @@ export function SpotsDogCard({
                 disabled={!clickable}
                 onClick={() => onSpotClick?.(spotIndex)}
                 className={cn(
-                  'flex h-8 w-8 items-center justify-center rounded-md border text-xs transition',
+                  'flex items-center justify-center rounded-md border text-xs transition',
+                  dieSize,
                   placed != null
                     ? 'border-transparent bg-transparent'
                     : 'border-dashed border-white/30 bg-black/20',

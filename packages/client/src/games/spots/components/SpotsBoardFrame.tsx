@@ -68,7 +68,8 @@ export function SpotsBoardFrame({
               left: `${left}%`,
               top: `${layout.dogRowTop}%`,
               width: `${layout.dogWidth}%`,
-              aspectRatio: '3 / 4',
+              // Match live Cloudinary dog faces (342×243).
+              aspectRatio: '342 / 243',
             }}
           />
         );

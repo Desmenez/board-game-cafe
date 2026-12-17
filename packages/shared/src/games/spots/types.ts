@@ -29,16 +29,15 @@ export type SpotsTurnMode =
 export interface SpotsDogDef {
   id: string;
   name: string;
-  /** Required die faces for empty spots (grey side). */
+  /** Required die faces for empty spots (grey side). 1–4 slots; duplicates each need a die. */
   spots: SpotsDieValue[];
   /** Pawprints on the grey side (0–2). */
   pawprints: 0 | 1 | 2;
-  /**
-   * PLACEHOLDER — no official dog list was available when this was authored.
-   * Replace with real card data later; keep `id` stable if possible.
-   */
-  placeholder: true;
 }
+
+/** Cloudinary dog card art size (grey/blue faces). */
+export const SPOTS_DOG_ART_WIDTH = 342;
+export const SPOTS_DOG_ART_HEIGHT = 243;
 
 export interface SpotsTrickStep {
   /** Short machine-readable kind used by the engine (starter tricks only). */
