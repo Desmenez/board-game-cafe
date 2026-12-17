@@ -125,6 +125,7 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
           <ThroughTheDesertBoard
             layout={layoutForBoardSide(view.boardSide)}
             boardSide={view.boardSide}
+            smallMap={view.smallMap}
             hexes={view.hexes}
             riderByPlayer={riderByPlayer}
             legalHexIds={legalHexIds}

@@ -1,6 +1,7 @@
 import {
   GAME_THUMBNAIL_BY_ID,
   TTD_CAMEL_COLOURS,
+  TTD_OASIS_PALMS,
   TTD_OASIS_POINTS,
   TTD_RIDER_COLOURS,
   TTD_WATER_TOKEN_VALUES,
@@ -21,6 +22,7 @@ import {
   ttdOasisPoolHexes,
   parseTtdLobbyOptions,
   ttdPlayerHasAnyLegalCamel,
+  ttdSmallMapAvailable,
   ttdSupplyForPlayerCount,
   ttdWaterholeHexes,
   ttdWinnersFromBreakdown,
@@ -65,6 +67,7 @@ function emptySupply(n: number): Record<TtdCamelColour, number> {
   >;
 }
 
+/** Exactly 45 tokens: 15×1, 15×2, 15×3 (Allplay 2024). */
 function buildWaterBag(): TtdWaterValue[] {
   const bag: TtdWaterValue[] = [];
   for (const v of TTD_WATER_TOKEN_VALUES) {
@@ -73,26 +76,34 @@ function buildWaterBag(): TtdWaterValue[] {
   return shuffle(bag);
 }
 
-function initHexes(boardSide: TtdBoardSide): TtdHexState[] {
+/**
+ * Mountain (day) setup:
+ * - Pick TTD_OASIS_PALMS (5) of the in-play oasis_pool cells for palms.
+ * - Remaining in-play oasis_pool cells get a water token (become empty once taken).
+ * - Place the 45-token bag randomly on in-play waterholes + those palm-less pools.
+ */
+function initHexes(boardSide: TtdBoardSide, smallMap: boolean): TtdHexState[] {
+  const opts = { smallMap, side: boardSide } as const;
   const hexes = ttdHexesForSide(boardSide);
-  // Printed oasis cells all get a palm (Allplay 2024 — 7 oases).
-  const oasisIds = new Set(ttdOasisPoolHexes(boardSide).map((h) => h.id));
-  // Randomised 1/2/3 values on printed waterhole cells only.
-  const waterSpots = ttdWaterholeHexes(boardSide);
-  let bag = buildWaterBag();
-  while (bag.length < waterSpots.length) {
-    bag = bag.concat(buildWaterBag());
-  }
+  const oasisPools = shuffle(ttdOasisPoolHexes(boardSide, smallMap));
+  const palmCount = Math.min(TTD_OASIS_PALMS, oasisPools.length);
+  const palmIds = new Set(oasisPools.slice(0, palmCount).map((h) => h.id));
+  const palmLessPools = oasisPools.slice(palmCount);
+
+  const waterSpots = [...ttdWaterholeHexes(boardSide, smallMap), ...palmLessPools];
+  const bag = buildWaterBag();
   const tokenByHex = new Map<number, TtdWaterValue>();
   shuffle(waterSpots).forEach((spot, i) => {
-    tokenByHex.set(spot.id, bag[i]!);
+    // Prefer the official 45-token bag; if a future mask has more spots, wrap.
+    tokenByHex.set(spot.id, bag[i % bag.length]!);
   });
 
   return hexes.map((meta) => {
-    const hasOasis = oasisIds.has(meta.id);
+    const inPlay = ttdIsInPlay(meta, opts);
+    const hasOasis = inPlay && palmIds.has(meta.id);
     return {
       id: meta.id,
-      waterToken: ttdIsInPlay(meta) && !hasOasis ? (tokenByHex.get(meta.id) ?? null) : null,
+      waterToken: inPlay && !hasOasis ? (tokenByHex.get(meta.id) ?? null) : null,
       hasOasis,
       enclosed: false,
       piece: null,
@@ -207,9 +218,10 @@ function setup(players: Player[], options?: unknown): TtdState {
   const n = players.length;
   if (n < 2 || n > 5) throw new Error('Through the Desert ต้องมีผู้เล่น 2–5 คน');
 
+  // Standard map is board-day; night kept for a future lobby variant.
   const { boardSide } = parseTtdLobbyOptions(options);
-  // Printed Allplay grid has no 2–3p divider — always full board.
-  const smallMap = false;
+  // 2–3p small zone when Assets has shipped `smallMapExcluded` ids; else full board.
+  const smallMap = n <= 3 && ttdSmallMapAvailable(boardSide);
   const playerOrder = shuffle(players.map((p) => p.id));
   const riders = shuffle([...TTD_RIDER_COLOURS]).slice(0, n);
   const seats: Record<string, TtdPlayerSeat> = {};
@@ -236,7 +248,7 @@ function setup(players: Player[], options?: unknown): TtdState {
     playerOrder,
     activePlayerId: playerOrder[0]!,
     players: seats,
-    hexes: initHexes(boardSide),
+    hexes: initHexes(boardSide, smallMap),
     supply: emptySupply(n),
     enclosures: [],
     camelsLeftThisTurn: 0,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ttdHexesForSide,
+  ttdIsInPlay,
   type TtdBoardSide,
   type TtdCamelColour,
   type TtdRiderColour,
@@ -42,6 +43,8 @@ export type TtdBoardHex = {
 type Props = {
   layout?: ThroughTheDesertBoardLayout;
   boardSide?: TtdBoardSide;
+  /** When true, dim `smallMapExcluded` cells (2–3p zone once Assets ships ids). */
+  smallMap?: boolean;
   hexes: readonly TtdBoardHex[];
   /** playerId → rider colour for ownership rings / leaders */
   riderByPlayer: Record<string, TtdRiderColour>;
@@ -149,6 +152,7 @@ function CamelStub({
 export function ThroughTheDesertBoard({
   layout: layoutProp,
   boardSide = 'day',
+  smallMap = false,
   hexes,
   riderByPlayer,
   legalHexIds = [],
@@ -166,6 +170,7 @@ export function ThroughTheDesertBoard({
   const showArt = layout.showBoardImage && Boolean(ttdBoardSrc(layout.boardTheme));
   const hexW = ttdHexWidthPct(layout);
   const hexH = ttdHexHeightPct(layout);
+  const inPlayOpts = { smallMap, side } as const;
 
   const boardStyle: CSSProperties = {
     aspectRatio: `${layout.imageWidth} / ${layout.imageHeight}`,
@@ -184,7 +189,8 @@ export function ThroughTheDesertBoard({
           const isLegal = legal.has(meta.id);
           const selected = selectedHexId === meta.id;
           const terrain = meta.terrain;
-          const clickable = Boolean(onHexClick) && terrain !== 'mountain';
+          const inPlay = ttdIsInPlay(meta, inPlayOpts);
+          const clickable = Boolean(onHexClick) && inPlay;
 
           return (
             <button
@@ -194,6 +200,7 @@ export function ThroughTheDesertBoard({
                 'ttd-hex',
                 `ttd-hex--${terrain}`,
                 showArt && 'ttd-hex--overlay',
+                !inPlay && 'ttd-hex--out',
                 state?.enclosed && 'ttd-hex--enclosed',
                 isLegal && 'ttd-hex--legal',
                 selected && 'ttd-hex--selected',

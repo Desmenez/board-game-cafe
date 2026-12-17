@@ -126,7 +126,7 @@ export function ThroughTheDesertLayoutDemoPage() {
       camelSize: round(layout.camelSize),
       oasisSize: round(layout.oasisSize),
       waterSize: round(layout.waterSize),
-      note: `Paste metrics into TTD_BOARD_${boardSide.toUpperCase()} (defaults from printed grid: ${metrics.hexes.length} hexes). Small-map divider: not in printed data.`,
+      note: `Paste metrics into TTD_BOARD_${boardSide.toUpperCase()} (${metrics.hexes.length} hexes). Fill smallMapExcluded when Assets ships the 2–3p shaded zone.`,
     };
     await navigator.clipboard.writeText(`${JSON.stringify(payload, null, 2)}\n`);
     setCopied(true);
@@ -139,8 +139,8 @@ export function ThroughTheDesertLayoutDemoPage() {
         <div>
           <h1 className="m-0 text-lg font-semibold">Through the Desert · layout lab</h1>
           <p className="m-0 text-xs opacity-70">
-            · /dev/through-the-desert-layout · flat-top overlay on printed Allplay board · 2–3p
-            small area not in grid data
+            · /dev/through-the-desert-layout · flat-top overlay on printed Allplay board-day ·
+            smallMapExcluded mask empty until Assets ships 2–3p zone
           </p>
         </div>
         <Link to="/" className="text-sm underline opacity-80">

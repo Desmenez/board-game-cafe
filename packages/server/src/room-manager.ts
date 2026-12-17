@@ -134,7 +134,7 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
     case 'lost-cities':
       return { totalRounds: 3 };
     case 'through-the-desert':
-      return { boardSide: 'day' };
+      return {};
     default:
       return undefined;
   }

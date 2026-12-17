@@ -17,20 +17,22 @@ export const TTD_RIDER_COLOURS = ['blue', 'green', 'pink', 'cream', 'orange'] as
 export type TtdRiderColour = (typeof TTD_RIDER_COLOURS)[number];
 
 /**
- * Camel pile size excluding leaders (team rules expert).
- * FFG English rulebook lists 34 pastel camels per colour in the box — noted in report.
+ * Camel pile size excluding leaders (Allplay 2024).
+ * Box has 35 plastic camels per colour including 5 leaders → 30 pastel camels in supply.
  */
-export const TTD_CAMELS_PER_COLOUR = 35;
+export const TTD_CAMELS_PER_COLOUR = 30;
 
-/** Camels removed from each colour pile at setup (team spec). FFG: 10 / 5. */
+/** Camels removed from each colour pile at setup (Allplay 2024). */
 export const TTD_SUPPLY_REMOVE: Record<2 | 3 | 4 | 5, number> = {
-  2: 8,
-  3: 4,
-  4: 0,
-  5: 0,
+  2: 8, // → 22
+  3: 4, // → 26
+  4: 0, // → 30
+  5: 0, // → 30
 };
 
 export const TTD_OASIS_POINTS = 5;
+/** Palms placed at setup (Allplay 2024) — remaining in-play oasis_pool cells get water instead. */
+export const TTD_OASIS_PALMS = 5;
 export const TTD_LARGEST_CARAVAN_SOLE = 10;
 export const TTD_LARGEST_CARAVAN_TIE = 5;
 export const TTD_AREA_POINTS_PER_EMPTY_HEX = 1;
@@ -39,8 +41,8 @@ export const TTD_WATER_TOKEN_VALUES = [1, 2, 3] as const;
 export type TtdWaterValue = (typeof TTD_WATER_TOKEN_VALUES)[number];
 
 /**
- * Bag composition for shuffling onto printed waterhole cells.
- * Mountain side has 43 holes; night side 35 — deal from this bag (and extras if needed).
+ * Water-token bag (Allplay 2024): 15 of each value → 45 tokens.
+ * Placed on in-play waterholes + palm-less oasis_pool cells (full day: 43 + 2 = 45).
  */
 export const TTD_WATER_TOKENS_PER_VALUE = 15;
 
@@ -71,7 +73,10 @@ export interface TtdHexStatic {
 }
 
 export interface TtdLobbyOptions {
-  /** Mountain side (`day`) is the default / base map. */
+  /**
+   * Always mountain side (`day`) for now. Night board data is kept for a future
+   * variant — lobby does not expose a board-side picker.
+   */
   boardSide: TtdBoardSide;
 }
 
@@ -79,11 +84,10 @@ export function defaultTtdLobbyOptions(): TtdLobbyOptions {
   return { boardSide: 'day' };
 }
 
-export function parseTtdLobbyOptions(raw: unknown): TtdLobbyOptions {
-  const defaults = defaultTtdLobbyOptions();
-  if (!raw || typeof raw !== 'object') return defaults;
-  const o = raw as Record<string, unknown>;
-  return { boardSide: o.boardSide === 'night' ? 'night' : 'day' };
+export function parseTtdLobbyOptions(raw?: unknown): TtdLobbyOptions {
+  void raw;
+  // Force day until night is offered as a lobby variant again.
+  return defaultTtdLobbyOptions();
 }
 
 export interface TtdPiece {
@@ -146,11 +150,11 @@ export interface TtdState {
   phase: TtdPhase;
   playerCount: number;
   /**
-   * Reserved for a 2–3p divider. Printed Allplay grid has no divider data —
-   * always `false` (full board) until a small-area map is provided.
+   * True for 2–3p when `smallMapExcluded` cell ids exist on the board def.
+   * Until Assets ships that mask, stays false (full board for all counts).
    */
   smallMap: boolean;
-  /** Printed board side in play. */
+  /** Printed board side in play (always `day` until night is a lobby option). */
   boardSide: TtdBoardSide;
   playerOrder: string[];
   activePlayerId: string;

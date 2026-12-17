@@ -2,8 +2,10 @@
  * Through the Desert — printed Allplay 2024 board grids (flat-top offset).
  * Built ONLY from the explicit `grid.boardHexes` cell lists (irregular edges).
  *
- * Small-map (2–3p divider): NOT present in the printed grid data — full board
- * is used for all player counts until a divider map is provided.
+ * Standard map: board-day (Mountain). Night data is retained for a future variant.
+ *
+ * 2–3p small zone: populate `smallMapExcluded` with shaded-zone hex ids when Assets
+ * ships them. Until then the array is empty → full board for all player counts.
  */
 
 import type { TtdBoardSide, TtdHexStatic } from './types.js';
@@ -26,6 +28,11 @@ export interface TtdBoardMetrics {
 export interface TtdBoardDef extends TtdBoardMetrics {
   side: TtdBoardSide;
   hexes: readonly TtdHexStatic[];
+  /**
+   * Hex ids in the 2–3p shaded zone (excluded when `smallMap` is on).
+   * Empty until Assets adds the mask to the grid data.
+   */
+  smallMapExcluded: readonly number[];
 }
 
 /** even-q flat-top neighbor deltas: [evenCol | oddCol][dir] = [dCol, dRow] */
@@ -585,6 +592,8 @@ export const TTD_BOARD_DAY: TtdBoardDef = {
   hexWidth: 106.37,
   hexHeight: 93.38,
   hexes: DAY_HEXES,
+  // Assets will fill shaded-zone ids for 2–3p; empty → full board for now.
+  smallMapExcluded: [],
 };
 
 export const TTD_BOARD_NIGHT: TtdBoardDef = {
@@ -599,6 +608,7 @@ export const TTD_BOARD_NIGHT: TtdBoardDef = {
   hexWidth: 105.89,
   hexHeight: 92.93,
   hexes: NIGHT_HEXES,
+  smallMapExcluded: [],
 };
 
 export const TTD_BOARDS: Record<TtdBoardSide, TtdBoardDef> = {
@@ -651,20 +661,48 @@ export function ttdNeighbors(side: TtdBoardSide, id: number): TtdHexStatic[] {
   return out;
 }
 
-export function ttdPlayableHexes(side: TtdBoardSide): TtdHexStatic[] {
-  return TTD_BOARDS[side].hexes.filter((h) => h.terrain !== 'mountain');
+export function ttdSmallMapExcludedIds(side: TtdBoardSide): readonly number[] {
+  return TTD_BOARDS[side].smallMapExcluded;
 }
 
-export function ttdOasisPoolHexes(side: TtdBoardSide): TtdHexStatic[] {
-  return TTD_BOARDS[side].hexes.filter((h) => h.terrain === 'oasis_pool');
+/** True when 2–3p should use the small zone (mask data present). */
+export function ttdSmallMapAvailable(side: TtdBoardSide = 'day'): boolean {
+  return ttdSmallMapExcludedIds(side).length > 0;
 }
 
-export function ttdWaterholeHexes(side: TtdBoardSide): TtdHexStatic[] {
-  return TTD_BOARDS[side].hexes.filter((h) => h.terrain === 'water_hole');
+export type TtdInPlayOpts = {
+  /** When true, exclude `smallMapExcluded` hex ids. */
+  smallMap?: boolean;
+  side?: TtdBoardSide;
+};
+
+/**
+ * Playable hex: not a mountain, and (if smallMap) not in the shaded excluded zone.
+ * Mountains are impassable and count as enclosure borders.
+ */
+export function ttdIsInPlay(hex: TtdHexStatic, opts: TtdInPlayOpts = {}): boolean {
+  if (hex.terrain === 'mountain') return false;
+  if (opts.smallMap) {
+    const side = opts.side ?? 'day';
+    if (ttdSmallMapExcludedIds(side).includes(hex.id)) return false;
+  }
+  return true;
 }
 
-export function ttdIsInPlay(hex: TtdHexStatic): boolean {
-  return hex.terrain !== 'mountain';
+export function ttdPlayableHexes(side: TtdBoardSide, smallMap = false): TtdHexStatic[] {
+  return TTD_BOARDS[side].hexes.filter((h) => ttdIsInPlay(h, { smallMap, side }));
+}
+
+export function ttdOasisPoolHexes(side: TtdBoardSide, smallMap = false): TtdHexStatic[] {
+  return TTD_BOARDS[side].hexes.filter(
+    (h) => h.terrain === 'oasis_pool' && ttdIsInPlay(h, { smallMap, side }),
+  );
+}
+
+export function ttdWaterholeHexes(side: TtdBoardSide, smallMap = false): TtdHexStatic[] {
+  return TTD_BOARDS[side].hexes.filter(
+    (h) => h.terrain === 'water_hole' && ttdIsInPlay(h, { smallMap, side }),
+  );
 }
 
 /**
