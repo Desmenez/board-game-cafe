@@ -143,6 +143,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       };
     case 'up-or-down':
       return { gameLength: 'full' };
+    case '13-clues':
+      return { topSecretVariant: false };
     default:
       return undefined;
   }
