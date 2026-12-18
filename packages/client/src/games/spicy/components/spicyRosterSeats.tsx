@@ -7,7 +7,7 @@ import { SpicyRosterStatChip } from './SpicyRosterStatChip';
 export function buildSpicyRosterSeats(view: SpicyPlayerView): RosterSeat[] {
   return view.seats.map((s, i) => {
     const isActive = s.id === view.activePlayerId && view.phase !== 'game_over';
-    const isTopOwner = s.id === view.topOwnerId;
+    const isTopOwner = s.id === view.topOwnerId && view.spicyStackCount > 0;
     const declined = view.phase === 'trophy_window' && view.declineChallengeIds.includes(s.id);
 
     return {
@@ -27,16 +27,23 @@ export function buildSpicyRosterSeats(view: SpicyPlayerView): RosterSeat[] {
       ),
       badges: (
         <>
-          {isTopOwner && view.spicyStackCount > 0 ? (
-            <Badge size="sm" variant="outline" title="เจ้าของใบบนสุดของกอง">
+          {/* Reserve the status line so changing the top card never moves the avatars. */}
+          <span className="flex items-center gap-1">
+            <Badge
+              size="sm"
+              variant="outline"
+              title="เจ้าของใบบนสุดของกอง"
+              className={isTopOwner ? undefined : 'invisible'}
+              aria-hidden={!isTopOwner}
+            >
               บนสุด
             </Badge>
-          ) : null}
-          {declined ? (
-            <Badge size="sm" variant="outline" title="ไม่ท้าถ้วย">
-              ไม่ท้า
-            </Badge>
-          ) : null}
+            {declined ? (
+              <Badge size="sm" variant="outline" title="ไม่ท้าถ้วย">
+                ไม่ท้า
+              </Badge>
+            ) : null}
+          </span>
           <span className="spicy-roster-stats inline-flex flex-wrap items-center gap-1">
             <SpicyRosterStatChip
               icon={<Hand size={12} strokeWidth={2.25} aria-hidden />}

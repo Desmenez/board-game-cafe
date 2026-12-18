@@ -147,9 +147,11 @@ button.player-status-rail__seat {
   font-size: 12px;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1440px) {
   .game-shell:has(.player-status-rail) .game-shell__content {
-    max-width: min(1280px, calc(100% - 160px));
+    /* Reserve the expanded rail, edge inset and gap on both sides so toggling keeps the board centered. */
+    --rail-gutter: calc(266px + 14px + 16px);
+    max-width: min(1280px, calc(100% - 2 * var(--rail-gutter)));
   }
 
   .player-status-rail {
@@ -189,7 +191,7 @@ button.player-status-rail__seat {
   }
 }
 
-@media (max-width: 1023px) {
+@media (width < 1440px) {
   .player-status-rail {
     position: sticky;
     top: 4px;
@@ -289,5 +291,12 @@ button.player-status-rail__seat {
 
   .player-status-rail[data-open='true'] .player-status-rail__mini {
     display: none;
+  }
+}
+
+@media (768px <= width < 1440px) {
+  .player-status-rail[data-open='false'] header {
+    flex-direction: row;
+    gap: 6px;
   }
 }

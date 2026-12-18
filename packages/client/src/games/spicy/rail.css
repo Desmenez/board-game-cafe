@@ -4,23 +4,3 @@
 .spicy-page .player-hand-dock {
   view-transition-name: spicy-hand;
 }
-.spicy-flight,
-.spicy-delta {
-  position: fixed;
-  pointer-events: none;
-  z-index: 10500;
-}
-.spicy-flight {
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  border-radius: 5px;
-  box-shadow: 0 9px 19px #0008;
-}
-.spicy-delta {
-  padding: 3px 9px;
-  border-radius: 20px;
-  background: #ffcd6a;
-  color: #241904;
-  font-size: 13px;
-}

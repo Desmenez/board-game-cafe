@@ -1,4 +1,4 @@
-import { Volume2, VolumeX } from 'lucide-react';
+import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import type { SpicyPlayerView } from 'shared';
 import { PlayerStatusRail } from '../../components/player-status';
 import { buildSpicyRosterSeats } from './components/spicyRosterSeats';
@@ -20,16 +20,7 @@ export function SpicyRail({
       myId={myId}
       storageKey="spicy.small"
       ariaLabel="สถานะผู้เล่น"
-      headerActions={
-        <button
-          type="button"
-          aria-label={rail.sound ? 'ปิดเสียง' : 'เปิดเสียง'}
-          aria-pressed={rail.sound}
-          onClick={rail.mute}
-        >
-          {rail.sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
-        </button>
-      }
+      headerActions={<GameSoundButton sound={rail.sound} mute={rail.mute} />}
     />
   );
 }

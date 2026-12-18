@@ -7,7 +7,7 @@ import { Badge } from '../ui';
 import { cn } from '../../utils/cn';
 import './player-status-rail.css';
 
-const WIDE_QUERY = '(min-width: 1024px)';
+const WIDE_QUERY = '(min-width: 1440px)';
 
 function subscribeWide(callback: () => void) {
   if (typeof matchMedia !== 'function') return () => {};
