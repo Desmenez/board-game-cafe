@@ -9,6 +9,7 @@
     "dev": "tsc --watch",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "sync:kingdomino-dominoes": "node ./scripts/sync-kingdomino-dominoes.mjs",
     "test:splendor-deck": "pnpm build && node -e \"import('./dist/games/splendor/deck.js').then((m) => { const e = m.validateSplendorDevelopmentDeck(); if (e.length) { console.error(e); process.exit(1); } console.log('splendor-deck ok'); })\""
   },
   "devDependencies": {

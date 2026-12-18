@@ -9,7 +9,10 @@
         "color": "pink",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "water",
               "crowns": 0,
@@ -74,12 +77,42 @@
           "name": "มาย",
           "color": "pink",
           "territories": [
-            { "terrain": "water", "squares": 3, "crowns": 0, "points": 0 },
-            { "terrain": "wheat", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "swamp", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "wheat", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "wheat", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "water",
+              "squares": 3,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "swamp",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 2,
           "middleKingdomBonus": 0,
@@ -96,7 +129,10 @@
         "color": "yellow",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "forest",
               "crowns": 1,
@@ -161,14 +197,54 @@
           "name": "นัท",
           "color": "yellow",
           "territories": [
-            { "terrain": "forest", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "grass", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "wheat", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "mine", "squares": 1, "crowns": 2, "points": 2 },
-            { "terrain": "wheat", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "grass",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "mine",
+              "squares": 1,
+              "crowns": 2,
+              "points": 2
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 5,
           "middleKingdomBonus": 0,
@@ -181,10 +257,30 @@
       }
     ],
     "kings": [
-      { "id": "p1-k0", "playerId": "p1", "color": "pink", "seatIndex": 0 },
-      { "id": "p1-k1", "playerId": "p1", "color": "pink", "seatIndex": 1 },
-      { "id": "p0-k0", "playerId": "p0", "color": "yellow", "seatIndex": 0 },
-      { "id": "p0-k1", "playerId": "p0", "color": "yellow", "seatIndex": 1 }
+      {
+        "id": "p1-k0",
+        "playerId": "p1",
+        "color": "pink",
+        "seatIndex": 0
+      },
+      {
+        "id": "p1-k1",
+        "playerId": "p1",
+        "color": "pink",
+        "seatIndex": 1
+      },
+      {
+        "id": "p0-k0",
+        "playerId": "p0",
+        "color": "yellow",
+        "seatIndex": 0
+      },
+      {
+        "id": "p0-k1",
+        "playerId": "p0",
+        "color": "yellow",
+        "seatIndex": 1
+      }
     ],
     "gridSize": 5,
     "roundsTotal": 6,
@@ -193,16 +289,40 @@
     "middleKingdom": true,
     "harmony": true,
     "currentLine": [
-      { "dominoNumber": 13, "kingId": "p1-k0" },
-      { "dominoNumber": 24, "kingId": "p1-k1" },
-      { "dominoNumber": 28, "kingId": "p0-k0" },
-      { "dominoNumber": 46, "kingId": "p0-k1" }
+      {
+        "dominoNumber": 13,
+        "kingId": "p1-k0"
+      },
+      {
+        "dominoNumber": 24,
+        "kingId": "p1-k1"
+      },
+      {
+        "dominoNumber": 28,
+        "kingId": "p0-k0"
+      },
+      {
+        "dominoNumber": 46,
+        "kingId": "p0-k1"
+      }
     ],
     "nextLine": [
-      { "dominoNumber": 3, "kingId": null },
-      { "dominoNumber": 10, "kingId": null },
-      { "dominoNumber": 16, "kingId": null },
-      { "dominoNumber": 25, "kingId": null }
+      {
+        "dominoNumber": 3,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 10,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 16,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 25,
+        "kingId": null
+      }
     ],
     "drawPileCount": 8,
     "turnKingOrder": ["p1-k0", "p1-k1", "p0-k0", "p0-k1"],
@@ -218,7 +338,13 @@
     "motion": {
       "seq": 20,
       "moves": [
-        { "kind": "pick", "playerId": "p0", "kingId": "p0-k1", "dominoNumber": 46, "count": 1 }
+        {
+          "kind": "pick",
+          "playerId": "p0",
+          "kingId": "p0-k1",
+          "dominoNumber": 46,
+          "count": 1
+        }
       ]
     },
     "canAct": false,
@@ -237,7 +363,10 @@
         "color": "blue",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "wheat",
               "crowns": 0,
@@ -302,11 +431,36 @@
           "name": "นัท",
           "color": "blue",
           "territories": [
-            { "terrain": "wheat", "squares": 3, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "water", "squares": 2, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "wheat",
+              "squares": 3,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "water",
+              "squares": 2,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 2,
           "middleKingdomBonus": 0,
@@ -323,7 +477,10 @@
         "color": "yellow",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "forest",
               "crowns": 0,
@@ -388,11 +545,36 @@
           "name": "มาย",
           "color": "yellow",
           "territories": [
-            { "terrain": "forest", "squares": 4, "crowns": 0, "points": 0 },
-            { "terrain": "wheat", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "grass", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "forest",
+              "squares": 4,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "grass",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 1,
           "middleKingdomBonus": 0,
@@ -405,10 +587,30 @@
       }
     ],
     "kings": [
-      { "id": "p0-k0", "playerId": "p0", "color": "blue", "seatIndex": 0 },
-      { "id": "p0-k1", "playerId": "p0", "color": "blue", "seatIndex": 1 },
-      { "id": "p1-k0", "playerId": "p1", "color": "yellow", "seatIndex": 0 },
-      { "id": "p1-k1", "playerId": "p1", "color": "yellow", "seatIndex": 1 }
+      {
+        "id": "p0-k0",
+        "playerId": "p0",
+        "color": "blue",
+        "seatIndex": 0
+      },
+      {
+        "id": "p0-k1",
+        "playerId": "p0",
+        "color": "blue",
+        "seatIndex": 1
+      },
+      {
+        "id": "p1-k0",
+        "playerId": "p1",
+        "color": "yellow",
+        "seatIndex": 0
+      },
+      {
+        "id": "p1-k1",
+        "playerId": "p1",
+        "color": "yellow",
+        "seatIndex": 1
+      }
     ],
     "gridSize": 7,
     "roundsTotal": 12,
@@ -417,16 +619,40 @@
     "middleKingdom": false,
     "harmony": false,
     "currentLine": [
-      { "dominoNumber": 5, "kingId": "p0-k0" },
-      { "dominoNumber": 40, "kingId": "p1-k0" },
-      { "dominoNumber": 44, "kingId": "p1-k1" },
-      { "dominoNumber": 46, "kingId": "p0-k1" }
+      {
+        "dominoNumber": 5,
+        "kingId": "p0-k0"
+      },
+      {
+        "dominoNumber": 40,
+        "kingId": "p1-k0"
+      },
+      {
+        "dominoNumber": 44,
+        "kingId": "p1-k1"
+      },
+      {
+        "dominoNumber": 46,
+        "kingId": "p0-k1"
+      }
     ],
     "nextLine": [
-      { "dominoNumber": 18, "kingId": null },
-      { "dominoNumber": 27, "kingId": null },
-      { "dominoNumber": 30, "kingId": null },
-      { "dominoNumber": 37, "kingId": null }
+      {
+        "dominoNumber": 18,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 27,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 30,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 37,
+        "kingId": null
+      }
     ],
     "drawPileCount": 32,
     "turnKingOrder": ["p0-k0", "p1-k0", "p1-k1", "p0-k1"],
@@ -442,29 +668,99 @@
     "motion": {
       "seq": 20,
       "moves": [
-        { "kind": "pick", "playerId": "p0", "kingId": "p0-k1", "dominoNumber": 46, "count": 1 }
+        {
+          "kind": "pick",
+          "playerId": "p0",
+          "kingId": "p0-k1",
+          "dominoNumber": 46,
+          "count": 1
+        }
       ]
     },
     "canAct": true,
     "isAwaitingMe": true,
     "pendingDominoNumber": 5,
     "legalPlacements": [
-      { "x": -2, "y": 0, "orientation": 90 },
-      { "x": -1, "y": -1, "orientation": 0 },
-      { "x": 0, "y": 2, "orientation": 180 },
-      { "x": 0, "y": -1, "orientation": 180 },
-      { "x": 0, "y": -1, "orientation": 270 },
-      { "x": 0, "y": -2, "orientation": 90 },
-      { "x": -2, "y": 1, "orientation": 90 },
-      { "x": -2, "y": 1, "orientation": 180 },
-      { "x": -2, "y": 1, "orientation": 270 },
-      { "x": -1, "y": 2, "orientation": 0 },
-      { "x": -1, "y": 2, "orientation": 90 },
-      { "x": -1, "y": 2, "orientation": 180 },
-      { "x": -3, "y": 1, "orientation": 0 },
-      { "x": -2, "y": 2, "orientation": 0 },
-      { "x": -2, "y": 2, "orientation": 270 },
-      { "x": -1, "y": 3, "orientation": 270 }
+      {
+        "x": -2,
+        "y": 0,
+        "orientation": 90
+      },
+      {
+        "x": -1,
+        "y": -1,
+        "orientation": 0
+      },
+      {
+        "x": 0,
+        "y": 2,
+        "orientation": 180
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "orientation": 180
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "orientation": 270
+      },
+      {
+        "x": 0,
+        "y": -2,
+        "orientation": 90
+      },
+      {
+        "x": -2,
+        "y": 1,
+        "orientation": 90
+      },
+      {
+        "x": -2,
+        "y": 1,
+        "orientation": 180
+      },
+      {
+        "x": -2,
+        "y": 1,
+        "orientation": 270
+      },
+      {
+        "x": -1,
+        "y": 2,
+        "orientation": 0
+      },
+      {
+        "x": -1,
+        "y": 2,
+        "orientation": 90
+      },
+      {
+        "x": -1,
+        "y": 2,
+        "orientation": 180
+      },
+      {
+        "x": -3,
+        "y": 1,
+        "orientation": 0
+      },
+      {
+        "x": -2,
+        "y": 2,
+        "orientation": 0
+      },
+      {
+        "x": -2,
+        "y": 2,
+        "orientation": 270
+      },
+      {
+        "x": -1,
+        "y": 3,
+        "orientation": 270
+      }
     ],
     "mustDiscard": false
   },
@@ -478,7 +774,10 @@
         "color": "blue",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "wheat",
               "crowns": 1,
@@ -515,10 +814,30 @@
           "name": "โก",
           "color": "blue",
           "territories": [
-            { "terrain": "wheat", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "mine", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "mine",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 2,
           "middleKingdomBonus": 0,
@@ -535,7 +854,10 @@
         "color": "yellow",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "wheat",
               "crowns": 1,
@@ -572,9 +894,24 @@
           "name": "นัท",
           "color": "yellow",
           "territories": [
-            { "terrain": "wheat", "squares": 2, "crowns": 2, "points": 4 },
-            { "terrain": "grass", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "wheat",
+              "squares": 2,
+              "crowns": 2,
+              "points": 4
+            },
+            {
+              "terrain": "grass",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 4,
           "middleKingdomBonus": 0,
@@ -591,7 +928,10 @@
         "color": "green",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "wheat",
               "crowns": 0,
@@ -628,8 +968,18 @@
           "name": "มาย",
           "color": "green",
           "territories": [
-            { "terrain": "wheat", "squares": 3, "crowns": 0, "points": 0 },
-            { "terrain": "swamp", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "wheat",
+              "squares": 3,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "swamp",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 0,
           "middleKingdomBonus": 0,
@@ -646,7 +996,10 @@
         "color": "pink",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "water",
               "crowns": 1,
@@ -683,10 +1036,30 @@
           "name": "บลู",
           "color": "pink",
           "territories": [
-            { "terrain": "water", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "mine", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "wheat", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "mine",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 2,
           "middleKingdomBonus": 0,
@@ -699,10 +1072,30 @@
       }
     ],
     "kings": [
-      { "id": "p2-k0", "playerId": "p2", "color": "blue", "seatIndex": 0 },
-      { "id": "p0-k0", "playerId": "p0", "color": "yellow", "seatIndex": 0 },
-      { "id": "p1-k0", "playerId": "p1", "color": "green", "seatIndex": 0 },
-      { "id": "p3-k0", "playerId": "p3", "color": "pink", "seatIndex": 0 }
+      {
+        "id": "p2-k0",
+        "playerId": "p2",
+        "color": "blue",
+        "seatIndex": 0
+      },
+      {
+        "id": "p0-k0",
+        "playerId": "p0",
+        "color": "yellow",
+        "seatIndex": 0
+      },
+      {
+        "id": "p1-k0",
+        "playerId": "p1",
+        "color": "green",
+        "seatIndex": 0
+      },
+      {
+        "id": "p3-k0",
+        "playerId": "p3",
+        "color": "pink",
+        "seatIndex": 0
+      }
     ],
     "gridSize": 5,
     "roundsTotal": 12,
@@ -711,16 +1104,40 @@
     "middleKingdom": true,
     "harmony": false,
     "currentLine": [
-      { "dominoNumber": 2, "kingId": "p1-k0" },
-      { "dominoNumber": 10, "kingId": "p0-k0" },
-      { "dominoNumber": 32, "kingId": "p2-k0" },
-      { "dominoNumber": 36, "kingId": "p3-k0" }
+      {
+        "dominoNumber": 2,
+        "kingId": "p1-k0"
+      },
+      {
+        "dominoNumber": 10,
+        "kingId": "p0-k0"
+      },
+      {
+        "dominoNumber": 32,
+        "kingId": "p2-k0"
+      },
+      {
+        "dominoNumber": 36,
+        "kingId": "p3-k0"
+      }
     ],
     "nextLine": [
-      { "dominoNumber": 3, "kingId": null },
-      { "dominoNumber": 7, "kingId": null },
-      { "dominoNumber": 30, "kingId": null },
-      { "dominoNumber": 37, "kingId": null }
+      {
+        "dominoNumber": 3,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 7,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 30,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 37,
+        "kingId": null
+      }
     ],
     "drawPileCount": 32,
     "turnKingOrder": ["p1-k0", "p0-k0", "p2-k0", "p3-k0"],
@@ -736,7 +1153,13 @@
     "motion": {
       "seq": 20,
       "moves": [
-        { "kind": "pick", "playerId": "p3", "kingId": "p3-k0", "dominoNumber": 36, "count": 1 }
+        {
+          "kind": "pick",
+          "playerId": "p3",
+          "kingId": "p3-k0",
+          "dominoNumber": 36,
+          "count": 1
+        }
       ]
     },
     "canAct": false,
@@ -755,187 +1178,99 @@
         "color": "green",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
-              "kind": "forest",
-              "crowns": 0,
-              "dominoNumber": 4,
+              "kind": "wheat",
+              "crowns": 1,
+              "dominoNumber": 21,
               "half": "left",
               "orientation": 0
             },
             "2,0": {
-              "kind": "forest",
-              "crowns": 0,
-              "dominoNumber": 4,
-              "half": "right",
-              "orientation": 0
-            },
-            "1,-1": {
-              "kind": "wheat",
-              "crowns": 1,
-              "dominoNumber": 22,
-              "half": "left",
-              "orientation": 180
-            },
-            "0,-1": {
-              "kind": "swamp",
-              "crowns": 0,
-              "dominoNumber": 22,
-              "half": "right",
-              "orientation": 180
-            },
-            "1,1": {
-              "kind": "forest",
-              "crowns": 1,
-              "dominoNumber": 24,
-              "half": "left",
-              "orientation": 0
-            },
-            "2,1": {
-              "kind": "wheat",
-              "crowns": 0,
-              "dominoNumber": 24,
-              "half": "right",
-              "orientation": 0
-            },
-            "-1,0": {
-              "kind": "water",
-              "crowns": 0,
-              "dominoNumber": 37,
-              "half": "left",
-              "orientation": 90
-            },
-            "-1,1": {
               "kind": "grass",
-              "crowns": 1,
-              "dominoNumber": 37,
+              "crowns": 0,
+              "dominoNumber": 21,
               "half": "right",
-              "orientation": 90
+              "orientation": 0
             },
             "0,1": {
-              "kind": "wheat",
-              "crowns": 0,
-              "dominoNumber": 2,
+              "kind": "forest",
+              "crowns": 1,
+              "dominoNumber": 24,
               "half": "left",
               "orientation": 90
             },
             "0,2": {
               "kind": "wheat",
               "crowns": 0,
-              "dominoNumber": 2,
+              "dominoNumber": 24,
               "half": "right",
               "orientation": 90
             },
-            "3,0": {
-              "kind": "forest",
-              "crowns": 1,
-              "dominoNumber": 28,
-              "half": "left",
-              "orientation": 90
-            },
-            "3,1": {
-              "kind": "water",
-              "crowns": 0,
-              "dominoNumber": 28,
-              "half": "right",
-              "orientation": 90
-            },
-            "2,-1": {
-              "kind": "forest",
-              "crowns": 0,
-              "dominoNumber": 6,
-              "half": "left",
-              "orientation": 0
-            },
-            "3,-1": {
-              "kind": "forest",
-              "crowns": 0,
-              "dominoNumber": 6,
-              "half": "right",
-              "orientation": 0
-            },
-            "1,-2": {
-              "kind": "grass",
-              "crowns": 0,
-              "dominoNumber": 39,
-              "half": "left",
-              "orientation": 180
-            },
-            "0,-2": {
-              "kind": "swamp",
-              "crowns": 1,
-              "dominoNumber": 39,
-              "half": "right",
-              "orientation": 180
-            },
-            "-1,-1": {
-              "kind": "swamp",
-              "crowns": 0,
-              "dominoNumber": 12,
-              "half": "left",
-              "orientation": 270
-            },
-            "-1,-2": {
-              "kind": "swamp",
-              "crowns": 0,
-              "dominoNumber": 12,
-              "half": "right",
-              "orientation": 270
-            },
-            "1,2": {
-              "kind": "forest",
-              "crowns": 1,
-              "dominoNumber": 27,
-              "half": "left",
-              "orientation": 0
-            },
-            "2,2": {
+            "-1,0": {
               "kind": "wheat",
               "crowns": 0,
-              "dominoNumber": 27,
-              "half": "right",
-              "orientation": 0
-            },
-            "2,-2": {
-              "kind": "grass",
-              "crowns": 0,
-              "dominoNumber": 10,
+              "dominoNumber": 13,
               "half": "left",
-              "orientation": 0
+              "orientation": 90
             },
-            "3,-2": {
-              "kind": "grass",
+            "-1,1": {
+              "kind": "forest",
               "crowns": 0,
-              "dominoNumber": 10,
+              "dominoNumber": 13,
               "half": "right",
-              "orientation": 0
+              "orientation": 90
             }
           },
-          "discardedCount": 1
+          "discardedCount": 0
         },
         "scoreLive": {
           "playerId": "p0",
           "name": "นัท",
           "color": "green",
           "territories": [
-            { "terrain": "forest", "squares": 7, "crowns": 3, "points": 21 },
-            { "terrain": "wheat", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "swamp", "squares": 4, "crowns": 1, "points": 4 },
-            { "terrain": "wheat", "squares": 2, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "grass", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "wheat", "squares": 2, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "grass", "squares": 3, "crowns": 0, "points": 0 }
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "grass",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "forest",
+              "squares": 2,
+              "crowns": 1,
+              "points": 2
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
-          "territoryPoints": 27,
+          "territoryPoints": 3,
           "middleKingdomBonus": 0,
           "harmonyBonus": 0,
-          "total": 27,
-          "largestTerritory": 7,
-          "totalCrowns": 6
+          "total": 3,
+          "largestTerritory": 2,
+          "totalCrowns": 2
         },
-        "discardedCount": 1
+        "discardedCount": 0
       },
       {
         "id": "p1",
@@ -943,7 +1278,10 @@
         "color": "pink",
         "kingdom": {
           "cells": {
-            "0,0": { "kind": "castle", "crowns": 0 },
+            "0,0": {
+              "kind": "castle",
+              "crowns": 0
+            },
             "1,0": {
               "kind": "wheat",
               "crowns": 1,
@@ -1092,20 +1430,90 @@
           "name": "มาย",
           "color": "pink",
           "territories": [
-            { "terrain": "wheat", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "grass", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 2, "crowns": 2, "points": 4 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "forest", "squares": 2, "crowns": 1, "points": 2 },
-            { "terrain": "wheat", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "wheat", "squares": 4, "crowns": 1, "points": 4 },
-            { "terrain": "grass", "squares": 2, "crowns": 4, "points": 8 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "swamp", "squares": 1, "crowns": 1, "points": 1 },
-            { "terrain": "mine", "squares": 1, "crowns": 2, "points": 2 },
-            { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 },
-            { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 }
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "grass",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "water",
+              "squares": 2,
+              "crowns": 2,
+              "points": 4
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "forest",
+              "squares": 2,
+              "crowns": 1,
+              "points": 2
+            },
+            {
+              "terrain": "wheat",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "wheat",
+              "squares": 4,
+              "crowns": 1,
+              "points": 4
+            },
+            {
+              "terrain": "grass",
+              "squares": 2,
+              "crowns": 4,
+              "points": 8
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "swamp",
+              "squares": 1,
+              "crowns": 1,
+              "points": 1
+            },
+            {
+              "terrain": "mine",
+              "squares": 1,
+              "crowns": 2,
+              "points": 2
+            },
+            {
+              "terrain": "water",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            },
+            {
+              "terrain": "forest",
+              "squares": 1,
+              "crowns": 0,
+              "points": 0
+            }
           ],
           "territoryPoints": 22,
           "middleKingdomBonus": 10,
@@ -1118,10 +1526,30 @@
       }
     ],
     "kings": [
-      { "id": "p0-k0", "playerId": "p0", "color": "green", "seatIndex": 0 },
-      { "id": "p0-k1", "playerId": "p0", "color": "green", "seatIndex": 1 },
-      { "id": "p1-k0", "playerId": "p1", "color": "pink", "seatIndex": 0 },
-      { "id": "p1-k1", "playerId": "p1", "color": "pink", "seatIndex": 1 }
+      {
+        "id": "p0-k0",
+        "playerId": "p0",
+        "color": "green",
+        "seatIndex": 0
+      },
+      {
+        "id": "p0-k1",
+        "playerId": "p0",
+        "color": "green",
+        "seatIndex": 1
+      },
+      {
+        "id": "p1-k0",
+        "playerId": "p1",
+        "color": "pink",
+        "seatIndex": 0
+      },
+      {
+        "id": "p1-k1",
+        "playerId": "p1",
+        "color": "pink",
+        "seatIndex": 1
+      }
     ],
     "gridSize": 5,
     "roundsTotal": 6,
@@ -1130,10 +1558,22 @@
     "middleKingdom": true,
     "harmony": true,
     "currentLine": [
-      { "dominoNumber": 7, "kingId": null },
-      { "dominoNumber": 9, "kingId": null },
-      { "dominoNumber": 10, "kingId": null },
-      { "dominoNumber": 35, "kingId": null }
+      {
+        "dominoNumber": 7,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 9,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 10,
+        "kingId": null
+      },
+      {
+        "dominoNumber": 35,
+        "kingId": null
+      }
     ],
     "nextLine": null,
     "drawPileCount": 0,
@@ -1145,27 +1585,100 @@
     "duelSetup": null,
     "lastDiscardedDomino": null,
     "lastEvent": "ครบทุกตา — ชนะด้วย 32 แต้ม",
-    "result": { "winners": ["p1"], "reason": "ครบทุกตา — ชนะด้วย 32 แต้ม" },
+    "result": {
+      "winners": ["p1"],
+      "reason": "ครบทุกตา — ชนะด้วย 32 แต้ม"
+    },
     "scores": [
       {
         "playerId": "p1",
         "name": "มาย",
         "color": "pink",
         "territories": [
-          { "terrain": "wheat", "squares": 1, "crowns": 1, "points": 1 },
-          { "terrain": "grass", "squares": 1, "crowns": 0, "points": 0 },
-          { "terrain": "water", "squares": 2, "crowns": 2, "points": 4 },
-          { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 },
-          { "terrain": "forest", "squares": 2, "crowns": 1, "points": 2 },
-          { "terrain": "wheat", "squares": 1, "crowns": 0, "points": 0 },
-          { "terrain": "wheat", "squares": 4, "crowns": 1, "points": 4 },
-          { "terrain": "grass", "squares": 2, "crowns": 4, "points": 8 },
-          { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 },
-          { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 },
-          { "terrain": "swamp", "squares": 1, "crowns": 1, "points": 1 },
-          { "terrain": "mine", "squares": 1, "crowns": 2, "points": 2 },
-          { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 },
-          { "terrain": "forest", "squares": 1, "crowns": 0, "points": 0 }
+          {
+            "terrain": "wheat",
+            "squares": 1,
+            "crowns": 1,
+            "points": 1
+          },
+          {
+            "terrain": "grass",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          },
+          {
+            "terrain": "water",
+            "squares": 2,
+            "crowns": 2,
+            "points": 4
+          },
+          {
+            "terrain": "forest",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          },
+          {
+            "terrain": "forest",
+            "squares": 2,
+            "crowns": 1,
+            "points": 2
+          },
+          {
+            "terrain": "wheat",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          },
+          {
+            "terrain": "wheat",
+            "squares": 4,
+            "crowns": 1,
+            "points": 4
+          },
+          {
+            "terrain": "grass",
+            "squares": 2,
+            "crowns": 4,
+            "points": 8
+          },
+          {
+            "terrain": "forest",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          },
+          {
+            "terrain": "water",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          },
+          {
+            "terrain": "swamp",
+            "squares": 1,
+            "crowns": 1,
+            "points": 1
+          },
+          {
+            "terrain": "mine",
+            "squares": 1,
+            "crowns": 2,
+            "points": 2
+          },
+          {
+            "terrain": "water",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          },
+          {
+            "terrain": "forest",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          }
         ],
         "territoryPoints": 22,
         "middleKingdomBonus": 10,
@@ -1179,28 +1692,55 @@
         "name": "นัท",
         "color": "green",
         "territories": [
-          { "terrain": "forest", "squares": 7, "crowns": 3, "points": 21 },
-          { "terrain": "wheat", "squares": 1, "crowns": 1, "points": 1 },
-          { "terrain": "swamp", "squares": 4, "crowns": 1, "points": 4 },
-          { "terrain": "wheat", "squares": 2, "crowns": 0, "points": 0 },
-          { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 },
-          { "terrain": "grass", "squares": 1, "crowns": 1, "points": 1 },
-          { "terrain": "wheat", "squares": 2, "crowns": 0, "points": 0 },
-          { "terrain": "water", "squares": 1, "crowns": 0, "points": 0 },
-          { "terrain": "grass", "squares": 3, "crowns": 0, "points": 0 }
+          {
+            "terrain": "wheat",
+            "squares": 1,
+            "crowns": 1,
+            "points": 1
+          },
+          {
+            "terrain": "grass",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          },
+          {
+            "terrain": "forest",
+            "squares": 2,
+            "crowns": 1,
+            "points": 2
+          },
+          {
+            "terrain": "wheat",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          },
+          {
+            "terrain": "wheat",
+            "squares": 1,
+            "crowns": 0,
+            "points": 0
+          }
         ],
-        "territoryPoints": 27,
+        "territoryPoints": 3,
         "middleKingdomBonus": 0,
         "harmonyBonus": 0,
-        "total": 27,
-        "largestTerritory": 7,
-        "totalCrowns": 6
+        "total": 3,
+        "largestTerritory": 2,
+        "totalCrowns": 2
       }
     ],
     "motion": {
       "seq": 48,
       "moves": [
-        { "kind": "discard", "playerId": "p1", "kingId": "p1-k0", "dominoNumber": 35, "count": 1 }
+        {
+          "kind": "discard",
+          "playerId": "p1",
+          "kingId": "p1-k0",
+          "dominoNumber": 35,
+          "count": 1
+        }
       ]
     },
     "canAct": false,

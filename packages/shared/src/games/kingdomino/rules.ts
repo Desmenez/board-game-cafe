@@ -265,16 +265,16 @@ export function scoreTerritories(
   return territories;
 }
 
+/**
+ * Middle Kingdom (V2 p.7): castle at the exact centre of a full-size kingdom.
+ * Bounding box must be gridSize×gridSize (holes inside are allowed); (0,0) must
+ * be the midpoint. Applies to 5×5 and Mighty Duel 7×7.
+ */
 export function isCastleCentered(cells: Record<string, KingdominoCell>, gridSize: number): boolean {
   const { minX, maxX, minY, maxY } = kingdomBounds(cells);
-  // Gaps allowed — center of the bounding box of the kingdom (or of the grid?).
-  // Spec: castle at centre; gaps allowed. Use bounding box center.
   const width = maxX - minX + 1;
   const height = maxY - minY + 1;
-  if (width !== gridSize || height !== gridSize) {
-    // Still allow if castle is at geometric center of current bounds when
-    // bounds equal grid, otherwise require castle at midpoint of bounds.
-  }
+  if (width !== gridSize || height !== gridSize) return false;
   const midX = (minX + maxX) / 2;
   const midY = (minY + maxY) / 2;
   return midX === 0 && midY === 0;

@@ -49,6 +49,11 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
   const motion = useKingdominoMotion(view);
   const rosterSeats = useMemo(() => buildKingdominoRosterSeats(view), [view]);
   const me = view.players.find((p) => p.id === myId);
+  const kingdomsOrdered = useMemo(() => {
+    const mine = view.players.find((p) => p.id === myId);
+    const others = view.players.filter((p) => p.id !== myId);
+    return mine ? [mine, ...others] : view.players;
+  }, [view.players, myId]);
 
   const [preview, setPreview] = useState<{
     x: number;
@@ -182,7 +187,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
         }
       />
 
-      <div className="kd-layout flex flex-col gap-3 lg:flex-row lg:items-start">
+      <div className="kd-layout flex flex-col gap-3 md:flex-row md:items-start">
         <div className="min-w-0 flex-1 space-y-3" data-kd-kingdoms>
           <GameHistoryDisclosure
             title={`ผู้เล่น · ${view.players.length} คน`}
@@ -190,6 +195,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
             className="sticky top-4 z-20"
           >
             <PlayerRosterStrip
+              className="kd-roster"
               seats={rosterSeats}
               myId={myId}
               layout="grid"
@@ -199,7 +205,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
           </GameHistoryDisclosure>
 
           <div className="kd-kingdoms-grid">
-            {view.players.map((p) => (
+            {kingdomsOrdered.map((p) => (
               <KingdominoKingdomGrid
                 key={p.id}
                 playerId={p.id}
@@ -221,7 +227,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col gap-3 lg:w-80 xl:w-96">
+        <aside className="kd-side flex w-full shrink-0 flex-col gap-3 md:sticky md:top-4 md:w-72 lg:w-80 xl:w-96">
           {view.phase === 'place' && view.pendingDominoNumber != null && awaitingMe ? (
             <section className="card space-y-2 p-3">
               <h3 className="m-0 text-sm font-semibold">โดมิโนที่ต้องวาง</h3>

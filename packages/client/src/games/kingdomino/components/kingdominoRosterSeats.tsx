@@ -3,15 +3,15 @@ import type { RosterSeat } from '../../../components/player-roster';
 import { KINGDOMINO_COLOR_HEX, KINGDOMINO_COLOR_LABEL_TH } from '../labels';
 
 export function buildKingdominoRosterSeats(view: KingdominoPlayerView): RosterSeat[] {
-  return view.players.map((p, i) => {
-    const isActive = p.id === view.activePlayerId && view.phase !== 'game_over';
+  return view.players.map((p) => {
+    const seatNo = Math.max(1, view.playerOrder.indexOf(p.id) + 1);
     return {
       id: p.id,
       name: p.name,
-      active: isActive,
+      // No built-in "ตา" badge — turn shows in the header / status rail.
       leading: (
         <span className="kd-roster-seat-index" aria-hidden>
-          {i + 1}
+          {seatNo}
         </span>
       ),
       status: (
