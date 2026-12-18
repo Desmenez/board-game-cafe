@@ -91,15 +91,13 @@ export function thirteenCluesActiveCards(playerCount: number): ThirteenCluesCard
 }
 
 /**
- * Unknown clues left for each player after setup:
- * active cards − removed suits already excluded − 3 outward mystery − 2 screen − informants
- * = always 13 unknown from that player's perspective after seeing own 2 + others' outward 3*(n-1).
- * Verified: activeCount - 2 - 3*(n-1) - informants = 13.
+ * Cards still unknown to each player after setup: everything except the player's own
+ * 2 screen cards and the other players' 3 outward mystery cards each. That is always 13
+ * (own mystery 3 + others' screen cards 2×(n−1) + Secret Informants).
  */
 export function thirteenCluesUnknownClueCount(playerCount: number): number {
   const active = thirteenCluesActiveCards(playerCount).length;
-  const informants = thirteenCluesInformantCount(playerCount);
-  return active - 2 - 3 * (playerCount - 1) - informants;
+  return active - 2 - 3 * (playerCount - 1);
 }
 
 // ============================================================
