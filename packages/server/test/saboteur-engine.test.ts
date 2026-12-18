@@ -572,7 +572,8 @@ describe('saboteur view sanitization', () => {
 
     const hatter = state.currentPlayerId;
     // Force a different top unused role so the swap is observable.
-    state.unusedRoles = ['saboteur', ...state.unusedRoles.filter((r) => r !== 'saboteur')];
+    const nextRole = original === 'saboteur' ? 'boss' : 'saboteur';
+    state.unusedRoles = [nextRole, ...state.unusedRoles.filter((r) => r !== nextRole)];
     state.players[hatter]!.hand = [
       {
         id: 'ch2',
@@ -583,7 +584,7 @@ describe('saboteur view sanitization', () => {
       },
     ];
     state = act(state, hatter, { type: 'play-change-hats', cardId: 'ch2', targetId: target });
-    assert.equal(state.players[target]!.role, 'saboteur');
+    assert.equal(state.players[target]!.role, nextRole);
     assert.notEqual(state.players[target]!.role, original);
     assert.equal(state.players[inspector]!.inspectedRoles[target], undefined);
     const view = saboteur.getPlayerView(state, inspector);
