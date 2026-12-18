@@ -10,6 +10,9 @@ import {
   lostCitiesPileUrl,
 } from '../art';
 import { LostCitiesCardFace } from './LostCitiesCardFace';
+import { LostCitiesPlayDrop } from './LostCitiesPlayDrop';
+
+export const lostCitiesDiscardDropId = (colour: string) => `lc-discard-${colour}`;
 
 type Props = {
   colours: readonly string[];
@@ -19,6 +22,11 @@ type Props = {
   justDiscardedColour: string | null;
   legalDiscardDraws: readonly string[];
   canDraw: boolean;
+  /**
+   * Play step inside the board `DndContext`. Discard piles accept a dragged
+   * hand card of the same colour. Omit outside that context (draw uses `DrawToHand`).
+   */
+  playDiscardColour?: string | null;
   onDrawDeck: (origin: DOMRect) => void;
   onDrawDiscard: (colour: string, origin: DOMRect) => void;
   deckRef?: RefObject<HTMLElement | null>;
@@ -32,10 +40,12 @@ export function LostCitiesMiddleRow({
   justDiscardedColour,
   legalDiscardDraws,
   canDraw,
+  playDiscardColour,
   onDrawDeck,
   onDrawDiscard,
   deckRef,
 }: Props) {
+  const playDrop = playDiscardColour !== undefined;
   const legalSet = new Set(legalDiscardDraws);
   const canDrawDeck = canDraw && deckCount > 0;
 
@@ -60,7 +70,7 @@ export function LostCitiesMiddleRow({
           <span className="lc-deck__badge" aria-hidden>
             {deckCount}
           </span>
-          <span ref={deckRef as RefObject<HTMLSpanElement>}>
+          <span ref={deckRef as RefObject<HTMLSpanElement>} className="lc-deck__card">
             <LostCitiesCardFace faceDown />
           </span>
         </DrawToHand>
@@ -81,6 +91,8 @@ export function LostCitiesMiddleRow({
             legal={legal}
             blocked={blocked}
             justDiscarded={justDiscarded}
+            playDrop={playDrop}
+            dragColour={playDiscardColour ?? null}
             onDraw={(origin) => onDrawDiscard(colour, origin)}
           />
         );
@@ -96,6 +108,8 @@ function DiscardSlot({
   legal,
   blocked,
   justDiscarded,
+  playDrop,
+  dragColour,
   onDraw,
 }: {
   colour: string;
@@ -104,6 +118,8 @@ function DiscardSlot({
   legal: boolean;
   blocked: boolean;
   justDiscarded: boolean;
+  playDrop: boolean;
+  dragColour: string | null;
   onDraw: (origin: DOMRect) => void;
 }) {
   const hex = LOST_CITIES_COLOUR_HEX[colour] ?? '#666';
@@ -142,7 +158,17 @@ function DiscardSlot({
         {count > 0 ? ` · ${count}` : ''}
         {justDiscarded ? ' · ทิ้งแล้ว' : ''}
       </div>
-      {legal ? (
+      {playDrop ? (
+        <LostCitiesPlayDrop
+          id={lostCitiesDiscardDropId(colour)}
+          enabled={dragColour === colour}
+          ready={dragColour == null}
+          muted={dragColour != null && dragColour !== colour}
+          className="lc-draw-target"
+        >
+          {pileFace}
+        </LostCitiesPlayDrop>
+      ) : legal ? (
         <DrawToHand
           label={`จั่วกองทิ้ง${short}`}
           src={drawSrc}

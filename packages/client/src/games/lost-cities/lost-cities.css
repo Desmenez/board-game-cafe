@@ -105,29 +105,13 @@
 }
 
 .lc-middle {
-  display: flex;
-  align-items: flex-end;
-  justify-content: safe center;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  justify-items: center;
   gap: var(--lc-middle-gap, 0.4rem);
-  flex-wrap: nowrap;
-  padding: 0.5rem 0.45rem 0.35rem;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 22%) transparent;
-}
-
-.lc-middle::-webkit-scrollbar {
-  height: 4px;
-}
-
-.lc-middle::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.lc-middle::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 22%);
-  border-radius: 9999px;
+  width: 100%;
+  padding: 0.35rem 0 0.15rem;
 }
 
 .lc-discard-slot,
@@ -136,8 +120,8 @@
   flex-direction: column;
   align-items: center;
   gap: 0.3rem;
-  flex: 0 0 auto;
-  min-width: calc(var(--lc-card-w) + 0.35rem);
+  width: 100%;
+  min-width: 0;
 }
 
 .lc-discard-slot__label,
@@ -146,7 +130,7 @@
   color: var(--text-muted);
   text-align: center;
   line-height: 1.2;
-  max-width: 4.5rem;
+  max-width: 100%;
 }
 
 .lc-deck__count {
@@ -198,12 +182,75 @@
   pointer-events: none;
 }
 
-/* Discard slot: pile art fills the slot; top card sits on it. */
+.lc-drop {
+  min-width: 0;
+  border-radius: 0.5rem;
+  transition:
+    outline-color 160ms ease,
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.lc-discard-slot .lc-drop {
+  width: 100%;
+}
+
+.lc-expeditions > .lc-drop {
+  display: flex;
+  height: 100%;
+}
+
+.lc-expeditions > .lc-drop > .lc-expedition {
+  flex: 1;
+  width: 100%;
+}
+
+.lc-drop--ready {
+  outline: 2px dashed color-mix(in srgb, var(--lc-accent) 65%, transparent);
+  outline-offset: 3px;
+}
+
+.lc-drop--armed {
+  outline: 2px solid color-mix(in srgb, var(--lc-accent) 88%, white);
+  outline-offset: 3px;
+}
+
+.lc-drop--over {
+  outline-color: #fff;
+  transform: translateY(-3px);
+}
+
+.lc-drop--muted {
+  opacity: 0.4;
+}
+
+.lc-drag-overlay {
+  width: clamp(72px, 7.5vw, 108px);
+  pointer-events: none;
+  filter: drop-shadow(0 12px 16px rgb(0 0 0 / 45%));
+}
+
+.lc-drag-overlay .lc-card {
+  width: 100%;
+}
+
+.lc-discard-slot .lc-draw-target,
+.lc-deck .lc-draw-target,
+.lc-deck__card {
+  display: block;
+  width: 100%;
+}
+
+.lc-deck__card .lc-card {
+  width: 100%;
+}
+
+/* Discard slot: pile art fills the column; top card sits on it. */
 .lc-discard-slot__pile {
   position: relative;
-  width: calc(var(--lc-card-w) + 0.55rem);
+  width: 100%;
   aspect-ratio: 540 / 744;
-  border-radius: 0.4rem;
+  border-radius: 0.45rem;
   overflow: hidden;
   border: 1px solid rgb(0 0 0 / 35%);
   background: color-mix(in srgb, var(--lc-col, #666) 35%, #1a1a1a);
@@ -425,12 +472,6 @@
   border-radius: 9999px;
   border: 1px solid rgb(0 0 0 / 35%);
   vertical-align: middle;
-}
-
-@media (max-width: 640px) {
-  .lc-middle {
-    justify-content: flex-start;
-  }
 }
 
 @media (max-width: 480px) {
