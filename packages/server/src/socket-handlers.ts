@@ -48,6 +48,8 @@ import {
   updateRoomGame,
   type ServerRoom,
 } from './room-manager.js';
+import { clearPresence, getPresenceName, listPresence, setPresenceName } from './presence.js';
+import { randomUUID } from 'node:crypto';
 import { GameActionRejectedError } from './game-action-rejected.js';
 import { getGame } from './games/registry.js';
 import { resolveGameThumbnail } from 'shared';
@@ -981,6 +983,7 @@ export function setupSocketHandlers(io: TypedIO) {
       }
 
       bindSocketToPlayer(io, socket, room, playerId, verified);
+      setPresenceName(socket.id, name);
       callback({ success: true, code: room.code, playerToken: playerId });
       broadcastRoomUpdate(io, room);
     });
@@ -1116,6 +1119,7 @@ export function setupSocketHandlers(io: TypedIO) {
 
       if (verified) claimPlayerForUser(room, playerId, verified.userId);
       bindSocketToPlayer(io, socket, room, playerId, verified);
+      setPresenceName(socket.id, name);
 
       callback({ success: true, reconnected: wasDisconnected, playerToken: playerId });
       broadcastRoomUpdate(io, room);
@@ -1324,6 +1328,8 @@ export function setupSocketHandlers(io: TypedIO) {
         return;
       }
 
+      const normalizedName = normalizePlayerDisplayName(data.name);
+      if (normalizedName) setPresenceName(socket.id, normalizedName);
       broadcastRoomUpdate(io, result.room);
       respond({ success: true });
     });
@@ -1615,6 +1621,86 @@ export function setupSocketHandlers(io: TypedIO) {
       broadcastRoomUpdate(io, room);
     });
 
+    socket.on('presence:hello', (data, callback) => {
+      const name = normalizePlayerDisplayName(data?.name ?? '');
+      if (!name) {
+        clearPresence(socket.id);
+        callback?.({ success: true });
+        return;
+      }
+      setPresenceName(socket.id, name);
+      callback?.({ success: true });
+    });
+
+    socket.on('presence:list', (callback) => {
+      callback({
+        success: true,
+        users: listPresence({
+          excludeSocketId: socket.id,
+          roomCodeForSocket: (id) => socketRoomMap.get(id),
+        }),
+      });
+    });
+
+    socket.on('room:invite', (data, callback) => {
+      const targetSocketId = data?.targetSocketId?.trim();
+      const roomCode = (data?.roomCode ?? '').toUpperCase().trim();
+      if (!targetSocketId || !roomCode) {
+        callback({ success: false, error: 'ข้อมูลคำเชิญไม่ครบ' });
+        return;
+      }
+      if (targetSocketId === socket.id) {
+        callback({ success: false, error: 'เชิญตัวเองไม่ได้' });
+        return;
+      }
+
+      const room = getRoom(roomCode);
+      if (!room) {
+        callback({ success: false, error: 'ไม่พบห้อง' });
+        return;
+      }
+      if (room.status !== 'waiting') {
+        callback({ success: false, error: 'เชิญได้เฉพาะตอนรอในล็อบบี้' });
+        return;
+      }
+
+      const inviterPlayerId = socketPlayerMap.get(socket.id);
+      const inviterInRoom = inviterPlayerId && room.players.some((p) => p.id === inviterPlayerId);
+      if (socketRoomMap.get(socket.id) !== roomCode || !inviterInRoom) {
+        callback({ success: false, error: 'คุณต้องอยู่ในห้องนี้ก่อนถึงจะเชิญได้' });
+        return;
+      }
+
+      const targetRoom = socketRoomMap.get(targetSocketId);
+      if (targetRoom === roomCode) {
+        callback({ success: false, error: 'ผู้เล่นนี้อยู่ในห้องอยู่แล้ว' });
+        return;
+      }
+
+      const fromPlayer = room.players.find((p) => p.id === inviterPlayerId);
+      const fromName =
+        fromPlayer?.name ||
+        getPresenceName(socket.id) ||
+        normalizePlayerDisplayName(fromPlayer?.name ?? '') ||
+        'ผู้เล่น';
+
+      const targetSocket = io.sockets.sockets.get(targetSocketId);
+      if (!targetSocket) {
+        callback({ success: false, error: 'ผู้เล่นออฟไลน์แล้ว' });
+        return;
+      }
+
+      targetSocket.emit('room:invite', {
+        inviteId: randomUUID(),
+        roomCode: room.code,
+        gameId: room.gameId,
+        gameName: room.gameMeta.name,
+        fromName,
+        fromSocketId: socket.id,
+      });
+      callback({ success: true });
+    });
+
     socket.on('room-sticker', (data, callback) => {
       const reply = (res: { success: boolean; error?: string }) => {
         callback?.(res);
@@ -1807,6 +1893,7 @@ export function setupSocketHandlers(io: TypedIO) {
 
     socket.on('disconnect', () => {
       console.log(`❌ Disconnected: ${socket.id}`);
+      clearPresence(socket.id);
       const roomCode = socketRoomMap.get(socket.id);
       const playerId = socketPlayerMap.get(socket.id);
 

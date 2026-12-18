@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { PlayerAvatarConfig, PlayerAvatarDisplay, Room } from 'shared';
+import type { Socket } from 'socket.io-client';
+import type {
+  ClientToServerEvents,
+  PlayerAvatarConfig,
+  PlayerAvatarDisplay,
+  Room,
+  ServerToClientEvents,
+} from 'shared';
 import {
   DEFAULT_NAMEPLATE_ID,
   NO_CHIP_ID,
@@ -30,6 +37,7 @@ import {
   Shuffle,
   Trophy,
   UserPlus,
+  Users,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -60,8 +68,10 @@ import { writeGlobalPlayerNameToStorage } from '../../utils/playerDisplayName';
 import { setStoredPlayerAvatar, writeGlobalPlayerAvatarToStorage } from '../../utils/playerAvatar';
 import { updateOwnProfile, type ProfileRow } from '../../auth/profileApi';
 import { cn } from '../../utils/cn';
+import { InviteOnlineDialog, NotificationSettingsControl } from '../../notifications';
 
 type RoomConnectionStatus = 'idle' | 'disconnected' | 'resuming' | 'ready' | 'failed';
+type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 interface RoomLobbyProps {
   room: Room;
@@ -92,6 +102,7 @@ interface RoomLobbyProps {
   onKickPlayer: (playerId: string) => Promise<{ success: boolean; error?: string }>;
   onLeaveRoom: () => void;
   onRefreshProfile: () => Promise<void>;
+  socket: TypedSocket;
 }
 
 export function RoomLobby({
@@ -115,6 +126,7 @@ export function RoomLobby({
   onKickPlayer,
   onLeaveRoom,
   onRefreshProfile,
+  socket,
 }: RoomLobbyProps) {
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
@@ -136,9 +148,17 @@ export function RoomLobby({
   const [gamePickerOpen, setGamePickerOpen] = useState(false);
   const [changingGame, setChangingGame] = useState(false);
   const [inviteFriendsOpen, setInviteFriendsOpen] = useState(false);
+  const [inviteOnlineOpen, setInviteOnlineOpen] = useState(false);
+  const [notifSettingsOpen, setNotifSettingsOpen] = useState(false);
   const [rewardTrackOpen, setRewardTrackOpen] = useState(false);
   const [viewingPlayerId, setViewingPlayerId] = useState<string | null>(null);
   const [viewingAnchor, setViewingAnchor] = useState<ProfileAnchorRect | null>(null);
+
+  useEffect(() => {
+    const name = normalizePlayerDisplayName(playerName);
+    if (!name || !connected) return;
+    socket.emit('presence:hello', { name });
+  }, [socket, playerName, connected]);
 
   useEffect(() => {
     if (room.status !== 'waiting') return;
@@ -518,18 +538,45 @@ export function RoomLobby({
                       </>
                     )}
                   </Button>
+                  {room.status === 'waiting' ? (
+                    <div className="min-w-0 flex-1 lg:flex-none lg:w-auto">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="w-full lg:w-auto"
+                        aria-label="เชิญผู้เล่นออนไลน์"
+                        onClick={() => setInviteOnlineOpen(true)}
+                      >
+                        <Users size={18} aria-hidden />
+                      </Button>
+                    </div>
+                  ) : null}
                   {isHost && user && room.status === 'waiting' ? (
                     <div className="min-w-0 flex-1 lg:flex-none lg:w-auto">
                       <Button
                         type="button"
                         variant="secondary"
                         className="w-full lg:w-auto"
+                        aria-label="เชิญเพื่อน"
                         onClick={() => setInviteFriendsOpen(true)}
                       >
                         <UserPlus size={18} aria-hidden />
                       </Button>
                     </div>
                   ) : null}
+                  <NotificationSettingsControl
+                    compact
+                    className="inline-flex items-center gap-0.5"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="hidden sm:inline-flex"
+                    onClick={() => setNotifSettingsOpen(true)}
+                  >
+                    แจ้งเตือน
+                  </Button>
                 </div>
               </div>
             </section>
@@ -938,6 +985,33 @@ export function RoomLobby({
             gameId={room.gameId}
           />
         ) : null}
+
+        <InviteOnlineDialog
+          open={inviteOnlineOpen}
+          onClose={() => setInviteOnlineOpen(false)}
+          socket={socket}
+          roomCode={room.code}
+          myName={playerName}
+        />
+
+        <Dialog
+          open={notifSettingsOpen}
+          onOpenChange={setNotifSettingsOpen}
+          className="max-w-md room-night-dialog"
+          overlayClassName="room-night-dialog-overlay"
+          aria-labelledby="notif-settings-title"
+        >
+          <DialogTitle id="notif-settings-title">การแจ้งเตือน</DialogTitle>
+          <DialogDescription>ตั้งค่าการแจ้งเตือนและเสียง — จำในเครื่องนี้</DialogDescription>
+          <div className="mt-4">
+            <NotificationSettingsControl />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => setNotifSettingsOpen(false)}>
+              ปิด
+            </Button>
+          </DialogFooter>
+        </Dialog>
 
         {rewardTrack.length > 0 ? (
           <GameRewardTrackDialog

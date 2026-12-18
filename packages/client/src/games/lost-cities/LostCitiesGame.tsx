@@ -29,7 +29,8 @@ import { LostCitiesCardActionModal } from './components/LostCitiesCardActionModa
 import { LostCitiesCardFace } from './components/LostCitiesCardFace';
 import { LostCitiesExpedition } from './components/LostCitiesExpedition';
 import { LostCitiesGameOverBody } from './components/LostCitiesGameOverBody';
-import { LostCitiesMiddleRow, lostCitiesDiscardDropId } from './components/LostCitiesMiddleRow';
+import { LostCitiesMiddleRow } from './components/LostCitiesMiddleRow';
+import { lostCitiesDiscardDropId } from './lostCitiesDropIds';
 import { LostCitiesPlayDrop } from './components/LostCitiesPlayDrop';
 import { LostCitiesRoundEndModal } from './components/LostCitiesRoundEndModal';
 import { buildLostCitiesRosterSeats } from './components/lostCitiesRosterSeats';

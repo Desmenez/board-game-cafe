@@ -11,8 +11,7 @@ import {
 } from '../art';
 import { LostCitiesCardFace } from './LostCitiesCardFace';
 import { LostCitiesPlayDrop } from './LostCitiesPlayDrop';
-
-export const lostCitiesDiscardDropId = (colour: string) => `lc-discard-${colour}`;
+import { lostCitiesDiscardDropId } from '../lostCitiesDropIds';
 
 type Props = {
   colours: readonly string[];

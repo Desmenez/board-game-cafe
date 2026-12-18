@@ -734,6 +734,30 @@ function getPlayerView(state: SwdState, playerId: string): SwdPlayerView {
   };
 }
 
+/** Who must act now — includes end-of-Age starter choice (not always currentPlayer). */
+function getAwaitingPlayerIds(state: SwdState): string[] {
+  const internal = state as SwdInternalState;
+  if (internal.phase === 'game_over') return [];
+
+  if (internal.phase === 'wonder_draft') {
+    const seat = internal.draftPickOrder[internal.draftPickIndex];
+    const id = seat != null ? internal.players[seat]?.id : undefined;
+    return id ? [id] : [];
+  }
+
+  if (internal.phase === 'choose_age_starter') {
+    const id =
+      internal.ageStarterChooserIndex != null
+        ? internal.players[internal.ageStarterChooserIndex]?.id
+        : undefined;
+    return id ? [id] : [];
+  }
+
+  // playing + follow-ups (progress / destroy / discard-build / library)
+  const id = internal.players[internal.currentPlayerIndex]?.id;
+  return id ? [id] : [];
+}
+
 export const sevenWondersDuel: GameDefinition<SwdState, SwdAction> = {
   id: SEVEN_WONDERS_DUEL_ID,
   name: '7 Wonders Duel',
@@ -744,6 +768,7 @@ export const sevenWondersDuel: GameDefinition<SwdState, SwdAction> = {
   setup,
   onAction,
   getPlayerView,
+  getAwaitingPlayerIds,
   isGameOver: (state): GameResult | null => state.result,
 };
 

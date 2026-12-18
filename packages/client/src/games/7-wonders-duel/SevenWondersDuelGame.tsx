@@ -28,22 +28,28 @@ export function SevenWondersDuelGame({ gameState, myId, sendAction, onLeave, onR
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   const [selectedWonderId, setSelectedWonderId] = useState<string | null>(null);
 
-  const isMyTurn = view.canAct && view.phase === 'playing';
-  useYourTurnToast(isMyTurn, view.phase !== 'game_over');
+  /** Awaiting my input — includes choose_age_starter (weaker military), not only currentPlayer. */
+  const awaitingMe = view.canAct && view.phase !== 'game_over';
+  useYourTurnToast(awaitingMe, view.phase !== 'game_over');
 
   const send = (action: SwdAction) => sendAction(action);
 
   const me = useMemo(() => view.players.find((p) => p.id === myId), [view.players, myId]);
   const opponent = useMemo(() => view.players.find((p) => p.id !== myId), [view.players, myId]);
 
+  const isMainTurn = view.canAct && view.phase === 'playing';
   const subtitle =
     view.phase === 'game_over'
       ? 'เกมจบแล้ว'
       : view.phase === 'wonder_draft'
         ? 'เลือก Wonder'
-        : isMyTurn
-          ? 'ตาของคุณ'
-          : `ตาของ ${view.players.find((p) => p.id === view.currentPlayerId)?.name ?? '…'}`;
+        : view.phase === 'choose_age_starter'
+          ? awaitingMe
+            ? 'เลือกผู้เริ่มยุคถัดไป'
+            : 'รอคู่แข่งเลือกผู้เริ่มยุค'
+          : isMainTurn
+            ? 'ตาของคุณ'
+            : `ตาของ ${view.players.find((p) => p.id === view.currentPlayerId)?.name ?? '…'}`;
 
   const iWon = Boolean(view.result?.winners.includes(myId));
 

@@ -43,6 +43,7 @@ import {
   writeGlobalPlayerAvatarToStorage,
 } from '../utils/playerAvatar';
 import { useAuth } from '../auth/useAuth';
+import { useGenericTurnNotifications } from '../notifications';
 
 interface Props {
   socket: SocketState;
@@ -81,6 +82,17 @@ export function RoomPage({ socket }: Props) {
     clearError,
     resumeGeneration,
   } = socket;
+
+  // Generic "awaiting my decision" detection (canAct / isMyTurn) — not merely currentPlayer.
+  // Rising-edge + turn-key dedupe: no fire on mount/reconnect/resync of the same window.
+  useGenericTurnNotifications(gameState, {
+    roomCode: socketRoom?.code ?? code,
+    gameId: socketRoom?.gameId,
+    playing: Boolean(
+      gameState &&
+      (socketRoom?.status === 'playing' || socketRoom?.status === 'finished' || socket.gameStarted),
+    ),
+  });
   const [playerName, setPlayerName] = useState(readGlobalPlayerNameFromStorage);
   const [playerAvatar, setPlayerAvatar] = useState(readGlobalPlayerAvatarFromStorage);
   const [playerToken, setPlayerToken] = useState<string | null>(null);
@@ -585,6 +597,7 @@ export function RoomPage({ socket }: Props) {
       onKickPlayer={kickPlayer}
       onLeaveRoom={performLeaveRoom}
       onRefreshProfile={refreshProfile}
+      socket={socket.socket}
     />
   );
 }

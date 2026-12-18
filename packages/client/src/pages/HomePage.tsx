@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { AccountLiveRoom, GameMeta } from 'shared';
+import { normalizePlayerDisplayName } from 'shared';
 import type { SocketState } from '../types';
 import {
   clearAllStoredRoomSessions,
@@ -11,7 +12,14 @@ import {
   normalizeRoomCode,
 } from '../utils/playerToken';
 import { ArrowRight, Dices, DoorOpen, LayoutGrid, Trash2, Unplug } from 'lucide-react';
-import { Button, Input } from '../components/ui';
+import {
+  Button,
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+  Input,
+} from '../components/ui';
 import { GameSpotlightCarousel } from '../components/GameSpotlightCarousel';
 import {
   PlayerAvatar,
@@ -27,6 +35,7 @@ import { useAuth } from '../auth/useAuth';
 import { useResponsiveSize } from '../hooks/useResponsiveSize';
 import { cn } from '../utils/cn';
 import { mergeHomeRoomSessions } from '../utils/savedRooms';
+import { NotificationSettingsControl } from '../notifications';
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
 
@@ -70,10 +79,17 @@ export function HomePage({ socket }: Props) {
     adminJoinInputMaxLength,
     isAdminJoinCode,
   } = usePlayerRoomFlow(socket);
-  const { connected: socketConnected, listMyRooms } = socket;
+  const { connected: socketConnected, listMyRooms, socket: typedSocket } = socket;
   const [savedRooms, setSavedRooms] = useState(() => listStoredRoomSessions());
   const [accountRooms, setAccountRooms] = useState<AccountLiveRoom[]>([]);
   const [accountRoomsError, setAccountRoomsError] = useState<string | null>(null);
+  const [notifSettingsOpen, setNotifSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    const name = normalizePlayerDisplayName(playerName);
+    if (!name || !socketConnected) return;
+    typedSocket.emit('presence:hello', { name });
+  }, [typedSocket, playerName, socketConnected]);
   const homeRooms = useMemo(
     () => mergeHomeRoomSessions(savedRooms, accountRooms),
     [savedRooms, accountRooms],
@@ -141,6 +157,16 @@ export function HomePage({ socket }: Props) {
           <span>Board Game Cafe</span>
         </Link>
         <div className="home-nav-actions">
+          <NotificationSettingsControl compact className="inline-flex items-center gap-0.5" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="hidden sm:inline-flex"
+            onClick={() => setNotifSettingsOpen(true)}
+          >
+            แจ้งเตือน
+          </Button>
           <AuthNavControls />
         </div>
       </header>
@@ -424,6 +450,24 @@ export function HomePage({ socket }: Props) {
             : null
         }
       />
+
+      <Dialog
+        open={notifSettingsOpen}
+        onOpenChange={setNotifSettingsOpen}
+        className="max-w-md"
+        aria-labelledby="home-notif-settings-title"
+      >
+        <DialogTitle id="home-notif-settings-title">การแจ้งเตือน</DialogTitle>
+        <DialogDescription>ตั้งค่าการแจ้งเตือนและเสียง — จำในเครื่องนี้</DialogDescription>
+        <div className="mt-4">
+          <NotificationSettingsControl />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={() => setNotifSettingsOpen(false)}>
+            ปิด
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </div>
   );
 }

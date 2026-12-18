@@ -1,0 +1,188 @@
+.bgc-notif-optin {
+  position: fixed;
+  z-index: 40;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklch, var(--color-pear, #eab308) 35%, transparent);
+  background: color-mix(in oklch, var(--color-paper, #1a1f2e) 92%, black);
+  color: var(--color-ink, #f5f0e8);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s ease;
+}
+
+.bgc-notif-optin.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.bgc-notif-optin__title {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.bgc-notif-optin__copy {
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: color-mix(in oklch, var(--color-ink, #f5f0e8) 78%, transparent);
+}
+
+.bgc-notif-optin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bgc-notif-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(100%, 16rem);
+}
+
+.bgc-notif-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+
+.bgc-notif-settings__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: color-mix(in oklch, var(--color-ink, #f5f0e8) 65%, transparent);
+}
+
+.bgc-room-invite-toast {
+  width: min(360px, calc(100vw - 28px));
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklch, var(--color-pear, #eab308) 28%, transparent);
+  background: color-mix(in oklch, var(--color-paper, #1a1f2e) 94%, black);
+  color: var(--color-ink, #f5f0e8);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+.bgc-room-invite-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.bgc-room-invite-toast__card {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  background: color-mix(in oklch, var(--color-paper-2, #243044) 80%, black);
+}
+
+.bgc-room-invite-toast__card--missing {
+  min-height: 120px;
+}
+
+.bgc-room-invite-toast__overlay {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 48%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 14px;
+  pointer-events: none;
+}
+
+.bgc-room-invite-toast__from {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f8f4ec;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.bgc-room-invite-toast__game {
+  margin: 0;
+  font-size: 0.78rem;
+  color: color-mix(in oklch, #f8f4ec 82%, transparent);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.bgc-room-invite-toast__body {
+  padding: 12px 14px 14px;
+}
+
+.bgc-room-invite-toast__copy {
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.bgc-room-invite-toast__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bgc-room-invite-toast__btn {
+  flex: 1;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bgc-room-invite-toast__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.bgc-room-invite-toast__btn--accept {
+  background: var(--color-pear, #eab308);
+  color: #1a1408;
+}
+
+.bgc-room-invite-toast__btn--dismiss {
+  background: transparent;
+  border-color: color-mix(in oklch, var(--color-ink, #f5f0e8) 22%, transparent);
+  color: var(--color-ink, #f5f0e8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bgc-notif-optin,
+  .bgc-notif-optin.is-visible,
+  .bgc-room-invite-toast,
+  .bgc-room-invite-toast.is-visible {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .bgc-notif-optin {
+    left: auto;
+    right: 16px;
+    bottom: 16px;
+    margin-inline: 0;
+  }
+}

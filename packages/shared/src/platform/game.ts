@@ -86,6 +86,14 @@ export interface GameDefinition<TState = unknown, TAction = unknown> {
    */
   getPlayerView(state: TState, playerId: string): unknown;
 
+  /**
+   * Optional: player ids whose input the game is waiting on right now
+   * (not always `currentPlayer` — e.g. 7WD choose-who-starts at end of Age).
+   * When omitted, callers should fall back to `[currentPlayer]` heuristics
+   * or the per-seat `canAct` / `isMyTurn` flags on the player view.
+   */
+  getAwaitingPlayerIds?(state: TState): string[];
+
   /** Check if the game is over. Returns null if still in progress. */
   isGameOver(state: TState): GameResult | null;
 }

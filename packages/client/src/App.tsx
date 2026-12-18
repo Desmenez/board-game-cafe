@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AppToaster } from './components/AppToaster';
 import { HomePage } from './pages/HomePage';
@@ -19,6 +20,7 @@ import { CantStopLayoutDemoPage } from './pages/CantStopLayoutDemoPage';
 import { QuoridorLayoutDemoPage } from './pages/QuoridorLayoutDemoPage';
 import { LostCitiesLayoutDemoPage } from './pages/LostCitiesLayoutDemoPage';
 import { ThroughTheDesertLayoutDemoPage } from './pages/ThroughTheDesertLayoutDemoPage';
+import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
 import { AuthProvider } from './auth/AuthProvider';
@@ -28,12 +30,28 @@ import { HistoryPage } from './pages/HistoryPage';
 import { FriendsPage } from './pages/FriendsPage';
 import { GameLeaderboardPage } from './pages/GameLeaderboardPage';
 import { GameInviteToastHost } from './components/GameInviteToastHost';
+import {
+  installTitleFlashVisibilityListener,
+  NotificationOptInBanner,
+  unlockNotificationAudio,
+} from './notifications';
 import './index.css';
 import './components/ui/ui.css';
 import './pages/home-night.css';
 
 function App() {
   const socketState = useSocket();
+
+  useEffect(() => installTitleFlashVisibilityListener(), []);
+  useEffect(() => {
+    const unlock = () => unlockNotificationAudio();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('keydown', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   return (
     <BrowserRouter>
@@ -72,6 +90,7 @@ function App() {
             />
 
             <GameInviteToastHost socket={socketState} />
+            <NotificationOptInBanner />
 
             {/* Connection status */}
             <div className="status-bar">
@@ -123,6 +142,7 @@ function App() {
                     path="/dev/through-the-desert-layout"
                     element={<ThroughTheDesertLayoutDemoPage />}
                   />
+                  <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}
             </Routes>

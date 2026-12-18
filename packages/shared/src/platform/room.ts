@@ -20,6 +20,24 @@ export interface AccountLiveRoom {
 /** Soft-disconnect seats in a waiting lobby older than this are dropped (others may still be online). */
 export const LOBBY_DISCONNECT_GRACE_MS = 60 * 1000;
 
+/** Lightweight presence row for guest-friendly room invites (socket id + display name). */
+export interface OnlinePresenceUser {
+  socketId: string;
+  name: string;
+  /** Room code if the socket is currently seated; omitted when browsing home. */
+  inRoomCode?: string;
+}
+
+/** Payload for `room:invite` (server → target client). */
+export interface RoomInviteEvent {
+  inviteId: string;
+  roomCode: string;
+  gameId: string;
+  gameName: string;
+  fromName: string;
+  fromSocketId: string;
+}
+
 /** Grace period for reconnect after disconnect (client recovery + server room cleanup). */
 export const RECONNECT_WINDOW_MS = 10 * 60 * 1000;
 
@@ -183,6 +201,26 @@ export interface ClientToServerEvents {
     data: { stickerId: string },
     callback?: (res: { success: boolean; error?: string }) => void,
   ) => void;
+  /**
+   * Register / refresh display name for the cafe-wide online list (guest-safe).
+   * Empty / invalid name clears presence.
+   */
+  'presence:hello': (
+    data: { name: string },
+    callback?: (res: { success: boolean; error?: string }) => void,
+  ) => void;
+  /** List sockets currently advertising presence (for lobby invites). */
+  'presence:list': (
+    callback: (res: { success: boolean; users?: OnlinePresenceUser[]; error?: string }) => void,
+  ) => void;
+  /**
+   * Invite another online socket into this lobby room.
+   * Target receives `room:invite` — no Supabase required.
+   */
+  'room:invite': (
+    data: { targetSocketId: string; roomCode: string },
+    callback: (res: { success: boolean; error?: string }) => void,
+  ) => void;
 }
 
 /** Events sent from Server → Client */
@@ -200,4 +238,6 @@ export interface ServerToClientEvents {
   'game-session-replaced': (payload: { code: string }) => void;
   /** Ephemeral in-game sticker — float UI only; do not store. */
   'room-sticker': (payload: { playerId: string; stickerId: string; at: number }) => void;
+  /** Guest-safe room invite from a lobby (Accept → navigate to `/room/:code`). */
+  'room:invite': (payload: RoomInviteEvent) => void;
 }
