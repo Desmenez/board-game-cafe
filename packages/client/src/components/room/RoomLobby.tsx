@@ -68,7 +68,7 @@ import { writeGlobalPlayerNameToStorage } from '../../utils/playerDisplayName';
 import { setStoredPlayerAvatar, writeGlobalPlayerAvatarToStorage } from '../../utils/playerAvatar';
 import { updateOwnProfile, type ProfileRow } from '../../auth/profileApi';
 import { cn } from '../../utils/cn';
-import { InviteOnlineDialog, NotificationSettingsControl } from '../../notifications';
+import { InviteOnlineDialog } from '../../notifications';
 
 type RoomConnectionStatus = 'idle' | 'disconnected' | 'resuming' | 'ready' | 'failed';
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -149,7 +149,6 @@ export function RoomLobby({
   const [changingGame, setChangingGame] = useState(false);
   const [inviteFriendsOpen, setInviteFriendsOpen] = useState(false);
   const [inviteOnlineOpen, setInviteOnlineOpen] = useState(false);
-  const [notifSettingsOpen, setNotifSettingsOpen] = useState(false);
   const [rewardTrackOpen, setRewardTrackOpen] = useState(false);
   const [viewingPlayerId, setViewingPlayerId] = useState<string | null>(null);
   const [viewingAnchor, setViewingAnchor] = useState<ProfileAnchorRect | null>(null);
@@ -564,19 +563,6 @@ export function RoomLobby({
                       </Button>
                     </div>
                   ) : null}
-                  <NotificationSettingsControl
-                    compact
-                    className="inline-flex items-center gap-0.5"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="hidden sm:inline-flex"
-                    onClick={() => setNotifSettingsOpen(true)}
-                  >
-                    แจ้งเตือน
-                  </Button>
                 </div>
               </div>
             </section>
@@ -993,25 +979,6 @@ export function RoomLobby({
           roomCode={room.code}
           myName={playerName}
         />
-
-        <Dialog
-          open={notifSettingsOpen}
-          onOpenChange={setNotifSettingsOpen}
-          className="max-w-md room-night-dialog"
-          overlayClassName="room-night-dialog-overlay"
-          aria-labelledby="notif-settings-title"
-        >
-          <DialogTitle id="notif-settings-title">การแจ้งเตือน</DialogTitle>
-          <DialogDescription>ตั้งค่าการแจ้งเตือนและเสียง — จำในเครื่องนี้</DialogDescription>
-          <div className="mt-4">
-            <NotificationSettingsControl />
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setNotifSettingsOpen(false)}>
-              ปิด
-            </Button>
-          </DialogFooter>
-        </Dialog>
 
         {rewardTrack.length > 0 ? (
           <GameRewardTrackDialog

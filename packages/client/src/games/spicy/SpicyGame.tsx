@@ -485,10 +485,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
 
   return (
     <GameShell
-      className={cn(
-        'spicy-page',
-        isDragging && 'spicy-page--dragging',
-      )}
+      className={cn('spicy-page', isDragging && 'spicy-page--dragging')}
       style={{
         paddingBottom: showHand ? PLAYER_HAND_DOCK_PEEK_RESERVE_PX : undefined,
       }}

@@ -189,11 +189,7 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
         onDragCancel={onDragCancel}
       >
         <main className="ll-main flex w-full flex-col gap-4 pb-4">
-          <PlayerStatusRail
-            myId={myId}
-            ariaLabel="สถานะผู้เล่น Love Letter"
-            seats={rosterSeats}
-          />
+          <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Love Letter" seats={rosterSeats} />
 
           <LoveLetterBoard
             ref={drawPileRef}
