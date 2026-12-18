@@ -22,6 +22,7 @@ import {
   type GameResult,
   type Player,
   type UpOrDownAction,
+  type UpOrDownMotionMove,
   type UpOrDownPlayerSeat,
   type UpOrDownPlayerView,
   type UpOrDownPublicPlayer,
@@ -35,6 +36,11 @@ const reject = (message: string): never => {
 
 function cloneState(state: UpOrDownState): UpOrDownState {
   return structuredClone(state);
+}
+
+function pushMotion(state: UpOrDownState, moves: UpOrDownMotionMove[]): void {
+  state.eventSeq += 1;
+  state.motion = { seq: state.eventSeq, moves };
 }
 
 function shufflePlayerOrder(ids: readonly string[]): string[] {
@@ -68,7 +74,7 @@ function finishGame(state: UpOrDownState): void {
     winners.length > 1 ? `เสมอกันที่ ${best} แต้ม — ${names}` : `${names} ชนะด้วย ${best} แต้ม`;
   state.result = { winners, reason };
   state.lastEvent = `เกมจบ — ${reason}`;
-  state.eventSeq += 1;
+  // Do not bump eventSeq here — the action that ended the game already pushed motion.
 }
 
 /** Advance to next player who still has cards (or anyone if finishing). Skip draw if piles empty. */
@@ -184,7 +190,7 @@ function handlePlayCard(state: UpOrDownState, playerId: string, card: number): U
   next.justPlayedIndex = inserted.index;
   next.turnStep = 'take';
   next.lastEvent = `${seat.name} เล่น ${card} ลงวงแสดง`;
-  next.eventSeq += 1;
+  pushMotion(next, [{ kind: 'play', playerId, card }]);
   return next;
 }
 
@@ -212,7 +218,7 @@ function handleTakeNeighbor(
   next.pendingCard = taken;
   next.turnStep = 'place';
   next.lastEvent = `${seat.name} เก็บ ${taken} จากวงแสดง`;
-  next.eventSeq += 1;
+  pushMotion(next, [{ kind: 'take', playerId, card: taken }]);
   return next;
 }
 
@@ -229,7 +235,7 @@ function handleStartColumn(state: UpOrDownState, playerId: string): UpOrDownStat
   const card = next.pendingCard!;
   seat.columns.push({ cards: [card], direction: null });
   next.lastEvent = `${seat.name} เปิดคอลัมน์ใหม่ด้วย ${card}`;
-  next.eventSeq += 1;
+  pushMotion(next, [{ kind: 'place', playerId, card }]);
   afterPlace(next);
   return next;
 }
@@ -263,7 +269,7 @@ function handlePlaceColumn(
   const dirLabel =
     col.direction === 'ascending' ? 'ขึ้น ↑' : col.direction === 'descending' ? 'ลง ↓' : '';
   next.lastEvent = `${seat.name} วาง ${card}${dirLabel ? ` (${dirLabel})` : ''}`;
-  next.eventSeq += 1;
+  pushMotion(next, [{ kind: 'place', playerId, card }]);
   afterPlace(next);
   return next;
 }
@@ -289,7 +295,10 @@ function handleDiscardColumn(
   const card = next.pendingCard!;
   seat.columns.push({ cards: [card], direction: null });
   next.lastEvent = `${seat.name} ทิ้งคอลัมน์ ${discarded.length} ใบ แล้วเปิดคอลัมน์ใหม่ด้วย ${card}`;
-  next.eventSeq += 1;
+  pushMotion(next, [
+    { kind: 'discard', playerId, count: discarded.length, card },
+    { kind: 'place', playerId, card },
+  ]);
   afterPlace(next);
   return next;
 }
@@ -305,7 +314,7 @@ function handleDrawFaceDown(state: UpOrDownState, playerId: string): UpOrDownSta
   const card = next.faceDownPile.pop()!;
   seat.hand.push(card);
   next.lastEvent = `${seat.name} จั่วจากกองคว่ำ`;
-  next.eventSeq += 1;
+  pushMotion(next, [{ kind: 'draw', playerId, faceDown: true }]);
   advanceTurn(next);
   return next;
 }
@@ -321,7 +330,7 @@ function handleDrawFaceUp(state: UpOrDownState, playerId: string): UpOrDownState
   const card = next.faceUpPile.pop()!;
   seat.hand.push(card);
   next.lastEvent = `${seat.name} จั่ว ${card} จากกองหงาย`;
-  next.eventSeq += 1;
+  pushMotion(next, [{ kind: 'draw', playerId, card, faceDown: false }]);
   advanceTurn(next);
   return next;
 }
@@ -415,6 +424,7 @@ function getPlayerView(state: UpOrDownState, playerId: string): UpOrDownPlayerVi
     mustDiscardColumn: mustDiscard,
     lastEvent: state.lastEvent,
     result: state.result,
+    motion: state.motion,
     finalScores: state.finalScores,
   };
 }

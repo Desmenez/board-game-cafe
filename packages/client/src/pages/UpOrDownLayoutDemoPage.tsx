@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   buildUpOrDownPlayerScore,
@@ -8,12 +8,13 @@ import {
   type UpOrDownPublicPlayer,
 } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../components/game-shell';
-import { PlayerHand, useHandOrder } from '../components/player-hand';
+import { PlayerHand, PLAYER_HAND_DOCK_RESERVE_PX, useHandOrder } from '../components/player-hand';
 import { PlayerStatusRail } from '../components/player-status';
 import { Button, Slider } from '../components/ui';
 import { UOD_TITLE } from '../games/up-or-down/art';
 import {
   DEFAULT_UP_OR_DOWN_LAYOUT,
+  MOBILE_UP_OR_DOWN_LAYOUT,
   type UpOrDownBoardLayout,
 } from '../games/up-or-down/boardLayout';
 import { UpOrDownCardFace } from '../games/up-or-down/components/UpOrDownCardFace';
@@ -21,6 +22,7 @@ import { UpOrDownColumns } from '../games/up-or-down/components/UpOrDownColumns'
 import { UpOrDownDisplay } from '../games/up-or-down/components/UpOrDownDisplay';
 import { UpOrDownGameOverBody } from '../games/up-or-down/components/UpOrDownGameOverBody';
 import { buildUpOrDownRosterSeats } from '../games/up-or-down/components/upOrDownRosterSeats';
+import { cn } from '../utils/cn';
 import '../games/up-or-down/up-or-down.css';
 
 type EditTarget = keyof UpOrDownBoardLayout;
@@ -301,16 +303,36 @@ function buildScenario(scenario: Scenario): UpOrDownPlayerView {
   };
 }
 
-function ScenarioPlay({ view }: { view: UpOrDownPlayerView }) {
+function useIsNarrow(max = 640) {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${max}px)`);
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, [max]);
+  return narrow;
+}
+
+function ScenarioPlay({
+  view,
+  layoutOverride,
+}: {
+  view: UpOrDownPlayerView;
+  layoutOverride?: UpOrDownBoardLayout;
+}) {
   const handOrder = useHandOrder();
   const rosterSeats = useMemo(() => buildUpOrDownRosterSeats(view), [view]);
   const me = view.players.find((p) => p.id === view.myId);
   const opponents = view.players.filter((p) => p.id !== view.myId);
-  const layout = DEFAULT_UP_OR_DOWN_LAYOUT;
+  const narrow = useIsNarrow();
+  const layout = layoutOverride ?? (narrow ? MOBILE_UP_OR_DOWN_LAYOUT : DEFAULT_UP_OR_DOWN_LAYOUT);
   const canTake = view.turnStep === 'take' && view.canAct;
   const canPlace = view.turnStep === 'place' && view.canAct;
   const canDraw = view.turnStep === 'draw' && view.canAct;
   const isGameOver = view.phase === 'game_over';
+  const showHand = view.myHand.length > 0;
 
   return (
     <GameShell className="uod-page">
@@ -327,9 +349,9 @@ function ScenarioPlay({ view }: { view: UpOrDownPlayerView }) {
         seats={rosterSeats}
         storageKey="up-or-down.demo.rail"
       />
-      <section className="card space-y-3 p-3 sm:p-4">
+      <section className="card uod-table space-y-3 p-3 sm:p-4">
         {opponents.length > 0 ? (
-          <div className="uod-opponents">
+          <div className={cn('uod-opponents', `uod-opponents--n${Math.min(opponents.length, 5)}`)}>
             {opponents.map((opp) => (
               <div key={opp.id} className="uod-opp">
                 <div className="flex justify-between text-sm">
@@ -365,6 +387,7 @@ function ScenarioPlay({ view }: { view: UpOrDownPlayerView }) {
           faceUpTopCard={view.faceUpTopCard}
           canTake={canTake}
           canDraw={canDraw}
+          stacksOnMobile={narrow && !layoutOverride}
           onTake={() => {}}
           onDrawFaceDown={() => {}}
           onDrawFaceUp={() => {}}
@@ -376,29 +399,38 @@ function ScenarioPlay({ view }: { view: UpOrDownPlayerView }) {
           </div>
         ) : null}
         {me ? (
-          <UpOrDownColumns
-            columns={me.columns}
-            discardCount={me.discardCount}
-            pendingCard={canPlace ? view.pendingCard : null}
-            legalColumnIndices={canPlace ? view.legalColumnIndices : []}
-            canStartNew={canPlace && view.canStartNewColumn}
-            mustDiscard={canPlace && view.mustDiscardColumn}
-            interactive={canPlace}
-            onPlace={() => {}}
-            onStart={() => {}}
-            onDiscardColumn={() => {}}
-          />
+          <div className="uod-me">
+            <UpOrDownColumns
+              columns={me.columns}
+              discardCount={me.discardCount}
+              pendingCard={canPlace ? view.pendingCard : null}
+              legalColumnIndices={canPlace ? view.legalColumnIndices : []}
+              canStartNew={canPlace && view.canStartNewColumn}
+              mustDiscard={canPlace && view.mustDiscardColumn}
+              interactive={canPlace}
+              onPlace={() => {}}
+              onStart={() => {}}
+              onDiscardColumn={() => {}}
+            />
+          </div>
         ) : null}
       </section>
-      {view.myHand.length > 0 ? (
+      {showHand ? (
         <>
-          <div className="uod-hand-spacer" aria-hidden />
+          <div
+            className="uod-hand-clearance"
+            style={{
+              ['--uod-hand-reserve' as string]: `${PLAYER_HAND_DOCK_RESERVE_PX + 96}px`,
+            }}
+            aria-hidden
+          />
           <PlayerHand
             {...handOrder}
             cards={view.myHand}
             getCardId={(n: number) => String(n)}
             dragMode="reorder"
             dockPeek={false}
+            className="uod-player-hand"
             renderCard={({ card }) => <UpOrDownCardFace n={card} className="!w-full" />}
             aria-label="มือของคุณ"
           />

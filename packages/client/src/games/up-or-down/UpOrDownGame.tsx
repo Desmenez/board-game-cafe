@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { UpOrDownAction, UpOrDownPlayerView } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
-import { useGameMotion } from '../../components/game-motion/useGameMotion';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerHand, useHandOrder, useNewlyDrawnCardIds } from '../../components/player-hand';
+import {
+  PlayerHand,
+  PLAYER_HAND_DOCK_RESERVE_PX,
+  useHandOrder,
+  useNewlyDrawnCardIds,
+} from '../../components/player-hand';
 import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import { UOD_TITLE, upOrDownCardAlt, upOrDownCardImage } from './art';
-import { DEFAULT_UP_OR_DOWN_LAYOUT } from './boardLayout';
+import { DEFAULT_UP_OR_DOWN_LAYOUT, MOBILE_UP_OR_DOWN_LAYOUT } from './boardLayout';
 import { UpOrDownCardFace } from './components/UpOrDownCardFace';
 import { UpOrDownColumns } from './components/UpOrDownColumns';
 import { UpOrDownDisplay } from './components/UpOrDownDisplay';
 import { UpOrDownGameOverBody } from './components/UpOrDownGameOverBody';
 import { buildUpOrDownRosterSeats } from './components/upOrDownRosterSeats';
+import { useUpOrDownMotion } from './useUpOrDownMotion';
 import './up-or-down.css';
 
 type Props = {
@@ -36,7 +41,11 @@ function useIsNarrow(max = 640) {
   return narrow;
 }
 
-type MotionMove = { kind: 'draw'; playerId: string };
+/**
+ * Extra clearance beyond PLAYER_HAND_DOCK_RESERVE_PX.
+ * Full (non-peek) dock with UOD card sizing is ~200–230px; reserve 168 + this.
+ */
+const HAND_CLEARANCE_PX = 96;
 
 export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
   const view = gameState;
@@ -44,7 +53,7 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
   const faceDownRef = useRef<HTMLElement | null>(null);
   const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
   const narrow = useIsNarrow();
-  const layout = DEFAULT_UP_OR_DOWN_LAYOUT;
+  const layout = narrow ? MOBILE_UP_OR_DOWN_LAYOUT : DEFAULT_UP_OR_DOWN_LAYOUT;
 
   const isMyTurn = view.phase === 'playing' && view.currentPlayerId === myId && view.canAct;
   const canPlay = isMyTurn && view.turnStep === 'play';
@@ -52,23 +61,11 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
   const canPlace = isMyTurn && view.turnStep === 'place';
   const canDraw = isMyTurn && view.turnStep === 'draw';
   const isGameOver = view.phase === 'game_over';
+  const showHand = view.myHand.length > 0;
 
   useYourTurnToast(isMyTurn && !isGameOver, !isGameOver);
 
-  const motionSeq = useMemo(() => {
-    let h = 0;
-    for (let i = 0; i < view.lastEvent.length; i += 1)
-      h = (h * 31 + view.lastEvent.charCodeAt(i)) | 0;
-    return Math.abs(h);
-  }, [view.lastEvent]);
-
-  const motion = useGameMotion<MotionMove>({
-    event: { seq: motionSeq, moves: [] },
-    rootSelector: '.uod-page',
-    soundKey: 'up-or-down.sound',
-    getCue: () => 'draw',
-    resolve: () => null,
-  });
+  const motion = useUpOrDownMotion(view, myId);
 
   const me = view.players.find((p) => p.id === myId);
   const opponents = view.players.filter((p) => p.id !== myId);
@@ -135,13 +132,16 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
         headerActions={<GameSoundButton sound={motion.sound} mute={motion.mute} />}
       />
 
-      <section className="card space-y-3 p-3 sm:p-4">
+      <section className="card uod-table space-y-3 p-3 sm:p-4">
         <p className={cn('uod-hint', isMyTurn && 'uod-hint--active')} aria-live="polite">
           {stepHint}
         </p>
 
         {opponents.length > 0 ? (
-          <div className="uod-opponents" aria-label="พื้นที่เล่นของคู่แข่ง">
+          <div
+            className={cn('uod-opponents', `uod-opponents--n${Math.min(opponents.length, 5)}`)}
+            aria-label="พื้นที่เล่นของคู่แข่ง"
+          >
             {opponents.map((opp) => (
               <div key={opp.id} className="uod-opp">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -150,7 +150,7 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
                     ≈ {opp.projectedScore} · ทิ้ง {opp.discardCount}
                   </span>
                 </div>
-                <div className="uod-opp-cols">
+                <div className="uod-opp-cols" data-uod-columns={opp.id}>
                   <UpOrDownColumns
                     columns={opp.columns}
                     discardCount={opp.discardCount}
@@ -170,7 +170,7 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
           </div>
         ) : null}
 
-        <div>
+        <div className="uod-display-block">
           <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
             วงแสดง · กองจั่วคว่ำ {view.faceDownCount} / หงาย {view.faceUpCount}
           </p>
@@ -211,8 +211,8 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
         ) : null}
 
         {me ? (
-          <div>
-            <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
+          <div className="uod-me" data-uod-my-columns data-uod-columns={myId}>
+            <p className="mb-2 text-center text-xs font-medium text-[var(--text-muted)] sm:text-left">
               คอลัมน์ของคุณ · ≈ {me.projectedScore} แต้ม
             </p>
             <UpOrDownColumns
@@ -231,9 +231,15 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
         ) : null}
       </section>
 
-      {view.myHand.length > 0 ? (
+      {showHand ? (
         <>
-          <div className="uod-hand-spacer" aria-hidden />
+          <div
+            className="uod-hand-clearance"
+            style={{
+              ['--uod-hand-reserve' as string]: `${PLAYER_HAND_DOCK_RESERVE_PX + HAND_CLEARANCE_PX}px`,
+            }}
+            aria-hidden
+          />
           <PlayerHand
             {...handOrder}
             cards={view.myHand}
@@ -261,6 +267,7 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
               drawFromRect,
               drawFromRef: faceDownRef,
             }}
+            className="uod-player-hand"
             aria-label="มือของคุณ"
           />
         </>

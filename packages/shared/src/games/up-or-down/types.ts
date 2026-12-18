@@ -269,6 +269,24 @@ export interface UpOrDownPlayerScore {
   total: number;
 }
 
+export type UpOrDownMotionKind = 'play' | 'take' | 'place' | 'discard' | 'draw';
+
+export interface UpOrDownMotionMove {
+  kind: UpOrDownMotionKind;
+  playerId: string;
+  /** Card number when known (play / take / place / face-up draw). */
+  card?: number;
+  /** Face-down draw has no revealed card. */
+  faceDown?: boolean;
+  /** Cards moved to personal discard on column discard. */
+  count?: number;
+}
+
+export interface UpOrDownMotion {
+  seq: number;
+  moves: UpOrDownMotionMove[];
+}
+
 export interface UpOrDownState {
   phase: UpOrDownPhase;
   gameLength: UpOrDownGameLength;
@@ -289,6 +307,7 @@ export interface UpOrDownState {
   lastEvent: string;
   result: GameResult | null;
   eventSeq: number;
+  motion?: UpOrDownMotion;
   /** Final scoring snapshot at game_over. */
   finalScores: UpOrDownPlayerScore[] | null;
 }
@@ -329,6 +348,7 @@ export interface UpOrDownPlayerView {
   mustDiscardColumn: boolean;
   lastEvent: string;
   result: GameResult | null;
+  motion?: UpOrDownMotion;
   finalScores: UpOrDownPlayerScore[] | null;
 }
 

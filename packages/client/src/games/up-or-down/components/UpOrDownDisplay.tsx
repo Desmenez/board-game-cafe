@@ -62,42 +62,46 @@ export function UpOrDownDisplay({
 
   const piles = (
     <div className="uod-ring-center">
-      <DrawToHand
-        label={`จั่วจากกองคว่ำ · เหลือ ${faceDownCount} ใบ`}
-        src={UP_OR_DOWN_CARD_BACK}
-        onDraw={canDrawDown ? onDrawFaceDown : undefined}
-        className={cn(
-          'uod-pile',
-          canDrawDown && 'uod-pile--legal',
-          faceDownCount === 0 && 'uod-pile--disabled',
-        )}
-      >
-        <span ref={faceDownRef as RefObject<HTMLSpanElement>} className="block">
-          <UpOrDownCardFace n={1} back backSrc={UP_OR_DOWN_CARD_BACK} />
-        </span>
-        <span className="uod-pile-count">คว่ำ {faceDownCount}</span>
-      </DrawToHand>
-      <DrawToHand
-        label={
-          faceUpTopCard != null
-            ? `จั่ว ${faceUpTopCard} จากกองหงาย · เหลือ ${faceUpCount} ใบ`
-            : `จั่วจากกองหงาย · เหลือ ${faceUpCount} ใบ`
-        }
-        src={faceUpTopCard != null ? upOrDownCardImage(faceUpTopCard) : UP_OR_DOWN_CARD_BACK}
-        onDraw={canDrawUp ? onDrawFaceUp : undefined}
-        className={cn(
-          'uod-pile',
-          canDrawUp && 'uod-pile--legal',
-          faceUpCount === 0 && 'uod-pile--disabled',
-        )}
-      >
-        {faceUpTopCard != null ? (
-          <UpOrDownCardFace n={faceUpTopCard} />
-        ) : (
-          <UpOrDownCardFace n={1} back backSrc={UP_OR_DOWN_CARD_BACK} />
-        )}
-        <span className="uod-pile-count">หงาย {faceUpCount}</span>
-      </DrawToHand>
+      <div data-uod-pile="face-down">
+        <DrawToHand
+          label={`จั่วจากกองคว่ำ · เหลือ ${faceDownCount} ใบ`}
+          src={UP_OR_DOWN_CARD_BACK}
+          onDraw={canDrawDown ? onDrawFaceDown : undefined}
+          className={cn(
+            'uod-pile',
+            canDrawDown && 'uod-pile--legal',
+            faceDownCount === 0 && 'uod-pile--disabled',
+          )}
+        >
+          <span ref={faceDownRef as RefObject<HTMLSpanElement>} className="block">
+            <UpOrDownCardFace n={1} back backSrc={UP_OR_DOWN_CARD_BACK} />
+          </span>
+          <span className="uod-pile-count">คว่ำ {faceDownCount}</span>
+        </DrawToHand>
+      </div>
+      <div data-uod-pile="face-up">
+        <DrawToHand
+          label={
+            faceUpTopCard != null
+              ? `จั่ว ${faceUpTopCard} จากกองหงาย · เหลือ ${faceUpCount} ใบ`
+              : `จั่วจากกองหงาย · เหลือ ${faceUpCount} ใบ`
+          }
+          src={faceUpTopCard != null ? upOrDownCardImage(faceUpTopCard) : UP_OR_DOWN_CARD_BACK}
+          onDraw={canDrawUp ? onDrawFaceUp : undefined}
+          className={cn(
+            'uod-pile',
+            canDrawUp && 'uod-pile--legal',
+            faceUpCount === 0 && 'uod-pile--disabled',
+          )}
+        >
+          {faceUpTopCard != null ? (
+            <UpOrDownCardFace n={faceUpTopCard} />
+          ) : (
+            <UpOrDownCardFace n={1} back backSrc={UP_OR_DOWN_CARD_BACK} />
+          )}
+          <span className="uod-pile-count">หงาย {faceUpCount}</span>
+        </DrawToHand>
+      </div>
     </div>
   );
 

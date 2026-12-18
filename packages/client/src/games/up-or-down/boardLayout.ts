@@ -11,8 +11,16 @@ export type UpOrDownBoardLayout = {
 };
 
 export const DEFAULT_UP_OR_DOWN_LAYOUT: UpOrDownBoardLayout = {
-  ringRadiusPct: 38,
-  cardWidthRem: 3.4,
-  pileGapRem: 0.55,
+  ringRadiusPct: 40,
+  cardWidthRem: 3.35,
+  pileGapRem: 0.65,
+  ovalRatio: 1.4,
+};
+
+/** Compact ring for narrow portrait so 6–7 display cards clear the stacked piles. */
+export const MOBILE_UP_OR_DOWN_LAYOUT: UpOrDownBoardLayout = {
+  ringRadiusPct: 42,
+  cardWidthRem: 2.35,
+  pileGapRem: 1.1,
   ovalRatio: 1.35,
 };

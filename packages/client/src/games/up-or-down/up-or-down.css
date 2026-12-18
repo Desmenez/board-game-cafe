@@ -1,8 +1,12 @@
 .uod-page {
-  --uod-card-w: 3.4rem;
-  --uod-ring-r: 38%;
-  --uod-oval: 1.35;
-  --uod-pile-gap: 0.55rem;
+  --uod-card-w: 3.35rem;
+  --uod-ring-r: 40%;
+  --uod-oval: 1.4;
+  --uod-pile-gap: 0.65rem;
+}
+
+.uod-table {
+  padding-bottom: 0.75rem;
 }
 
 .uod-hint {
@@ -16,12 +20,16 @@
   font-weight: 600;
 }
 
+.uod-display-block {
+  width: 100%;
+}
+
 .uod-ring {
   position: relative;
-  width: min(100%, 28rem);
+  width: min(100%, 30rem);
   aspect-ratio: var(--uod-oval);
   margin: 0 auto;
-  max-height: 22rem;
+  max-height: 24rem;
 }
 
 .uod-ring-slot {
@@ -31,6 +39,9 @@
   width: var(--uod-card-w);
   transform: translate(-50%, -50%);
   z-index: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
 }
 
 .uod-ring-slot--just {
@@ -88,7 +99,9 @@
 
 .uod-pile-count {
   font-size: 0.75rem;
+  line-height: 1.2;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .uod-card {
@@ -134,6 +147,30 @@
   flex-wrap: wrap;
   gap: 0.65rem;
   align-items: flex-start;
+  justify-content: center;
+}
+
+.uod-me {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  padding-bottom: 0.5rem;
+  /* Keep own columns above the fixed hand dock when the page is scrolled to end. */
+  scroll-margin-bottom: calc(var(--uod-hand-reserve, 14rem) + 1rem);
+}
+
+.uod-hand-clearance {
+  height: var(--uod-hand-reserve, 14rem);
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.uod-me .uod-columns {
+  justify-content: center;
+}
+
+.uod-me .uod-column {
+  flex: 1 1 6.5rem;
+  max-width: 8.5rem;
 }
 
 .uod-column {
@@ -188,12 +225,31 @@
   display: grid;
   gap: 0.65rem;
   margin-bottom: 0.85rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 720px) {
+  .uod-opponents--n2,
+  .uod-opponents--n3,
+  .uod-opponents--n4,
+  .uod-opponents--n5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1080px) {
+  .uod-opponents--n3,
+  .uod-opponents--n4,
+  .uod-opponents--n5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .uod-opp {
   padding: 0.45rem 0.55rem;
   border-radius: 0.45rem;
   background: color-mix(in srgb, var(--bg-elevated, #222) 70%, transparent);
+  min-width: 0;
 }
 
 .uod-opp-cols {
@@ -207,39 +263,73 @@
   --uod-card-w: 2.2rem;
 }
 
-.uod-hand-spacer {
-  height: 168px;
+/* Compact hand dock — override PlayerHand defaults so reserve padding is enough. */
+.uod-player-hand.player-hand-dock .player-hand-dock__inner {
+  --ph-card-width: clamp(3.5rem, 8.5vw, 4.6rem);
 }
 
 @media (max-width: 640px) {
   .uod-page {
-    --uod-card-w: 2.85rem;
+    --uod-card-w: 2.35rem;
     --uod-ring-r: 42%;
+    --uod-oval: 1.35;
+    --uod-pile-gap: 1.1rem;
   }
 
   .uod-ring {
-    max-height: 18rem;
+    max-height: none;
   }
 
+  /* Stack piles below the oval so labels/cards never collide on 375–430px. */
   .uod-ring--stacks {
     aspect-ratio: auto;
     height: auto;
+    width: min(100%, 21rem);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.75rem;
+    gap: 1.15rem;
   }
 
   .uod-ring--stacks .uod-ring-track {
     position: relative;
     width: 100%;
-    aspect-ratio: 1.2;
-    max-height: 14rem;
+    aspect-ratio: 1.35;
+    max-height: 13.5rem;
+    min-height: 11rem;
   }
 
   .uod-ring--stacks .uod-ring-center {
     position: static;
     inset: auto;
+    width: 100%;
+    justify-content: space-evenly;
+    gap: 1.5rem;
+    padding: 0.15rem 0.35rem 0.25rem;
+  }
+
+  .uod-ring--stacks .uod-pile-count {
+    font-size: 0.7rem;
+  }
+
+  .uod-me {
+    width: 100%;
+  }
+
+  .uod-me .uod-column {
+    flex: 1 1 5.5rem;
+    max-width: none;
+  }
+
+  .uod-player-hand.player-hand-dock .player-hand-dock__inner {
+    --ph-card-width: clamp(3.2rem, 16vw, 3.9rem);
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .uod-ring {
+    width: min(100%, 26rem);
+    max-height: 20rem;
   }
 }
 
