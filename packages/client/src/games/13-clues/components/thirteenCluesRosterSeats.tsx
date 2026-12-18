@@ -7,6 +7,7 @@ export function buildThirteenCluesRosterSeats(view: ThirteenCluesPlayerView): Ro
   const playing = view.phase === 'playing';
   const selecting = view.phase === 'mystery_selection';
   const showTokens = view.topSecretVariant && view.playerCount >= 3;
+  const showGlasses = !view.isTwoPlayer;
 
   return view.playerOrder.flatMap((id, i) => {
     const player = view.players.find((p) => p.id === id);
@@ -19,20 +20,22 @@ export function buildThirteenCluesRosterSeats(view: ThirteenCluesPlayerView): Ro
         name: player.name,
         active: onTurn,
         leading: <span aria-hidden>{i + 1}</span>,
-        compact: (
+        compact: showGlasses ? (
           <span className="inline-flex items-center gap-0.5 text-xs">
             <Search size={11} aria-hidden />
             {player.magnifyingGlasses}
           </span>
-        ),
+        ) : undefined,
         badges: (
           <span className="flex flex-wrap items-center gap-1">
-            <Badge size="sm" variant="outline" title="แว่นขยายที่ถืออยู่">
-              <span className="inline-flex items-center gap-1">
-                <Search size={12} aria-hidden />
-                {player.magnifyingGlasses}
-              </span>
-            </Badge>
+            {showGlasses ? (
+              <Badge size="sm" variant="outline" title="แว่นขยายที่ถืออยู่">
+                <span className="inline-flex items-center gap-1">
+                  <Search size={12} aria-hidden />
+                  {player.magnifyingGlasses}
+                </span>
+              </Badge>
+            ) : null}
             {showTokens ? (
               <Badge
                 size="sm"
