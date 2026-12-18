@@ -1201,6 +1201,109 @@ export const imageMap = {
       tricks,
     };
   })(),
+  /**
+   * Through the Desert — `board-game-cafe/through-the-desert/`.
+   * Versioned public IDs from asset-map (Allplay 2024 art). CSS/SVG stubs + onError in UI.
+   */
+  throughTheDesert: (() => {
+    const base = 'board-game-cafe/through-the-desert';
+    const camels = ['yellow', 'green', 'red', 'teal', 'purple'] as const;
+    const riders = ['blue', 'green', 'pink', 'cream', 'orange'] as const;
+    const v = {
+      cover: 1797521035,
+      coverSquare: 1797521035,
+      boardDay: 1797521035,
+      boardNight: 1797521036,
+      oasisPalm: 1797521035,
+      majority: {
+        yellow: 1797521035,
+        green: 1797521037,
+        red: 1797521038,
+        teal: 1797521038,
+        purple: 1797521038,
+      },
+      waterholes: {
+        '1-day': 1797521039,
+        '1-night': 1797521039,
+        '2-day': 1797521040,
+        '2-night': 1797521040,
+        '3-day': 1797521040,
+        '3-night': 1797521041,
+      },
+      camels: {
+        yellow: 1797521041,
+        green: 1797521042,
+        red: 1797521043,
+        teal: 1797521043,
+        purple: 1797521043,
+      },
+      riders: {
+        'yellow-blue': 1797521043,
+        'yellow-green': 1797521044,
+        'yellow-pink': 1797521044,
+        'yellow-cream': 1797521045,
+        'yellow-orange': 1797521045,
+        'green-blue': 1797521045,
+        'green-green': 1797521046,
+        'green-pink': 1797521046,
+        'green-cream': 1797521056,
+        'green-orange': 1797521048,
+        'red-blue': 1797521048,
+        'red-green': 1797521049,
+        'red-pink': 1797521049,
+        'red-cream': 1797521049,
+        'red-orange': 1797521050,
+        'teal-blue': 1797521050,
+        'teal-green': 1797521051,
+        'teal-pink': 1797521052,
+        'teal-cream': 1797521053,
+        'teal-orange': 1797521053,
+        'purple-blue': 1797521054,
+        'purple-green': 1797521054,
+        'purple-pink': 1797521055,
+        'purple-cream': 1797521056,
+        'purple-orange': 1797521056,
+      },
+    } as const;
+    const img = (version: number, publicId: string) => cloudinaryImage(`v${version}/${publicId}`);
+    const riderMap = Object.fromEntries(
+      camels.map((camel) => [
+        camel,
+        Object.fromEntries(
+          riders.map((rider) => {
+            const key = `${camel}-${rider}` as keyof typeof v.riders;
+            return [rider, img(v.riders[key], `${base}/riders/${camel}-${rider}`)];
+          }),
+        ),
+      ]),
+    ) as Record<(typeof camels)[number], Record<(typeof riders)[number], string>>;
+    return {
+      cover: img(v.cover, `${base}/cover`),
+      coverSquare: img(v.coverSquare, `${base}/cover-square`),
+      boardDay: img(v.boardDay, `${base}/board-day`),
+      boardNight: img(v.boardNight, `${base}/board-night`),
+      oasisPalm: img(v.oasisPalm, `${base}/oasis-palm`),
+      majority: Object.fromEntries(
+        camels.map((c) => [c, img(v.majority[c], `${base}/majority/${c}`)]),
+      ) as Record<(typeof camels)[number], string>,
+      camels: Object.fromEntries(
+        camels.map((c) => [c, img(v.camels[c], `${base}/camels/${c}`)]),
+      ) as Record<(typeof camels)[number], string>,
+      riders: riderMap,
+      waterholes: {
+        day: {
+          1: img(v.waterholes['1-day'], `${base}/waterholes/1-day`),
+          2: img(v.waterholes['2-day'], `${base}/waterholes/2-day`),
+          3: img(v.waterholes['3-day'], `${base}/waterholes/3-day`),
+        },
+        night: {
+          1: img(v.waterholes['1-night'], `${base}/waterholes/1-night`),
+          2: img(v.waterholes['2-night'], `${base}/waterholes/2-night`),
+          3: img(v.waterholes['3-night'], `${base}/waterholes/3-night`),
+        },
+      } as Record<'day' | 'night', Record<1 | 2 | 3, string>>,
+    };
+  })(),
 } as const;
 
 export function csFilesRoleCardUrl(

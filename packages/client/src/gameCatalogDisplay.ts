@@ -27,6 +27,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   'sky-team': imageMap.skyTeam.cover,
   marrakech: imageMap.marrakech.cover,
   'lost-cities': imageMap.lostCities.cover,
+  'through-the-desert': imageMap.throughTheDesert.cover,
 };
 
 export function getCatalogThumb(game: GameMeta): string {

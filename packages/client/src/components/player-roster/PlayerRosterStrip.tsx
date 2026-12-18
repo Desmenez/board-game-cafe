@@ -55,6 +55,11 @@ export type PlayerRosterStripProps = {
   className?: string;
   /** `row` wraps; `grid` is a looping center-active carousel. */
   layout?: 'row' | 'grid';
+  /**
+   * When `layout="grid"`, duplicate seats so Embla can loop.
+   * Set false for small player counts where loop copies would tile in the viewport.
+   */
+  loop?: boolean;
 };
 
 /** Embla disables loop unless slide content fills the viewport — duplicate seats. */
@@ -234,23 +239,35 @@ function RosterCarousel({
   myId,
   ariaLabel,
   className,
+  loop = true,
 }: {
   seats: RosterSeat[];
   myId: string;
   ariaLabel: string;
   className?: string;
+  loop?: boolean;
 }) {
   const preferReducedMotion = Boolean(useReducedMotion());
   const logicalActive = useMemo(() => seats.findIndex((s) => s.active), [seats]);
-  const slides = useMemo(() => buildLoopSlides(seats), [seats]);
-  const canLoop = seats.length > 1;
+  const slides = useMemo(
+    () =>
+      loop
+        ? buildLoopSlides(seats)
+        : seats.map((seat, logicalIndex) => ({
+            seat,
+            key: seat.id,
+            logicalIndex,
+          })),
+    [seats, loop],
+  );
+  const canLoop = loop && seats.length > 1;
   const wheelPlugins = useMemo(() => [WheelGesturesPlugin({ forceWheelAxis: 'x' })], []);
 
   const [emblaRef, emblaApi] = useEmblaCarousel(
     {
       loop: canLoop,
-      align: 'center',
-      containScroll: false,
+      align: canLoop ? 'center' : 'start',
+      containScroll: canLoop ? false : 'trimSnaps',
       skipSnaps: false,
       duration: preferReducedMotion ? 0 : 25,
     },
@@ -258,10 +275,10 @@ function RosterCarousel({
     wheelPlugins,
   );
 
-  const resolveReturnIndex = useCallback(
-    () => resolveActiveSnapIndex(emblaApi, logicalActive, seats.length, false),
-    [emblaApi, logicalActive, seats.length],
-  );
+  const resolveReturnIndex = useCallback(() => {
+    if (!canLoop) return logicalActive;
+    return resolveActiveSnapIndex(emblaApi, logicalActive, seats.length, false);
+  }, [canLoop, emblaApi, logicalActive, seats.length]);
 
   const { onPointerEnter, onPointerLeave } = useRosterCarouselIdleReturn(
     emblaApi,
@@ -271,10 +288,12 @@ function RosterCarousel({
 
   useEffect(() => {
     if (!emblaApi || logicalActive < 0) return;
-    const target = resolveActiveSnapIndex(emblaApi, logicalActive, seats.length, true);
+    const target = canLoop
+      ? resolveActiveSnapIndex(emblaApi, logicalActive, seats.length, true)
+      : logicalActive;
     if (target < 0) return;
     emblaApi.scrollTo(target, preferReducedMotion);
-  }, [emblaApi, logicalActive, seats.length, preferReducedMotion]);
+  }, [emblaApi, logicalActive, seats.length, preferReducedMotion, canLoop]);
 
   useEffect(() => {
     if (!emblaApi) return;
@@ -308,9 +327,18 @@ export function PlayerRosterStrip({
   ariaLabel = 'ผู้เล่น',
   className,
   layout = 'row',
+  loop = true,
 }: PlayerRosterStripProps) {
   if (layout === 'grid') {
-    return <RosterCarousel seats={seats} myId={myId} ariaLabel={ariaLabel} className={className} />;
+    return (
+      <RosterCarousel
+        seats={seats}
+        myId={myId}
+        ariaLabel={ariaLabel}
+        className={className}
+        loop={loop}
+      />
+    );
   }
 
   return (

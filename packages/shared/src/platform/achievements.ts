@@ -836,6 +836,14 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797517451/lost-cities-chip',
     plate2: 'v1797517455/lost-cities-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('through-the-desert', 'Through the Desert', 'ข้ามทะเลทรายไป!', {
+    // Media Library folder: board-game-cafe-achievements/through-the-desert/
+    // Public ids are top-level `through-the-desert-*` (plate-2 is an 8s mp4).
+    icon: 'v1797521057/through-the-desert-icon',
+    plate1: 'v1797521057/through-the-desert-plate-1',
+    chip: 'v1797521058/through-the-desert-chip',
+    plate2: 'v1797521063/through-the-desert-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
