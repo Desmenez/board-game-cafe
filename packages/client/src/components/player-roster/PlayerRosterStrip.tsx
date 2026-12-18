@@ -37,6 +37,8 @@ export type RosterSeat = {
   trailing?: ReactNode;
   /** Seat-level right column (e.g. hand meter), outside the main text block. */
   aside?: ReactNode;
+  /** Collapsed player-status rail: short stat under the avatar. */
+  compact?: ReactNode;
   extra?: ReactNode;
   className?: string;
   /** When set, the seat is activatable (click / Enter / Space). */

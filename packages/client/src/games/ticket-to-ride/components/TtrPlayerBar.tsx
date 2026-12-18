@@ -1,7 +1,6 @@
 import { Landmark, Layers, Ticket, TrainFront, Trophy, Zap } from 'lucide-react';
 import type { TtrPublicPlayer } from 'shared';
-import { GameHistoryDisclosure } from '../../../components/game-shell';
-import { PlayerRosterStrip } from '../../../components/player-roster';
+import { PlayerStatusRail } from '../../../components/player-status';
 import { Badge } from '../../../components/ui';
 import { ttrSeatClass } from '../ttrLabels';
 
@@ -31,10 +30,10 @@ export function TtrPlayerBar({
 }: Props) {
   const showBulletTrain = bulletTrainSupply != null;
   return (
-    <GameHistoryDisclosure
-      title={`ผู้เล่น · ${players.length} คน`}
-      defaultOpen
-      className="ttr-player-bar sticky top-4 z-20"
+    <PlayerStatusRail
+      className="ttr-player-bar"
+      myId={myId}
+      ariaLabel="สถานะผู้เล่น"
       meta={
         <span className="ttr-player-bar__meta">
           {isFinalRound ? (
@@ -50,66 +49,60 @@ export function TtrPlayerBar({
           {lastEvent ? <span className="ttr-player-bar__event">{lastEvent}</span> : null}
         </span>
       }
-    >
-      <PlayerRosterStrip
-        layout="grid"
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น"
-        seats={players.map((p, i) => {
-          const isCurrent = p.id === currentPlayerId;
-          return {
-            id: p.id,
-            name: p.name,
-            active: isCurrent,
-            leading: (
-              <span
-                className={`ttr-roster-seat-index ${ttrSeatClass(seatByPlayerId[p.id] ?? i)}`}
-                aria-label={`ลำดับที่ ${i + 1}`}
-              >
-                {i + 1}
+      seats={players.map((p, i) => {
+        const isCurrent = p.id === currentPlayerId;
+        return {
+          id: p.id,
+          name: p.name,
+          active: isCurrent,
+          leading: (
+            <span
+              className={`ttr-roster-seat-index ${ttrSeatClass(seatByPlayerId[p.id] ?? i)}`}
+              aria-label={`ลำดับที่ ${i + 1}`}
+            >
+              {i + 1}
+            </span>
+          ),
+          status: (
+            <span className="ttr-roster-stats">
+              <span className="ttr-roster-stat" aria-label={`${p.score} แต้ม`}>
+                <Trophy size={12} aria-hidden />
+                {p.score}
               </span>
-            ),
-            status: (
-              <span className="ttr-roster-stats">
-                <span className="ttr-roster-stat" aria-label={`${p.score} แต้ม`}>
-                  <Trophy size={12} aria-hidden />
-                  {p.score}
-                </span>
-                <span className="ttr-roster-stat" aria-label={`รถไฟคงเหลือ ${p.trainsLeft} ขบวน`}>
-                  <TrainFront size={12} aria-hidden />
-                  {p.trainsLeft}
-                </span>
-                {showBulletTrain ? (
-                  <span
-                    className="ttr-roster-stat"
-                    aria-label={`Bullet Train progression ${p.bulletTrainProgression}`}
-                  >
-                    <Zap size={12} aria-hidden />
-                    {p.bulletTrainProgression}
-                  </span>
-                ) : null}
-                <span className="ttr-roster-stat" aria-label={`การ์ดรถไฟบนมือ ${p.handCount} ใบ`}>
-                  <Layers size={12} aria-hidden />
-                  {p.handCount}
-                </span>
-                <span className="ttr-roster-stat" aria-label={`ตั๋วปลายทาง ${p.ticketCount} ใบ`}>
-                  <Ticket size={12} aria-hidden />
-                  {p.ticketCount}
-                </span>
-                {showStations ? (
-                  <span
-                    className="ttr-roster-stat"
-                    aria-label={`สถานีคงเหลือ ${p.stationsLeft ?? 0} หลัง`}
-                  >
-                    <Landmark size={12} aria-hidden />
-                    {p.stationsLeft ?? 0}
-                  </span>
-                ) : null}
+              <span className="ttr-roster-stat" aria-label={`รถไฟคงเหลือ ${p.trainsLeft} ขบวน`}>
+                <TrainFront size={12} aria-hidden />
+                {p.trainsLeft}
               </span>
-            ),
-          };
-        })}
-      />
-    </GameHistoryDisclosure>
+              {showBulletTrain ? (
+                <span
+                  className="ttr-roster-stat"
+                  aria-label={`Bullet Train progression ${p.bulletTrainProgression}`}
+                >
+                  <Zap size={12} aria-hidden />
+                  {p.bulletTrainProgression}
+                </span>
+              ) : null}
+              <span className="ttr-roster-stat" aria-label={`การ์ดรถไฟบนมือ ${p.handCount} ใบ`}>
+                <Layers size={12} aria-hidden />
+                {p.handCount}
+              </span>
+              <span className="ttr-roster-stat" aria-label={`ตั๋วปลายทาง ${p.ticketCount} ใบ`}>
+                <Ticket size={12} aria-hidden />
+                {p.ticketCount}
+              </span>
+              {showStations ? (
+                <span
+                  className="ttr-roster-stat"
+                  aria-label={`สถานีคงเหลือ ${p.stationsLeft ?? 0} หลัง`}
+                >
+                  <Landmark size={12} aria-hidden />
+                  {p.stationsLeft ?? 0}
+                </span>
+              ) : null}
+            </span>
+          ),
+        };
+      })}
+    />
   );
 }

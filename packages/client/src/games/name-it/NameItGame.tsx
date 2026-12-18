@@ -8,6 +8,7 @@ import {
   normalizeToUppercase,
 } from 'shared';
 import { GameOverActions, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { DeckStack } from '../../components/deck-stack';
 import { Button } from '../../components/ui';
 import { useDeadlineCountdown } from '../../hooks/useDeadlineCountdown';
@@ -515,6 +516,17 @@ export function NameItGame({
     <>
       <GameShell>
         <GamePlayHeader title="Name It" onLeave={onLeave} onRestart={onRestart} leaveLabel="full" />
+
+        <PlayerStatusRail
+          myId={myId}
+          ariaLabel="สถานะผู้เล่น Name It"
+          seats={gameState.players.map((p) => ({
+            id: p.id,
+            name: p.name,
+            active: p.id === gameState.drawerId && gameState.phase === 'playing',
+            status: `${p.score} แต้ม`,
+          }))}
+        />
 
         {remoteError && (
           <p className="name-it__remote-error" role="alert">

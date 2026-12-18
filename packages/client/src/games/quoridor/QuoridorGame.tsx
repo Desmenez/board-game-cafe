@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { QuoridorAction, QuoridorPlayerView, QuoridorWallOrientation } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { QUORIDOR_COLOR_HEX, QUORIDOR_COLOR_LABEL } from './art';
 import { QuoridorActionPanel } from './components/QuoridorActionPanel';
@@ -81,18 +76,7 @@ export function QuoridorGame({ gameState, myId, sendAction, onLeave, onRestart }
         leaveLabel={view.phase === 'game_over' ? 'full' : 'short'}
       />
 
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.players.length} คน`}
-        defaultOpen
-        className="sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          layout="grid"
-          myId={myId}
-          ariaLabel="สถานะผู้เล่นควอริดอร์"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่นควอริดอร์" seats={rosterSeats} />
 
       <section
         className="card space-y-3 p-3 sm:p-4"

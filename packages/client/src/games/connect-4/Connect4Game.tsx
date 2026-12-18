@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Connect4Action, Connect4PlayerView } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { Connect4Board } from './Connect4Board';
 import { buildConnect4RosterSeats } from './components/connect4RosterSeats';
@@ -84,18 +79,7 @@ export function Connect4Game({ gameState, myId, sendAction, onLeave, onRestart }
         onRestart={onRestart}
         leaveLabel={view.phase === 'game_over' ? 'full' : 'short'}
       />
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.players.length} คน`}
-        defaultOpen
-        className="sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          layout="grid"
-          myId={myId}
-          ariaLabel="สถานะผู้เล่น Connect 4"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Connect 4" seats={rosterSeats} />
       <section className="card space-y-3 p-4">
         <p className="text-center text-sm text-ink-2">
           {view.phase === 'game_over'

@@ -86,6 +86,7 @@ export function toPlayerView(state: SpicyState, playerId: string): SpicyPlayerVi
 
   return {
     phase: state.phase,
+    motion: state.motion,
     playerOrder: [...state.playerOrder],
     seats,
     activePlayerId: state.activePlayerId,

@@ -19,6 +19,12 @@ export function buildSpicyRosterSeats(view: SpicyPlayerView): RosterSeat[] {
           {i + 1}
         </span>
       ),
+      compact: (
+        <>
+          <Hand size={12} />
+          {s.handCount}
+        </>
+      ),
       badges: (
         <>
           {isTopOwner && view.spicyStackCount > 0 ? (

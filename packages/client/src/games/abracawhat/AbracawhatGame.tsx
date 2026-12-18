@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AbracaAction, AbracaPlayerView, AbracaSpellReveal } from 'shared';
 import { ABRACA_SPELLBOOK } from 'shared';
 import { GameOverActions, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { Button, Dice } from '../../components/ui';
 import { imageMap } from '../../imageMap';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -222,6 +223,17 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
             }
             onLeave={onLeave}
             onRestart={onRestart}
+          />
+
+          <PlayerStatusRail
+            myId={myId}
+            ariaLabel="สถานะผู้เล่น Abracawhat"
+            seats={gameState.players.map((p) => ({
+              id: p.id,
+              name: p.name,
+              active: p.id === gameState.currentPlayerId && gameState.phase === 'playing',
+              status: `ชีวิต ${p.life} · ชั้น ${p.towerFloor} · มือ ${p.handSize}`,
+            }))}
           />
 
           <section className="aw-players" aria-labelledby="aw-players-heading">

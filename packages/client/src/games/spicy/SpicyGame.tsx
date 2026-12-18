@@ -17,15 +17,11 @@ import {
   type SpicyDeclaration,
   type SpicyPlayerView,
 } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { DeckStack } from '../../components/deck-stack';
 import { PlayerAvatar } from '../../components/player-avatar';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { SpicyRail } from './SpicyRail';
+import { useSpicyMotion } from './useSpicyMotion';
 import {
   DrawToHand,
   useNewlyDrawnCardIds,
@@ -54,8 +50,8 @@ import { SPICY_PLAY_DROP_ID, SpicyPlayDropzone } from './components/SpicyPlayDro
 import { SpicyGameOverBody } from './components/SpicyGameOverBody';
 import { SpicyPassToast, SpicyRoundSummaryToast } from './components/SpicyRoundSummaryToast';
 import { SpicyTuckModal } from './components/SpicyTuckModal';
-import { buildSpicyRosterSeats } from './components/spicyRosterSeats';
 import './spicy.css';
+import './rail.css';
 
 type Props = {
   gameState: SpicyPlayerView;
@@ -125,7 +121,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
   const activeName = view.seats.find((s) => s.id === view.activePlayerId)?.name;
   const meName = view.seats.find((s) => s.id === myId)?.name ?? 'คุณ';
   const topOwner = view.topOwnerId ? view.seats.find((s) => s.id === view.topOwnerId) : null;
-  const rosterSeats = useMemo(() => buildSpicyRosterSeats(view), [view]);
+  const rail = useSpicyMotion(view, myId);
   const roundToastKey = view.roundSummary
     ? `${view.roundSummary.reason}:${view.roundSummary.rows.map((r) => `${r.playerId}:${r.points}`).join(',')}`
     : '';
@@ -182,11 +178,11 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
 
   const openPlayForCard = useCallback(
     (cardId: string) => {
-      if (!canDragPlay) return;
+      if (!canDragPlay || rail.busy) return;
       if (!hand.some((c) => c.id === cardId)) return;
       setPendingPlayId(cardId);
     },
-    [canDragPlay, hand],
+    [canDragPlay, hand, rail.busy],
   );
 
   const onDragStart = useCallback(
@@ -240,7 +236,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
   };
 
   const board = (
-    <div className="spicy-main">
+    <div className="spicy-main" inert={rail.busy}>
       <section className="card spicy-piles-row" aria-label="โต๊ะเกม">
         <div className="spicy-piles-grid">
           <div className="spicy-pile-box relative">
@@ -489,7 +485,10 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
 
   return (
     <GameShell
-      className={cn('spicy-page', isDragging && 'spicy-page--dragging')}
+      className={cn(
+        'spicy-page',
+        isDragging && 'spicy-page--dragging',
+      )}
       style={{
         paddingBottom: showHand ? PLAYER_HAND_DOCK_PEEK_RESERVE_PX : undefined,
       }}
@@ -504,18 +503,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
 
       <p className="spicy-last-event mb-3 text-sm text-[var(--text-secondary)]">{view.lastEvent}</p>
 
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.seats.length} คน`}
-        defaultOpen
-        className="spicy-roster sticky top-4 z-20 mb-4"
-      >
-        <PlayerRosterStrip
-          layout="grid"
-          myId={myId}
-          ariaLabel="สถานะผู้เล่น Spicy"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <SpicyRail rail={rail} view={view} myId={myId} />
 
       {canDragPlay ? (
         <DndContext
@@ -530,7 +518,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
             <PlayerHand
               {...handOrder}
               cards={hand}
-              drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: deckRef }}
+              drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: deckRef, flightMs: 860 }}
               getCardId={(c: SpicyCard) => c.id}
               dragMode="play"
               dockPeek
@@ -570,7 +558,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
             <PlayerHand
               {...handOrder}
               cards={hand}
-              drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: deckRef }}
+              drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: deckRef, flightMs: 860 }}
               getCardId={(c: SpicyCard) => c.id}
               dragMode="none"
               dockPeek
@@ -616,7 +604,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
         />
       ) : null}
 
-      {view.phase === 'challenge_reveal' && view.challengeReveal ? (
+      {!rail.busy && view.phase === 'challenge_reveal' && view.challengeReveal ? (
         <SpicyChallengeRevealModal
           reveal={view.challengeReveal}
           seats={view.seats}

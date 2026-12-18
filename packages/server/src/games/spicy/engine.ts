@@ -5,6 +5,7 @@ import {
   type GameDefinition,
   type Player,
   type SpicyAction,
+  type SpicyMotion,
   type SpicyPlayerView,
   type SpicyState,
 } from 'shared';
@@ -24,7 +25,35 @@ export const spicyGame: GameDefinition<SpicyState, SpicyAction> = {
   },
 
   onAction(state: SpicyState, playerId: string, action: SpicyAction): SpicyState {
-    return applyAction(state, playerId, action);
+    const next = applyAction(state, playerId, action);
+    // Only publish counts. A tuck replaces cards in one action, so net hand size alone isn't enough.
+    const moves: SpicyMotion['moves'] = [];
+    if (action.type === 'challenge' || action.type === 'challenge_copy') {
+      moves.push({ playerId, kind: 'challenge', count: 1 });
+    }
+    for (const id of state.playerOrder) {
+      const before = state.seats[id]!;
+      const after = next.seats[id]!;
+      const played =
+        id !== playerId
+          ? 0
+          : action.type === 'tuck_cards'
+            ? action.cardIds.length
+            : action.type === 'play_card' || action.type === 'copy_cat'
+              ? 1
+              : 0;
+      const counts = {
+        play: played,
+        draw: after.hand.length - before.hand.length + played,
+        win: after.wonCount - before.wonCount,
+        trophy: after.trophies - before.trophies,
+      };
+      for (const kind of ['play', 'draw', 'win', 'trophy'] as const) {
+        if (counts[kind] > 0) moves.push({ playerId: id, kind, count: counts[kind] });
+      }
+    }
+    next.motion = { seq: (state.motion?.seq ?? 0) + 1, moves };
+    return next;
   },
 
   getPlayerView(state: SpicyState, playerId: string): SpicyPlayerView {

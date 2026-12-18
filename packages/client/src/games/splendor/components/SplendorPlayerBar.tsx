@@ -1,7 +1,6 @@
 import { Crown, Gem } from 'lucide-react';
 import type { SplendorCardView, SplendorPlayerRowView } from 'shared';
-import { GameHistoryDisclosure } from '../../../components/game-shell';
-import { PlayerRosterStrip } from '../../../components/player-roster';
+import { PlayerStatusRail } from '../../../components/player-status';
 import { Badge } from '../../../components/ui';
 import { SplendorCardFace } from './SplendorCardFace';
 import { SplendorChip } from './SplendorChip';
@@ -108,10 +107,10 @@ export function SplendorPlayerBar({
   finalRoundNotice,
 }: Props) {
   return (
-    <GameHistoryDisclosure
-      title={`ผู้เล่น · ${players.length} คน`}
-      defaultOpen
-      className="splendor-player-bar sticky top-4 z-20"
+    <PlayerStatusRail
+      className="splendor-player-bar"
+      myId={myId}
+      ariaLabel="สถานะผู้เล่น"
       meta={
         <span className="splendor-player-bar__meta">
           {finalRoundNotice ? (
@@ -122,21 +121,15 @@ export function SplendorPlayerBar({
           {lastEvent ? <span className="splendor-player-bar__event">{lastEvent}</span> : null}
         </span>
       }
-    >
-      <PlayerRosterStrip
-        layout="grid"
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น"
-        seats={players.map((p, index) => ({
-          id: p.id,
-          name: p.name,
-          active: p.id === currentPlayerId,
-          className: 'splendor-roster-seat',
-          leading: <span aria-label={`ลำดับที่ ${index + 1}`}>{index + 1}</span>,
-          status: <SplendorRosterStats player={p} />,
-          extra: <SplendorRosterSeatExtra player={p} />,
-        }))}
-      />
-    </GameHistoryDisclosure>
+      seats={players.map((p, index) => ({
+        id: p.id,
+        name: p.name,
+        active: p.id === currentPlayerId,
+        className: 'splendor-roster-seat',
+        leading: <span aria-label={`ลำดับที่ ${index + 1}`}>{index + 1}</span>,
+        status: <SplendorRosterStats player={p} />,
+        extra: <SplendorRosterSeatExtra player={p} />,
+      }))}
+    />
   );
 }

@@ -1,5 +1,5 @@
 import type { SushiGoPublicPlayer } from 'shared';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { PlayerStatusRail } from '../../components/player-status';
 
 type Props = {
   players: SushiGoPublicPlayer[];
@@ -8,9 +8,9 @@ type Props = {
 
 export function SushiGoPlayerStrip({ players, myId }: Props) {
   return (
-    <PlayerRosterStrip
-      className="sg-strip"
+    <PlayerStatusRail
       myId={myId}
+      ariaLabel="สถานะผู้เล่น Sushi Go"
       seats={players.map((p) => ({
         id: p.id,
         name: p.name,

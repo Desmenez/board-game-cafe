@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import type { SpyfallAction, SpyfallPlayerView } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useDeadlineCountdown } from '../../hooks/useDeadlineCountdown';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { startWinCelebrationLoop } from '../../utils/winCelebration';
@@ -73,6 +74,18 @@ export function SpyfallGame({ gameState, myId, sendAction, onLeave, onRestart }:
             {gameState.lastEvent}
           </span>
         }
+      />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Spyfall"
+        seats={gameState.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          active: p.id === gameState.currentAskerId,
+          badges: p.isDealer ? 'ดีลเลอร์' : undefined,
+          status: `${gameState.scores[p.id] ?? 0} แต้ม`,
+        }))}
       />
 
       <main className="sf-main">

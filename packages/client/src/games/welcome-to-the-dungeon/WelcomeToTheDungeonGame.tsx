@@ -27,6 +27,7 @@ import {
   wttdMonsterWeaknesses,
 } from 'shared';
 import { GameOverActions, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { Button } from '../../components/ui';
 import { imageMap } from '../../imageMap';
 import {
@@ -1811,6 +1812,15 @@ export function WelcomeToTheDungeonGame({
     return ord.map((id) => byId.get(id)).filter((p): p is (typeof players)[number] => Boolean(p));
   }, [gameState.players, gameState.tableOrder]);
 
+  const playerStatusSeats = orderedPlayers.map((p) => ({
+    id: p.id,
+    name: p.name,
+    active:
+      p.id ===
+      (gameState.phase === 'bidding' ? bidding?.currentTurnPlayerId : gameState.explorerId),
+    status: `ถ้วย ${p.trophies} · แพ้ ${p.dungeonLosses}`,
+  }));
+
   if (gameState.phase === 'game_over' && gameResult) {
     const iWon = gameResult.winners.includes(myId);
     return (
@@ -1846,6 +1856,11 @@ export function WelcomeToTheDungeonGame({
           onRestart={isHost ? onRestart : undefined}
           leaveLabel="full"
         />
+        <PlayerStatusRail
+          myId={myId}
+          ariaLabel="สถานะผู้เล่น Welcome to the Dungeon"
+          seats={playerStatusSeats}
+        />
         {/* <div className="wttd-panel">
           <p className="wttd-event">{gameState.lastEvent}</p>
         </div> */}
@@ -1863,6 +1878,11 @@ export function WelcomeToTheDungeonGame({
           onLeave={onLeave}
           onRestart={isHost ? onRestart : undefined}
           leaveLabel="full"
+        />
+        <PlayerStatusRail
+          myId={myId}
+          ariaLabel="สถานะผู้เล่น Welcome to the Dungeon"
+          seats={playerStatusSeats}
         />
         <WttdRoleReveal
           myHero={rr.myHero}
@@ -1882,6 +1902,11 @@ export function WelcomeToTheDungeonGame({
           onLeave={onLeave}
           onRestart={isHost ? onRestart : undefined}
           leaveLabel="full"
+        />
+        <PlayerStatusRail
+          myId={myId}
+          ariaLabel="สถานะผู้เล่น Welcome to the Dungeon"
+          seats={playerStatusSeats}
         />
         <WttdPostDungeonHero gs={gameState} myId={myId} sendAction={sendAction} />
       </GameShell>
@@ -1911,6 +1936,12 @@ export function WelcomeToTheDungeonGame({
         onLeave={onLeave}
         onRestart={isHost ? onRestart : undefined}
         leaveLabel="full"
+      />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Welcome to the Dungeon"
+        seats={playerStatusSeats}
       />
 
       {/* <section className="wttd-board-section">

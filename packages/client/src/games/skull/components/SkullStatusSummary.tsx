@@ -1,6 +1,5 @@
 import type { SkullPlayerView } from 'shared';
-import { GameHistoryDisclosure } from '../../../components/game-shell';
-import { PlayerRosterStrip } from '../../../components/player-roster';
+import { PlayerStatusRail } from '../../../components/player-status';
 import { buildSkullRosterSeats } from './skullRosterSeats';
 
 type Props = {
@@ -19,22 +18,18 @@ export function SkullStatusSummary({ view, myId }: Props) {
   }
 
   return (
-    <GameHistoryDisclosure
-      title={titleParts.join(' · ')}
-      defaultOpen
-      className="skull-roster sticky top-4 z-20"
-    >
-      <PlayerRosterStrip
-        layout="grid"
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น Skull"
-        seats={buildSkullRosterSeats(view)}
-      />
-      {view.lastEvent ? (
-        <p className="skull-roster-event" role="status">
-          {view.lastEvent}
-        </p>
-      ) : null}
-    </GameHistoryDisclosure>
+    <PlayerStatusRail
+      myId={myId}
+      ariaLabel="สถานะผู้เล่น Skull"
+      meta={titleParts.slice(1).join(' · ')}
+      seats={buildSkullRosterSeats(view)}
+      footer={
+        view.lastEvent ? (
+          <p className="skull-roster-event" role="status">
+            {view.lastEvent}
+          </p>
+        ) : null
+      }
+    />
   );
 }

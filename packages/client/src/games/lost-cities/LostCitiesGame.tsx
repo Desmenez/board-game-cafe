@@ -12,12 +12,8 @@ import {
   type LostCitiesCard,
   type LostCitiesPlayerView,
 } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import {
   PlayerHand,
   useHandOrder,
@@ -26,7 +22,6 @@ import {
   usePlayDragSensors,
   withHandSorting,
 } from '../../components/player-hand';
-import { PlayerRosterStrip } from '../../components/player-roster';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import { LC_TITLE, lostCitiesCardAlt, lostCitiesCardImage } from './art';
@@ -194,18 +189,7 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
         }
       />
 
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.players.length} คน`}
-        defaultOpen
-        className="sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          layout="grid"
-          myId={myId}
-          ariaLabel="สถานะผู้เล่น Lost Cities"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Lost Cities" seats={rosterSeats} />
 
       <DndContext
         sensors={playSensors}

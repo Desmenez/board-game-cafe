@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SkyTeamAction, SkyTeamPlayerView, SkyTeamSlotId } from 'shared';
 import { skyTeamHasModule } from 'shared';
 import { GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useDeadlineCountdown } from '../../hooks/useDeadlineCountdown';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { SkyTeamAbilityPickModal } from './components/SkyTeamAbilityPickModal';
@@ -242,6 +243,16 @@ export function SkyTeamGame({ gameState: gs, myId, sendAction, onLeave, onRestar
         subtitle={subtitle}
         onLeave={onLeave}
         onRestart={onRestart}
+      />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Sky Team"
+        seats={gs.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          status: p.role === 'pilot' ? 'Pilot' : 'Co-Pilot',
+        }))}
       />
 
       {gs.phase === 'ability_pick' && gs.specialAbilitySlots > 0 && (

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CodenamesAction, CodenamesPlayerView } from 'shared';
-import { GameHistoryDisclosure, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { Badge } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { CN_STAGE_LABEL, CN_TEAM_LABEL, cnTeamName } from './art';
@@ -80,19 +80,7 @@ export function CodenamesGame({ gameState, myId, sendAction, onLeave, onRestart 
         onRestart={onRestart}
       />
 
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${gameState.players.length} คน`}
-        defaultOpen
-        className="sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          className="cn-roster"
-          layout="grid"
-          myId={myId}
-          ariaLabel="สถานะผู้เล่น Codenames"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Codenames" seats={rosterSeats} />
 
       {gameState.phase !== 'role_reveal' &&
       !(gameState.phase === 'playing' && gameState.canAct && gameState.turnStage === 'clue') ? (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CsFilesAction, CsFilesPlayerView } from 'shared';
 import { CS_FILES_ROLE_LABEL_TH } from 'shared';
 import { Button } from '../../components/ui';
+import { PlayerStatusRail } from '../../components/player-status';
 import {
   GamePlayHeader,
   GameShell,
@@ -107,6 +108,16 @@ export function CsFilesGame({ gameState: gs, myId, sendAction, onLeave, onRestar
   return (
     <GameShell className={inIntro || gs.phase === 'night_crime' ? 'max-w-5xl' : undefined}>
       <GamePlayHeader title="CS Files" onLeave={onLeave} onRestart={onRestart} leaveLabel="full" />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น CS Files"
+        seats={gs.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          active: gs.phase === 'investigation' && p.id === gs.currentSpeakerId,
+        }))}
+      />
 
       {!finished && !inIntro ? (
         <p className="mb-3 text-sm text-ink-2">

@@ -1,5 +1,6 @@
 import type { OnuwAction, OnuwPlayerView } from 'shared';
 import { GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { OnuwCompositionStage } from './OnuwCompositionStage';
 import { OnuwDayVoteSection } from './OnuwDayVoteSection';
@@ -54,6 +55,12 @@ export function OneNightUltimateWerewolfGame({
         onLeave={onLeave}
         onRestart={isHost ? onRestart : undefined}
         leaveLabel="full"
+      />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น One Night"
+        seats={gs.players.map((p) => ({ id: p.id, name: p.name }))}
       />
 
       {gs.phase === 'composition' && (

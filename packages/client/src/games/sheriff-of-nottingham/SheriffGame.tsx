@@ -31,6 +31,7 @@ import { imageMap, sheriffHeadImageUrl } from '../../imageMap';
 import { startWinCelebrationLoop } from '../../utils/winCelebration';
 import './sheriff.css';
 import { GameOverActions, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import {
   DrawToHand,
   useNewlyDrawnCardIds,
@@ -1383,6 +1384,17 @@ export function SheriffGame({ gameState: gs, sendAction, onLeave, onRestart }: P
           onLeave={onLeave}
           onRestart={onRestart}
           leaveLabel="full"
+        />
+        <PlayerStatusRail
+          myId={gs.me.id}
+          ariaLabel="สถานะผู้เล่น Sheriff of Nottingham"
+          seats={gs.players.map((p) => ({
+            id: p.id,
+            name: p.name,
+            active: gs.phase === 'sheriff_judging' && p.id === gs.sheriffId,
+            badges: p.id === gs.sheriffId ? 'นายอำเภอ' : 'พ่อค้า',
+            status: `เหรียญ ${p.coins} · มือ ${p.handCount}`,
+          }))}
         />
         {gs.players.length <= 4 ? (
           <p

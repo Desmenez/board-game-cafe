@@ -8,12 +8,8 @@ import {
 } from '@dnd-kit/core';
 import type { LoveLetterAction, LoveLetterCard, LoveLetterPlayerView } from 'shared';
 import { loveLetterEditionLabel } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import {
   useHandOrder,
   withHandSorting,
@@ -24,7 +20,6 @@ import {
   useNewlyDrawnCardIds,
   usePlayDragSensors,
 } from '../../components/player-hand';
-import { PlayerRosterStrip } from '../../components/player-roster';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import { LoveLetterBoard } from './components/LoveLetterBoard';
@@ -194,19 +189,11 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
         onDragCancel={onDragCancel}
       >
         <main className="ll-main flex w-full flex-col gap-4 pb-4">
-          <GameHistoryDisclosure
-            title={`ผู้เล่น · ${gameState.players.length} คน`}
-            defaultOpen
-            className="ll-roster sticky top-4 z-20"
-          >
-            <PlayerRosterStrip
-              layout="grid"
-              myId={myId}
-              ariaLabel="สถานะผู้เล่น Love Letter"
-              seats={rosterSeats}
-              className="ll-strip"
-            />
-          </GameHistoryDisclosure>
+          <PlayerStatusRail
+            myId={myId}
+            ariaLabel="สถานะผู้เล่น Love Letter"
+            seats={rosterSeats}
+          />
 
           <LoveLetterBoard
             ref={drawPileRef}

@@ -7,14 +7,9 @@ import {
   type ModernArtCard,
   type ModernArtPlayerView,
 } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { PlayerStatusRail } from '../../components/player-status';
 import {
   useHandOrder,
   PlayerHand,
@@ -102,18 +97,7 @@ export function ModernArtGame({ gameState, myId, sendAction, onLeave, onRestart 
 
       <p className="mb-1 text-sm text-ink-2">{view.lastEvent}</p>
 
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.seats.length} คน`}
-        defaultOpen
-        className="sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          layout="grid"
-          myId={myId}
-          ariaLabel="ผู้เล่น Modern Art"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail myId={myId} ariaLabel="ผู้เล่น Modern Art" seats={rosterSeats} />
 
       <div className="ma-layout">
         <div className="ma-layout__board">

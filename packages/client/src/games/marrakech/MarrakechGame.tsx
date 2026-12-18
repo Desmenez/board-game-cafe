@@ -12,13 +12,8 @@ import {
   type MarrakechRugCells,
   type MarrakechTurn,
 } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { imageMap } from '../../imageMap';
@@ -374,18 +369,7 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
         }
       />
 
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.players.length} คน`}
-        defaultOpen
-        className="mk-roster sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          layout="grid"
-          myId={myId}
-          ariaLabel="สถานะผู้เล่น Marrakech"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Marrakech" seats={rosterSeats} />
 
       <div className="mk-layout flex flex-col gap-3 md:flex-row md:items-center">
         <div className="mk-main flex-1 min-w-0">

@@ -9,6 +9,7 @@ import type {
   Flip7PublicPlayer,
 } from 'shared';
 import { GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { fireFlip7BonusConfetti, startWinCelebrationLoop } from '../../utils/winCelebration';
 import './flip7.css';
@@ -636,6 +637,19 @@ export function Flip7Game({ gameState, myId, sendAction, onLeave, onRestart }: P
         subtitle={`Target ${gameState.targetScore}`}
         onLeave={onLeave}
         onRestart={onRestart}
+      />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Flip 7"
+        seats={gameState.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          active: p.id === gameState.currentPlayerId && p.active,
+          muted: p.busted,
+          mutedLabel: p.busted ? 'Bust' : undefined,
+          status: `${p.totalScore} แต้ม`,
+        }))}
       />
 
       <Flip7PlayerBoard gameState={gameState} myId={myId} displayLineFor={displayLineFor} />

@@ -154,7 +154,17 @@ export interface SpicyScoreBreakdown {
   total: number;
 }
 
+export type SpicyMotion = {
+  seq: number;
+  moves: {
+    playerId: string;
+    kind: 'play' | 'draw' | 'win' | 'trophy' | 'challenge';
+    count: number;
+  }[];
+};
+
 export interface SpicyState {
+  motion?: SpicyMotion;
   phase: SpicyPhase;
   playerOrder: string[];
   seats: Record<string, SpicySeat>;
@@ -199,6 +209,7 @@ export interface SpicyPublicSeat {
 }
 
 export interface SpicyPlayerView {
+  motion?: SpicyMotion;
   phase: SpicyPhase;
   playerOrder: string[];
   seats: SpicyPublicSeat[];

@@ -16,12 +16,8 @@ import type {
 import { sprintValue } from 'shared';
 import { Check, Footprints } from 'lucide-react';
 import toast from 'react-hot-toast';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import {
   useHandOrder,
   withHandSorting,
@@ -31,7 +27,6 @@ import {
   useNewlyDrawnCardIds,
   usePlayDragSensors,
 } from '../../components/player-hand';
-import { PlayerRosterStrip } from '../../components/player-roster';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { FugitiveCardFace } from './components/FugitiveCardFace';
 import { FugitiveGuessToast } from './components/FugitiveGuessToast';
@@ -445,10 +440,10 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
           )
         : null}
 
-      <GameHistoryDisclosure
-        title="ผู้เล่น · 2 คน"
-        defaultOpen
-        className="fugitive-roster sticky top-4 z-20 mb-4"
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="บทบาทผู้เล่น Fugitive"
+        seats={rosterSeats}
         meta={
           gs.phase === 'game_over'
             ? 'จบเกม'
@@ -456,9 +451,7 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
               ? 'เทิร์นคุณ'
               : `เทิร์น ${activeName ?? 'คู่ต่อสู้'}`
         }
-      >
-        <PlayerRosterStrip myId={myId} ariaLabel="บทบาทผู้เล่น Fugitive" seats={rosterSeats} />
-      </GameHistoryDisclosure>
+      />
 
       {showStatusBar ? (
         <div className="fugitive-status-bar">

@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { WavelengthAction, WavelengthPlayerView } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { PlayerStatusRail } from '../../components/player-status';
 import { Badge } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { WL_PHASE_LABEL, WL_TEAM_LABEL } from './art';
@@ -100,19 +95,7 @@ export function WavelengthGame({ gameState: view, myId, sendAction, onLeave, onR
         onLeave={onLeave}
         onRestart={onRestart}
       />
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.players.length} คน`}
-        defaultOpen
-        className="sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          className="wl-roster"
-          layout="grid"
-          myId={myId}
-          ariaLabel="สถานะผู้เล่น Wavelength"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Wavelength" seats={rosterSeats} />
       <div className="grid w-full gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <section className="card p-3">
           <WavelengthDevice

@@ -1,14 +1,9 @@
 import { motion, AnimatePresence } from 'motion/react';
 
-type Flight = {
-  cardId: string;
-  from: { x: number; y: number };
-  to: { x: number; y: number };
-  previewSrc?: string;
-};
+import type { DrawFlight } from './useHandDrawAnimation';
 
 type Props = {
-  flights: Flight[];
+  flights: DrawFlight[];
   onFlightComplete?: (cardId: string) => void;
 };
 
@@ -24,18 +19,21 @@ export function PlayerHandDrawGhosts({ flights, onFlightComplete }: Props) {
             top: f.from.y,
             x: '-50%',
             y: '-50%',
-            scale: 0.55,
+            scale: f.dimensions ? 1 : 0.55,
             opacity: 0.95,
           }}
           animate={{
             left: f.to.x,
             top: f.to.y,
-            scale: 1,
+            scale: f.dimensions?.endScale ?? 1,
             opacity: 1,
           }}
           exit={{ opacity: 0, scale: 0.85 }}
-          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-          style={{ position: 'fixed' }}
+          transition={{
+            duration: (f.flightMs ?? 420) / 1000,
+            ease: f.flightMs ? [0.36, 0.05, 0.32, 1] : [0.22, 1, 0.36, 1],
+          }}
+          style={{ position: 'fixed', width: f.dimensions?.width, height: f.dimensions?.height }}
           onAnimationComplete={() => onFlightComplete?.(f.cardId)}
         >
           {f.previewSrc ? <img src={f.previewSrc} alt="" /> : null}

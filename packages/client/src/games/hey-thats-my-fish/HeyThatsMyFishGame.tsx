@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { HeyThatsMyFishAction, HeyThatsMyFishPlayerView } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { imageMap } from '../../imageMap';
 import { HTMF_PHASE_LABEL } from './art';
@@ -168,18 +163,11 @@ export function HeyThatsMyFishGame({ gameState, myId, sendAction, onLeave, onRes
         onLeave={onLeave}
         onRestart={onRestart}
       />
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.players.length} คน`}
-        defaultOpen
-        className="sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          layout="grid"
-          myId={myId}
-          ariaLabel="สถานะผู้เล่น Hey That's My Fish"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Hey That's My Fish"
+        seats={rosterSeats}
+      />
       <div className="grid w-full gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
         <section className="card p-3">
           <HeyThatsMyFishBoard

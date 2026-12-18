@@ -1,8 +1,7 @@
 import { Coins } from 'lucide-react';
 import type { CamelUpPlayerView } from 'shared';
 import { Badge } from '../../../components/ui';
-import { GameHistoryDisclosure } from '../../../components/game-shell';
-import { PlayerRosterStrip } from '../../../components/player-roster';
+import { PlayerStatusRail } from '../../../components/player-status';
 
 type Props = {
   players: CamelUpPlayerView['players'];
@@ -12,42 +11,32 @@ type Props = {
 
 export function CamelUpPlayerBar({ players, myId, activePlayerId }: Props) {
   return (
-    <GameHistoryDisclosure
-      title="ลำดับ & คะแนน"
-      note="เรียงตามที่นั่ง · EP ปัจจุบัน"
-      defaultOpen
-      className="camel-up-player-bar sticky top-4 z-20"
-    >
-      <PlayerRosterStrip
-        layout="grid"
-        myId={myId}
-        className="camel-up-player-bar__roster"
-        ariaLabel="ลำดับผู้เล่น"
-        seats={players.map((p, index) => {
-          const isTurn = p.id === activePlayerId;
-          const isMe = p.id === myId;
+    <PlayerStatusRail
+      className="camel-up-player-bar"
+      myId={myId}
+      ariaLabel="ลำดับผู้เล่น"
+      meta="เรียงตามที่นั่ง · EP ปัจจุบัน"
+      seats={players.map((p, index) => {
+        const isTurn = p.id === activePlayerId;
+        const isMe = p.id === myId;
 
-          return {
-            id: p.id,
-            name: p.name,
-            active: isTurn,
-            leading: (
-              <span
-                className="text-xs font-semibold text-ink-2"
-                aria-label={`ลำดับที่ ${index + 1}`}
-              >
-                {index + 1}
-              </span>
-            ),
-            status: (
-              <Badge size="sm" variant={isMe ? 'accent' : 'default'} aria-label={`${p.ep} EP`}>
-                <Coins size={11} aria-hidden />
-                {p.ep} EP
-              </Badge>
-            ),
-          };
-        })}
-      />
-    </GameHistoryDisclosure>
+        return {
+          id: p.id,
+          name: p.name,
+          active: isTurn,
+          leading: (
+            <span className="text-xs font-semibold text-ink-2" aria-label={`ลำดับที่ ${index + 1}`}>
+              {index + 1}
+            </span>
+          ),
+          status: (
+            <Badge size="sm" variant={isMe ? 'accent' : 'default'} aria-label={`${p.ep} EP`}>
+              <Coins size={11} aria-hidden />
+              {p.ep} EP
+            </Badge>
+          ),
+        };
+      })}
+    />
   );
 }

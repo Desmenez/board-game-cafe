@@ -1,0 +1,193 @@
+import { useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import { flushSync } from 'react-dom';
+import { ChevronRight } from 'lucide-react';
+import { PlayerAvatar } from '../player-avatar';
+import type { RosterSeat } from '../player-roster';
+import { Badge } from '../ui';
+import { cn } from '../../utils/cn';
+import './player-status-rail.css';
+
+const WIDE_QUERY = '(min-width: 1024px)';
+
+function subscribeWide(callback: () => void) {
+  if (typeof matchMedia !== 'function') return () => {};
+  const wide = matchMedia(WIDE_QUERY);
+  wide.addEventListener('change', callback);
+  return () => wide.removeEventListener('change', callback);
+}
+
+function readWide() {
+  return typeof matchMedia === 'function' && matchMedia(WIDE_QUERY).matches;
+}
+
+function readCompact(key: string) {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeCompact(key: string, compact: boolean) {
+  try {
+    localStorage.setItem(key, compact ? '1' : '0');
+  } catch {
+    /* private mode */
+  }
+}
+
+export type PlayerStatusRailProps = {
+  seats: RosterSeat[];
+  myId: string;
+  ariaLabel?: string;
+  /** Extra header controls, such as a mute button. */
+  headerActions?: ReactNode;
+  /** Short line under the player count. */
+  meta?: ReactNode;
+  footer?: ReactNode;
+  /** localStorage key for the desktop collapsed state. */
+  storageKey?: string;
+  className?: string;
+  ref?: Ref<HTMLElement>;
+};
+
+export function PlayerStatusRail({
+  seats,
+  myId,
+  ariaLabel = 'สถานะผู้เล่น',
+  headerActions,
+  meta,
+  footer,
+  storageKey = 'player-status.compact',
+  className,
+  ref,
+}: PlayerStatusRailProps) {
+  const [open, setOpen] = useState(false);
+  const [compact, setCompact] = useState(() => readCompact(storageKey));
+  const desktop = useSyncExternalStore(subscribeWide, readWide, () => false);
+
+  function toggle() {
+    const update = () => {
+      if (desktop) {
+        setCompact((value) => {
+          const next = !value;
+          writeCompact(storageKey, next);
+          return next;
+        });
+        return;
+      }
+      setOpen((value) => !value);
+    };
+    const reduced =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduced) {
+      update();
+      return;
+    }
+    document.startViewTransition(() => flushSync(update));
+  }
+
+  const expanded = desktop ? !compact : open;
+
+  return (
+    <aside
+      ref={ref}
+      className={cn('player-status-rail', className)}
+      data-open={open}
+      data-compact={compact}
+      aria-label={ariaLabel}
+    >
+      <header>
+        <div className="player-status-rail__heading">
+          <strong>ผู้เล่น · {seats.length}</strong>
+          {meta ? <div className="player-status-rail__meta">{meta}</div> : null}
+        </div>
+        {headerActions}
+        <button
+          type="button"
+          className="player-status-rail__expand"
+          aria-label="แสดงรายละเอียดผู้เล่น"
+          aria-expanded={expanded}
+          onClick={toggle}
+        >
+          <ChevronRight size={18} />
+        </button>
+      </header>
+      <div className="player-status-rail__seats">
+        {seats.map((seat) => (
+          <PlayerStatusSeat key={seat.id} seat={seat} myId={myId} />
+        ))}
+      </div>
+      {footer ? <div className="player-status-rail__footer">{footer}</div> : null}
+    </aside>
+  );
+}
+
+function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
+  const isMe = seat.id === myId;
+  const mutedLabel = seat.muted && seat.mutedLabel ? seat.mutedLabel : null;
+  const interactive = typeof seat.onClick === 'function';
+  const statusContent =
+    seat.status == null ? null : typeof seat.status === 'string' ? (
+      <Badge size="sm" variant="default">
+        {seat.status}
+      </Badge>
+    ) : (
+      seat.status
+    );
+  const label = `${seat.name}${seat.active ? ' กำลังเล่น' : ''}${isMe ? ' คุณ' : ''}`;
+
+  const body = (
+    <>
+      <span className="player-status-rail__avatar" data-seat={seat.id}>
+        <PlayerAvatar playerId={seat.id} name={seat.name} size={40} decorative />
+      </span>
+      <div className="player-status-rail__details">
+        <div className="player-status-rail__name">
+          <strong>{seat.name}</strong>
+          {isMe ? <small>คุณ</small> : null}
+          {seat.active ? <small>ตานี้</small> : null}
+          {mutedLabel ? <small className="player-status-rail__muted">{mutedLabel}</small> : null}
+          {seat.skipped ? <small>ข้าม</small> : null}
+          {seat.leading}
+        </div>
+        {seat.trailing}
+        {seat.badges}
+        {statusContent}
+        {seat.extra}
+        {seat.aside}
+      </div>
+      {seat.compact != null ? (
+        <span className="player-status-rail__mini">{seat.compact}</span>
+      ) : null}
+    </>
+  );
+
+  if (interactive) {
+    return (
+      <button
+        type="button"
+        className={cn('player-status-rail__seat', seat.className)}
+        data-active={seat.active ? 'true' : 'false'}
+        data-muted={seat.muted ? 'true' : 'false'}
+        title={seat.name}
+        aria-label={label}
+        onClick={seat.onClick}
+      >
+        {body}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className={cn('player-status-rail__seat', seat.className)}
+      data-active={seat.active ? 'true' : 'false'}
+      data-muted={seat.muted ? 'true' : 'false'}
+      title={seat.name}
+      aria-label={label}
+    >
+      {body}
+    </div>
+  );
+}

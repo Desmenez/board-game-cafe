@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import type { UndercoverAction, UndercoverPlayerView } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { Button, Dialog, DialogFooter, DialogTitle } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { startWinCelebrationLoop } from '../../utils/winCelebration';
@@ -66,6 +67,18 @@ export function UndercoverGame({ gameState, myId, isHost, sendAction, onLeave, o
             </Button>
           ) : null
         }
+      />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Undercover"
+        seats={gameState.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          muted: p.eliminated,
+          mutedLabel: p.eliminated ? 'ออก' : undefined,
+          active: gameState.phase === 'clue_round' && gameState.clueTurn.currentPlayerId === p.id,
+        }))}
       />
 
       <main className="uc-main">

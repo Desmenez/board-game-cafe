@@ -18,6 +18,7 @@ import type {
 } from 'shared';
 import { similoDeckLabel } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import {
   useHandOrder,
   withHandSorting,
@@ -639,6 +640,18 @@ export function SimiloGame({ gameState: gs, myId, sendAction, onLeave, onRestart
         onLeave={onLeave}
         onRestart={onRestart}
         leaveLabel={terminal ? 'full' : 'short'}
+      />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Similo"
+        seats={gs.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          muted: p.eliminated,
+          mutedLabel: p.eliminated ? 'ตกรอบ' : undefined,
+          badges: p.id === gs.clueGiverId ? 'ให้ใบ้' : undefined,
+        }))}
       />
 
       {gs.phase === 'aborted' && gs.abortReason && (

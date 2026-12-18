@@ -1,13 +1,8 @@
 import { useMemo, useState } from 'react';
 import { TTD_CAMEL_COLOURS, type TtdAction, type TtdCamelColour, type TtdPlayerView } from 'shared';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import { TTD_CAMEL_HEX, TTD_CAMEL_LABEL_TH } from './art';
@@ -106,19 +101,11 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
         onRestart={onRestart}
       />
 
-      <GameHistoryDisclosure
-        title={`ผู้เล่น · ${view.players.length} คน`}
-        defaultOpen
-        className="ttd-roster sticky top-4 z-20"
-      >
-        <PlayerRosterStrip
-          layout="grid"
-          loop={false}
-          myId={myId}
-          ariaLabel="สถานะผู้เล่น Through the Desert"
-          seats={rosterSeats}
-        />
-      </GameHistoryDisclosure>
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Through the Desert"
+        seats={rosterSeats}
+      />
 
       <div className="flex flex-col gap-3 md:flex-row md:items-start">
         <div className="min-w-0 flex-1">

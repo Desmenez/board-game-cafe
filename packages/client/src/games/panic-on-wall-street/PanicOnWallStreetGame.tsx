@@ -19,6 +19,7 @@ import type { GameResult } from 'shared';
 import { Trophy } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { GameOverActions, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { Button } from '../../components/ui';
 import { useDeadlineCountdown } from '../../hooks/useDeadlineCountdown';
 import { startPowsWinCelebrationLoop } from '../../utils/winCelebration';
@@ -998,6 +999,19 @@ export function PanicOnWallStreetGame({
   };
 
   const inAuctionPhase = gameState.phase === 'auction';
+  const panicStatusSeats = gameState.playerOrder.flatMap((id) => {
+    const player = gameState.players[id];
+    if (!player) return [];
+    return [
+      {
+        id,
+        name: player.name,
+        muted: player.isBankrupt,
+        mutedLabel: player.isBankrupt ? 'ล้มละลาย' : undefined,
+        status: `$${player.money.toLocaleString()}`,
+      },
+    ];
+  });
 
   if (gameState.phase === 'role_reveal') {
     const slots = gameState.roleRevealSlots ?? [];
@@ -1012,6 +1026,11 @@ export function PanicOnWallStreetGame({
           subtitle={PHASE_LABEL.role_reveal}
           onLeave={onLeave}
           onRestart={onRestart}
+        />
+        <PlayerStatusRail
+          myId={myId}
+          ariaLabel="สถานะผู้เล่น Panic on Wall Street"
+          seats={panicStatusSeats}
         />
         <PowsRoleReveal
           slots={slots}
@@ -1072,6 +1091,12 @@ export function PanicOnWallStreetGame({
         onRestart={isHostPlayer ? onRestart : undefined}
       />
 
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Panic on Wall Street"
+        seats={panicStatusSeats}
+      />
+
       <div className="pows__grid">
         <section className="pows__panel">
           <h3>กระดานตลาด</h3>
@@ -1108,26 +1133,6 @@ export function PanicOnWallStreetGame({
         </section>
 
         <section className="pows__panel">
-          <h3>ผู้เล่น</h3>
-          <div className="pows__players">
-            {gameState.playerOrder.map((id) => {
-              const p = gameState.players[id];
-              if (!p) return null;
-              return (
-                <div key={id} className={`pows__player ${id === myId ? 'pows__player--me' : ''}`}>
-                  <span>
-                    {p.name}
-                    {p.isBankrupt && <span className="pows__bankrupt-tag">ล้มละลาย</span>}
-                    {p.bankTokenColor && (
-                      <span className="pows__bank-dot" style={{ background: p.bankTokenColor }} />
-                    )}
-                  </span>
-                  <strong>${p.money.toLocaleString()}</strong>
-                </div>
-              );
-            })}
-          </div>
-
           {(myDebts.length > 0 || debtsOwedToMe.length > 0) && (
             <div className="pows__debts">
               <h4>หนี้ / ลูกหนี้</h4>

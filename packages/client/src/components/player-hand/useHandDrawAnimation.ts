@@ -12,7 +12,9 @@ function resolveDrawOrigin(
   return el.getBoundingClientRect();
 }
 
-type DrawFlight = {
+export type DrawFlight = {
+  flightMs?: number;
+  dimensions?: { width: number; height: number; endScale: number };
   cardId: string;
   from: { x: number; y: number };
   to: { x: number; y: number };
@@ -122,6 +124,15 @@ export function useHandDrawAnimation({ drawAnimation, getSlotElement, getPreview
         const from = originCenter ?? { x: to.x, y: to.y - 120 };
 
         toSchedule.push({
+          flightMs: drawAnimation?.flightMs,
+          dimensions:
+            drawAnimation?.flightMs && origin?.width && slotRect
+              ? {
+                  width: origin.width,
+                  height: origin.height,
+                  endScale: slotRect.width / origin.width,
+                }
+              : undefined,
           cardId,
           from,
           to,
@@ -144,7 +155,7 @@ export function useHandDrawAnimation({ drawAnimation, getSlotElement, getPreview
 
       const fallbackMs = originCenter ? FLIGHT_FALLBACK_MS : INSTANT_DRAW_MS;
       for (const f of toSchedule) {
-        scheduleFallback(f.cardId, fallbackMs);
+        scheduleFallback(f.cardId, f.flightMs ? f.flightMs + 100 : fallbackMs);
       }
     };
 
@@ -165,6 +176,7 @@ export function useHandDrawAnimation({ drawAnimation, getSlotElement, getPreview
     drawAnimation?.newlyDrawnIds,
     drawAnimation?.drawFromRef,
     drawAnimation?.drawFromRect,
+    drawAnimation?.flightMs,
     finishCard,
     getPreviewSrc,
     getSlotElement,

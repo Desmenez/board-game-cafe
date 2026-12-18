@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SpotsAction, SpotsDieValue, SpotsPlayerView } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { PlayerIdentity } from '../../components/player-avatar';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { SpotsActionPanel } from './components/SpotsActionPanel';
@@ -73,6 +74,17 @@ export function SpotsGame({ gameState, myId, sendAction, onLeave, onRestart }: P
         onLeave={onLeave}
         onRestart={onRestart}
         leaveLabel={view.phase === 'game_over' ? 'full' : 'short'}
+      />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Spots"
+        seats={view.players.map((player) => ({
+          id: player.id,
+          name: player.name,
+          active: player.id === view.currentPlayerId && view.phase !== 'game_over',
+          status: `สกอร์ ${player.scoredCount}/6 · ขนม ${player.treats}`,
+        }))}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">

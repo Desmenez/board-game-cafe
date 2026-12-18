@@ -24,6 +24,7 @@ export type PlayerHandDrawAnimation = {
   newlyDrawnIds?: string[];
   drawFromRef?: RefObject<HTMLElement | null>;
   drawFromRect?: DOMRect | null;
+  flightMs?: number;
 };
 
 export type PlayerHandProps<T> = {

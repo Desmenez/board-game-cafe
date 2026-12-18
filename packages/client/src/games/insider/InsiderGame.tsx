@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import type { InsiderAction, InsiderPlayerView } from 'shared';
 import { GamePlayHeader, GameShell } from '../../components/game-shell';
+import { PlayerStatusRail } from '../../components/player-status';
 import { useDeadlineCountdown } from '../../hooks/useDeadlineCountdown';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { startWinCelebrationLoop } from '../../utils/winCelebration';
@@ -71,6 +72,16 @@ export function InsiderGame({ gameState: gs, myId, sendAction, onLeave, onRestar
   return (
     <GameShell className={`insider-page${inIntro ? ' insider-page--wide' : ''}`}>
       <GamePlayHeader title="Insider" onLeave={onLeave} onRestart={onRestart} leaveLabel="full" />
+
+      <PlayerStatusRail
+        myId={myId}
+        ariaLabel="สถานะผู้เล่น Insider"
+        seats={gs.players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          badges: p.id === gs.masterId ? 'Master' : undefined,
+        }))}
+      />
 
       {!finished && !inIntro && (
         <p className="insider-role-pill">
