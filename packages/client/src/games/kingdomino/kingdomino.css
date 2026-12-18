@@ -23,40 +23,10 @@
   gap: 0.35rem;
 }
 
-/*
- * layout="grid" is Embla carousel by default — override to a wrapping CSS grid
- * so mobile/desktop show every seat without horizontal scrolling.
- */
-.kd-roster.player-roster--grid .player-roster__viewport {
-  overflow: visible;
-}
-
-.kd-roster .player-roster__seats--carousel {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
-  gap: 0.75rem;
-  touch-action: auto;
-}
-
-.kd-roster .player-roster__slide {
-  width: auto;
-  min-width: 0;
-}
-
 .kd-kingdoms-grid {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 768px) {
-  .kd-kingdoms-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .kd-kingdom__grid {
-    max-width: none;
-  }
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .kd-kingdom--mine {
@@ -76,7 +46,6 @@
   display: grid;
   aspect-ratio: 1;
   width: 100%;
-  max-width: 22rem;
   margin-inline: auto;
   background: color-mix(in oklab, var(--bg-paper-3, #2a2a32) 80%, transparent);
   border-radius: 0.5rem;
@@ -136,7 +105,7 @@
 
 .kd-draft__row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
 }
 

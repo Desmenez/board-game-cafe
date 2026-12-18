@@ -2,13 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import type { KingdominoAction, KingdominoOrientation, KingdominoPlayerView } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
-import {
-  GameHistoryDisclosure,
-  GameOverModal,
-  GamePlayHeader,
-  GameShell,
-} from '../../components/game-shell';
-import { PlayerRosterStrip } from '../../components/player-roster';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerStatusRail } from '../../components/player-status';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -188,22 +182,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
       />
 
       <div className="kd-layout flex flex-col gap-3 md:flex-row md:items-start">
-        <div className="min-w-0 flex-1 space-y-3" data-kd-kingdoms>
-          <GameHistoryDisclosure
-            title={`ผู้เล่น · ${view.players.length} คน`}
-            defaultOpen
-            className="sticky top-4 z-20"
-          >
-            <PlayerRosterStrip
-              className="kd-roster"
-              seats={rosterSeats}
-              myId={myId}
-              layout="grid"
-              loop={false}
-              ariaLabel="รายชื่อผู้เล่น Kingdomino"
-            />
-          </GameHistoryDisclosure>
-
+        <div className="min-w-0 w-full max-w-xl space-y-3" data-kd-kingdoms>
           <div className="kd-kingdoms-grid">
             {kingdomsOrdered.map((p) => (
               <KingdominoKingdomGrid
