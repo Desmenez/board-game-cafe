@@ -252,7 +252,9 @@ export function clearRoundStatuses(state: SaboteurState): void {
   }
 }
 
-export function totalGold(seat: SaboteurPlayerSeat, edition: SaboteurEdition): number {
-  if (edition === 'saboteur2') return seat.goldNuggets;
-  return seat.goldCards.reduce((s, c) => s + (c.goldValue ?? 0), 0);
+export function totalGold(seat: SaboteurPlayerSeat, edition?: SaboteurEdition): number {
+  // Both editions track running totals on goldNuggets (Base miner picks also push
+  // goldCards and add their value here once — never double-count from goldCards).
+  void edition;
+  return seat.goldNuggets;
 }

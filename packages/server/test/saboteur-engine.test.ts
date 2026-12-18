@@ -4,16 +4,19 @@ import {
   SABOTEUR_BASE_PATH_IDS,
   SABOTEUR_PATH_GEOMETRY,
   SABOTEUR_S2_PATH_DECK_IDS,
+  applyBaseRoundScoring,
   assertSaboteurBasePathCounts,
   baseHandSize,
   baseRoleCounts,
   canPlacePath,
   cellKey,
   createDrawDeck,
+  finishBaseGoldPick,
   geometryForArt,
   rotateGeometry,
   saboteurPayout,
   s2BasePayout,
+  totalGold,
   validateSaboteurPlayerCount,
   type Player,
   type SaboteurAction,
@@ -295,6 +298,81 @@ describe('saboteur actions', () => {
     assert.equal(s2BasePayout(1), 5);
     assert.equal(s2BasePayout(5), 1);
   });
+
+  it('base saboteur win gold persists into finishGame scores and hasGold', () => {
+    let state = setup(3, 'base');
+    const sabId = state.playerOrder[0]!;
+    state.players[sabId]!.role = 'saboteur';
+    for (const id of state.playerOrder.slice(1)) {
+      state.players[id]!.role = 'miner';
+    }
+
+    applyBaseRoundScoring(state, false, null);
+    assert.equal(state.players[sabId]!.goldNuggets, 4);
+    assert.equal(state.players[sabId]!.goldCards.length, 0);
+    assert.equal(totalGold(state.players[sabId]!, 'base'), 4);
+
+    const otherView = saboteur.getPlayerView(state, state.playerOrder[1]!);
+    assert.equal(otherView.players.find((p) => p.id === sabId)?.hasGold, true);
+
+    // Miner gold pick also lands on goldNuggets once (no double-count via goldCards).
+    const minerId = state.playerOrder[1]!;
+    state.phase = 'gold_draft';
+    state.goldDraftCurrentId = minerId;
+    state.goldDraftMinerOrder = [minerId];
+    state.goldDraftPile = [
+      {
+        id: 'g1',
+        artId: 'card-024',
+        kind: 'gold',
+        edition: 'base',
+        goldValue: 3,
+      },
+    ];
+    finishBaseGoldPick(state, minerId, 'g1');
+    assert.equal(state.players[minerId]!.goldCards.length, 1);
+    assert.equal(state.players[minerId]!.goldNuggets, 3);
+    assert.equal(totalGold(state.players[minerId]!, 'base'), 3);
+
+    state.roundNumber = 3;
+    state.phase = 'round_end';
+    state.roundAcks = [];
+    for (const id of state.playerOrder) {
+      state = act(state, id, { type: 'ack-round' });
+    }
+    assert.equal(state.phase, 'game_over');
+    assert.ok(state.result?.winners.includes(sabId));
+    assert.equal(totalGold(state.players[sabId]!, 'base'), 4);
+    const endView = saboteur.getPlayerView(state, minerId);
+    assert.equal(endView.players.find((p) => p.id === sabId)?.goldNuggets, 4);
+    assert.equal(endView.players.find((p) => p.id === sabId)?.hasGold, true);
+  });
+
+  it('base gold draft reveals faces privately to the active picker only', () => {
+    const state = setup(3, 'base');
+    for (const id of state.playerOrder) {
+      state.players[id]!.role = 'miner';
+    }
+    applyBaseRoundScoring(state, true, state.playerOrder[0]!);
+    assert.equal(state.phase, 'gold_draft');
+    assert.ok(state.goldDraftCurrentId);
+    assert.ok(state.goldDraftPile.length >= 1);
+
+    const picker = state.goldDraftCurrentId!;
+    const other = state.playerOrder.find((id) => id !== picker)!;
+
+    const pickerView = saboteur.getPlayerView(state, picker);
+    assert.equal(pickerView.goldDraftCards.length, state.goldDraftPile.length);
+    for (const c of pickerView.goldDraftCards) {
+      assert.equal(typeof c.goldValue, 'number');
+      assert.ok(c.artId);
+      assert.ok((c.goldValue ?? 0) >= 1);
+    }
+
+    const otherView = saboteur.getPlayerView(state, other);
+    assert.deepEqual(otherView.goldDraftCards, []);
+    assert.equal(otherView.goldDraftPileCount, state.goldDraftPile.length);
+  });
 });
 
 describe('saboteur2 actions', () => {
@@ -359,6 +437,7 @@ describe('saboteur2 actions', () => {
     assert.equal(state.players[pid]!.status.hasTheft, false);
 
     cur = state.currentPlayerId;
+    const inspector = cur;
     state.players[cur]!.hand = [
       {
         id: 'ins',
@@ -369,7 +448,12 @@ describe('saboteur2 actions', () => {
       },
     ];
     state = act(state, cur, { type: 'play-inspection', cardId: 'ins', targetId: other });
-    assert.ok(state.players[cur]!.inspectedRoles[other]);
+    assert.ok(state.players[inspector]!.inspectedRoles[other]);
+    const inspectedRole = state.players[inspector]!.inspectedRoles[other]!;
+    assert.equal(
+      saboteur.getPlayerView(state, inspector).players.find((p) => p.id === other)?.role,
+      inspectedRole,
+    );
 
     cur = state.currentPlayerId;
     const oldRole = state.players[other]!.role;
@@ -384,6 +468,13 @@ describe('saboteur2 actions', () => {
     ];
     state = act(state, cur, { type: 'play-change-hats', cardId: 'ch', targetId: other });
     assert.notEqual(state.players[other]!.role, oldRole);
+    assert.equal(state.players[inspector]!.inspectedRoles[other], undefined);
+    const afterHatsView = saboteur.getPlayerView(state, inspector);
+    assert.equal(afterHatsView.players.find((p) => p.id === other)?.role, null);
+    assert.notEqual(
+      afterHatsView.players.find((p) => p.id === other)?.role,
+      state.players[other]!.role,
+    );
 
     cur = state.currentPlayerId;
     state.players[cur]!.hand = [
@@ -448,6 +539,57 @@ describe('saboteur view sanitization', () => {
         assert.equal(t.artId, 'goal-back');
       }
     }
+  });
+
+  it('Change Hats invalidates prior Inspection so viewer cannot see the new role', () => {
+    let state = setup(4, 'saboteur2');
+    const inspector = state.currentPlayerId;
+    const target = state.playerOrder.find((id) => id !== inspector)!;
+
+    state.players[inspector]!.hand = [
+      {
+        id: 'ins2',
+        artId: 'card-105',
+        kind: 'action',
+        actionType: 'inspection',
+        edition: 's2',
+      },
+    ];
+    state = act(state, inspector, { type: 'play-inspection', cardId: 'ins2', targetId: target });
+    const snap = state.players[inspector]!.inspectedRoles[target];
+    assert.ok(snap);
+    assert.equal(
+      saboteur.getPlayerView(state, inspector).players.find((p) => p.id === target)?.role,
+      snap,
+    );
+
+    // Snapshot stays even if live role were mutated without Change Hats.
+    const original = state.players[target]!.role!;
+    state.players[target]!.role = original === 'boss' ? 'profiteer' : 'boss';
+    assert.equal(
+      saboteur.getPlayerView(state, inspector).players.find((p) => p.id === target)?.role,
+      snap,
+    );
+    state.players[target]!.role = original;
+
+    const hatter = state.currentPlayerId;
+    // Force a different top unused role so the swap is observable.
+    state.unusedRoles = ['saboteur', ...state.unusedRoles.filter((r) => r !== 'saboteur')];
+    state.players[hatter]!.hand = [
+      {
+        id: 'ch2',
+        artId: 'card-104',
+        kind: 'action',
+        actionType: 'change_hats',
+        edition: 's2',
+      },
+    ];
+    state = act(state, hatter, { type: 'play-change-hats', cardId: 'ch2', targetId: target });
+    assert.equal(state.players[target]!.role, 'saboteur');
+    assert.notEqual(state.players[target]!.role, original);
+    assert.equal(state.players[inspector]!.inspectedRoles[target], undefined);
+    const view = saboteur.getPlayerView(state, inspector);
+    assert.equal(view.players.find((p) => p.id === target)?.role, null);
   });
 });
 

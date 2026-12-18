@@ -486,7 +486,7 @@ export function SaboteurGame({ gameState, myId, sendAction, onLeave, onRestart }
           contentClassName="room-night-dialog max-w-md rounded-card border border-rule bg-paper-2 p-4"
         >
           <h2 id="sab-gold-title" className="mb-3 text-center text-lg font-semibold">
-            เลือกไพ่ทอง (คว่ำ)
+            เลือกไพ่ทอง
           </h2>
           <div className="flex flex-wrap justify-center gap-2">
             {view.goldDraftCards.map((c) => (
@@ -497,11 +497,11 @@ export function SaboteurGame({ gameState, myId, sendAction, onLeave, onRestart }
                 onClick={() => send({ type: 'pick-gold', cardId: c.id })}
               >
                 <img
-                  src={saboteurGoldBack()}
-                  alt="ทอง"
+                  src={saboteurCardImage(c.artId)}
+                  alt={`ทอง ${c.goldValue ?? ''} ก้อน`}
                   className="h-full w-full object-cover"
                   onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = saboteurDrawBack();
+                    (e.currentTarget as HTMLImageElement).src = saboteurGoldBack();
                   }}
                 />
               </button>

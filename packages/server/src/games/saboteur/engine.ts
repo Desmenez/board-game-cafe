@@ -645,6 +645,10 @@ function onAction(state: SaboteurState, playerId: string, action: SaboteurAction
       const newRole = next.unusedRoles.shift()!;
       next.unusedRoles.push(oldRole);
       target.role = newRole;
+      // Invalidate prior Inspection snapshots — do not leak the new role.
+      for (const id of next.playerOrder) {
+        delete next.players[id]!.inspectedRoles[action.targetId];
+      }
       next.discardPile.push(card);
       next.lastEvent = `${seat.name} เปลี่ยนหมวกให้ ${target.name}`;
       afterPlayDraw(next, seat);
@@ -699,7 +703,7 @@ function onAction(state: SaboteurState, playerId: string, action: SaboteurAction
       const n = action.cardIds.length;
       for (let i = 0; i < n; i += 1) drawOne(next, seat);
       next.lastActorId = seat.id;
-      next.lastEvent = `${seat.name} แพ้ (ทิ้ง ${n} ใบ)`;
+      next.lastEvent = `${seat.name} ผ่าน (ทิ้ง ${n} ใบ)`;
       if (boardGoldReached(next.board)) {
         endRound(next, true, seat.id);
         return next;
@@ -727,8 +731,13 @@ function getPlayerView(state: SaboteurState, playerId: string): SaboteurPlayerVi
 
   const players: SaboteurPublicPlayer[] = state.playerOrder.map((id) => {
     const seat = state.players[id]!;
-    const showRole = id === playerId || rolesRevealed || Boolean(me?.inspectedRoles[id]);
-    const role = showRole ? seat.role : null;
+    const inspectedSnapshot = me?.inspectedRoles[id];
+    let role = null as typeof seat.role;
+    if (id === playerId || rolesRevealed) {
+      role = seat.role;
+    } else if (inspectedSnapshot != null) {
+      role = inspectedSnapshot;
+    }
     const goldHidden = state.phase !== 'game_over';
     return {
       id,
@@ -737,7 +746,7 @@ function getPlayerView(state: SaboteurState, playerId: string): SaboteurPlayerVi
       status: { ...seat.status, brokenTools: [...seat.status.brokenTools] },
       role,
       goldNuggets: goldHidden ? null : seat.goldNuggets,
-      hasGold: state.edition === 'saboteur2' ? seat.goldNuggets > 0 : seat.goldCards.length > 0,
+      hasGold: seat.goldNuggets > 0,
       goldCardCount: seat.goldCards.length,
     };
   });
@@ -782,7 +791,7 @@ function getPlayerView(state: SaboteurState, playerId: string): SaboteurPlayerVi
     goldDraftPileCount: state.goldDraftPile.length,
     goldDraftCards:
       state.phase === 'gold_draft' && state.goldDraftCurrentId === playerId
-        ? state.goldDraftPile.map((c) => ({ ...c, goldValue: undefined }))
+        ? state.goldDraftPile.map((c) => ({ ...c }))
         : [],
     goldDraftCurrentId: state.goldDraftCurrentId,
     theftCurrentId: state.theftCurrentId,
