@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   emptyKingdom,
   placeDominoOnKingdom,
   type KingdominoKingdom,
   type KingdominoOrientation,
+  type KingdominoPlayerView,
 } from 'shared';
 import { Button, Slider } from '../components/ui';
 import {
@@ -13,14 +14,25 @@ import {
 } from '../games/kingdomino/boardLayout';
 import { KingdominoDraftLine } from '../games/kingdomino/components/KingdominoDraftLine';
 import { KingdominoKingdomGrid } from '../games/kingdomino/components/KingdominoKingdomGrid';
+import { KingdominoGame } from '../games/kingdomino/KingdominoGame';
+import mockViews from '../games/kingdomino/dev/mock-views.json';
 import '../games/kingdomino/kingdomino.css';
 
 type EditTarget = 'cellSize' | 'gap' | 'pad';
+type PreviewKey = 'normal2p' | 'duel' | 'four' | 'over';
 
 const TARGETS: { id: EditTarget; label: string; min: number; max: number }[] = [
   { id: 'cellSize', label: 'Cell size %', min: 8, max: 22 },
   { id: 'gap', label: 'Gap %', min: 0, max: 3 },
   { id: 'pad', label: 'Pad %', min: 0, max: 12 },
+];
+
+const PREVIEW_TABS: { id: PreviewKey | 'lab'; label: string }[] = [
+  { id: 'lab', label: 'Layout lab' },
+  { id: 'normal2p', label: '2p Normal' },
+  { id: 'duel', label: 'Mighty Duel 7×7' },
+  { id: 'four', label: '4p' },
+  { id: 'over', label: 'Final scoring' },
 ];
 
 function demoKingdom(): KingdominoKingdom {
@@ -32,6 +44,16 @@ function demoKingdom(): KingdominoKingdom {
 }
 
 export function KingdominoLayoutDemoPage() {
+  const [params, setParams] = useSearchParams();
+  const previewParam = params.get('preview');
+  const mode: PreviewKey | 'lab' =
+    previewParam === 'normal2p' ||
+    previewParam === 'duel' ||
+    previewParam === 'four' ||
+    previewParam === 'over'
+      ? previewParam
+      : 'lab';
+
   const [layout, setLayout] = useState<KingdominoBoardLayout>(() =>
     structuredClone(DEFAULT_KINGDOMINO_LAYOUT),
   );
@@ -41,6 +63,13 @@ export function KingdominoLayoutDemoPage() {
   const [orientation, setOrientation] = useState<KingdominoOrientation>(0);
   const kingdom = useMemo(() => demoKingdom(), []);
   const activeTarget = TARGETS.find((t) => t.id === target) ?? TARGETS[0]!;
+
+  const setMode = (id: PreviewKey | 'lab') => {
+    const next = new URLSearchParams(params);
+    if (id === 'lab') next.delete('preview');
+    else next.set('preview', id);
+    setParams(next, { replace: true });
+  };
 
   const nudge = useCallback(
     (delta: number) => {
@@ -70,6 +99,34 @@ export function KingdominoLayoutDemoPage() {
     { x: 0, y: 2, orientation: 90 as const },
   ];
 
+  if (mode !== 'lab') {
+    const view = (mockViews as unknown as Record<PreviewKey, KingdominoPlayerView>)[mode];
+    return (
+      <div className="kd-demo-preview">
+        <div className="sticky top-0 z-50 flex flex-wrap gap-2 border-b border-rule bg-paper-2 px-3 py-2">
+          {PREVIEW_TABS.map((t) => (
+            <Button
+              key={t.id}
+              type="button"
+              size="sm"
+              variant={mode === t.id ? 'primary' : 'secondary'}
+              onClick={() => setMode(t.id)}
+            >
+              {t.label}
+            </Button>
+          ))}
+        </div>
+        <KingdominoGame
+          gameState={view}
+          myId="p0"
+          sendAction={() => undefined}
+          onLeave={() => undefined}
+          onRestart={() => undefined}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="page app-night-page kd-demo min-h-dvh px-4 py-6">
       <div className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -84,6 +141,17 @@ export function KingdominoLayoutDemoPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {PREVIEW_TABS.map((t) => (
+              <Button
+                key={t.id}
+                type="button"
+                size="sm"
+                variant={mode === t.id ? 'primary' : 'secondary'}
+                onClick={() => setMode(t.id)}
+              >
+                {t.label}
+              </Button>
+            ))}
             <Button
               type="button"
               variant="secondary"
