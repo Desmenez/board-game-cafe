@@ -74,7 +74,8 @@
 }
 
 .kd-cell--preview {
-  border-color: color-mix(in oklab, #7dd3fc 80%, transparent);
+  border-color: #7dd3fc;
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, #7dd3fc 75%, transparent);
 }
 
 .kd-cell__img,
@@ -88,7 +89,7 @@
 }
 
 .kd-cell__img--preview {
-  opacity: 0.72;
+  opacity: 0.88;
 }
 
 .kd-cell__stack {
@@ -128,12 +129,32 @@
 }
 
 .kd-draft__slot--taken {
-  opacity: 0.95;
+  border-color: var(--kd-king, #f5d76e);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--kd-king, #f5d76e) 55%, transparent);
+}
+
+.kd-draft__slot--mine {
+  background: color-mix(in oklab, var(--kd-king, #f5d76e) 22%, var(--bg-paper-3, #2a2a32));
+  outline: 2px solid var(--kd-king, #f5d76e);
+  outline-offset: 1px;
 }
 
 .kd-draft__slot--discarded {
   opacity: 0.45;
   filter: grayscale(0.4);
+}
+
+.kd-draft__slot--placed {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.kd-draft__placed {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  opacity: 0.85;
+  white-space: nowrap;
 }
 
 .kd-draft__slot--active {
@@ -147,21 +168,67 @@
   border-radius: 0.25rem;
 }
 
+.kd-draft__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+  padding-inline: 0.1rem;
+}
+
 .kd-draft__num {
   font-size: 0.65rem;
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
-  text-align: center;
+}
+
+.kd-draft__reserve {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.kd-draft__reserve::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--kd-king, #f5d76e);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--kd-king, #f5d76e) 40%, transparent);
+}
+
+.kd-draft__slot--mine .kd-draft__reserve {
+  color: var(--kd-king, #f5d76e);
+  background: rgb(12 12 16 / 88%);
+  border: 1px solid var(--kd-king, #f5d76e);
+  border-radius: 999px;
+  padding: 0.12rem 0.4rem;
+}
+
+.kd-draft__slot--mine .kd-draft__reserve::before {
+  display: none;
 }
 
 .kd-draft__king {
   position: absolute;
-  top: 0.15rem;
-  right: 0.15rem;
-  width: 1.4rem;
-  height: 1.4rem;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 2rem;
+  height: 2rem;
+  box-sizing: border-box;
+  padding: 0.12rem;
+  border-radius: 999px;
   object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+  background: rgb(12 12 16 / 82%);
+  border: 2px solid var(--kd-king, #fff);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 50%);
+  opacity: 0.5;
 }
 
 .kd-draft__discard-tag {

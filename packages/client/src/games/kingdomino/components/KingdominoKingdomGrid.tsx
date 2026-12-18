@@ -76,17 +76,27 @@ export function KingdominoKingdomGrid({
   className,
 }: Props) {
   const bounds = kingdomBounds(kingdom.cells);
-  // Render a fixed gridSize×gridSize window centered on current bounds midpoint,
-  // expanding to include castle and any preview cells.
-  const midX = Math.floor((bounds.minX + bounds.maxX) / 2);
-  const midY = Math.floor((bounds.minY + bounds.maxY) / 2);
+  // 5×5 (or 7×7) window. Include the preview so a rotate into open space
+  // slides the kingdom until both halves of the domino are on screen.
+  let minX = bounds.minX;
+  let maxX = bounds.maxX;
+  let minY = bounds.minY;
+  let maxY = bounds.maxY;
+  if (preview) {
+    const [a, b] = dominoCellsAt(preview.x, preview.y, preview.orientation);
+    minX = Math.min(minX, a.x, b.x);
+    maxX = Math.max(maxX, a.x, b.x);
+    minY = Math.min(minY, a.y, b.y);
+    maxY = Math.max(maxY, a.y, b.y);
+  }
+  const midX = Math.floor((minX + maxX) / 2);
+  const midY = Math.floor((minY + maxY) / 2);
   let originX = midX - Math.floor((gridSize - 1) / 2);
   let originY = midY - Math.floor((gridSize - 1) / 2);
-  // Keep all existing cells inside the window when possible.
-  originX = Math.min(originX, bounds.minX);
-  originY = Math.min(originY, bounds.minY);
-  originX = Math.max(originX, bounds.maxX - gridSize + 1);
-  originY = Math.max(originY, bounds.maxY - gridSize + 1);
+  originX = Math.min(originX, minX);
+  originY = Math.min(originY, minY);
+  originX = Math.max(originX, maxX - gridSize + 1);
+  originY = Math.max(originY, maxY - gridSize + 1);
 
   const legalAnchors = useMemo(() => {
     const set = new Set<string>();

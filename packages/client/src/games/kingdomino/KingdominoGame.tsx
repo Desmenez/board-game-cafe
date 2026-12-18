@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RotateCw } from 'lucide-react';
-import type { KingdominoAction, KingdominoOrientation, KingdominoPlayerView } from 'shared';
+import {
+  coordKey,
+  dominoCellsAt,
+  type KingdominoAction,
+  type KingdominoLegalPlacement,
+  type KingdominoOrientation,
+  type KingdominoPlayerView,
+} from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerStatusRail } from '../../components/player-status';
@@ -25,6 +32,40 @@ type Props = {
 };
 
 const ORIENTATIONS: KingdominoOrientation[] = [0, 90, 180, 270];
+
+function placementKeys(p: { x: number; y: number; orientation: KingdominoOrientation }) {
+  const [a, b] = dominoCellsAt(p.x, p.y, p.orientation);
+  return [coordKey(a.x, a.y), coordKey(b.x, b.y)];
+}
+
+/** Next legal twist that still covers the domino, so it swings into open space. */
+function nextRotatedPlacement(
+  preview: KingdominoLegalPlacement,
+  legal: KingdominoLegalPlacement[],
+): KingdominoLegalPlacement {
+  const idx = ORIENTATIONS.indexOf(preview.orientation);
+  const held = new Set(placementKeys(preview));
+  const [anchor] = placementKeys(preview);
+
+  for (let step = 1; step <= 3; step += 1) {
+    const orientation = ORIENTATIONS[(idx + step) % ORIENTATIONS.length]!;
+    const candidates = legal.filter((p) => {
+      if (p.orientation !== orientation) return false;
+      return placementKeys(p).some((key) => held.has(key));
+    });
+    if (candidates.length === 0) continue;
+    candidates.sort((a, b) => pivotScore(b) - pivotScore(a));
+    return candidates[0]!;
+  }
+  return preview;
+
+  function pivotScore(p: KingdominoLegalPlacement) {
+    const keys = placementKeys(p);
+    let score = keys.filter((key) => held.has(key)).length;
+    if (keys.includes(anchor)) score += 2;
+    return score;
+  }
+}
 
 function phaseSubtitle(view: KingdominoPlayerView): string {
   if (view.phase === 'game_over') return 'เกมจบแล้ว';
@@ -64,17 +105,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'r' && e.key !== 'R') return;
       e.preventDefault();
-      setPreview((prev) => {
-        if (!prev) return prev;
-        const idx = ORIENTATIONS.indexOf(prev.orientation);
-        const next = ORIENTATIONS[(idx + 1) % ORIENTATIONS.length]!;
-        const match = view.legalPlacements.find(
-          (p) => p.x === prev.x && p.y === prev.y && p.orientation === next,
-        );
-        if (match) return match;
-        const any = view.legalPlacements.find((p) => p.x === prev.x && p.y === prev.y);
-        return any ?? prev;
-      });
+      setPreview((prev) => (prev ? nextRotatedPlacement(prev, view.legalPlacements) : prev));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -108,22 +139,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
 
   const rotatePreview = () => {
     if (!preview) return;
-    const idx = ORIENTATIONS.indexOf(preview.orientation);
-    for (let i = 1; i <= 4; i += 1) {
-      const next = ORIENTATIONS[(idx + i) % ORIENTATIONS.length]!;
-      const match = view.legalPlacements.find(
-        (p) => p.x === preview.x && p.y === preview.y && p.orientation === next,
-      );
-      if (match) {
-        setPreview(match);
-        return;
-      }
-    }
-    // Try any other orientation that covers a clicked-adjacent legal spot
-    const others = view.legalPlacements.filter(
-      (p) => !(p.x === preview.x && p.y === preview.y && p.orientation === preview.orientation),
-    );
-    if (others[0]) setPreview(others[0]);
+    setPreview(nextRotatedPlacement(preview, view.legalPlacements));
   };
 
   const confirmPlace = () => {
@@ -241,7 +257,9 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
             title={view.firstRoundPick ? 'แถวปัจจุบัน (เลือก)' : 'แถวปัจจุบัน (รอวาง)'}
             line={view.currentLine}
             kings={view.kings}
+            myId={myId}
             interactive={canPick && view.firstRoundPick}
+            emptyMeansPlaced={!view.firstRoundPick}
             activeKingId={view.activeKingId}
             onPick={(i) => send({ type: 'pick-domino', lineIndex: i })}
             discardedNumber={view.lastDiscardedDomino}
@@ -251,6 +269,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
             title="แถวถัดไป"
             line={view.nextLine}
             kings={view.kings}
+            myId={myId}
             interactive={canPick && !view.firstRoundPick}
             activeKingId={view.activeKingId}
             onPick={(i) => send({ type: 'pick-domino', lineIndex: i })}
