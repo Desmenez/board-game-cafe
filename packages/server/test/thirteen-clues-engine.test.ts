@@ -103,9 +103,17 @@ function craft3p(options?: { topSecret?: boolean }): ThirteenCluesState {
     p.topSecretTokens = options?.topSecret ? 1 : 0;
     p.consultedInformants = [];
   };
-  seat('p1', ['person-purple', 'location-purple', 'weapon-purple'], ['person-pink', 'location-pink']);
+  seat(
+    'p1',
+    ['person-purple', 'location-purple', 'weapon-purple'],
+    ['person-pink', 'location-pink'],
+  );
   seat('p2', ['person-red', 'location-red', 'weapon-red'], ['weapon-pink', 'person-green']);
-  seat('p3', ['person-yellow', 'location-yellow', 'weapon-yellow'], ['location-green', 'weapon-green']);
+  seat(
+    'p3',
+    ['person-yellow', 'location-yellow', 'weapon-yellow'],
+    ['location-green', 'weapon-green'],
+  );
   const infCards = [
     'person-blue',
     'location-blue',
@@ -237,7 +245,12 @@ describe('13-clues setup', () => {
         assert.equal(s.eventSeq, 0);
         assert.equal(s.nextLogId, 1);
         assert.deepEqual(s.log, []);
-        assert.deepEqual([...s.playerOrder].sort(), players(n).map((p) => p.id).sort());
+        assert.deepEqual(
+          [...s.playerOrder].sort(),
+          players(n)
+            .map((p) => p.id)
+            .sort(),
+        );
 
         for (const id of s.playerOrder) {
           const p = s.players[id]!;
@@ -376,7 +389,11 @@ describe('13-clues mystery selection', () => {
       type: 'select-mystery',
       cardIds: ['weapon-red', 'person-red', 'location-purple'],
     });
-    assert.deepEqual(ok.players.p1!.mysterySelection, ['person-red', 'location-purple', 'weapon-red']);
+    assert.deepEqual(ok.players.p1!.mysterySelection, [
+      'person-red',
+      'location-purple',
+      'weapon-red',
+    ]);
   });
 
   it('rejects double submit, unknown players, and non-selection actions', () => {
@@ -386,7 +403,9 @@ describe('13-clues mystery selection', () => {
     const s1 = act(s, first, { type: 'select-mystery', cardIds: sel });
     expectReject(() => act(s1, first, { type: 'select-mystery', cardIds: sel }), 'เลือกปริศนาแล้ว');
     expectReject(() => act(s1, 'ghost', { type: 'select-mystery', cardIds: sel }));
-    expectReject(() => act(s, first, { type: 'accuse', personId: 'a', locationId: 'b', weaponId: 'c' }));
+    expectReject(() =>
+      act(s, first, { type: 'accuse', personId: 'a', locationId: 'b', weaponId: 'c' }),
+    );
     expectReject(() =>
       act(s, first, {
         type: 'question-witness',
@@ -416,7 +435,9 @@ describe('13-clues mystery selection', () => {
   for (const n of [2, 3, 4, 5, 6]) {
     it(`${n}p: completing selection hands each mystery to the LEFT neighbour`, () => {
       const s = setup(n);
-      const dealt = Object.fromEntries(s.playerOrder.map((id) => [id, [...s.players[id]!.dealtCards]]));
+      const dealt = Object.fromEntries(
+        s.playerOrder.map((id) => [id, [...s.players[id]!.dealtCards]]),
+      );
       const chosen = Object.fromEntries(
         s.playerOrder.map((id) => [id, orderMysteryCards(pickMystery(s, id))]),
       );
@@ -448,7 +469,10 @@ describe('13-clues mystery selection', () => {
   it('cannot select again once playing', () => {
     const s = startPlaying(3);
     expectReject(() =>
-      act(s, 'p1', { type: 'select-mystery', cardIds: ['person-red', 'location-red', 'weapon-red'] }),
+      act(s, 'p1', {
+        type: 'select-mystery',
+        cardIds: ['person-red', 'location-red', 'weapon-red'],
+      }),
     );
   });
 
@@ -516,7 +540,12 @@ describe('13-clues glass economy (3–6p)', () => {
     );
     expectReject(() => act(s, 'p2', { type: 'consult-informant', letter: 'A' }), 'ขโมย');
     expectReject(() =>
-      act(s, 'p2', { type: 'accuse', personId: 'person-blue', locationId: 'location-blue', weaponId: 'weapon-blue' }),
+      act(s, 'p2', {
+        type: 'accuse',
+        personId: 'person-blue',
+        locationId: 'location-blue',
+        weaponId: 'weapon-blue',
+      }),
     );
     // Cannot steal from someone without glasses, from self, or out of turn
     expectReject(() => act(s, 'p2', { type: 'steal-glass', fromPlayerId: 'p1' }), 'ไม่มีแว่น');
@@ -594,10 +623,7 @@ describe('13-clues Question a Witness (3–6p)', () => {
       'location-yellow',
       'weapon-yellow',
     ];
-    assert.deepEqual(
-      [...thirteenCluesWitnessVisibleCards(base, 'p2')].sort(),
-      [...visible].sort(),
-    );
+    assert.deepEqual([...thirteenCluesWitnessVisibleCards(base, 'p2')].sort(), [...visible].sort());
 
     const cases: Array<[ThirteenCluesQuestionKind, number]> = [
       [{ kind: 'color', color: 'purple' }, 3],
@@ -625,7 +651,10 @@ describe('13-clues Question a Witness (3–6p)', () => {
       'hand-checked table matches card data',
     );
     for (const cat of THIRTEEN_CLUES_CATEGORIES) {
-      assert.ok(cases.some(([q]) => q.kind === 'category' && q.category === cat), cat);
+      assert.ok(
+        cases.some(([q]) => q.kind === 'category' && q.category === cat),
+        cat,
+      );
     }
 
     for (const [question, expected] of cases) {
@@ -681,11 +710,17 @@ describe('13-clues Question a Witness (3–6p)', () => {
             8 - 2 - (n - 1),
             asker,
           );
-          const after = act(fresh, asker, { type: 'question-witness', targetId: target, question: q });
+          const after = act(fresh, asker, {
+            type: 'question-witness',
+            targetId: target,
+            question: q,
+          });
           const seat = s.players[target]!;
           const ids = [
             ...seat.hiddenCards!,
-            ...s.playerOrder.filter((id) => id !== target).flatMap((id) => s.players[id]!.outwardMystery!),
+            ...s.playerOrder
+              .filter((id) => id !== target)
+              .flatMap((id) => s.players[id]!.outwardMystery!),
           ];
           const manual = ids.filter((id) => {
             const c = getThirteenCluesCard(id);
@@ -803,7 +838,12 @@ describe('13-clues Consult an Informant', () => {
     const s = act(base, 'p1', { type: 'consult-informant', letter: 'D' });
     assert.deepEqual(s.players.p1!.consultedInformants, ['D']);
     assert.deepEqual(s.informants[3]!.consultedBy, ['p1']);
-    assert.deepEqual(lastLog(s), { id: lastLog(s).id, kind: 'informant', playerId: 'p1', letter: 'D' });
+    assert.deepEqual(lastLog(s), {
+      id: lastLog(s).id,
+      kind: 'informant',
+      playerId: 'p1',
+      letter: 'D',
+    });
 
     const mine = view(s, 'p1');
     assert.equal(mine.informants[3]!.card!.id, 'person-orange');
@@ -854,7 +894,9 @@ describe('13-clues Consult an Informant', () => {
       const letter = letters[count - 1]! as never;
       const ok = act(s, cur, { type: 'consult-informant', letter });
       assert.ok(ok.informants[count - 1]!.consultedBy.includes(cur));
-      expectReject(() => act(s, cur, { type: 'consult-informant', letter: letters[count]! as never }));
+      expectReject(() =>
+        act(s, cur, { type: 'consult-informant', letter: letters[count]! as never }),
+      );
     }
   });
 });
@@ -979,11 +1021,10 @@ describe('13-clues Accusation', () => {
     const base = setGlasses(craft3p(), { p1: 2, p2: 1, p3: 1 }, 4);
     // p1 sees person-pink / location-pink (own hidden), red & yellow outward, no informants yet
     const visible = new Set(thirteenCluesVisibleCardIds(base, 'p1'));
-    assert.ok(visible.has('person-pink') && visible.has('weapon-red') && visible.has('location-yellow'));
-    expectReject(
-      () => act(base, 'p1', { ...wrong, personId: 'person-pink' }),
-      'เห็น',
+    assert.ok(
+      visible.has('person-pink') && visible.has('weapon-red') && visible.has('location-yellow'),
     );
+    expectReject(() => act(base, 'p1', { ...wrong, personId: 'person-pink' }), 'เห็น');
     expectReject(() => act(base, 'p1', { ...wrong, locationId: 'location-pink' }), 'เห็น');
     expectReject(() => act(base, 'p1', { ...wrong, weaponId: 'weapon-red' }), 'เห็น');
     // Illegal also when the other two are fine
@@ -998,7 +1039,10 @@ describe('13-clues Accusation', () => {
     assert.equal(lastLog(s).kind, 'accusation_wrong');
     // p2 has not peeked at person-blue so can accuse with it
     const p2turn = setGlasses(peeked, { p1: 1, p2: 3, p3: 1 }, 3, 'p2');
-    assert.equal(lastLog(act(p2turn, 'p2', { ...wrong, personId: 'person-blue' })).kind, 'accusation_wrong');
+    assert.equal(
+      lastLog(act(p2turn, 'p2', { ...wrong, personId: 'person-blue' })).kind,
+      'accusation_wrong',
+    );
   });
 
   it('rejects cards with wrong types or cards outside the active deck', () => {
@@ -1116,7 +1160,12 @@ describe('13-clues two-player mode', () => {
     assert.equal(totalGlasses(a), 0);
     // Out of turn
     expectReject(() =>
-      act(q, 'p1', { type: 'question-witness', targetId: 'p2', question: { kind: 'color', color: 'red' }, hiddenSlot: 'left' }),
+      act(q, 'p1', {
+        type: 'question-witness',
+        targetId: 'p2',
+        question: { kind: 'color', color: 'red' },
+        hiddenSlot: 'left',
+      }),
     );
   });
 
@@ -1300,7 +1349,10 @@ describe('13-clues Top Secret variant', () => {
     if (tv.kind === 'question') {
       assert.equal(
         tv.answer,
-        countMatchingCards(thirteenCluesWitnessVisibleCards(s, target), { kind: 'category', category: 'man' }),
+        countMatchingCards(thirteenCluesWitnessVisibleCards(s, target), {
+          kind: 'category',
+          category: 'man',
+        }),
       );
     }
   });
@@ -1364,7 +1416,8 @@ describe('13-clues player view sanitization', () => {
 
           // Own outward mystery: null in players[], and card ids appear nowhere in view
           assert.equal(v.players.find((p) => p.id === id)!.outwardMystery, null);
-          for (const c of me.outwardMystery!) assert.ok(!json.includes(`"${c}"`), `own mystery ${c}`);
+          for (const c of me.outwardMystery!)
+            assert.ok(!json.includes(`"${c}"`), `own mystery ${c}`);
           assert.ok(!v.you.visibleCardIds.some((c) => me.outwardMystery!.includes(c)));
 
           // Own hidden cards visible via `you`, left/right ordering preserved
@@ -1491,7 +1544,10 @@ describe('13-clues end-to-end turn rotation', () => {
     assert.equal(s.phase, 'playing');
     assert.ok(s.log.length >= 25);
     const ids = s.log.map((e) => e.id);
-    assert.deepEqual(ids, [...ids].sort((a, b) => a - b));
+    assert.deepEqual(
+      ids,
+      [...ids].sort((a, b) => a - b),
+    );
     assert.equal(new Set(ids).size, ids.length);
   });
 });

@@ -70,7 +70,7 @@ export function ThirteenCluesMysterySelect({ view, onSubmit }: Props) {
               selected={selected}
               tag={TC_TYPE_LABEL[card.type]}
               onClick={() => toggle(card.id, card.type)}
-              ariaLabel={`${TC_TYPE_LABEL[card.type]} ${card.color}${selected ? ' (เลือกแล้ว)' : ''}`}
+              ariaLabel={`${TC_TYPE_LABEL[card.type]} สี${TC_COLOR_LABEL[card.color]}${selected ? ' (เลือกแล้ว)' : ''}`}
             />
           );
         })}

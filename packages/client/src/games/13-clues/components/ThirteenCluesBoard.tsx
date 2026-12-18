@@ -52,7 +52,7 @@ function OpponentSeat({
       <header className="tc-seat__head">
         <strong className="truncate">{player.name}</strong>
         <span className="tc-seat__meta">
-          <GlassPips count={player.magnifyingGlasses} />
+          {view.isTwoPlayer ? null : <GlassPips count={player.magnifyingGlasses} />}
           {showToken && player.topSecretTokens > 0 ? (
             <span className="tc-token" title="ยังมีโทเคน Top Secret">
               <Lock size={12} aria-hidden /> ลับ
@@ -76,12 +76,19 @@ function OpponentSeat({
               <ThirteenCluesCardFace key={type} backLabel={TC_TYPE_LABEL[type]} />
             ))}
       </div>
-      <p className="tc-seat__screen tc-muted">
-        หลังฉาก {player.hiddenCount} ใบ
-        {player.consultedInformantLetters.length > 0
-          ? ` · เปิดดูผู้ให้ข้อมูล ${player.consultedInformantLetters.join(', ')}`
-          : ''}
-      </p>
+      {view.isTwoPlayer && player.hiddenCount === 2 ? (
+        <div className="tc-screen" aria-label={`การ์ดหลังฉากของ ${player.name}`}>
+          <ThirteenCluesCardFace backLabel="ซ้าย" tag="ซ้าย" />
+          <ThirteenCluesCardFace backLabel="ขวา" tag="ขวา" />
+        </div>
+      ) : (
+        <p className="tc-seat__screen tc-muted">
+          หลังฉาก {player.hiddenCount} ใบ
+          {player.consultedInformantLetters.length > 0
+            ? ` · เปิดดูผู้ให้ข้อมูล ${player.consultedInformantLetters.join(', ')}`
+            : ''}
+        </p>
+      )}
     </article>
   );
 }
@@ -119,20 +126,22 @@ export function ThirteenCluesBoard({ view, layout, onZoom }: Props) {
           ) : null}
           เบาะแสที่ยังไม่รู้ {thirteenCluesUnknownClueCount(view.playerCount)} ใบ
         </span>
-        <span className="tc-board__supply" data-tc-supply>
-          กองกลาง
-          <span
-            className="tc-pips"
-            aria-label={`แว่นขยายในกองกลาง ${view.magnifyingGlassSupply} อัน`}
-          >
-            {Array.from({ length: view.magnifyingGlassSupply }, (_, i) => (
-              <Search key={i} size={14} data-tc-glass aria-hidden />
-            ))}
-            {view.magnifyingGlassSupply === 0 ? (
-              <span className="tc-muted text-xs">หมด</span>
-            ) : null}
+        {view.isTwoPlayer ? null : (
+          <span className="tc-board__supply" data-tc-supply>
+            กองกลาง
+            <span
+              className="tc-pips"
+              aria-label={`แว่นขยายในกองกลาง ${view.magnifyingGlassSupply} อัน`}
+            >
+              {Array.from({ length: view.magnifyingGlassSupply }, (_, i) => (
+                <Search key={i} size={14} data-tc-glass aria-hidden />
+              ))}
+              {view.magnifyingGlassSupply === 0 ? (
+                <span className="tc-muted text-xs">หมด</span>
+              ) : null}
+            </span>
           </span>
-        </span>
+        )}
       </div>
 
       {others.length > 0 ? (
@@ -151,7 +160,7 @@ export function ThirteenCluesBoard({ view, layout, onZoom }: Props) {
         <header className="tc-seat__head">
           <strong>{me?.name ?? 'คุณ'} (คุณ)</strong>
           <span className="tc-seat__meta">
-            <GlassPips count={view.you.magnifyingGlasses} />
+            {view.isTwoPlayer ? null : <GlassPips count={view.you.magnifyingGlasses} />}
             {view.topSecretVariant && !view.isTwoPlayer ? (
               <span className="tc-token" title="โทเคน Top Secret ของคุณ">
                 <Lock size={12} aria-hidden />

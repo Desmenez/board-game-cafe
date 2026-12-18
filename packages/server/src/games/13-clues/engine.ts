@@ -573,8 +573,7 @@ function toPublicPlayer(
           ThirteenCluesCardDef,
         ])
       : null,
-    mysterySubmitted:
-      state.phase !== 'mystery_selection' || seat.mysterySelection !== null,
+    mysterySubmitted: state.phase !== 'mystery_selection' || seat.mysterySelection !== null,
     hiddenCount: seat.hiddenCards ? 2 : 0,
     consultedInformantLetters: [...seat.consultedInformants],
   };

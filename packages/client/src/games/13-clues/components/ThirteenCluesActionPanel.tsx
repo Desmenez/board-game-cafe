@@ -93,7 +93,7 @@ export function ThirteenCluesActionPanel({ view, onAction, className }: Props) {
   const consulted = new Set(view.you.consultedInformantLetters);
   const consultable = view.informants.filter((i) => !consulted.has(i.letter));
   const colors = THIRTEEN_CLUES_COLORS.filter((c) => !view.removedSuits.includes(c));
-  const canSpend = glasses > 0;
+  const canSpend = view.isTwoPlayer || glasses > 0;
   const hasToken = view.topSecretVariant && !view.isTwoPlayer && view.you.topSecretTokens > 0;
 
   const question: ThirteenCluesQuestionKind | null =
@@ -138,7 +138,7 @@ export function ThirteenCluesActionPanel({ view, onAction, className }: Props) {
 
   const tabs: { id: Mode; label: string; hidden?: boolean }[] = [
     { id: 'question', label: 'ถามพยาน' },
-    { id: 'consult', label: 'ถามผู้ให้ข้อมูล', hidden: !informantsAvailable },
+    { id: 'consult', label: 'แอบดูสายลับ', hidden: !informantsAvailable },
     { id: 'accuse', label: 'กล่าวหา' },
   ];
 
@@ -148,10 +148,16 @@ export function ThirteenCluesActionPanel({ view, onAction, className }: Props) {
         <div>
           <h2 className="tc-panel__title">ตาของคุณ — เลือกการกระทำ</h2>
           <p className="tc-muted m-0 text-sm">
-            <span className="inline-flex items-center gap-1">
-              <Search size={13} aria-hidden /> แว่นขยายของคุณ {glasses} อัน
-            </span>
-            {` · กองกลาง ${view.magnifyingGlassSupply}`}
+            {view.isTwoPlayer ? (
+              'โหมด 2 คน — 1 การกระทำต่อเทิร์น ไม่ใช้แว่นขยาย'
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <Search size={13} aria-hidden /> แว่นขยายของคุณ {glasses} อัน
+                </span>
+                {` · กองกลาง ${view.magnifyingGlassSupply}`}
+              </>
+            )}
           </p>
         </div>
       </header>
@@ -280,7 +286,7 @@ export function ThirteenCluesActionPanel({ view, onAction, className }: Props) {
           {!canSpend ? <p className="tc-warn">ไม่มีแว่นขยายให้ใช้ถามแล้ว</p> : null}
           <div className="tc-actions-row">
             <Button disabled={!questionReady} onClick={submitQuestion}>
-              ถามพยาน (ใช้แว่นขยาย 1 อัน)
+              {view.isTwoPlayer ? 'ถามพยาน' : 'ถามพยาน (ใช้แว่นขยาย 1 อัน)'}
             </Button>
           </div>
         </div>
@@ -301,9 +307,8 @@ export function ThirteenCluesActionPanel({ view, onAction, className }: Props) {
                       'tc-chip tc-chip--letter',
                       letter === inf.letter && 'tc-chip--on',
                     )}
-                    disabled={already}
                     aria-pressed={letter === inf.letter}
-                    title={already ? 'คุณเปิดดูแล้ว' : `ผู้ให้ข้อมูล ${inf.letter}`}
+                    title={already ? 'คุณเปิดดูแล้ว — ดูซ้ำได้' : `ผู้ให้ข้อมูล ${inf.letter}`}
                     onClick={() => setLetter(inf.letter)}
                   >
                     {inf.letter}
@@ -313,12 +318,12 @@ export function ThirteenCluesActionPanel({ view, onAction, className }: Props) {
             </div>
           </fieldset>
           {consultable.length === 0 ? (
-            <p className="tc-warn">คุณเปิดดูผู้ให้ข้อมูลครบทุกคนแล้ว</p>
+            <p className="tc-warn">คุณเปิดดูผู้ให้ข้อมูลครบทุกคนแล้ว — ดูซ้ำได้ถ้าต้องการ</p>
           ) : null}
           {!canSpend ? <p className="tc-warn">ไม่มีแว่นขยายให้ใช้แล้ว</p> : null}
           <div className="tc-actions-row">
             <Button
-              disabled={!letter || !canSpend || consulted.has(letter)}
+              disabled={!letter || !canSpend}
               onClick={() => {
                 if (!letter) return;
                 onAction({ type: 'consult-informant', letter });
@@ -378,7 +383,7 @@ export function ThirteenCluesActionPanel({ view, onAction, className }: Props) {
             ) : (
               <Button
                 variant="danger"
-                disabled={!accuseReady}
+                disabled={!accuseReady || !canSpend}
                 onClick={() => setConfirmAccuse(true)}
               >
                 กล่าวหา

@@ -147,10 +147,7 @@ function App() {
                   />
                   <Route path="/dev/kingdomino-layout" element={<KingdominoLayoutDemoPage />} />
                   <Route path="/dev/up-or-down-layout" element={<UpOrDownLayoutDemoPage />} />
-                  <Route
-                    path="/dev/13-clues-layout"
-                    element={<ThirteenCluesLayoutDemoPage />}
-                  />
+                  <Route path="/dev/13-clues-layout" element={<ThirteenCluesLayoutDemoPage />} />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}

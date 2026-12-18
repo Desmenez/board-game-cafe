@@ -4,7 +4,6 @@ import {
   THIRTEEN_CLUES_CATEGORY_LABEL_TH,
   THIRTEEN_CLUES_COLOR_LABEL_TH,
   type ThirteenCluesCardDef,
-  type ThirteenCluesCategory,
   type ThirteenCluesColor,
   type ThirteenCluesQuestionKind,
   type ThirteenCluesType,
@@ -24,16 +23,7 @@ export const THIRTEEN_CLUES_ACHIEVEMENT_TITLE = 'ยอดนักสืบแ�
 export const THIRTEEN_CLUES_MIN_PLAYERS = 2;
 export const THIRTEEN_CLUES_MAX_PLAYERS = 6;
 export const THIRTEEN_CLUES_MAGNIFYING_GLASS_TOTAL = 8;
-export const THIRTEEN_CLUES_INFORMANT_LETTERS = [
-  'A',
-  'B',
-  'C',
-  'D',
-  'E',
-  'F',
-  'G',
-  'H',
-] as const;
+export const THIRTEEN_CLUES_INFORMANT_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] as const;
 
 export type ThirteenCluesInformantLetter = (typeof THIRTEEN_CLUES_INFORMANT_LETTERS)[number];
 
@@ -417,9 +407,7 @@ export function isValidMysterySelection(
   if (selected.some((id) => !set.has(id))) return false;
   if (new Set(selected).size !== 3) return false;
   const types = selected.map((id) => getThirteenCluesCard(id).type);
-  return (
-    types.includes('person') && types.includes('location') && types.includes('weapon')
-  );
+  return types.includes('person') && types.includes('location') && types.includes('weapon');
 }
 
 /** Cards visible to `viewerId` for accusation illegality / casebook badges. */
@@ -517,10 +505,7 @@ export function closestClockwiseZeroGlasses(
   return null;
 }
 
-export function leftNeighborId(
-  playerOrder: readonly string[],
-  playerId: string,
-): string {
+export function leftNeighborId(playerOrder: readonly string[], playerId: string): string {
   const i = playerOrder.indexOf(playerId);
   if (i < 0) throw new Error(`Unknown player ${playerId}`);
   return playerOrder[(i + 1) % playerOrder.length]!;
@@ -540,9 +525,7 @@ export function orderMysteryCards(
   return [byType.person, byType.location, byType.weapon];
 }
 
-export function cardDefsFromIds(
-  ids: readonly string[],
-): ThirteenCluesCardDef[] {
+export function cardDefsFromIds(ids: readonly string[]): ThirteenCluesCardDef[] {
   return ids.map(getThirteenCluesCard);
 }
 

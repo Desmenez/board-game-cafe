@@ -103,10 +103,8 @@ function card(type: ThirteenCluesType, color: ThirteenCluesColor): ThirteenClues
   return { id: `${type}-${color}`, type, color, subtype };
 }
 
-export const THIRTEEN_CLUES_ALL_CARDS: readonly ThirteenCluesCardDef[] = THIRTEEN_CLUES_COLORS.flatMap(
-  (color) =>
-    THIRTEEN_CLUES_TYPES.map((type) => card(type, color)),
-);
+export const THIRTEEN_CLUES_ALL_CARDS: readonly ThirteenCluesCardDef[] =
+  THIRTEEN_CLUES_COLORS.flatMap((color) => THIRTEEN_CLUES_TYPES.map((type) => card(type, color)));
 
 export const THIRTEEN_CLUES_CARD_BY_ID: Readonly<Record<string, ThirteenCluesCardDef>> =
   Object.fromEntries(THIRTEEN_CLUES_ALL_CARDS.map((c) => [c.id, c]));
