@@ -59,8 +59,9 @@ function showBrowserNotification(input: {
 /**
  * Fire turn delivery channels (toast / sound / title / Notification).
  * Callers must gate on not-awaiting → awaiting + turn-key dedupe first
- * (`considerAwaitingMeTransition`). Short time window collapses duplicate
- * RoomPage + per-game hook deliveries for the same edge.
+ * (`applyAwaitingMeTransition`). A short time window is only a safety net —
+ * delivery ownership is single-hook (`useGenericTurnNotifications`); do not
+ * rely on this throttle to prevent double-fire from dual hooks.
  */
 export function deliverTurnNotification(_meta?: { turnKey?: string }): void {
   const settings = getNotificationSettings();

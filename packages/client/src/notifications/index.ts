@@ -22,6 +22,8 @@ export {
   setTurnNotificationScope,
   setTurnNotificationView,
   clearTurnNotificationScope,
+  reportAwaitingMe,
+  takeReportedAwaitingMe,
 } from './turnScope';
 export {
   installTitleFlashVisibilityListener,

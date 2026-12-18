@@ -8,6 +8,11 @@ type PresenceEntry = {
 /** socketId → advertised display name (guest-safe cafe presence). */
 const presenceBySocket = new Map<string, PresenceEntry>();
 
+/** inviterSocketId → targetSocketId → last invite timestamp (ms). */
+const inviteCooldownByPair = new Map<string, Map<string, number>>();
+
+export const ROOM_INVITE_COOLDOWN_MS = 10_000;
+
 export function setPresenceName(socketId: string, name: string): void {
   const trimmed = name.trim();
   if (!trimmed) {
@@ -19,6 +24,33 @@ export function setPresenceName(socketId: string, name: string): void {
 
 export function clearPresence(socketId: string): void {
   presenceBySocket.delete(socketId);
+  inviteCooldownByPair.delete(socketId);
+  for (const targets of inviteCooldownByPair.values()) {
+    targets.delete(socketId);
+  }
+}
+
+/**
+ * Per inviter→target pair cooldown for `room:invite`.
+ * @returns null when allowed; Thai error when still cooling down.
+ */
+export function checkAndMarkRoomInvite(
+  inviterSocketId: string,
+  targetSocketId: string,
+  now = Date.now(),
+): string | null {
+  let targets = inviteCooldownByPair.get(inviterSocketId);
+  if (!targets) {
+    targets = new Map();
+    inviteCooldownByPair.set(inviterSocketId, targets);
+  }
+  const last = targets.get(targetSocketId);
+  if (last != null && now - last < ROOM_INVITE_COOLDOWN_MS) {
+    const waitSec = Math.ceil((ROOM_INVITE_COOLDOWN_MS - (now - last)) / 1000);
+    return `เชิญผู้เล่นนี้บ่อยเกินไป กรุณารอ ${waitSec} วินาที`;
+  }
+  targets.set(targetSocketId, now);
+  return null;
 }
 
 export function getPresenceName(socketId: string): string | undefined {

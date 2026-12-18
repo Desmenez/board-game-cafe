@@ -48,7 +48,13 @@ import {
   updateRoomGame,
   type ServerRoom,
 } from './room-manager.js';
-import { clearPresence, getPresenceName, listPresence, setPresenceName } from './presence.js';
+import {
+  checkAndMarkRoomInvite,
+  clearPresence,
+  getPresenceName,
+  listPresence,
+  setPresenceName,
+} from './presence.js';
 import { randomUUID } from 'node:crypto';
 import { GameActionRejectedError } from './game-action-rejected.js';
 import { getGame } from './games/registry.js';
@@ -1687,6 +1693,12 @@ export function setupSocketHandlers(io: TypedIO) {
       const targetSocket = io.sockets.sockets.get(targetSocketId);
       if (!targetSocket) {
         callback({ success: false, error: 'ผู้เล่นออฟไลน์แล้ว' });
+        return;
+      }
+
+      const cooldownError = checkAndMarkRoomInvite(socket.id, targetSocketId);
+      if (cooldownError) {
+        callback({ success: false, error: cooldownError });
         return;
       }
 
