@@ -135,6 +135,12 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { totalRounds: 3 };
     case 'through-the-desert':
       return {};
+    case 'kingdomino':
+      return {
+        twoPlayerMode: 'normal',
+        middleKingdom: false,
+        harmony: false,
+      };
     default:
       return undefined;
   }

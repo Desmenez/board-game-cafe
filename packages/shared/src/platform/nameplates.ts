@@ -114,6 +114,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   quoridor: 'Quoridor',
   'lost-cities': 'Lost Cities',
   'through-the-desert': 'Through the Desert',
+  kingdomino: 'Kingdomino',
 };
 
 export interface NameplateSection {

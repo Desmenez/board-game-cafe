@@ -75,6 +75,8 @@ export const GAME_THUMBNAIL_BY_ID: Partial<Record<string, string>> = {
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1797517047/board-game-cafe/lost-cities/cover',
   'through-the-desert':
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1797521035/board-game-cafe/through-the-desert/cover',
+  kingdomino:
+    'https://res.cloudinary.com/dpkqjlk3g/image/upload/v1797578866/board-game-cafe/kingdomino/cover.png',
 };
 
 /** URL ที่จะโชว์ในแคตตาล็อก / ห้อง — ค่าใน GAME_THUMBNAIL_BY_ID ชนะถ้ามีและไม่ว่าง */

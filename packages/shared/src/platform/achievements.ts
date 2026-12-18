@@ -844,6 +844,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797521058/through-the-desert-chip',
     plate2: 'v1797521063/through-the-desert-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('kingdomino', 'Kingdomino', 'ราชาโดมิโนสร้างอาณาจักร', {
+    icon: 'v1797578869/kingdomino-icon',
+    plate1: 'v1797578870/kingdomino-plate-1',
+    chip: 'v1797578870/kingdomino-chip',
+    plate2: 'v1797578873/kingdomino-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

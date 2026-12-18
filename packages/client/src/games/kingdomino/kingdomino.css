@@ -1,0 +1,199 @@
+.kd-page {
+  --kd-ink: var(--text-primary);
+}
+
+.kd-color-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 20%);
+}
+
+.kd-roster-seat-index {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+
+.kd-roster-seat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.kd-kingdoms-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .kd-kingdoms-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .kd-kingdoms-grid {
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  }
+}
+
+.kd-kingdom--mine {
+  outline: 2px solid color-mix(in oklab, var(--color-focus, #f5d76e) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.kd-kingdom__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.kd-kingdom__grid {
+  display: grid;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 22rem;
+  margin-inline: auto;
+  background: color-mix(in oklab, var(--bg-paper-3, #2a2a32) 80%, transparent);
+  border-radius: 0.5rem;
+}
+
+.kd-cell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px dashed color-mix(in oklab, var(--text-muted) 35%, transparent);
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--bg-paper-2, #1e1e24) 90%, transparent);
+  overflow: hidden;
+  cursor: default;
+}
+
+.kd-cell--static {
+  pointer-events: none;
+}
+
+.kd-cell--legal {
+  cursor: pointer;
+  border-style: solid;
+  border-color: color-mix(in oklab, #f5d76e 80%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, #f5d76e 55%, transparent);
+}
+
+.kd-cell--preview {
+  border-color: color-mix(in oklab, #7dd3fc 80%, transparent);
+}
+
+.kd-cell__img,
+.kd-cell__castle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.kd-cell__img--preview {
+  opacity: 0.72;
+}
+
+.kd-cell__stack {
+  position: absolute;
+  inset: 0;
+}
+
+.kd-cell__castle {
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  object-fit: contain;
+}
+
+.kd-draft__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.kd-draft__slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--border-rule, rgb(255 255 255 / 12%));
+  background: color-mix(in oklab, var(--bg-paper-3, #2a2a32) 70%, transparent);
+  cursor: default;
+}
+
+.kd-draft__slot--pickable {
+  cursor: pointer;
+  border-color: color-mix(in oklab, #f5d76e 70%, transparent);
+}
+
+.kd-draft__slot--taken {
+  opacity: 0.95;
+}
+
+.kd-draft__slot--discarded {
+  opacity: 0.45;
+  filter: grayscale(0.4);
+}
+
+.kd-draft__slot--active {
+  box-shadow: 0 0 0 2px color-mix(in oklab, #7dd3fc 60%, transparent);
+}
+
+.kd-draft__domino {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border-radius: 0.25rem;
+}
+
+.kd-draft__num {
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+  text-align: center;
+}
+
+.kd-draft__king {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+}
+
+.kd-draft__discard-tag {
+  position: absolute;
+  inset: auto 0.2rem 1.1rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-align: center;
+  color: #fecaca;
+}
+
+.kd-pending-domino {
+  width: 100%;
+  max-width: 16rem;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  border-radius: 0.4rem;
+}
+
+.kd-domino-img {
+  display: block;
+}

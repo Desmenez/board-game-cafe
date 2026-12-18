@@ -20,6 +20,7 @@ import { CantStopLayoutDemoPage } from './pages/CantStopLayoutDemoPage';
 import { QuoridorLayoutDemoPage } from './pages/QuoridorLayoutDemoPage';
 import { LostCitiesLayoutDemoPage } from './pages/LostCitiesLayoutDemoPage';
 import { ThroughTheDesertLayoutDemoPage } from './pages/ThroughTheDesertLayoutDemoPage';
+import { KingdominoLayoutDemoPage } from './pages/KingdominoLayoutDemoPage';
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -142,6 +143,7 @@ function App() {
                     path="/dev/through-the-desert-layout"
                     element={<ThroughTheDesertLayoutDemoPage />}
                   />
+                  <Route path="/dev/kingdomino-layout" element={<KingdominoLayoutDemoPage />} />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}

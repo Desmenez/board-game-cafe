@@ -1304,6 +1304,14 @@ export const imageMap = {
       } as Record<'day' | 'night', Record<1 | 2 | 3, string>>,
     };
   })(),
+  /**
+   * Kingdomino — cover via cloudinaryImage; gameplay art uses exact versioned URLs
+   * from shared `KINGDOMINO_ASSET_URLS` / domino JSON.
+   */
+  kingdomino: {
+    cover: cloudinaryImage('v1797578866/board-game-cafe/kingdomino/cover'),
+    coverSquare: cloudinaryImage('v1797578866/board-game-cafe/kingdomino/cover-square'),
+  },
 } as const;
 
 export function csFilesRoleCardUrl(
