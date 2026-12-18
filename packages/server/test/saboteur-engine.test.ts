@@ -457,6 +457,7 @@ describe('saboteur2 actions', () => {
 
     cur = state.currentPlayerId;
     const oldRole = state.players[other]!.role;
+    state.unusedRoles = ['boss', ...state.unusedRoles.filter((r) => r !== 'boss' && r !== oldRole)];
     state.players[cur]!.hand = [
       {
         id: 'ch',
@@ -467,14 +468,11 @@ describe('saboteur2 actions', () => {
       },
     ];
     state = act(state, cur, { type: 'play-change-hats', cardId: 'ch', targetId: other });
+    assert.equal(state.players[other]!.role, 'boss');
     assert.notEqual(state.players[other]!.role, oldRole);
     assert.equal(state.players[inspector]!.inspectedRoles[other], undefined);
     const afterHatsView = saboteur.getPlayerView(state, inspector);
     assert.equal(afterHatsView.players.find((p) => p.id === other)?.role, null);
-    assert.notEqual(
-      afterHatsView.players.find((p) => p.id === other)?.role,
-      state.players[other]!.role,
-    );
 
     cur = state.currentPlayerId;
     state.players[cur]!.hand = [
