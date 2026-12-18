@@ -79,6 +79,8 @@ export const GAME_THUMBNAIL_BY_ID: Partial<Record<string, string>> = {
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/v1797578866/board-game-cafe/kingdomino/cover.png',
   'up-or-down':
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1797595474/board-game-cafe/up-or-down/cover',
+  '13-clues':
+    'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1797613448/board-game-cafe/13-clues/cover',
 };
 
 /** URL ที่จะโชว์ในแคตตาล็อก / ห้อง — ค่าใน GAME_THUMBNAIL_BY_ID ชนะถ้ามีและไม่ว่าง */

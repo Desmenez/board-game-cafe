@@ -22,6 +22,7 @@ import { LostCitiesLayoutDemoPage } from './pages/LostCitiesLayoutDemoPage';
 import { ThroughTheDesertLayoutDemoPage } from './pages/ThroughTheDesertLayoutDemoPage';
 import { KingdominoLayoutDemoPage } from './pages/KingdominoLayoutDemoPage';
 import { UpOrDownLayoutDemoPage } from './pages/UpOrDownLayoutDemoPage';
+import { ThirteenCluesLayoutDemoPage } from './pages/ThirteenCluesLayoutDemoPage';
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -146,6 +147,10 @@ function App() {
                   />
                   <Route path="/dev/kingdomino-layout" element={<KingdominoLayoutDemoPage />} />
                   <Route path="/dev/up-or-down-layout" element={<UpOrDownLayoutDemoPage />} />
+                  <Route
+                    path="/dev/13-clues-layout"
+                    element={<ThirteenCluesLayoutDemoPage />}
+                  />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}

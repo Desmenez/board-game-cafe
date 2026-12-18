@@ -30,6 +30,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   'through-the-desert': imageMap.throughTheDesert.cover,
   kingdomino: imageMap.kingdomino.cover,
   'up-or-down': imageMap.upOrDown.cover,
+  '13-clues': imageMap.thirteenClues.cover,
 };
 
 export function getCatalogThumb(game: GameMeta): string {

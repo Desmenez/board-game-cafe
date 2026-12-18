@@ -856,6 +856,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797595474/up-or-down-chip',
     plate2: 'v1797595476/up-or-down-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('13-clues', '13 Clues', 'ยอดนักสืบแห่งลอนดอน', {
+    icon: 'v1797613529/13-clues-icon',
+    plate1: 'v1797613532/13-clues-plate-1',
+    chip: 'v1797613534/13-clues-chip',
+    plate2: 'v1797613537/13-clues-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
