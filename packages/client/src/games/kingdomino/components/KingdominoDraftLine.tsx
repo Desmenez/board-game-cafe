@@ -51,11 +51,7 @@ export function KingdominoDraftLine({
           const canPick = Boolean(interactive && free && onPick);
           const isDiscarded = discardedNumber === slot.dominoNumber && free;
           const isPlaced = Boolean(emptyMeansPlaced && free && !isDiscarded);
-          const reserveLabel = king
-            ? mine
-              ? 'คุณ'
-              : KINGDOMINO_COLOR_LABEL_TH[king.color]
-            : null;
+          const reserveLabel = king ? (mine ? 'คุณ' : KINGDOMINO_COLOR_LABEL_TH[king.color]) : null;
           return (
             <button
               key={`${slot.dominoNumber}-${i}`}
