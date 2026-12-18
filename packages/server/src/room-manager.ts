@@ -143,6 +143,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       };
     case 'up-or-down':
       return { gameLength: 'full' };
+    case 'saboteur':
+      return { edition: 'base' };
     default:
       return undefined;
   }

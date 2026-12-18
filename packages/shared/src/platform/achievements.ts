@@ -856,6 +856,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797595474/up-or-down-chip',
     plate2: 'v1797595476/up-or-down-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('saboteur', 'Saboteur', 'จอมขุดทองตัวจริง', {
+    icon: 'v1797605809/saboteur-icon',
+    plate1: 'v1797605810/saboteur-plate-1',
+    chip: 'v1797605810/saboteur-chip',
+    plate2: 'v1797605812/saboteur-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

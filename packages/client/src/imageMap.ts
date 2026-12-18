@@ -31,6 +31,18 @@ import {
   UP_OR_DOWN_CARD_BACK_VERSION,
   UP_OR_DOWN_CARD_VERSIONS,
   UP_OR_DOWN_COVER_VERSION,
+  SABOTEUR_CARD_VERSIONS,
+  SABOTEUR_COVER_VERSION,
+  SABOTEUR_DRAW_BACK_ID,
+  SABOTEUR_DRAW_BACK_VERSION,
+  SABOTEUR_CLOUD_FOLDER,
+  SABOTEUR_GOLD_TOKEN_VERSIONS,
+  SABOTEUR_GOAL_BACK_ID,
+  SABOTEUR_GOAL_BACK_VERSION,
+  SABOTEUR_ROLE_BACK_ID,
+  SABOTEUR_ROLE_BACK_VERSION,
+  SABOTEUR_GOLD_BACK_ID,
+  SABOTEUR_GOLD_BACK_VERSION,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1330,6 +1342,41 @@ export const imageMap = {
     return {
       cover: cloudinaryImage(`v${UP_OR_DOWN_COVER_VERSION}/${base}/cover`),
       cardBack: cloudinaryImage(`v${UP_OR_DOWN_CARD_BACK_VERSION}/${base}/card-back`),
+      cards,
+    };
+  })(),
+  saboteur: (() => {
+    const base = SABOTEUR_CLOUD_FOLDER;
+    const cardUrl = (artId: string) => {
+      const version = SABOTEUR_CARD_VERSIONS[artId];
+      if (!version) return '';
+      const ext = artId === 'card-117' ? '' : '';
+      void ext;
+      return cloudinaryImage(`v${version}/${base}/cards/${artId}`);
+    };
+    const cards: Record<string, string> = {};
+    for (const artId of Object.keys(SABOTEUR_CARD_VERSIONS)) {
+      cards[artId] = cardUrl(artId);
+    }
+    return {
+      cover: cloudinaryImage(`v${SABOTEUR_COVER_VERSION}/${base}/cover`),
+      drawBack: cloudinaryImage(
+        `v${SABOTEUR_DRAW_BACK_VERSION}/${base}/cards/${SABOTEUR_DRAW_BACK_ID}`,
+      ),
+      goalBack: cloudinaryImage(
+        `v${SABOTEUR_GOAL_BACK_VERSION}/${base}/cards/${SABOTEUR_GOAL_BACK_ID}`,
+      ),
+      roleBack: cloudinaryImage(
+        `v${SABOTEUR_ROLE_BACK_VERSION}/${base}/cards/${SABOTEUR_ROLE_BACK_ID}`,
+      ),
+      goldBack: cloudinaryImage(
+        `v${SABOTEUR_GOLD_BACK_VERSION}/${base}/cards/${SABOTEUR_GOLD_BACK_ID}`,
+      ),
+      goldTokens: {
+        1: cloudinaryImage(`v${SABOTEUR_GOLD_TOKEN_VERSIONS[1]}/${base}/gold-token-1`),
+        2: cloudinaryImage(`v${SABOTEUR_GOLD_TOKEN_VERSIONS[2]}/${base}/gold-token-2`),
+        5: cloudinaryImage(`v${SABOTEUR_GOLD_TOKEN_VERSIONS[5]}/${base}/gold-token-5`),
+      },
       cards,
     };
   })(),
