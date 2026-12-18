@@ -71,6 +71,8 @@ export * from './games/through-the-desert/rules.js';
 export * from './games/kingdomino/deck.js';
 export * from './games/kingdomino/types.js';
 export * from './games/kingdomino/rules.js';
+export * from './games/up-or-down/types.js';
+export * from './games/up-or-down/assets.js';
 export * from './games/skull/types.js';
 export * from './games/spicy/types.js';
 export * from './games/spicy/deck.js';

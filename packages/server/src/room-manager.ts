@@ -141,6 +141,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
         middleKingdom: false,
         harmony: false,
       };
+    case 'up-or-down':
+      return { gameLength: 'full' };
     default:
       return undefined;
   }

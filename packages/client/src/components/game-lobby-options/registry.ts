@@ -22,6 +22,7 @@ import { CodenamesLobbyOptions } from './codenames/CodenamesLobbyOptions';
 import { WavelengthLobbyOptions } from './wavelength/WavelengthLobbyOptions';
 import { LostCitiesLobbyOptions } from './lost-cities/LostCitiesLobbyOptions';
 import { KingdominoLobbyOptions } from './kingdomino/KingdominoLobbyOptions';
+import { UpOrDownLobbyOptions } from './up-or-down/UpOrDownLobbyOptions';
 import type { LobbyOptionsProps } from './types';
 
 const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | undefined> = {
@@ -47,6 +48,7 @@ const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | un
   wavelength: WavelengthLobbyOptions,
   'lost-cities': LostCitiesLobbyOptions,
   kingdomino: KingdominoLobbyOptions,
+  'up-or-down': UpOrDownLobbyOptions,
 };
 
 export function getLobbyOptionsComponent(gameId: string): ComponentType<LobbyOptionsProps> {

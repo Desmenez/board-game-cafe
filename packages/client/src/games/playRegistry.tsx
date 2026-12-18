@@ -40,6 +40,7 @@ import type {
   LostCitiesPlayerView,
   TtdPlayerView,
   KingdominoPlayerView,
+  UpOrDownPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
@@ -48,6 +49,7 @@ import { CantStopGame } from './cant-stop/CantStopGame';
 import { LostCitiesGame } from './lost-cities/LostCitiesGame';
 import { ThroughTheDesertGame } from './through-the-desert/ThroughTheDesertGame';
 import { KingdominoGame } from './kingdomino/KingdominoGame';
+import { UpOrDownGame } from './up-or-down/UpOrDownGame';
 import { AvalonGame } from './avalon/AvalonGame';
 import { CamelUpGame } from './camel-up/CamelUpGame';
 import { CodenamesGame } from './codenames/CodenamesGame';
@@ -234,6 +236,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   kingdomino: (ctx) => (
     <KingdominoGame {...base(ctx)} gameState={ctx.gameState as KingdominoPlayerView} />
+  ),
+  'up-or-down': (ctx) => (
+    <UpOrDownGame {...base(ctx)} gameState={ctx.gameState as UpOrDownPlayerView} />
   ),
 };
 

@@ -115,6 +115,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   'lost-cities': 'Lost Cities',
   'through-the-desert': 'Through the Desert',
   kingdomino: 'Kingdomino',
+  'up-or-down': 'Up or Down?',
 };
 
 export interface NameplateSection {

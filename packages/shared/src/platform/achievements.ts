@@ -850,6 +850,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797578870/kingdomino-chip',
     plate2: 'v1797578873/kingdomino-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('up-or-down', 'Up or Down?', 'เซียนลิฟต์ขึ้นลง', {
+    icon: 'v1797595474/up-or-down-icon',
+    plate1: 'v1797595475/up-or-down-plate-1',
+    chip: 'v1797595474/up-or-down-chip',
+    plate2: 'v1797595476/up-or-down-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
