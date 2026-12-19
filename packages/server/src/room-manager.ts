@@ -147,6 +147,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { edition: 'base' };
     case '13-clues':
       return { topSecretVariant: false };
+    case 'sea-salt-and-paper':
+      return { extraSalt: false, extraPepper: false, doublePoints: false };
     default:
       return undefined;
   }

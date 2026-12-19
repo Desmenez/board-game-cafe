@@ -81,6 +81,7 @@ export * from './games/saboteur/scoring.js';
 export * from './games/13-clues/types.js';
 export * from './games/13-clues/cards.js';
 export * from './games/13-clues/assets.js';
+export * from './games/sea-salt-and-paper/index.js';
 export * from './games/skull/types.js';
 export * from './games/spicy/types.js';
 export * from './games/spicy/deck.js';

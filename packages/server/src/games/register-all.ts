@@ -43,3 +43,4 @@ import './kingdomino/index.js';
 import './up-or-down/index.js';
 import './saboteur/index.js';
 import './13-clues/index.js';
+import './sea-salt-and-paper/index.js';

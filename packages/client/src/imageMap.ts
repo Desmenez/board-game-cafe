@@ -49,6 +49,14 @@ import {
   THIRTEEN_CLUES_COVER_VERSION,
   THIRTEEN_CLUES_DEDUCTION_SHEET_VERSION,
   THIRTEEN_CLUES_TOKEN_VERSION,
+  SEA_SALT_AND_PAPER_CARD_BACK_VERSION,
+  SEA_SALT_AND_PAPER_CLOUD_FOLDER,
+  SEA_SALT_AND_PAPER_COVER_VERSION,
+  SEA_SALT_AND_PAPER_TABLE_BG_VERSION,
+  SSAP_BASE_CARD_DEFS,
+  SSAP_CARD_VERSIONS,
+  SSAP_EXTRA_PEPPER_CARD_DEFS,
+  SSAP_EXTRA_SALT_CARD_DEFS,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1404,6 +1412,27 @@ export const imageMap = {
       deductionSheet: cloudinaryImage(
         `v${THIRTEEN_CLUES_DEDUCTION_SHEET_VERSION}/${base}/deduction-sheet`,
       ),
+      cards,
+    };
+  })(),
+  /**
+   * Sea Salt & Paper — cover / card-back / table-bg + all base, Extra Salt, Extra Pepper faces.
+   */
+  seaSaltAndPaper: (() => {
+    const base = SEA_SALT_AND_PAPER_CLOUD_FOLDER;
+    const cards: Record<string, string> = {};
+    for (const def of [
+      ...SSAP_BASE_CARD_DEFS,
+      ...SSAP_EXTRA_SALT_CARD_DEFS,
+      ...SSAP_EXTRA_PEPPER_CARD_DEFS,
+    ]) {
+      const version = SSAP_CARD_VERSIONS[def.artId] ?? def.cloudVersion;
+      cards[def.artId] = cloudinaryImage(`v${version}/${base}/${def.folder}/${def.artId}`);
+    }
+    return {
+      cover: cloudinaryImage(`v${SEA_SALT_AND_PAPER_COVER_VERSION}/${base}/cover`),
+      cardBack: cloudinaryImage(`v${SEA_SALT_AND_PAPER_CARD_BACK_VERSION}/${base}/card-back`),
+      tableBg: cloudinaryImage(`v${SEA_SALT_AND_PAPER_TABLE_BG_VERSION}/${base}/table-bg`),
       cards,
     };
   })(),

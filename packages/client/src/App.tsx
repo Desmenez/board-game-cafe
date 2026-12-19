@@ -24,6 +24,7 @@ import { KingdominoLayoutDemoPage } from './pages/KingdominoLayoutDemoPage';
 import { UpOrDownLayoutDemoPage } from './pages/UpOrDownLayoutDemoPage';
 import { SaboteurLayoutDemoPage } from './pages/SaboteurLayoutDemoPage';
 import { ThirteenCluesLayoutDemoPage } from './pages/ThirteenCluesLayoutDemoPage';
+import { SeaSaltAndPaperLayoutDemoPage } from './pages/SeaSaltAndPaperLayoutDemoPage';
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -150,6 +151,10 @@ function App() {
                   <Route path="/dev/up-or-down-layout" element={<UpOrDownLayoutDemoPage />} />
                   <Route path="/dev/saboteur-layout" element={<SaboteurLayoutDemoPage />} />
                   <Route path="/dev/13-clues-layout" element={<ThirteenCluesLayoutDemoPage />} />
+                  <Route
+                    path="/dev/sea-salt-and-paper-layout"
+                    element={<SeaSaltAndPaperLayoutDemoPage />}
+                  />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}

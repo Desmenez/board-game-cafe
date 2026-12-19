@@ -868,6 +868,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797613534/13-clues-chip',
     plate2: 'v1797613537/13-clues-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('sea-salt-and-paper', 'Sea Salt & Paper', 'เจ้าสมุทรกระดาษพับ!', {
+    icon: 'v1797676185/sea-salt-and-paper-icon',
+    plate1: 'v1797676185/sea-salt-and-paper-plate-1',
+    chip: 'v1797676186/sea-salt-and-paper-chip',
+    plate2: 'v1797676187/sea-salt-and-paper-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
