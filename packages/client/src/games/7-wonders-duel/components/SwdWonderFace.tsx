@@ -17,6 +17,10 @@ type Props = {
   className?: string;
   /** Display width hint for Cloudinary `w_` (px). */
   imageWidth?: number;
+  /** Show compact cost + effect strip under the title. */
+  showCostStrip?: boolean;
+  costStrip?: string;
+  effectBadges?: string[];
 };
 
 /** Native wonder art is 1476×960 (369:240). */
@@ -40,6 +44,9 @@ export function SwdWonderFace({
   onClick,
   className,
   imageWidth,
+  showCostStrip,
+  costStrip,
+  effectBadges,
 }: Props) {
   const resolvedSize = size ?? (compact ? 'sm' : 'md');
   const requestPx =
@@ -105,7 +112,7 @@ export function SwdWonderFace({
       {artOk && !faceDown ? (
         <div
           className={cn(
-            'pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-black/80 via-black/45 to-transparent',
+            'pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-black/85 via-black/50 to-transparent',
             resolvedSize === 'lg' || resolvedSize === 'preview'
               ? 'px-2.5 pb-1.5 pt-6'
               : 'px-1.5 pb-1 pt-4',
@@ -113,16 +120,30 @@ export function SwdWonderFace({
         >
           <span
             className={cn(
-              'block truncate font-semibold leading-tight text-white drop-shadow',
+              'block font-semibold leading-snug text-white drop-shadow',
               resolvedSize === 'sm'
-                ? 'text-[0.6rem]'
+                ? 'text-[0.58rem]'
                 : resolvedSize === 'lg' || resolvedSize === 'preview'
                   ? 'text-sm'
-                  : 'text-[0.7rem]',
+                  : 'text-[0.68rem]',
+              showCostStrip ? 'whitespace-normal break-words' : 'truncate',
             )}
           >
             {wonder.name}
           </span>
+          {showCostStrip ? (
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[0.5rem] leading-none text-amber-100/95">
+              {costStrip ? <span className="font-semibold tracking-wide">{costStrip}</span> : null}
+              {effectBadges?.map((badge) => (
+                <span
+                  key={badge}
+                  className="rounded bg-black/45 px-0.5 py-px font-medium text-white/95"
+                >
+                  {badge}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {built ? (

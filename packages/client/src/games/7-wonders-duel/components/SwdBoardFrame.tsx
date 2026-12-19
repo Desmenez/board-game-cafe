@@ -11,11 +11,15 @@ type Props = {
   showLabels?: boolean;
   /** Lab: outline progress wells on the printed board. */
   showBoardGuides?: boolean;
+  /**
+   * `play` — printed military board + pyramid.
+   * `lab` — same chrome, taller pyramid for overlay calibration.
+   */
+  mode?: 'play' | 'lab';
 };
 
 /**
- * Single desktop-viewport board chrome: military/progress strip + pyramid,
- * with tight vertical padding so cards stay large.
+ * Board chrome: printed military/progress strip + age pyramid.
  */
 export function SwdBoardFrame({
   view,
@@ -24,6 +28,7 @@ export function SwdBoardFrame({
   onSelectSlot,
   showLabels,
   showBoardGuides,
+  mode = 'play',
 }: Props) {
   return (
     <section className="overflow-hidden rounded-xl border border-white/10 bg-[radial-gradient(ellipse_at_center,#1e293b_0%,#0f172a_75%)] px-2 pb-2 pt-3 sm:px-3">
@@ -47,7 +52,7 @@ export function SwdBoardFrame({
         onSelectSlot={onSelectSlot}
         showLabels={showLabels}
         hideAgeLabel
-        maxPyramidHeight={480}
+        maxPyramidHeight={mode === 'lab' ? 480 : 360}
       />
     </section>
   );

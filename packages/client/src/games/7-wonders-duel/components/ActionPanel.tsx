@@ -1,6 +1,12 @@
 import { type SwdCostBreakdown, type SwdPlayerView, type SwdWonderDef } from 'shared';
 import { Button } from '../../../components/ui';
-import { cardPreviewCaption, resourcesFromTrade, swdWonderCostLine, swdWonderMetaLine } from '../labels';
+import { cn } from '../../../utils/cn';
+import {
+  cardPreviewCaption,
+  resourcesFromTrade,
+  swdWonderCostLine,
+  swdWonderMetaLine,
+} from '../labels';
 import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
 import { SwdCardHoverCaption } from './SwdCardHoverCaption';
@@ -15,6 +21,8 @@ type Props = {
   onBuild: () => void;
   onDiscard: () => void;
   onWonder: () => void;
+  /** Slim banner under the pyramid for the 3-column desktop layout. */
+  compact?: boolean;
 };
 
 function CostLine({ label, cost }: { label: string; cost?: SwdCostBreakdown }) {
@@ -38,10 +46,11 @@ export function ActionPanel({
   onBuild,
   onDiscard,
   onWonder,
+  compact,
 }: Props) {
   if (!view.canAct || view.phase !== 'playing') {
     return (
-      <div className="card p-3 text-sm text-ink-2">
+      <div className={cn('card p-2.5 text-sm text-ink-2', compact && 'py-2')}>
         {view.phase === 'game_over' ? 'เกมจบแล้ว' : 'รอคู่แข่ง...'}
         {view.lastEvent ? <p className="mt-1 text-xs opacity-70">{view.lastEvent}</p> : null}
       </div>
@@ -55,8 +64,89 @@ export function ActionPanel({
   const myCoins = me?.coins ?? 0;
   const selectedWonder = view.myUnbuiltWonders.find((w) => w.id === selectedWonderId);
 
+  if (compact) {
+    return (
+      <div className="card space-y-1.5 overflow-visible p-2 sm:space-y-2 sm:p-2.5">
+        <div className="flex flex-wrap items-start gap-2">
+          {slot?.card ? (
+            <SwdArtPreview
+              preview={<SwdCardFace card={slot.card} size="preview" />}
+              caption={<SwdCardHoverCaption card={slot.card} />}
+            >
+              <SwdCardFace card={slot.card} size="sm" className="!h-[4.25rem] !w-[2.85rem]" />
+            </SwdArtPreview>
+          ) : null}
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-sm font-medium">
+              {slot?.card ? slot.card.name : 'เลือกการ์ดที่เปิดได้บนโครงสร้าง'}
+            </p>
+            {slot?.card ? <CostLine label="สร้างอาคาร" cost={buildCost} /> : null}
+            <p className="text-[0.7rem] text-ink-2">ทิ้งได้ {view.discardValue} เหรียญ</p>
+            {selectedWonder ? (
+              <div className="space-y-1">
+                <p className="text-[0.7rem] text-amber-100/90">
+                  Wonder: {selectedWonder.name}
+                  {wonderCost ? ` · ${wonderCost.total} เหรียญ` : ''}
+                </p>
+                <SwdResourceChips resources={selectedWonder.resourceCost} />
+                {wonderCost ? (
+                  wonderCost.total === 0 ? (
+                    <p className="text-[0.65rem] text-ink-2">มีทรัพยากรครบ สร้างได้ฟรี</p>
+                  ) : (
+                    <div className="space-y-1">
+                      <p className="text-[0.65rem] text-ink-2">ยังขาด ต้องซื้อ</p>
+                      <SwdResourceChips
+                        resources={resourcesFromTrade(wonderCost.tradeByResource)}
+                      />
+                    </div>
+                  )
+                ) : null}
+              </div>
+            ) : (
+              <p className="text-[0.65rem] text-ink-3">
+                แตะ Wonder ของคุณเพื่อสร้าง · โฮเวอร์การ์ดเพื่อดูรายละเอียด
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            disabled={
+              selectedSlot == null ||
+              (buildCost != null && buildCost.total > myCoins && !buildCost.chained)
+            }
+            onClick={onBuild}
+          >
+            สร้างอาคาร
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={selectedSlot == null}
+            onClick={onDiscard}
+          >
+            ทิ้งเอาเหรียญ
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={
+              selectedSlot == null ||
+              !selectedWonderId ||
+              (wonderCost != null && wonderCost.total > myCoins)
+            }
+            onClick={onWonder}
+          >
+            สร้าง Wonder
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="card space-y-3 p-3">
+    <div className="card space-y-3 overflow-visible p-3">
       <p className="text-sm font-medium">ตาของคุณ — เลือกการ์ดที่เปิดได้</p>
       {slot?.card ? (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -111,9 +201,7 @@ export function ActionPanel({
               <div key={w.id} className="min-w-0">
                 <SwdArtPreview
                   preview={<SwdWonderFace wonder={w} size="preview" className="!w-full" />}
-                  caption={
-                    <WonderPreviewCaption wonder={w} meta={meta} cost={cost} />
-                  }
+                  caption={<WonderPreviewCaption wonder={w} meta={meta} cost={cost} />}
                 >
                   <SwdWonderFace
                     wonder={w}
