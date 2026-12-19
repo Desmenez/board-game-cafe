@@ -57,11 +57,11 @@ export function WonderDraftModal({
           />
         ))}
       </ol>
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid grid-cols-2 gap-3" data-swd-draft-offer>
         {view.draftOffer.map((w) => {
           const meta = swdWonderMetaLine(w);
           return (
-            <div key={w.id} className="min-w-0">
+            <div key={w.id} className="min-w-0" data-swd-draft={w.id}>
               <SwdWonderFace
                 wonder={w}
                 size="lg"
@@ -136,9 +136,11 @@ export function DiscardBuildModal({
       contentClassName="room-night-dialog max-w-lg"
     >
       <DialogTitle>Mausoleum — สร้างฟรีจากกองทิ้ง</DialogTitle>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2" data-swd-discard-pile>
         {view.discard.map((card) => (
-          <SwdCardFace key={card.id} card={card} onClick={() => onPick(card.id)} />
+          <span key={card.id} data-swd-discard={card.id}>
+            <SwdCardFace card={card} onClick={() => onPick(card.id)} />
+          </span>
         ))}
       </div>
     </Dialog>

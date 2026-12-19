@@ -196,6 +196,21 @@ export type SwdAction =
   | { type: 'destroy_opponent_card'; cardId: string }
   | { type: 'choose_age_starter'; starterId: string };
 
+export type SwdMotionKind = 'build' | 'discard' | 'wonder' | 'draft' | 'mausoleum';
+
+export interface SwdMotionMove {
+  kind: SwdMotionKind;
+  playerId: string;
+  slotIndex?: number;
+  cardId?: string;
+  wonderId?: string;
+}
+
+export interface SwdMotion {
+  seq: number;
+  moves: SwdMotionMove[];
+}
+
 export interface SwdState {
   phase: SwdPhase;
   age: SwdAge;
@@ -226,6 +241,8 @@ export interface SwdState {
   ageStarterChooserIndex: number | null;
   result: (GameResult & { kind: SwdVictoryKind; scores?: SwdScoreBreakdown[] }) | null;
   lastEvent?: string;
+  motion: SwdMotion | null;
+  motionSeq: number;
 }
 
 export interface SwdPlayerView {
@@ -268,4 +285,5 @@ export interface SwdPlayerView {
   myUnbuiltWonders: SwdWonderDef[];
   result: SwdState['result'];
   lastEvent?: string;
+  motion: SwdMotion | null;
 }

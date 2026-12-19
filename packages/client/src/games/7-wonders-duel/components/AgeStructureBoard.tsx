@@ -93,7 +93,6 @@ export function AgeStructureBoard({
   hideAgeLabel,
   maxPyramidHeight = 520,
 }: Props) {
-  const active = view.structure.filter((s) => !s.removed);
   const maxRow = Math.max(0, ...view.structure.map((s) => s.row));
   const rowCount = maxRow + 1 || 1;
 
@@ -141,14 +140,26 @@ export function AgeStructureBoard({
       ) : null}
       <div
         className="relative mx-auto"
+        data-swd-pyramid
         style={{
           width: metrics.pyramidW,
           height: metrics.pyramidH,
         }}
       >
-        {active.map((slot) => {
+        {view.structure.map((slot) => {
           const left = metrics.pyramidW / 2 + (slot.absCol - 6) * metrics.stepX;
           const top = (slot.row - maxRow / 2) * metrics.stepY + metrics.pyramidH / 2;
+          if (slot.removed) {
+            return (
+              <div
+                key={slot.slotIndex}
+                data-swd-slot={slot.slotIndex}
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+                style={{ left, top, width: metrics.cardW, height: metrics.cardH }}
+                aria-hidden
+              />
+            );
+          }
           const canPick = Boolean(onSelectSlot && slot.accessible && view.canAct);
           const tile = (
             <div style={{ width: metrics.cardW, height: metrics.cardH }}>
@@ -176,6 +187,7 @@ export function AgeStructureBoard({
           return (
             <div
               key={slot.slotIndex}
+              data-swd-slot={slot.slotIndex}
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left, top }}
             >

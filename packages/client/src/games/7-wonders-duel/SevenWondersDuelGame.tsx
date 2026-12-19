@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { SwdAction, SwdPlayerView } from 'shared';
+import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -16,6 +17,7 @@ import {
   WonderDraftModal,
 } from './components/SwdModals';
 import { SWD_GAME_OVER_TITLE_ID, SwdGameOverBody } from './components/SwdGameOverBody';
+import { useSwdMotion } from './useSwdMotion';
 import './7-wonders-duel.css';
 
 type Props = {
@@ -28,6 +30,7 @@ type Props = {
 
 export function SevenWondersDuelGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
   const view = gameState;
+  const motion = useSwdMotion(view);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   const [selectedWonderId, setSelectedWonderId] = useState<string | null>(null);
 
@@ -69,8 +72,11 @@ export function SevenWondersDuelGame({ gameState, myId, sendAction, onLeave, onR
       />
 
       <PlayerStatusRail
+        ref={motion.ref}
         myId={myId}
         ariaLabel="สถานะผู้เล่น 7 Wonders Duel"
+        storageKey="7-wonders-duel.rail"
+        headerActions={<GameSoundButton sound={motion.sound} mute={motion.mute} />}
         seats={view.players.map((p) => ({
           id: p.id,
           name: p.name,

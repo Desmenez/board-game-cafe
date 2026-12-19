@@ -301,6 +301,7 @@ function mockView(
     discardValue: 2,
     myUnbuiltWonders: [],
     result: null,
+    motion: null,
   };
 }
 

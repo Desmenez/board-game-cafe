@@ -142,5 +142,6 @@ export function buildSwdPlayLayoutMock(opts?: {
     ),
     result: null,
     lastEvent: 'Age III — mid game',
+    motion: null,
   };
 }

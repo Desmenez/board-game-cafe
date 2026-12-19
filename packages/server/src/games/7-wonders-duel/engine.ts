@@ -26,6 +26,7 @@ import {
   type SwdAction,
   type SwdAge,
   type SwdCardDef,
+  type SwdMotionMove,
   type SwdPhase,
   type SwdPlayerPublic,
   type SwdPlayerView,
@@ -41,6 +42,11 @@ const reject = (message: string): never => {
 
 function clone(state: SwdState): SwdState {
   return structuredClone(state);
+}
+
+function pushMotion(state: SwdState, moves: SwdMotionMove[]): void {
+  state.motionSeq = (state.motionSeq ?? 0) + 1;
+  state.motion = { seq: state.motionSeq, moves };
 }
 
 function opponentIndex(i: number): number {
@@ -354,6 +360,8 @@ function setup(players: Player[]): SwdInternalState {
     ageStarterChooserIndex: null,
     result: null,
     lastEvent: 'เลือก Wonder — รอบที่ 1',
+    motion: null,
+    motionSeq: 0,
     agePiles: { 1: age1, 2: age2, 3: age3 },
     wonderReserve: wonderOrder.slice(4),
   };
@@ -375,6 +383,7 @@ function handleDraft(
   next.draftOffer = next.draftOffer.filter((id) => id !== wonderId);
   next.players[idx]!.wonders.push({ wonderId, built: false });
   next.draftPickIndex += 1;
+  pushMotion(next, [{ kind: 'draft', playerId, wonderId }]);
 
   if (next.draftPickIndex === 4) {
     next.draftOffer = next.wonderReserve.slice(0, 4);
@@ -451,10 +460,12 @@ function handlePlayCard(
     player.coins += value;
     next.discard.push(cardId);
     next.lastEvent = `${player.name} ทิ้งการ์ด ได้ ${value} เหรียญ`;
+    pushMotion(next, [{ kind: 'discard', playerId, slotIndex: action.slotIndex, cardId }]);
   } else if (action.disposition === 'build') {
     const breakdown = computeBuildCost(cardId, player, opponent);
     if (player.coins < breakdown.total) return reject('เหรียญไม่พอสำหรับสร้าง');
     buildCard(next, idx, cardId);
+    pushMotion(next, [{ kind: 'build', playerId, slotIndex: action.slotIndex, cardId }]);
     if (next.phase === 'game_over') {
       revealAccessible(next);
       return next;
@@ -509,6 +520,15 @@ function handlePlayCard(
       extraTurn = true;
     }
     if (applyMilitary(next, idx, wonder.shields) === 'military_win') {
+      pushMotion(next, [
+        {
+          kind: 'wonder',
+          playerId,
+          slotIndex: action.slotIndex,
+          cardId,
+          wonderId: action.wonderId,
+        },
+      ]);
       revealAccessible(next);
       return next;
     }
@@ -517,6 +537,15 @@ function handlePlayCard(
       next.pendingExtraTurn = idx;
     }
     next.lastEvent = `${player.name} สร้าง Wonder ${wonder.name}`;
+    pushMotion(next, [
+      {
+        kind: 'wonder',
+        playerId,
+        slotIndex: action.slotIndex,
+        cardId,
+        wonderId: action.wonderId,
+      },
+    ]);
   } else {
     return reject('action ไม่ถูกต้อง');
   }
@@ -608,6 +637,7 @@ function onAction(state: SwdState, playerId: string, action: SwdAction): SwdStat
       const next = clone(internal) as SwdInternalState;
       next.discard = next.discard.filter((id) => id !== action.cardId);
       buildCard(next, idx, action.cardId, { free: true });
+      pushMotion(next, [{ kind: 'mausoleum', playerId, cardId: action.cardId }]);
       if (next.phase === 'game_over') return next;
       if (next.phase === 'choose_progress') return next;
       next.phase = 'playing';
@@ -731,6 +761,7 @@ function getPlayerView(state: SwdState, playerId: string): SwdPlayerView {
     myUnbuiltWonders: me.wonders.filter((w) => !w.built).map((w) => getSwdWonder(w.wonderId)),
     result: internal.result,
     lastEvent: internal.lastEvent,
+    motion: internal.motion ?? null,
   };
 }
 
