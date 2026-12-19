@@ -39,7 +39,9 @@
   z-index: 0;
 }
 
-.tc-page > * {
+/* Keep the fog behind content, but leave PlayerStatusRail on its own
+   sticky/fixed positioning — `> *` would otherwise beat `.player-status-rail`. */
+.tc-page > *:not(.player-status-rail) {
   position: relative;
   z-index: 1;
 }
@@ -70,45 +72,6 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-}
-
-.tc-col {
-  display: contents;
-}
-
-.tc-col--main > * {
-  order: 2;
-}
-.tc-col--main > :where(.tc-board) {
-  order: 1;
-}
-.tc-col--main > :where(.tc-select, .tc-waiting) {
-  order: 0;
-}
-.tc-col--side > * {
-  order: 3;
-}
-
-@media (min-width: 1024px) {
-  .tc-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .tc-col {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    min-width: 0;
-  }
-  .tc-col--main > *,
-  .tc-col--side > * {
-    order: 0;
-  }
-  .tc-col--side {
-    position: sticky;
-    top: 0.75rem;
-  }
 }
 
 /* ---------- panels ---------- */
@@ -170,7 +133,7 @@
   display: block;
   width: 100%;
   padding: 0;
-  aspect-ratio: 0.68;
+  aspect-ratio: 3 / 5;
   border-radius: 0.4rem;
   border: 1px solid color-mix(in srgb, var(--tc-color, #3b3f4a) 40%, #000);
   overflow: hidden;
@@ -186,6 +149,10 @@
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+}
+
+.tc-card--back img {
   object-fit: cover;
 }
 
@@ -432,10 +399,41 @@ button.tc-card {
   gap: var(--tc-screen-gap);
 }
 
-.tc-me-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 1.5rem;
+.tc-seat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 0.85rem 1.25rem;
+  align-items: start;
+}
+
+.tc-seat-row:not(.tc-seat-row--mystery-only) .tc-seat-row__group + .tc-seat-row__group {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--tc-rule);
+}
+
+.tc-seat-row--mystery-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tc-seat .tc-mystery,
+.tc-seat .tc-screen {
+  display: grid;
+  gap: var(--tc-card-gap);
+}
+
+.tc-seat .tc-mystery {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tc-seat .tc-screen {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tc-screen-gap);
+}
+
+.tc-seat .tc-cardwrap {
+  --tc-card-w: 100%;
+  width: 100%;
+  max-width: 9rem;
 }
 
 .tc-informants-block {
@@ -473,7 +471,83 @@ button.tc-card {
 
 /* ---------- actions ---------- */
 .tc-actions--turn {
+  padding: 0.65rem 0.75rem 0.7rem;
   border-color: color-mix(in srgb, var(--tc-brass) 55%, transparent);
+}
+
+.tc-actions__head {
+  margin-bottom: 0.4rem;
+}
+
+.tc-actions__tabs .ui-tabs-trigger {
+  min-height: 1.85rem;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.tc-q {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tc-q__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+}
+
+.tc-q__label {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--tc-ink);
+}
+
+.tc-q__label--wide {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.tc-q .tc-chips {
+  margin: 0;
+  gap: 0.3rem;
+}
+
+.tc-q__seg {
+  padding-right: 0.35rem;
+  margin-right: 0.1rem;
+  border-right: 1px solid var(--tc-rule);
+}
+
+.tc-q .ui-chip {
+  min-height: 1.75rem;
+  padding: 0.18rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+.tc-q__slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.tc-q__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tc-q__foot .tc-summary {
+  flex: 1 1 12rem;
+  padding: 0.32rem 0.5rem;
+  font-size: 0.78rem;
+}
+
+.tc-q__foot .btn {
+  flex: 0 0 auto;
 }
 
 .tc-tabs {
@@ -609,16 +683,38 @@ button.tc-card {
   scroll-snap-align: start;
 }
 
-/* ---------- mystery select ---------- */
-.tc-select__cards {
+.tc-accuse-pick {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.85rem;
+}
+
+.tc-accuse-pick .tc-cardwrap {
+  --tc-card-w: min(28vw, 8.5rem);
+}
+
+/* ---------- mystery select (portaled modal) ---------- */
+.modal.game-card-action-modal.tc-select-modal {
+  --tc-brass: #c9a24b;
+  --tc-brass-soft: color-mix(in srgb, #c9a24b 18%, transparent);
+  --tc-card-w: 4.6rem;
+  --tc-ink: var(--color-ink, #f0f0f5);
+  --tc-rule: color-mix(in srgb, var(--color-rule, #3a3f4b) 75%, transparent);
+  --tc-panel-bg: color-mix(in srgb, var(--color-paper-2, #181b22) 86%, #0b1016);
+  width: min(96vw, 40rem);
+  max-width: min(96vw, 40rem);
+}
+
+.tc-select__cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7rem;
   margin: 0.25rem 0 0.75rem;
 }
 
 .tc-select__cards .tc-cardwrap {
-  --tc-card-w: clamp(4.4rem, 17vw, 5.6rem);
+  --tc-card-w: 100%;
+  width: 100%;
 }
 
 .tc-select__slots {
@@ -652,7 +748,48 @@ button.tc-card {
   background: var(--tc-brass-soft);
 }
 
-/* ---------- casebook ---------- */
+/* ---------- notebook (sticky casebook + log) ---------- */
+.tc-notebook {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  padding: 0.65rem 0.75rem 0.7rem;
+  box-shadow: 0 -12px 28px rgb(0 0 0 / 38%);
+}
+
+.tc-notebook__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tc-notebook__tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tc-notebook__tabs .ui-tabs-trigger {
+  min-height: 1.85rem;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.tc-notebook__toggle {
+  flex: 0 0 auto;
+}
+
+.tc-casebook--embedded .tc-casebook__body,
+.tc-log--embedded .tc-log__list {
+  max-height: min(52dvh, 28rem);
+}
+
+.tc-casebook__body {
+  max-height: min(48dvh, 26rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 .tc-casebook__scroll {
   overflow-x: auto;
   margin: 0 -0.2rem;
@@ -661,9 +798,9 @@ button.tc-card {
 
 .tc-casebook__table {
   width: 100%;
-  min-width: 31rem;
+  min-width: 36rem;
   border-collapse: separate;
-  border-spacing: 2px;
+  border-spacing: 3px;
   table-layout: fixed;
 }
 
@@ -719,14 +856,24 @@ button.tc-card {
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 2.5rem;
+  aspect-ratio: 3 / 5;
+  min-height: 3.6rem;
   padding: 0;
+  overflow: hidden;
   border-radius: 0.35rem;
   border: 1px solid color-mix(in srgb, var(--tc-color, #888) 38%, transparent);
   background: color-mix(in srgb, var(--tc-color, #888) 9%, #12151b);
   color: var(--tc-ink);
   font: inherit;
   cursor: pointer;
+}
+
+.tc-cell__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .tc-cell:hover:not(:disabled) {
@@ -740,36 +887,49 @@ button.tc-card {
   color: var(--text-muted, #8b8b9e);
 }
 
+.tc-cell:disabled .tc-cell__glyph {
+  position: static;
+  background: none;
+  text-shadow: none;
+}
+
 .tc-cell__glyph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(6 8 12 / 48%);
   font-size: 1.15rem;
   font-weight: 800;
   line-height: 1;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 70%);
 }
 
 .tc-cell__sub {
-  position: absolute;
-  right: 0.15rem;
-  bottom: 0.05rem;
-  font-size: 0.5rem;
-  opacity: 0.55;
+  font-size: 0.62rem;
+  opacity: 0.7;
 }
 
 .tc-cell--out {
-  background: rgb(10 12 16 / 80%);
   border-color: var(--tc-rule);
-  color: var(--text-muted, #8b8b9e);
+  color: #f0f0f5;
+}
+
+.tc-cell--out .tc-cell__art {
+  opacity: 0.28;
+  filter: grayscale(1);
 }
 
 .tc-cell--maybe {
   color: #f2c14e;
   border-color: #f2c14e;
-  background: color-mix(in srgb, #f2c14e 14%, #12151b);
+  box-shadow: inset 0 0 0 1px #f2c14e;
 }
 
 .tc-cell--yes {
   color: #7bd0a2;
   border-color: #7bd0a2;
-  background: color-mix(in srgb, #7bd0a2 16%, #12151b);
+  box-shadow: inset 0 0 0 1px #7bd0a2;
 }
 
 .tc-cell__seen {
@@ -852,9 +1012,17 @@ button.tc-card {
 }
 
 /* ---------- zoom / game over ---------- */
-.tc-zoom {
+.modal.tc-zoom.room-night-dialog {
+  --tc-brass: #c9a24b;
+  --tc-brass-soft: color-mix(in srgb, #c9a24b 18%, transparent);
+  --tc-card-w: min(70vw, 15rem);
+  --tc-ink: var(--color-ink, #f0f0f5);
+  --tc-rule: color-mix(in srgb, var(--color-rule, #3a3f4b) 75%, transparent);
+  --tc-panel-bg: color-mix(in srgb, var(--color-paper-2, #181b22) 86%, #0b1016);
   width: min(92vw, 24rem);
-  background: var(--tc-panel-bg, #181b22);
+  padding: 1.25rem;
+  background: var(--color-paper-2, #181b22);
+  color: var(--color-ink, #f0f0f5);
 }
 
 .tc-zoom__body {
@@ -870,8 +1038,9 @@ button.tc-card {
   text-align: center;
 }
 
-.tc-zoom .tc-zoom__card {
+.modal.tc-zoom.room-night-dialog .tc-zoom__card {
   --tc-card-w: min(70vw, 15rem);
+  width: min(70vw, 15rem);
 }
 
 .tc-over-modal {
@@ -926,10 +1095,19 @@ button.tc-card {
 
 @media (max-width: 640px) {
   .tc-casebook__table {
-    min-width: 28rem;
+    min-width: 32rem;
+  }
+  .tc-select__cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .tc-select__slots {
     grid-template-columns: 1fr;
+  }
+  .tc-seat-row {
+    gap: 0.55rem 0.65rem;
+  }
+  .tc-seat .tc-cardwrap {
+    max-width: none;
   }
 }
 

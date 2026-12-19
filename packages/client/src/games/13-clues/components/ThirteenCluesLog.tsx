@@ -12,6 +12,8 @@ type Props = {
   log: ThirteenCluesLogEntry[];
   players: ThirteenCluesPlayerView['players'];
   myId: string;
+  /** Render the list only — parent owns the sticky panel chrome. */
+  embedded?: boolean;
   className?: string;
 };
 
@@ -28,13 +30,34 @@ function cardNames(ids: string[]) {
     .join(' · ');
 }
 
-export function ThirteenCluesLog({ log, players, myId, className }: Props) {
+export function ThirteenCluesLog({ log, players, myId, embedded = false, className }: Props) {
   const nameOf = (id: string) => {
     const name = players.find((p) => p.id === id)?.name ?? id;
     return id === myId ? `${name} (คุณ)` : name;
   };
 
   const rows = [...log].reverse();
+  const list =
+    rows.length === 0 ? (
+      <p className="tc-muted m-0 text-sm">ยังไม่มีการสอบสวน</p>
+    ) : (
+      <ol className="tc-log__list" aria-live="polite">
+        {rows.map((entry) => (
+          <li key={entry.id} className={cn('tc-log__item', `tc-log__item--${entry.kind}`)}>
+            <LogLine entry={entry} nameOf={nameOf} myId={myId} />
+          </li>
+        ))}
+      </ol>
+    );
+
+  if (embedded) {
+    return (
+      <div className={cn('tc-log tc-log--embedded', className)}>
+        <p className="tc-muted m-0 mb-2 text-xs">ล่าสุดอยู่บนสุด</p>
+        {list}
+      </div>
+    );
+  }
 
   return (
     <section className={cn('tc-panel tc-log', className)} aria-label="บันทึกการสืบสวน">
@@ -42,17 +65,7 @@ export function ThirteenCluesLog({ log, players, myId, className }: Props) {
         <h2 className="tc-panel__title">บันทึกการสืบสวน</h2>
         <span className="tc-muted text-xs">ล่าสุดอยู่บนสุด</span>
       </header>
-      {rows.length === 0 ? (
-        <p className="tc-muted m-0 text-sm">ยังไม่มีการสอบสวน</p>
-      ) : (
-        <ol className="tc-log__list" aria-live="polite">
-          {rows.map((entry) => (
-            <li key={entry.id} className={cn('tc-log__item', `tc-log__item--${entry.kind}`)}>
-              <LogLine entry={entry} nameOf={nameOf} myId={myId} />
-            </li>
-          ))}
-        </ol>
-      )}
+      {list}
     </section>
   );
 }
@@ -93,7 +106,7 @@ function LogLine({
           ) : null}
           <strong>{asker}</strong> ถาม <strong>{target}</strong>
           {entry.hiddenSlot
-            ? ` (การ์ดหลังฉากฝั่ง${entry.hiddenSlot === 'left' ? 'ซ้าย' : 'ขวา'})`
+            ? ` (นับการ์ดลับหลังฉากใบ${entry.hiddenSlot === 'left' ? 'ซ้าย' : 'ขวา'}ของอีกฝ่าย)`
             : ''}
           : <span className="tc-log__q">{thirteenCluesQuestionLabelTh(entry.question)}</span> →{' '}
           <span className="tc-log__a">{entry.answer} ใบ</span>

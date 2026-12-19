@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   THIRTEEN_CLUES_COLORS,
   THIRTEEN_CLUES_TYPES,
@@ -7,9 +7,16 @@ import {
   type ThirteenCluesSubtype,
 } from 'shared';
 import { cn } from '../../../utils/cn';
-import { TC_COLOR_HEX, TC_COLOR_LABEL, TC_DEDUCTION_SHEET, TC_TYPE_LABEL } from '../art';
+import {
+  TC_COLOR_HEX,
+  TC_COLOR_LABEL,
+  TC_DEDUCTION_SHEET,
+  TC_TYPE_LABEL,
+  thirteenCluesCardImage,
+} from '../art';
+import { useThirteenCluesCasebookMarks, type CasebookMark } from '../casebookMarks';
 
-export type CasebookMark = 'out' | 'maybe' | 'yes';
+export type { CasebookMark };
 
 const MARK_LABEL: Record<CasebookMark | 'none', string> = {
   none: 'ไม่รู้',
@@ -29,39 +36,33 @@ const SUBTYPE_SHORT: Record<ThirteenCluesSubtype, string> = {
 
 const MARK_GLYPH: Record<CasebookMark, string> = { out: '✕', maybe: '?', yes: '✓' };
 
+function CasebookCardArt({ cardId, subtype }: { cardId: string; subtype: ThirteenCluesSubtype }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <span className="tc-cell__sub" aria-hidden>
+        {SUBTYPE_SHORT[subtype]}
+      </span>
+    );
+  }
+  return (
+    <img
+      className="tc-cell__art"
+      src={thirteenCluesCardImage(cardId)}
+      alt=""
+      draggable={false}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 const NEXT_MARK: Record<CasebookMark | 'none', CasebookMark | 'none'> = {
   none: 'out',
   out: 'maybe',
   maybe: 'yes',
   yes: 'none',
 };
-
-type Marks = Record<string, CasebookMark>;
-
-function loadMarks(key: string): Marks {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return {};
-    const out: Marks = {};
-    for (const [id, v] of Object.entries(parsed as Record<string, unknown>)) {
-      if (v === 'out' || v === 'maybe' || v === 'yes') out[id] = v;
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
-
-function saveMarks(key: string, marks: Marks) {
-  try {
-    if (Object.keys(marks).length === 0) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(marks));
-  } catch {
-    /* storage unavailable */
-  }
-}
 
 function defaultOpen() {
   return typeof matchMedia !== 'function' || !matchMedia('(max-width: 640px)').matches;
@@ -76,6 +77,8 @@ type Props = {
   visibleCardIds: readonly string[];
   /** Game finished: clear the saved sheet so the next match starts fresh. */
   finished?: boolean;
+  /** Render the sheet only — parent owns the sticky panel chrome. */
+  embedded?: boolean;
   className?: string;
 };
 
@@ -85,28 +88,14 @@ export function ThirteenCluesCasebook({
   activeCardIds,
   visibleCardIds,
   finished = false,
+  embedded = false,
   className,
 }: Props) {
-  const [store, setStore] = useState(() => ({ key: storageKey, marks: loadMarks(storageKey) }));
+  const { marks, write } = useThirteenCluesCasebookMarks(storageKey, finished);
   const [open, setOpen] = useState(defaultOpen);
   const [showSheet, setShowSheet] = useState(false);
+  const bodyOpen = embedded || open;
   const [sheetFailed, setSheetFailed] = useState(false);
-
-  let current = store;
-  if (store.key !== storageKey) {
-    current = { key: storageKey, marks: loadMarks(storageKey) };
-    setStore(current);
-  }
-  const marks = current.marks;
-
-  useEffect(() => {
-    if (!finished) return;
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      /* storage unavailable */
-    }
-  }, [finished, storageKey]);
 
   const removed = useMemo(() => new Set<string>(removedSuits), [removedSuits]);
   const active = useMemo(() => new Set(activeCardIds), [activeCardIds]);
@@ -117,13 +106,11 @@ export function ThirteenCluesCasebook({
     const next = { ...marks };
     if (nextMark === 'none') delete next[cardId];
     else next[cardId] = nextMark;
-    setStore({ key: storageKey, marks: next });
-    if (!finished) saveMarks(storageKey, next);
+    write(next);
   };
 
   const reset = () => {
-    setStore({ key: storageKey, marks: {} });
-    saveMarks(storageKey, {});
+    write({});
   };
 
   const candidates = (type: (typeof THIRTEEN_CLUES_TYPES)[number]) =>
@@ -132,13 +119,148 @@ export function ThirteenCluesCasebook({
       return active.has(id) && !visible.has(id) && marks[id] !== 'out';
     }).length;
 
+  const body = bodyOpen ? (
+    <div id="tc-casebook-body" className="tc-casebook__body">
+      <div className="tc-casebook__scroll">
+        <table className="tc-casebook__table">
+          <thead>
+            <tr>
+              <th scope="col" className="tc-casebook__corner">
+                <span className="sr-only">ประเภท</span>
+              </th>
+              {THIRTEEN_CLUES_COLORS.map((color) => (
+                <th
+                  key={color}
+                  scope="col"
+                  className={cn(
+                    'tc-casebook__col',
+                    removed.has(color) && 'tc-casebook__col--removed',
+                  )}
+                  title={
+                    removed.has(color)
+                      ? `${TC_COLOR_LABEL[color]} (ไม่ได้ใช้ในเกมนี้)`
+                      : TC_COLOR_LABEL[color]
+                  }
+                >
+                  <i
+                    className="tc-swatch tc-swatch--lg"
+                    style={{ background: TC_COLOR_HEX[color] }}
+                    aria-hidden
+                  />
+                  <span>{TC_COLOR_LABEL[color]}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {THIRTEEN_CLUES_TYPES.map((type) => (
+              <tr key={type}>
+                <th scope="row" className="tc-casebook__row">
+                  <span>{TC_TYPE_LABEL[type]}</span>
+                  <small>เหลือ {candidates(type)}</small>
+                </th>
+                {THIRTEEN_CLUES_COLORS.map((color) => {
+                  const id = `${type}-${color}`;
+                  const isRemoved = removed.has(color) || !active.has(id);
+                  const mark = isRemoved ? undefined : marks[id];
+                  const seen = !isRemoved && visible.has(id);
+                  const sub = getThirteenCluesCard(id);
+                  const label = `${TC_TYPE_LABEL[type]} ${TC_COLOR_LABEL[color]}: ${
+                    isRemoved ? 'ไม่ได้ใช้ในเกมนี้' : MARK_LABEL[mark ?? 'none']
+                  }${seen ? ' (เห็นการ์ดใบนี้แล้ว)' : ''}`;
+                  return (
+                    <td key={id} className={cn(isRemoved && 'tc-casebook__cell--removed')}>
+                      <button
+                        type="button"
+                        className={cn(
+                          'tc-cell',
+                          mark && `tc-cell--${mark}`,
+                          seen && 'tc-cell--seen',
+                        )}
+                        style={{ ['--tc-color' as string]: TC_COLOR_HEX[color] }}
+                        disabled={isRemoved}
+                        aria-label={label}
+                        title={label}
+                        onClick={() => update(id)}
+                      >
+                        {isRemoved ? (
+                          <span className="tc-cell__glyph" aria-hidden>
+                            –
+                          </span>
+                        ) : (
+                          <>
+                            <CasebookCardArt cardId={id} subtype={sub.subtype} />
+                            {mark ? (
+                              <span className="tc-cell__glyph" aria-hidden>
+                                {MARK_GLYPH[mark]}
+                              </span>
+                            ) : null}
+                          </>
+                        )}
+                        {seen ? <span className="tc-cell__seen" aria-hidden /> : null}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="tc-casebook__foot">
+        <span className="tc-casebook__legend">
+          <i className="tc-cell__seen tc-cell__seen--legend" aria-hidden /> จุดทอง =
+          การ์ดที่คุณเห็นอยู่ (ไม่ใช่เฉลยของคุณ)
+        </span>
+        <span className="flex items-center gap-3">
+          {TC_DEDUCTION_SHEET && !sheetFailed ? (
+            <button
+              type="button"
+              className="tc-link-btn"
+              aria-expanded={showSheet}
+              onClick={() => setShowSheet((v) => !v)}
+            >
+              {showSheet ? 'ซ่อนแผ่นอ้างอิง' : 'ดูแผ่นอ้างอิง'}
+            </button>
+          ) : null}
+          <button type="button" className="tc-link-btn" onClick={reset}>
+            ล้างสมุด
+          </button>
+        </span>
+      </div>
+      {showSheet && !sheetFailed ? (
+        <img
+          className="tc-casebook__sheet"
+          src={TC_DEDUCTION_SHEET}
+          alt="แผ่นอ้างอิงตารางการ์ด 13 Clues"
+          loading="lazy"
+          onError={() => setSheetFailed(true)}
+        />
+      ) : null}
+    </div>
+  ) : null;
+
+  if (embedded) {
+    return (
+      <div className={cn('tc-casebook tc-casebook--embedded', className)}>
+        <p className="tc-muted m-0 mb-2 text-xs">
+          แตะช่องเพื่อสลับ: ไม่รู้ → ✕ ตัดออก → ? สงสัย → ✓ ใช่แน่นอน · ทำ ✓ ให้ครบอย่างละ 1
+          ใบเพื่อกล่าวหา
+        </p>
+        {body}
+      </div>
+    );
+  }
+
   return (
     <section className={cn('tc-panel tc-casebook', className)} aria-label="สมุดจดสืบสวน">
       <header className="tc-panel__head">
         <div className="min-w-0">
           <h2 className="tc-panel__title">สมุดจดสืบสวน</h2>
           <p className="tc-muted m-0 text-xs">
-            แตะช่องเพื่อสลับ: ไม่รู้ → ✕ ตัดออก → ? สงสัย → ✓ ใช่แน่นอน
+            แตะช่องเพื่อสลับ: ไม่รู้ → ✕ ตัดออก → ? สงสัย → ✓ ใช่แน่นอน · ทำ ✓ ให้ครบอย่างละ 1
+            ใบเพื่อกล่าวหา
           </p>
         </div>
         <button
@@ -151,126 +273,7 @@ export function ThirteenCluesCasebook({
           {open ? 'ซ่อน' : 'แสดง'}
         </button>
       </header>
-
-      {open ? (
-        <div id="tc-casebook-body" className="tc-casebook__body">
-          <div className="tc-casebook__scroll">
-            <table className="tc-casebook__table">
-              <thead>
-                <tr>
-                  <th scope="col" className="tc-casebook__corner">
-                    <span className="sr-only">ประเภท</span>
-                  </th>
-                  {THIRTEEN_CLUES_COLORS.map((color) => (
-                    <th
-                      key={color}
-                      scope="col"
-                      className={cn(
-                        'tc-casebook__col',
-                        removed.has(color) && 'tc-casebook__col--removed',
-                      )}
-                      title={
-                        removed.has(color)
-                          ? `${TC_COLOR_LABEL[color]} (ไม่ได้ใช้ในเกมนี้)`
-                          : TC_COLOR_LABEL[color]
-                      }
-                    >
-                      <i
-                        className="tc-swatch tc-swatch--lg"
-                        style={{ background: TC_COLOR_HEX[color] }}
-                        aria-hidden
-                      />
-                      <span>{TC_COLOR_LABEL[color]}</span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {THIRTEEN_CLUES_TYPES.map((type) => (
-                  <tr key={type}>
-                    <th scope="row" className="tc-casebook__row">
-                      <span>{TC_TYPE_LABEL[type]}</span>
-                      <small>เหลือ {candidates(type)}</small>
-                    </th>
-                    {THIRTEEN_CLUES_COLORS.map((color) => {
-                      const id = `${type}-${color}`;
-                      const isRemoved = removed.has(color) || !active.has(id);
-                      const mark = isRemoved ? undefined : marks[id];
-                      const seen = !isRemoved && visible.has(id);
-                      const sub = getThirteenCluesCard(id);
-                      const label = `${TC_TYPE_LABEL[type]} ${TC_COLOR_LABEL[color]}: ${
-                        isRemoved ? 'ไม่ได้ใช้ในเกมนี้' : MARK_LABEL[mark ?? 'none']
-                      }${seen ? ' (เห็นการ์ดใบนี้แล้ว)' : ''}`;
-                      return (
-                        <td key={id} className={cn(isRemoved && 'tc-casebook__cell--removed')}>
-                          <button
-                            type="button"
-                            className={cn(
-                              'tc-cell',
-                              mark && `tc-cell--${mark}`,
-                              seen && 'tc-cell--seen',
-                            )}
-                            style={{ ['--tc-color' as string]: TC_COLOR_HEX[color] }}
-                            disabled={isRemoved}
-                            aria-label={label}
-                            title={label}
-                            onClick={() => update(id)}
-                          >
-                            {isRemoved ? (
-                              <span className="tc-cell__glyph" aria-hidden>
-                                –
-                              </span>
-                            ) : (
-                              <span className="tc-cell__glyph" aria-hidden>
-                                {mark ? MARK_GLYPH[mark] : ''}
-                              </span>
-                            )}
-                            {seen ? <span className="tc-cell__seen" aria-hidden /> : null}
-                            <span className="tc-cell__sub" aria-hidden>
-                              {SUBTYPE_SHORT[sub.subtype]}
-                            </span>
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="tc-casebook__foot">
-            <span className="tc-casebook__legend">
-              <i className="tc-cell__seen tc-cell__seen--legend" aria-hidden /> จุดทอง =
-              การ์ดที่คุณเห็นอยู่ (ไม่ใช่เฉลยของคุณ)
-            </span>
-            <span className="flex items-center gap-3">
-              {TC_DEDUCTION_SHEET && !sheetFailed ? (
-                <button
-                  type="button"
-                  className="tc-link-btn"
-                  aria-expanded={showSheet}
-                  onClick={() => setShowSheet((v) => !v)}
-                >
-                  {showSheet ? 'ซ่อนแผ่นอ้างอิง' : 'ดูแผ่นอ้างอิง'}
-                </button>
-              ) : null}
-              <button type="button" className="tc-link-btn" onClick={reset}>
-                ล้างสมุด
-              </button>
-            </span>
-          </div>
-          {showSheet && !sheetFailed ? (
-            <img
-              className="tc-casebook__sheet"
-              src={TC_DEDUCTION_SHEET}
-              alt="แผ่นอ้างอิงตารางการ์ด 13 Clues"
-              loading="lazy"
-              onError={() => setSheetFailed(true)}
-            />
-          ) : null}
-        </div>
-      ) : null}
+      {body}
     </section>
   );
 }

@@ -60,35 +60,47 @@ function OpponentSeat({
           ) : null}
         </span>
       </header>
-      <p className="tc-seat__label">ปริศนาของ {player.name} (เขาไม่เห็น)</p>
-      <div className="tc-mystery">
-        {mystery
-          ? mystery.map((card) => (
-              <ThirteenCluesCardFace
-                key={card.id}
-                card={card}
-                badges
-                onClick={() => onZoom(card)}
-                ariaLabel={`ขยายดู ${TC_TYPE_LABEL[card.type]}`}
-              />
-            ))
-          : TC_TYPE_ORDER.map((type) => (
-              <ThirteenCluesCardFace key={type} backLabel={TC_TYPE_LABEL[type]} />
-            ))}
-      </div>
-      {view.isTwoPlayer && player.hiddenCount === 2 ? (
-        <div className="tc-screen" aria-label={`การ์ดหลังฉากของ ${player.name}`}>
-          <ThirteenCluesCardFace backLabel="ซ้าย" tag="ซ้าย" />
-          <ThirteenCluesCardFace backLabel="ขวา" tag="ขวา" />
+      <div
+        className={cn(
+          'tc-seat-row',
+          !(view.isTwoPlayer && player.hiddenCount === 2) && 'tc-seat-row--mystery-only',
+        )}
+      >
+        <div className="tc-seat-row__group">
+          <p className="tc-seat__label">ปริศนาของ {player.name} (เขาไม่เห็น)</p>
+          <div className="tc-mystery">
+            {mystery
+              ? mystery.map((card) => (
+                  <ThirteenCluesCardFace
+                    key={card.id}
+                    card={card}
+                    badges
+                    onClick={() => onZoom(card)}
+                    ariaLabel={`ขยายดู ${TC_TYPE_LABEL[card.type]}`}
+                  />
+                ))
+              : TC_TYPE_ORDER.map((type) => (
+                  <ThirteenCluesCardFace key={type} backLabel={TC_TYPE_LABEL[type]} />
+                ))}
+          </div>
         </div>
-      ) : (
-        <p className="tc-seat__screen tc-muted">
-          หลังฉาก {player.hiddenCount} ใบ
-          {player.consultedInformantLetters.length > 0
-            ? ` · เปิดดูผู้ให้ข้อมูล ${player.consultedInformantLetters.join(', ')}`
-            : ''}
-        </p>
-      )}
+        {view.isTwoPlayer && player.hiddenCount === 2 ? (
+          <div className="tc-seat-row__group">
+            <p className="tc-seat__label">หลังฉากของ {player.name}</p>
+            <div className="tc-screen" aria-label={`การ์ดหลังฉากของ ${player.name}`}>
+              <ThirteenCluesCardFace backLabel="ซ้าย" tag="ซ้าย" />
+              <ThirteenCluesCardFace backLabel="ขวา" tag="ขวา" />
+            </div>
+          </div>
+        ) : (
+          <p className="tc-seat__screen tc-muted">
+            หลังฉาก {player.hiddenCount} ใบ
+            {player.consultedInformantLetters.length > 0
+              ? ` · เปิดดูผู้ให้ข้อมูล ${player.consultedInformantLetters.join(', ')}`
+              : ''}
+          </p>
+        )}
+      </div>
     </article>
   );
 }
@@ -170,8 +182,8 @@ export function ThirteenCluesBoard({ view, layout, onZoom }: Props) {
           </span>
         </header>
 
-        <div className="tc-me-grid">
-          <div>
+        <div className="tc-seat-row">
+          <div className="tc-seat-row__group">
             <p className="tc-seat__label">ปริศนาของคุณ (คุณไม่เห็น — ต้องสืบหา)</p>
             <div className="tc-mystery">
               {TC_TYPE_ORDER.map((type) => (
@@ -179,7 +191,7 @@ export function ThirteenCluesBoard({ view, layout, onZoom }: Props) {
               ))}
             </div>
           </div>
-          <div>
+          <div className="tc-seat-row__group">
             <p className="tc-seat__label">หลังฉากของคุณ (มีแต่คุณที่เห็น)</p>
             <div className="tc-screen">
               {hidden ? (

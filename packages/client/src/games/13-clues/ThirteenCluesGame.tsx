@@ -10,9 +10,8 @@ import { DEFAULT_THIRTEEN_CLUES_LAYOUT, MOBILE_THIRTEEN_CLUES_LAYOUT } from './b
 import { ThirteenCluesActionPanel } from './components/ThirteenCluesActionPanel';
 import { ThirteenCluesBoard } from './components/ThirteenCluesBoard';
 import { ThirteenCluesCardZoom } from './components/ThirteenCluesCardFace';
-import { ThirteenCluesCasebook } from './components/ThirteenCluesCasebook';
 import { ThirteenCluesGameOverBody } from './components/ThirteenCluesGameOverBody';
-import { ThirteenCluesLog } from './components/ThirteenCluesLog';
+import { ThirteenCluesNotebook } from './components/ThirteenCluesNotebook';
 import { ThirteenCluesMysterySelect } from './components/ThirteenCluesMysterySelect';
 import { buildThirteenCluesRosterSeats } from './components/thirteenCluesRosterSeats';
 import { useThirteenCluesMotion } from './useThirteenCluesMotion';
@@ -121,26 +120,24 @@ export function ThirteenCluesGame({ gameState, myId, sendAction, onLeave, onRest
       </p>
 
       <div className="tc-layout">
-        <div className="tc-col tc-col--main">
-          {selecting ? <ThirteenCluesMysterySelect view={view} onSubmit={send} /> : null}
-          <ThirteenCluesBoard view={view} layout={layout} onZoom={setZoomCard} />
-          {view.phase === 'playing' ? (
-            <ThirteenCluesActionPanel view={view} onAction={send} />
-          ) : null}
-        </div>
-        <div className="tc-col tc-col--side">
-          {!selecting ? (
-            <ThirteenCluesCasebook
-              storageKey={casebookKey}
-              removedSuits={view.removedSuits}
-              activeCardIds={view.activeCardIds}
-              visibleCardIds={view.you.visibleCardIds}
-              finished={isGameOver}
-            />
-          ) : null}
-          <ThirteenCluesLog log={view.log} players={view.players} myId={myId} />
-        </div>
+        <ThirteenCluesBoard view={view} layout={layout} onZoom={setZoomCard} />
+        {view.phase === 'playing' ? (
+          <ThirteenCluesActionPanel view={view} onAction={send} casebookKey={casebookKey} />
+        ) : null}
+        <ThirteenCluesNotebook
+          selecting={selecting}
+          storageKey={casebookKey}
+          removedSuits={view.removedSuits}
+          activeCardIds={view.activeCardIds}
+          visibleCardIds={view.you.visibleCardIds}
+          finished={isGameOver}
+          log={view.log}
+          players={view.players}
+          myId={myId}
+        />
       </div>
+
+      {selecting ? <ThirteenCluesMysterySelect view={view} onSubmit={send} /> : null}
 
       <ThirteenCluesCardZoom card={zoomCard} onClose={() => setZoomCard(null)} />
 

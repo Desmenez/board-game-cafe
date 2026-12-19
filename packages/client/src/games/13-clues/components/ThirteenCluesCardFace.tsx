@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { THIRTEEN_CLUES_TYPE_LABEL_TH, type ThirteenCluesCardDef } from 'shared';
-import { Dialog } from '../../../components/ui';
+import { Button, Dialog } from '../../../components/ui';
 import { cn } from '../../../utils/cn';
 import {
   TC_CARD_BACK,
@@ -128,7 +128,8 @@ export function ThirteenCluesCardZoom({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      className="tc-zoom"
+      overlayClassName="room-night-dialog-overlay"
+      className="tc-zoom room-night-dialog"
       aria-labelledby="tc-zoom-title"
     >
       <div className="tc-zoom__body">
@@ -137,9 +138,9 @@ export function ThirteenCluesCardZoom({
           {thirteenCluesSubtypeLabel(card.subtype)}
         </h2>
         <ThirteenCluesCardFace card={card} className="tc-zoom__card" />
-        <button type="button" className="btn btn-secondary btn-md" onClick={onClose}>
+        <Button type="button" variant="secondary" onClick={onClose}>
           ปิด
-        </button>
+        </Button>
       </div>
     </Dialog>
   );
