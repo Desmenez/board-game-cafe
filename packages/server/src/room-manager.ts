@@ -145,6 +145,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { gameLength: 'full' };
     case 'saboteur':
       return { edition: 'base' };
+    case '13-clues':
+      return { topSecretVariant: false };
     default:
       return undefined;
   }

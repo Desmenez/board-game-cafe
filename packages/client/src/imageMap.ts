@@ -43,6 +43,12 @@ import {
   SABOTEUR_ROLE_BACK_VERSION,
   SABOTEUR_GOLD_BACK_ID,
   SABOTEUR_GOLD_BACK_VERSION,
+  THIRTEEN_CLUES_ALL_CARDS,
+  THIRTEEN_CLUES_CARD_BACK_VERSION,
+  THIRTEEN_CLUES_CARD_VERSIONS,
+  THIRTEEN_CLUES_COVER_VERSION,
+  THIRTEEN_CLUES_DEDUCTION_SHEET_VERSION,
+  THIRTEEN_CLUES_TOKEN_VERSION,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1377,6 +1383,27 @@ export const imageMap = {
         2: cloudinaryImage(`v${SABOTEUR_GOLD_TOKEN_VERSIONS[2]}/${base}/gold-token-2`),
         5: cloudinaryImage(`v${SABOTEUR_GOLD_TOKEN_VERSIONS[5]}/${base}/gold-token-5`),
       },
+      cards,
+    };
+  })(),
+  /**
+   * 13 Clues — versioned cover / card-back / token-13 / deduction-sheet and 30 card faces.
+   * Versions come from shared `THIRTEEN_CLUES_*_VERSION` / `THIRTEEN_CLUES_CARD_VERSIONS`.
+   */
+  thirteenClues: (() => {
+    const base = 'board-game-cafe/13-clues';
+    const cards: Record<string, string> = {};
+    for (const card of THIRTEEN_CLUES_ALL_CARDS) {
+      const version = THIRTEEN_CLUES_CARD_VERSIONS[card.id];
+      cards[card.id] = cloudinaryImage(`v${version}/${base}/cards/${card.id}`);
+    }
+    return {
+      cover: cloudinaryImage(`v${THIRTEEN_CLUES_COVER_VERSION}/${base}/cover`),
+      cardBack: cloudinaryImage(`v${THIRTEEN_CLUES_CARD_BACK_VERSION}/${base}/card-back`),
+      token13: cloudinaryImage(`v${THIRTEEN_CLUES_TOKEN_VERSION}/${base}/token-13`),
+      deductionSheet: cloudinaryImage(
+        `v${THIRTEEN_CLUES_DEDUCTION_SHEET_VERSION}/${base}/deduction-sheet`,
+      ),
       cards,
     };
   })(),

@@ -42,6 +42,7 @@ import type {
   KingdominoPlayerView,
   UpOrDownPlayerView,
   SaboteurPlayerView,
+  ThirteenCluesPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
@@ -52,6 +53,7 @@ import { ThroughTheDesertGame } from './through-the-desert/ThroughTheDesertGame'
 import { KingdominoGame } from './kingdomino/KingdominoGame';
 import { UpOrDownGame } from './up-or-down/UpOrDownGame';
 import { SaboteurGame } from './saboteur/SaboteurGame';
+import { ThirteenCluesGame } from './13-clues/ThirteenCluesGame';
 import { AvalonGame } from './avalon/AvalonGame';
 import { CamelUpGame } from './camel-up/CamelUpGame';
 import { CodenamesGame } from './codenames/CodenamesGame';
@@ -244,6 +246,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   saboteur: (ctx) => (
     <SaboteurGame {...base(ctx)} gameState={ctx.gameState as SaboteurPlayerView} />
+  ),
+  '13-clues': (ctx) => (
+    <ThirteenCluesGame {...base(ctx)} gameState={ctx.gameState as ThirteenCluesPlayerView} />
   ),
 };
 
