@@ -486,6 +486,12 @@ function finishTurnAdvance(state: SeaSaltAndPaperState): void {
   state.drawChoice = null;
   state.inBoatExtraTurn = false;
   emit(state, `ตาของ ${state.players[next]!.name}`);
+
+  // Jellyfish-locked + empty deck: cannot draw or take discard — end round now
+  // (same empty-deck rule) so the game never deadlocks waiting for an illegal action.
+  if (state.players[next]!.jellyfishLocked && state.deck.length === 0) {
+    endRoundEmptyDeck(state, next);
+  }
 }
 
 function endRoundEmptyDeck(state: SeaSaltAndPaperState, enderId: string): void {
@@ -647,13 +653,15 @@ function applyRoundSummary(
   state.drawChoice = null;
   state.extraTurnQueue = [];
 
-  applyPersonalEvents(state);
-
   const reached = state.playerOrder.some(
     (id) => state.players[id]!.totalScore >= state.victoryTarget,
   );
   if (reached) {
     finishMatch(state);
+    // Match is over — do not award personal events / keep_event prompts
+    state.pending = null;
+  } else {
+    applyPersonalEvents(state);
   }
 }
 
@@ -691,10 +699,12 @@ function resolveLastChance(state: SeaSaltAndPaperState): void {
   awardRoundPoints(summary, state);
   summary.reason = summary.lastChanceWon ? 'last_chance_won' : 'last_chance_lost';
   applyRoundSummary(state, summary, callerId);
-  const msg = summary.lastChanceWon
-    ? `${state.players[callerId]!.name} ชนะเดิมพัน LAST CHANCE!`
-    : `${state.players[callerId]!.name} แพ้เดิมพัน LAST CHANCE!`;
-  emit(state, msg, [{ kind: 'round-end' }]);
+  if (state.phase !== 'game_over') {
+    const msg = summary.lastChanceWon
+      ? `${state.players[callerId]!.name} ชนะเดิมพัน LAST CHANCE!`
+      : `${state.players[callerId]!.name} แพ้เดิมพัน LAST CHANCE!`;
+    emit(state, msg, [{ kind: 'round-end' }]);
+  }
 }
 
 function endRoundStop(state: SeaSaltAndPaperState, callerId: string): void {
@@ -703,7 +713,9 @@ function endRoundStop(state: SeaSaltAndPaperState, callerId: string): void {
   }
   const summary = buildRoundSummary(state, 'stop', callerId, null);
   applyRoundSummary(state, summary, callerId);
-  emit(state, `${state.players[callerId]!.name} เรียก STOP — จบรอบ!`, [{ kind: 'round-end' }]);
+  if (state.phase !== 'game_over') {
+    emit(state, `${state.players[callerId]!.name} เรียก STOP — จบรอบ!`, [{ kind: 'round-end' }]);
+  }
 }
 
 function startLastChance(state: SeaSaltAndPaperState, callerId: string): void {
@@ -797,22 +809,21 @@ function resolveDuoEffect(state: SeaSaltAndPaperState, duo: SsapPlayedDuo): void
       return;
     }
     case 'swimmer_jellyfish': {
+      // Extra Salt: lock EVERY unshielded opponent on their next turn (no target pick)
       const targets = state.playerOrder.filter(
         (id) => id !== playerId && !isAttackImmune(state, id),
       );
+      for (const id of targets) {
+        state.players[id]!.jellyfishLocked = true;
+      }
       if (targets.length === 0) {
         emit(state, 'เล่นนักว่ายน้ำ+แมงกะพรุน — ไม่มีเป้าหมาย');
-        return;
+      } else {
+        const names = targets.map((id) => state.players[id]!.name).join(', ');
+        emit(state, `${names} ถูกล็อกแมงกะพรุนในตาถัดไป`, [
+          { kind: 'play-duo', duoKind: 'swimmer_jellyfish' },
+        ]);
       }
-      state.pending = {
-        kind: 'steal_target',
-        mode: 'jellyfish_lock',
-        selectedTargetId: null,
-      };
-      state.turnStep = 'resolve_effect';
-      emit(state, 'เลือกผู้เล่นให้ล็อกจั่วอย่างเดียวในตาถัดไป', [
-        { kind: 'play-duo', duoKind: 'swimmer_jellyfish' },
-      ]);
       return;
     }
     case 'lobster_crab': {
@@ -899,6 +910,21 @@ function onAction(
       seat.personalEvent = keep;
       state.pending = null;
       emit(state, `${seat.name} เก็บอีเวนต์ ${SSAP_TYPE_LABEL_TH[keep.type]}`);
+      // If everyone already acked while waiting on keep_event, advance immediately
+      if (state.roundAcks.length >= state.playerOrder.length) {
+        const reached = state.playerOrder.some(
+          (id) => state.players[id]!.totalScore >= state.victoryTarget,
+        );
+        if (reached) {
+          finishMatch(state);
+          state.pending = null;
+          return state;
+        }
+        state.roundNumber += 1;
+        const ender = state.lastRoundEnderId ?? state.playerOrder[0]!;
+        const starter = nextClockwise(state, ender);
+        startRound(state, starter);
+      }
       return state;
     }
     if (action.type !== 'ack_round') reject('รอสรุปรอบ');
@@ -933,8 +959,13 @@ function onAction(
     case 'draw_from_deck': {
       if (state.turnStep !== 'draw') reject('ไม่ใช่ขั้นจั่ว');
       if (locked) {
-        // Jellyfish lock: draw top 1 only
-        if (state.deck.length === 0) reject('สำรับว่าง');
+        // Jellyfish lock: draw top 1 only. Empty deck must not deadlock —
+        // advance the turn (empty-deck rule ends the round with 0 points).
+        if (state.deck.length === 0) {
+          emit(state, `${seat.name} ถูกล็อกแต่สำรับว่าง — จบตา`);
+          advanceAfterTurn(state);
+          return state;
+        }
         const c = drawFromDeck(state)!;
         afterDrawIntoHand(state, playerId, c, 'deck');
         // Locked turn: skip play and end
@@ -1374,7 +1405,8 @@ function getPlayerView(state: SeaSaltAndPaperState, playerId: string): SeaSaltAn
       revealedHand: seat.handRevealed ? [...seat.hand] : null,
       playedDuos: structuredClone(seat.playedDuos),
       hasCoralShield: Boolean(seat.coralShield),
-      coralShield: seat.coralShield ? { ...seat.coralShield } : null,
+      // Face-down shield: only the owner sees the actual shell card (color)
+      coralShield: id === playerId && seat.coralShield ? { ...seat.coralShield } : null,
       totalScore: seat.totalScore,
       personalEvent: seat.personalEvent ? { ...seat.personalEvent } : null,
       handRevealed: seat.handRevealed,

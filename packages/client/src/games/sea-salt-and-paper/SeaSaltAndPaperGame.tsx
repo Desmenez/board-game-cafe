@@ -235,7 +235,7 @@ export function SeaSaltAndPaperGame({ gameState, myId, sendAction, onLeave, onRe
               className="aspect-[596/832] w-full rounded-md object-cover"
               onError={ssapFallbackOnError}
             />
-            <span className="absolute inset-x-0 bottom-1 text-center text-xs font-bold text-white drop-shadow">
+            <span className="absolute right-1 top-1 rounded bg-black/60 px-1 text-[0.65rem] text-white">
               {view.deckCount}
             </span>
             <span className="mt-1 block text-center text-[0.7rem] text-white/90">สำรับ</span>
@@ -727,7 +727,31 @@ function EffectModals({
       'ssap-crab',
       <>
         {!pending.pileId ? (
-          <p className="text-sm">แตะกองทิ้งบนโต๊ะเพื่อดูการ์ดทั้งหมด</p>
+          <>
+            <p className="mb-2 text-sm">เลือกกองทิ้งเพื่อดูการ์ดทั้งหมด</p>
+            <div className="flex flex-wrap gap-2">
+              {(['left', 'right'] as const).map((pileId) => {
+                const idx = pileId === 'left' ? 0 : 1;
+                const { top, count } = view.discardTops[idx];
+                const alreadyTaken = pending.takenFrom.includes(pileId);
+                const disabled = count < 1 || alreadyTaken;
+                return (
+                  <Button
+                    key={pileId}
+                    type="button"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => send({ type: 'crab_select_pile', pileId })}
+                  >
+                    กองทิ้ง{pileId === 'left' ? 'ซ้าย' : 'ขวา'}
+                    {count > 0 ? ` · ${count} ใบ` : ' · ว่าง'}
+                    {top ? ` · ${SSAP_TYPE_LABEL_TH[top.type]}` : ''}
+                    {alreadyTaken ? ' (เลือกแล้ว)' : ''}
+                  </Button>
+                );
+              })}
+            </div>
+          </>
         ) : (
           <>
             <p className="mb-2 text-sm">เลือก 1 ใบเข้ามือ</p>
@@ -791,13 +815,18 @@ function EffectModals({
               disabled={
                 ((pending.mode === 'steal_hand' || pending.mode === 'swap_hand') &&
                   p.handCount < 1) ||
+                (pending.mode === 'steal_duo' && p.playedDuos.length < 1) ||
                 p.hasCoralShield ||
                 p.handRevealed
               }
               onClick={() => send({ type: 'pick_steal_target', targetId: p.id })}
             >
               {p.name}
-              {p.hasCoralShield || p.handRevealed ? ' (ป้องกัน)' : ''}
+              {p.hasCoralShield || p.handRevealed
+                ? ' (ป้องกัน)'
+                : pending.mode === 'steal_duo' && p.playedDuos.length < 1
+                  ? ' (ไม่มีดูโอ)'
+                  : ''}
             </Button>
           ))}
         </div>

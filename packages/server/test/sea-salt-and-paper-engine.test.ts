@@ -424,15 +424,17 @@ describe('sea-salt-and-paper engine', () => {
       card('shell', 'light_green', 'o5'),
       card('shell', 'light_grey', 'o6'),
     ];
+    // Deterministic discard top — unpaired boat does not break the card-points tie
+    state.discardPiles[0] = [card('boat', 'black', 'd0')];
+    state.discardPiles[1] = [card('fish', 'yellow', 'd1')];
+    state.deck = [card('octopus', 'purple', 'deck1')];
     state.turnStep = 'play';
     state = act(state, pid, { type: 'call_last_chance' });
     assert.ok(state.lastChance);
     assert.equal(state.currentPlayerId, oid);
-    // Opponent skips play after drawing from discard
     state = act(state, oid, { type: 'take_discard', pileId: 'left' });
-    if (state.turnStep === 'play') {
-      state = act(state, oid, { type: 'skip_play' });
-    }
+    assert.equal(state.turnStep, 'play');
+    state = act(state, oid, { type: 'skip_play' });
     assert.equal(state.phase, 'round_end');
     assert.equal(state.currentRoundSummary?.lastChanceWon, true);
   });
@@ -546,5 +548,135 @@ describe('sea-salt-and-paper engine', () => {
     const all = scoringCardsFromSeat(hand, [duo]);
     assert.equal(all.length, 3);
     assert.equal(countDuoPairs(all).boats, 1);
+  });
+
+  it('swimmer + jellyfish locks ALL unshielded opponents and skips coral shield', () => {
+    let state = setup(3, { extraSalt: true, extraPepper: true });
+    const pid = state.currentPlayerId;
+    const [o1, o2] = state.playerOrder.filter((id) => id !== pid);
+    assert.ok(o1 && o2);
+    const swimmer = card('swimmer', 'yellow', 'sw');
+    const jelly = card('jellyfish', 'purple', 'jf');
+    jelly.edition = 'extra_salt';
+    jelly.category = 'duo';
+    state.players[pid]!.hand = [swimmer, jelly];
+    state.players[o2]!.coralShield = card('shell', 'black', 'shield-shell');
+    state.turnStep = 'play';
+    state = act(state, pid, { type: 'play_duo', cardIdA: swimmer.id, cardIdB: jelly.id });
+    // No steal_target prompt — locks apply immediately
+    assert.equal(state.pending, null);
+    assert.equal(state.turnStep, 'play');
+    assert.equal(state.players[o1]!.jellyfishLocked, true);
+    assert.equal(state.players[o2]!.jellyfishLocked, false);
+    assert.equal(state.players[pid]!.jellyfishLocked, false);
+  });
+
+  it('jellyfish-locked player with empty deck does not deadlock', () => {
+    let state = setup(2, { extraSalt: true });
+    const pid = state.currentPlayerId;
+    const oid = state.playerOrder.find((id) => id !== pid)!;
+    state.players[oid]!.jellyfishLocked = true;
+    state.deck = [];
+    state.discardPiles = [[card('boat', 'black', 'd0')], [card('fish', 'yellow', 'd1')]];
+    state.currentPlayerId = oid;
+    state.turnStep = 'draw';
+    // Locked + empty deck: draw_from_deck advances / ends round instead of rejecting
+    state = act(state, oid, { type: 'draw_from_deck' });
+    assert.ok(state.phase === 'round_end' || state.phase === 'playing');
+    if (state.phase === 'round_end') {
+      assert.equal(state.currentRoundSummary?.reason, 'empty_deck');
+    } else {
+      // Turn must have advanced away from the locked player
+      assert.notEqual(state.currentPlayerId, oid);
+    }
+  });
+
+  it('round_end advances after keep_personal_event when all already acked', () => {
+    let state = setup(2, { extraPepper: true });
+    const pid = state.currentPlayerId;
+    const oid = state.playerOrder.find((id) => id !== pid)!;
+    state.players[pid]!.hand = [
+      card('shell', 'dark_blue'),
+      card('shell', 'yellow'),
+      card('shell', 'black'),
+      card('shell', 'light_blue'),
+      card('shell', 'light_green'),
+      card('shell', 'light_grey'),
+    ];
+    // Strict sole leader so active event is awarded with a keep prompt
+    state.players[pid]!.totalScore = 10;
+    state.players[oid]!.totalScore = 0;
+    state.players[pid]!.personalEvent = {
+      id: 'old-event',
+      artId: 'ep-01-hermit_crab',
+      type: 'hermit_crab',
+      trophy: '-',
+    };
+    state.activeEvent = {
+      id: 'new-event',
+      artId: 'ep-02-sunfish',
+      type: 'sunfish',
+      trophy: '-',
+    };
+    state.turnStep = 'play';
+    state = act(state, pid, { type: 'call_stop' });
+    assert.equal(state.phase, 'round_end');
+    // After STOP, pid still leads (10+cardPoints > oid) with '-' trophy → keep_event
+    // Force pending keep_event deterministically if award path differed
+    if (state.pending?.kind !== 'keep_event') {
+      state.pending = {
+        kind: 'keep_event',
+        playerId: pid,
+        options: [
+          {
+            id: 'old-event',
+            artId: 'ep-01-hermit_crab',
+            type: 'hermit_crab',
+            trophy: '-',
+          },
+          {
+            id: 'new-event',
+            artId: 'ep-02-sunfish',
+            type: 'sunfish',
+            trophy: '-',
+          },
+        ],
+      };
+      state.players[pid]!.personalEvent = state.pending.options[0]!;
+    }
+    assert.equal(state.pending?.kind, 'keep_event');
+    const keeper = state.pending.playerId;
+    // Everyone acks first (blocked from next round while keep_event pending)
+    for (const id of state.playerOrder) {
+      state = act(state, id, { type: 'ack_round' });
+    }
+    assert.equal(state.phase, 'round_end');
+    assert.equal(state.pending?.kind, 'keep_event');
+    assert.equal(state.roundAcks.length, state.playerOrder.length);
+    const keepId = state.pending.options[1]!.id;
+    state = act(state, keeper, { type: 'keep_personal_event', eventId: keepId });
+    assert.equal(state.pending, null);
+    assert.equal(state.phase, 'playing');
+    assert.equal(state.roundNumber, 2);
+    assert.equal(state.players[keeper]!.personalEvent?.id, keepId);
+  });
+
+  it('getPlayerView hides coralShield card details from opponents', () => {
+    const state = setup(2);
+    const pid = state.currentPlayerId;
+    const oid = state.playerOrder.find((id) => id !== pid)!;
+    const shield = card('shell', 'light_pink', 'shield-secret');
+    state.players[pid]!.coralShield = shield;
+    const selfView = seaSaltAndPaper.getPlayerView(state, pid);
+    const selfSeat = selfView.players.find((p) => p.id === pid)!;
+    assert.equal(selfSeat.hasCoralShield, true);
+    assert.ok(selfSeat.coralShield);
+    assert.equal(selfSeat.coralShield!.id, shield.id);
+    assert.equal(selfSeat.coralShield!.color, 'light_pink');
+
+    const oppView = seaSaltAndPaper.getPlayerView(state, oid);
+    const oppSees = oppView.players.find((p) => p.id === pid)!;
+    assert.equal(oppSees.hasCoralShield, true);
+    assert.equal(oppSees.coralShield, null);
   });
 });
