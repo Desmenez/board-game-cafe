@@ -74,6 +74,8 @@ button.ll-card:not(:disabled):hover {
 .ll-deck-stack {
   width: 5.25rem;
   height: 7.35rem;
+  /* DeckStack fans layers upward (offset y) — leave headroom so the title stays visible */
+  margin-top: 1.75rem;
 }
 
 .ll-board {
@@ -131,6 +133,23 @@ button.ll-card:not(:disabled):hover {
   }
 }
 
+.ll-board__toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+/* Unlayered: beat .room-night-dialog chrome so the parchment card is the panel. */
+.modal.ll-guide-dialog.room-night-dialog {
+  width: min(100%, 22rem);
+  max-width: min(100%, 22rem);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .ll-board__pile {
   display: flex;
   flex-direction: column;
@@ -145,6 +164,8 @@ button.ll-card:not(:disabled):hover {
   font-weight: 600;
   color: var(--text-muted);
   letter-spacing: 0.02em;
+  position: relative;
+  z-index: 2;
 }
 
 .ll-board__count {

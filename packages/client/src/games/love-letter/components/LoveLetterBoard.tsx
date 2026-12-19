@@ -1,9 +1,12 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
+import { Info } from 'lucide-react';
 import type { LoveLetterCard } from 'shared';
 import { DeckStack } from '../../../components/deck-stack';
+import { Button } from '../../../components/ui';
 import { cn } from '../../../utils/cn';
 import { CARD_BACK_URL } from '../lib/cardMeta';
 import { LoveLetterCardFace } from './LoveLetterCardFace';
+import { LoveLetterGuideModal } from './LoveLetterGuideModal';
 import { LoveLetterPlayDropzone } from './LoveLetterPlayDropzone';
 
 type Props = {
@@ -19,6 +22,7 @@ export const LoveLetterBoard = forwardRef<HTMLDivElement, Props>(function LoveLe
   ref,
 ) {
   const hasSetAside = setAsideCards.length > 0;
+  const [guideOpen, setGuideOpen] = useState(false);
 
   return (
     <section
@@ -29,6 +33,19 @@ export const LoveLetterBoard = forwardRef<HTMLDivElement, Props>(function LoveLe
       )}
       aria-label="กลางโต๊ะ"
     >
+      <div className="ll-board__toolbar">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="gap-1.5"
+          onClick={() => setGuideOpen(true)}
+        >
+          <Info size={16} aria-hidden />
+          แสดงข้อมูล
+        </Button>
+      </div>
+
       <div className="ll-board__pile ll-board__pile--draw">
         <h3 className="ll-board__pile-title">กองจั่ว</h3>
         <DeckStack
@@ -72,6 +89,8 @@ export const LoveLetterBoard = forwardRef<HTMLDivElement, Props>(function LoveLe
           <span className="ll-board__ref-note">2 คน</span>
         </div>
       ) : null}
+
+      <LoveLetterGuideModal open={guideOpen} onOpenChange={setGuideOpen} />
     </section>
   );
 });

@@ -544,6 +544,37 @@ function handleGuardGuess(state: LoveLetterState, playerId: string, rank: number
   finishTurn(state);
 }
 
+function handleCancelPlay(state: LoveLetterState, playerId: string): void {
+  const pending = state.pendingAction;
+  if (
+    !pending ||
+    pending.actorId !== playerId ||
+    (pending.mode !== 'target_player' && pending.mode !== 'guard_guess')
+  ) {
+    throw new GameActionRejectedError('ยกเลิกการเล่นการ์ดไม่ได้');
+  }
+
+  const p = playerById(state, playerId);
+  if (!p?.inRound) throw new GameActionRejectedError('คุณออกจากรอบแล้ว');
+
+  const card = p.discardPile.pop();
+  if (!card) throw new GameActionRejectedError('ไม่มีการ์ดให้ยกเลิก');
+
+  const expectedRole = pending.mode === 'guard_guess' ? 'guard' : pending.effectRole;
+  if (card.role !== expectedRole) {
+    p.discardPile.push(card);
+    throw new GameActionRejectedError('ไม่มีการ์ดให้ยกเลิก');
+  }
+
+  p.hand.push(card);
+  state.pendingAction = {
+    mode: 'choose_discard',
+    actorId: playerId,
+    legalCardIds: legalDiscardIds(p.hand),
+  };
+  state.lastEvent = `${p.name} ยกเลิกการเล่นการ์ด`;
+}
+
 function handleAckPeek(state: LoveLetterState, playerId: string): void {
   const pending = state.pendingAction;
   if (!pending || pending.mode !== 'priest_peek' || pending.actorId !== playerId) {
@@ -685,6 +716,9 @@ export const loveLetterGame: GameDefinition<LoveLetterState, LoveLetterAction> =
         break;
       case 'resolve_guard_guess':
         handleGuardGuess(next, playerId, action.rank);
+        break;
+      case 'cancel_play':
+        handleCancelPlay(next, playerId);
         break;
       case 'ack_peek':
         handleAckPeek(next, playerId);

@@ -1,5 +1,6 @@
 import type { LoveLetterRole } from 'shared';
 import { PlayerIdentity } from '../../../components/player-avatar';
+import { Button } from '../../../components/ui';
 import { CARD_IMAGE, ROLE_EFFECT_HINT, roleLabel } from '../lib/cardMeta';
 
 type Target = { id: string; name: string };
@@ -8,9 +9,10 @@ type Props = {
   effectRole: LoveLetterRole;
   targets: Target[];
   onSelect: (targetId: string) => void;
+  onCancel: () => void;
 };
 
-export function LoveLetterTargetModal({ effectRole, targets, onSelect }: Props) {
+export function LoveLetterTargetModal({ effectRole, targets, onSelect, onCancel }: Props) {
   const title = `เลือกเป้าหมาย — ${roleLabel(effectRole)}`;
   const hint = ROLE_EFFECT_HINT[effectRole] ?? 'เลือกผู้เล่นหนึ่งคน';
   const art = CARD_IMAGE[effectRole];
@@ -59,6 +61,12 @@ export function LoveLetterTargetModal({ effectRole, targets, onSelect }: Props) 
             ))}
           </ul>
         )}
+
+        <div className="ll-modal-shell__footer">
+          <Button type="button" variant="secondary" className="w-full" onClick={onCancel}>
+            ยกเลิก
+          </Button>
+        </div>
       </div>
     </div>
   );

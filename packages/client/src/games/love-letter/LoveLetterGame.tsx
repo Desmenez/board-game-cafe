@@ -26,13 +26,14 @@ import { LoveLetterBoard } from './components/LoveLetterBoard';
 import { LoveLetterCardFace } from './components/LoveLetterCardFace';
 import { LoveLetterGameOverBody } from './components/LoveLetterGameOverBody';
 import { LoveLetterGuardGuessModal } from './components/LoveLetterGuardGuessModal';
+import { LoveLetterPlayConfirmModal } from './components/LoveLetterPlayConfirmModal';
 import { LL_PLAY_DROP_ID } from './components/LoveLetterPlayDropzone';
 import { LoveLetterPriestPeekModal } from './components/LoveLetterPriestPeekModal';
 import { LoveLetterRoundSummaryModal } from './components/LoveLetterRoundSummaryModal';
 import { LoveLetterSpectatePendingModal } from './components/LoveLetterSpectatePendingModal';
 import { LoveLetterTargetModal } from './components/LoveLetterTargetModal';
 import { buildLoveLetterRosterSeats } from './components/loveLetterRosterSeats';
-import { loveLetterCardImage, roleLabel } from './lib/cardMeta';
+import { loveLetterCardImage, loveLetterPlayOpensChoice, roleLabel } from './lib/cardMeta';
 import './love-letter.css';
 
 type Props = {
@@ -50,6 +51,7 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
   const drawPileRef = useRef<HTMLDivElement>(null);
   const [shuffleTick, setShuffleTick] = useState(0);
   const [dragCardId, setDragCardId] = useState<string | null>(null);
+  const [pendingPlayCardId, setPendingPlayCardId] = useState<string | null>(null);
   const prevRoundRef = useRef(gameState.roundNo);
   const playSensors = usePlayDragSensors();
 
@@ -90,6 +92,11 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
     () => (dragCardId ? (gameState.myHand.find((c) => c.id === dragCardId) ?? null) : null),
     [dragCardId, gameState.myHand],
   );
+  const pendingPlayCard = useMemo(
+    () =>
+      pendingPlayCardId ? (gameState.myHand.find((c) => c.id === pendingPlayCardId) ?? null) : null,
+    [pendingPlayCardId, gameState.myHand],
+  );
   const isDragging = dragCardId !== null;
   useLockBodyScroll(isDragging);
 
@@ -104,15 +111,44 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
 
   useEffect(() => {
     setDragCardId(null);
+    setPendingPlayCardId(null);
   }, [pending?.mode, gameState.roundNo]);
+
+  useEffect(() => {
+    if (!pendingPlayCardId) return;
+    if (!canChooseDiscard || !legalIds.has(pendingPlayCardId)) {
+      setPendingPlayCardId(null);
+    }
+  }, [canChooseDiscard, legalIds, pendingPlayCardId]);
 
   const playCard = useCallback(
     (cardId: string) => {
       if (!canChooseDiscard || !legalIds.has(cardId)) return;
+      setPendingPlayCardId(null);
       sendAction({ type: 'choose_discard', cardId } satisfies LoveLetterAction);
     },
     [canChooseDiscard, legalIds, sendAction],
   );
+
+  const requestPlay = useCallback(
+    (cardId: string) => {
+      if (!canChooseDiscard || !legalIds.has(cardId)) return;
+      const card = gameState.myHand.find((c) => c.id === cardId);
+      if (!card) return;
+      if (loveLetterPlayOpensChoice(card, gameState.players, myId)) {
+        playCard(cardId);
+        return;
+      }
+      setPendingPlayCardId(cardId);
+    },
+    [canChooseDiscard, legalIds, gameState.myHand, gameState.players, myId, playCard],
+  );
+
+  const cancelPlayConfirm = useCallback(() => setPendingPlayCardId(null), []);
+
+  const cancelPlay = useCallback(() => {
+    sendAction({ type: 'cancel_play' } satisfies LoveLetterAction);
+  }, [sendAction]);
 
   const onDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -132,9 +168,9 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
       setDragCardId(null);
       if (!cardId || !canChooseDiscard) return;
       const overId = event.over?.id?.toString();
-      if (overId === LL_PLAY_DROP_ID) playCard(cardId);
+      if (overId === LL_PLAY_DROP_ID) requestPlay(cardId);
     },
-    [dragCardId, canChooseDiscard, playCard],
+    [dragCardId, canChooseDiscard, requestPlay],
   );
 
   const onDragCancel = useCallback(() => setDragCardId(null), []);
@@ -205,7 +241,7 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
               className="ll-play-hint m-0 text-center text-sm text-[var(--ll-accent)]"
               aria-live="polite"
             >
-              กดค้างแล้วลากการ์ดไปโซนเล่น · หรือแตะการ์ดเพื่อเล่นทันที
+              กดค้างแล้วลากการ์ดไปโซนเล่น · หรือแตะการ์ดเพื่อเล่น
             </p>
           ) : gameState.phase === 'playing' && gameState.myHand.length > 0 ? (
             <p className="m-0 text-center text-sm text-[var(--text-muted)]">รอตาคุณ…</p>
@@ -220,7 +256,8 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
             dragMode={canChooseDiscard ? 'play' : 'none'}
             dockPeek={canChooseDiscard}
             draggableIdPrefix={HAND_PREFIX}
-            onSelectToggle={canChooseDiscard ? playCard : undefined}
+            selectedIds={pendingPlayCardId ? [pendingPlayCardId] : []}
+            onSelectToggle={canChooseDiscard ? requestPlay : undefined}
             disabledCardIds={
               canChooseDiscard
                 ? gameState.myHand.filter((c) => !legalIds.has(c.id)).map((c) => c.id)
@@ -252,6 +289,15 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
         </DragOverlay>
       </DndContext>
 
+      <LoveLetterPlayConfirmModal
+        card={pendingPlayCard}
+        open={pendingPlayCard != null && canChooseDiscard}
+        onCancel={cancelPlayConfirm}
+        onConfirm={() => {
+          if (pendingPlayCard) playCard(pendingPlayCard.id);
+        }}
+      />
+
       {canTarget && pending?.mode === 'target_player' ? (
         <LoveLetterTargetModal
           effectRole={pending.effectRole}
@@ -259,6 +305,7 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
           onSelect={(id) =>
             sendAction({ type: 'resolve_target', targetPlayerId: id } satisfies LoveLetterAction)
           }
+          onCancel={cancelPlay}
         />
       ) : null}
 
@@ -269,6 +316,7 @@ export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart
           onGuess={(rank) =>
             sendAction({ type: 'resolve_guard_guess', rank } satisfies LoveLetterAction)
           }
+          onCancel={cancelPlay}
         />
       ) : null}
 

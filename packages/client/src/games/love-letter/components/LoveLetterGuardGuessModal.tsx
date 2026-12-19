@@ -1,5 +1,6 @@
 import type { LoveLetterRole } from 'shared';
 import { PlayerIdentity } from '../../../components/player-avatar';
+import { Button } from '../../../components/ui';
 import { CARD_IMAGE, CARD_LABEL, roleLabel } from '../lib/cardMeta';
 
 const GUESS_OPTIONS: { rank: number; role: LoveLetterRole }[] = [
@@ -16,9 +17,10 @@ type Props = {
   targetName: string;
   targetId?: string;
   onGuess: (rank: number) => void;
+  onCancel: () => void;
 };
 
-export function LoveLetterGuardGuessModal({ targetName, targetId, onGuess }: Props) {
+export function LoveLetterGuardGuessModal({ targetName, targetId, onGuess, onCancel }: Props) {
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ll-guard-title">
       <div className="modal ll-modal-shell ll-select-modal ll-modal-shell--wide">
@@ -65,6 +67,12 @@ export function LoveLetterGuardGuessModal({ targetName, targetId, onGuess }: Pro
             </li>
           ))}
         </ul>
+
+        <div className="ll-modal-shell__footer">
+          <Button type="button" variant="secondary" className="w-full" onClick={onCancel}>
+            ยกเลิก
+          </Button>
+        </div>
       </div>
     </div>
   );

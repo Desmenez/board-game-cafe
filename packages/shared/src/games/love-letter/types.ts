@@ -133,6 +133,7 @@ export type LoveLetterAction =
   | { type: 'choose_discard'; cardId: string }
   | { type: 'resolve_target'; targetPlayerId: string }
   | { type: 'resolve_guard_guess'; rank: number }
+  | { type: 'cancel_play' }
   | { type: 'ack_peek' }
   | { type: 'ack_round_summary' };
 
