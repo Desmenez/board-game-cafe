@@ -36,7 +36,7 @@ export interface ThroughTheDesertBoardLayout {
   camelSize: number;
   /** Oasis palm size as % of hexWidth. */
   oasisSize: number;
-  /** Water-hole token size as % of hexWidth. */
+  /** Water-hole hex tile size as % of the board hex. 100 fills the cell. */
   waterSize: number;
 }
 
@@ -54,9 +54,9 @@ function fromMetrics(metrics: TtdBoardMetrics, theme: TtdBoardTheme): ThroughThe
     orientation: 'flat',
     showBoardImage: true,
     boardTheme: theme,
-    camelSize: 72,
-    oasisSize: 70,
-    waterSize: 42,
+    camelSize: 88,
+    oasisSize: 84,
+    waterSize: 100,
   };
 }
 

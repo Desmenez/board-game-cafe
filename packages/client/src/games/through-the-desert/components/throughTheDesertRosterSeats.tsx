@@ -16,7 +16,7 @@ export function buildThroughTheDesertRosterSeats(view: TtdPlayerView): RosterSea
       name: p.name,
       // No `active` → no built-in «ตา» badge. Turn is the gold seat ring only.
       active: false,
-      className: cn(isActive && 'ttd-roster-seat--turn'),
+      className: cn(`ttd-roster-seat--${p.riderColour}`, isActive && 'ttd-roster-seat--turn'),
       leading: (
         <span className="ttd-roster-seat-index" aria-hidden>
           {i + 1}
@@ -29,12 +29,15 @@ export function buildThroughTheDesertRosterSeats(view: TtdPlayerView): RosterSea
         </span>
       ),
       status: (
-        <span
-          className="ttd-roster-dot"
-          style={{ background: TTD_RIDER_HEX[p.riderColour] }}
-          title={riderLabel}
-          aria-label={`สีผู้เล่น ${riderLabel}`}
-        />
+        <span className="inline-flex items-center gap-1 text-[0.7rem]">
+          <span
+            className="ttd-roster-dot"
+            style={{ background: TTD_RIDER_HEX[p.riderColour] }}
+            title={riderLabel}
+            aria-hidden
+          />
+          สี{riderLabel}
+        </span>
       ),
     };
   });

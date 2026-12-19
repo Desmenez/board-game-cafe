@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ttdHexesForSide,
   ttdIsInPlay,
@@ -46,25 +46,31 @@ type Props = {
   /** When true, dim `smallMapExcluded` cells (2–3p zone once Assets ships ids). */
   smallMap?: boolean;
   hexes: readonly TtdBoardHex[];
-  /** playerId → rider colour for ownership rings / leaders */
+  /** playerId → rider colour for leaders */
   riderByPlayer: Record<string, TtdRiderColour>;
+  /** Local seat — glow only this player's leaders. */
+  myId?: string;
+  /** Leader hex currently chosen for camel placement. */
+  selectedLeaderHexId?: number | null;
+  /** Claimed regions — painted in the owner's rider colour. */
+  enclosures?: readonly { ownerId: string; hexIds: readonly number[] }[];
   legalHexIds?: readonly number[];
   selectedHexId?: number | null;
+  /** Hex ids painted as marked-for-removal in the hex lab. */
+  markedHexIds?: readonly number[];
   showWaterValues?: boolean;
   showLabels?: boolean;
+  /** Draw hex outlines on printed board art (layout / hex labs). */
+  showHexOutlines?: boolean;
+  /** Allow clicks on mountains and small-map cells. */
+  allowOffPlayClicks?: boolean;
   onHexClick?: (hexId: number) => void;
 };
 
 function hexPolygonPoints(): string {
-  // Flat-top unit hex centered at 50,50 in a 100×100 viewBox
-  const pts: string[] = [];
-  for (let i = 0; i < 6; i += 1) {
-    const angle = i * 60 * (Math.PI / 180);
-    const x = 50 + 50 * Math.cos(angle);
-    const y = 50 + 50 * Math.sin(angle);
-    pts.push(`${x.toFixed(2)},${y.toFixed(2)}`);
-  }
-  return pts.join(' ');
+  // Flat-top hex filling the viewBox so the overlay matches the printed cell frame.
+  // Point-to-point width and flat-to-flat height are the box edges.
+  return '100,50 75,100 25,100 0,50 25,0 75,0';
 }
 
 function ImgOrFallback({
@@ -155,17 +161,34 @@ export function ThroughTheDesertBoard({
   smallMap = false,
   hexes,
   riderByPlayer,
+  myId,
+  selectedLeaderHexId = null,
+  enclosures = [],
   legalHexIds = [],
   selectedHexId = null,
+  markedHexIds = [],
   showWaterValues = false,
   showLabels = false,
+  showHexOutlines = false,
+  allowOffPlayClicks = false,
   onHexClick,
 }: Props) {
   const layout = layoutProp ?? layoutForBoardSide(boardSide) ?? DEFAULT_THROUGH_THE_DESERT_LAYOUT;
   const side: TtdBoardSide = layout.boardTheme === 'night' ? 'night' : boardSide;
   const staticHexes = ttdHexesForSide(side);
   const legal = new Set(legalHexIds);
+  const marked = new Set(markedHexIds);
   const byId = new Map(hexes.map((h) => [h.id, h]));
+  const ownerColourByHex = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const enclosure of enclosures) {
+      const rider = riderByPlayer[enclosure.ownerId];
+      if (!rider) continue;
+      const colour = TTD_RIDER_HEX[rider];
+      for (const hexId of enclosure.hexIds) map.set(hexId, colour);
+    }
+    return map;
+  }, [enclosures, riderByPlayer]);
   const poly = hexPolygonPoints();
   const showArt = layout.showBoardImage && Boolean(ttdBoardSrc(layout.boardTheme));
   const hexW = ttdHexWidthPct(layout);
@@ -190,7 +213,9 @@ export function ThroughTheDesertBoard({
           const selected = selectedHexId === meta.id;
           const terrain = meta.terrain;
           const inPlay = ttdIsInPlay(meta, inPlayOpts);
-          const clickable = Boolean(onHexClick) && inPlay;
+          const clickable = Boolean(onHexClick) && (inPlay || allowOffPlayClicks);
+          const isMarked = marked.has(meta.id);
+          const ownerColour = ownerColourByHex.get(meta.id);
 
           return (
             <button
@@ -200,10 +225,13 @@ export function ThroughTheDesertBoard({
                 'ttd-hex',
                 `ttd-hex--${terrain}`,
                 showArt && 'ttd-hex--overlay',
+                showHexOutlines && 'ttd-hex--outline',
                 !inPlay && 'ttd-hex--out',
-                state?.enclosed && 'ttd-hex--enclosed',
+                state?.enclosed && !ownerColour && 'ttd-hex--enclosed',
+                ownerColour && 'ttd-hex--owned',
                 isLegal && 'ttd-hex--legal',
                 selected && 'ttd-hex--selected',
+                isMarked && 'ttd-hex--marked',
                 clickable && 'ttd-hex--clickable',
               )}
               style={{
@@ -211,6 +239,7 @@ export function ThroughTheDesertBoard({
                 top: `${point.top}%`,
                 width: `${hexW}%`,
                 height: `${hexH}%`,
+                ...(ownerColour ? { ['--ttd-owner' as string]: ownerColour } : {}),
               }}
               disabled={!clickable}
               onClick={() => onHexClick?.(meta.id)}
@@ -225,7 +254,7 @@ export function ThroughTheDesertBoard({
                 <polygon points={poly} />
               </svg>
               {showLabels ? (
-                <span className="absolute inset-0 grid place-items-center text-[0.45rem] opacity-80">
+                <span className="ttd-hex__label absolute inset-0 grid place-items-center text-[0.45rem] opacity-80">
                   {meta.col},{meta.row}
                 </span>
               ) : null}
@@ -240,6 +269,11 @@ export function ThroughTheDesertBoard({
             if (!ttdIsInPlay(meta, inPlayOpts)) return null;
             const point = ttdHexCenter(layout, meta.col, meta.row);
             const tokenW = hexW;
+            const tokenH = hexH;
+            const leaderRider =
+              hex.piece?.isLeader && hex.piece.playerId === myId
+                ? riderByPlayer[hex.piece.playerId]
+                : undefined;
 
             return (
               <span key={`tok-${hex.id}`}>
@@ -280,11 +314,12 @@ export function ThroughTheDesertBoard({
                           )
                         : ''
                     }
-                    className="ttd-token"
+                    className="ttd-token ttd-token--water"
                     style={{
                       left: `${point.left}%`,
                       top: `${point.top}%`,
                       width: `${tokenW * (layout.waterSize / 100)}%`,
+                      height: `${tokenH * (layout.waterSize / 100)}%`,
                     }}
                     fallback={
                       <span
@@ -296,6 +331,22 @@ export function ThroughTheDesertBoard({
                         {showWaterValues && hex.waterToken ? hex.waterToken : '•'}
                       </span>
                     }
+                  />
+                ) : null}
+
+                {hex.piece?.isLeader && leaderRider ? (
+                  <span
+                    className={cn(
+                      'ttd-leader-owner',
+                      selectedLeaderHexId === hex.id && 'ttd-leader-owner--selected',
+                    )}
+                    style={{
+                      left: `${point.left}%`,
+                      top: `${point.top}%`,
+                      width: `${tokenW * (layout.camelSize / 100) * 1.35}%`,
+                      ['--ttd-owner' as string]: TTD_RIDER_HEX[leaderRider],
+                    }}
+                    aria-hidden
                   />
                 ) : null}
 

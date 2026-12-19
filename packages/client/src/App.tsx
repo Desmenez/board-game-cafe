@@ -20,6 +20,7 @@ import { CantStopLayoutDemoPage } from './pages/CantStopLayoutDemoPage';
 import { QuoridorLayoutDemoPage } from './pages/QuoridorLayoutDemoPage';
 import { LostCitiesLayoutDemoPage } from './pages/LostCitiesLayoutDemoPage';
 import { ThroughTheDesertLayoutDemoPage } from './pages/ThroughTheDesertLayoutDemoPage';
+import { ThroughTheDesertHexLabPage } from './pages/ThroughTheDesertHexLabPage';
 import { KingdominoLayoutDemoPage } from './pages/KingdominoLayoutDemoPage';
 import { UpOrDownLayoutDemoPage } from './pages/UpOrDownLayoutDemoPage';
 import { SaboteurLayoutDemoPage } from './pages/SaboteurLayoutDemoPage';
@@ -146,6 +147,10 @@ function App() {
                   <Route
                     path="/dev/through-the-desert-layout"
                     element={<ThroughTheDesertLayoutDemoPage />}
+                  />
+                  <Route
+                    path="/dev/through-the-desert-hexes"
+                    element={<ThroughTheDesertHexLabPage />}
                   />
                   <Route path="/dev/kingdomino-layout" element={<KingdominoLayoutDemoPage />} />
                   <Route path="/dev/up-or-down-layout" element={<UpOrDownLayoutDemoPage />} />

@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TTD_CAMEL_COLOURS, type TtdAction, type TtdCamelColour, type TtdPlayerView } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
 import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
-import { TTD_CAMEL_HEX, TTD_CAMEL_LABEL_TH } from './art';
+import { TTD_CAMEL_HEX, TTD_CAMEL_LABEL_TH, TTD_RIDER_HEX, TTD_RIDER_LABEL_TH } from './art';
 import { layoutForBoardSide } from './boardLayout';
 import { ThroughTheDesertBoard } from './components/ThroughTheDesertBoard';
 import { ThroughTheDesertGameOverBody } from './components/ThroughTheDesertGameOverBody';
@@ -46,6 +46,10 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
     [view.players],
   );
 
+  useEffect(() => {
+    if (!isMe || view.phase !== 'place_camels') setSelectedColour(null);
+  }, [isMe, view.phase]);
+
   const activeColour: TtdCamelColour | null = (() => {
     if (!isMe) return null;
     if (view.phase === 'place_leaders' && view.pendingColourBans.length === 0) {
@@ -56,32 +60,117 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
       if (selectedColour && view.legalCamelHexIdsByColour[selectedColour]?.length) {
         return selectedColour;
       }
-      const first = TTD_CAMEL_COLOURS.find((c) => view.legalCamelHexIdsByColour[c]?.length);
-      return first ?? null;
+      return null;
     }
     return null;
   })();
 
   const legalHexIds = useMemo(() => {
-    if (!isMe || !activeColour) return [] as number[];
+    if (!isMe) return [] as number[];
     if (view.phase === 'place_leaders') return view.legalLeaderHexIds;
-    return view.legalCamelHexIdsByColour[activeColour] ?? [];
-  }, [isMe, activeColour, view]);
+    if (view.phase !== 'place_camels' || !activeColour) return [] as number[];
+    return [...(view.legalCamelHexIdsByColour[activeColour] ?? [])];
+  }, [activeColour, isMe, view]);
+
+  const selectedLeaderHexId = useMemo(() => {
+    if (!activeColour || view.phase !== 'place_camels') return null;
+    return (
+      view.hexes.find(
+        (hex) =>
+          hex.piece?.isLeader && hex.piece.playerId === myId && hex.piece.colour === activeColour,
+      )?.id ?? null
+    );
+  }, [activeColour, myId, view.hexes, view.phase]);
 
   const send = (action: TtdAction) => sendAction(action);
 
   const onHexClick = (hexId: number) => {
-    if (!isMe || !activeColour) return;
+    if (!isMe) return;
     if (view.phase === 'place_leaders') {
-      if (!view.legalLeaderHexIds.includes(hexId)) return;
+      if (!activeColour || !view.legalLeaderHexIds.includes(hexId)) return;
       send({ type: 'place-leader', colour: activeColour, hexId });
       return;
     }
-    if (view.phase === 'place_camels') {
-      if (!view.legalCamelHexIdsByColour[activeColour]?.includes(hexId)) return;
-      send({ type: 'place-camel', colour: activeColour, hexId });
+    if (view.phase !== 'place_camels') return;
+
+    const piece = view.hexes.find((hex) => hex.id === hexId)?.piece;
+    if (piece?.isLeader && piece.playerId === myId) {
+      if (view.legalCamelHexIdsByColour[piece.colour]?.length) {
+        setSelectedColour(piece.colour);
+      }
+      return;
     }
+
+    if (!activeColour || !view.legalCamelHexIdsByColour[activeColour]?.includes(hexId)) return;
+    send({ type: 'place-camel', colour: activeColour, hexId });
   };
+
+  const supplyPanel = (
+    <section className="card space-y-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="m-0 text-sm font-semibold">กองอูฐร่วม</h3>
+        {view.phase === 'place_camels' ? (
+          <span className="text-xs opacity-70">เหลือในตา {view.camelsLeftThisTurn}</span>
+        ) : null}
+      </div>
+      <div className="ttd-supply">
+        {TTD_CAMEL_COLOURS.map((c) => {
+          const count = view.supply[c];
+          const selectable =
+            isMe &&
+            ((view.phase === 'place_leaders' &&
+              view.pendingColourBans.length === 0 &&
+              view.legalLeaderColours.includes(c)) ||
+              (view.pendingColourBans[0] === myId && !view.bannedColours.includes(c)));
+          const selected = activeColour === c;
+          const camelPhaseDisplay = view.phase === 'place_camels';
+          return (
+            <button
+              key={c}
+              type="button"
+              className={cn(
+                'ttd-supply__chip',
+                selected && 'ttd-supply__chip--selected',
+                !selectable && !camelPhaseDisplay && 'ttd-supply__chip--disabled',
+                camelPhaseDisplay && 'ttd-supply__chip--display',
+              )}
+              disabled={!selectable}
+              aria-pressed={selected}
+              onClick={() => {
+                if (view.pendingColourBans[0] === myId) {
+                  send({ type: 'ban-colour', colour: c });
+                  return;
+                }
+                setSelectedColour(c);
+              }}
+              title={TTD_CAMEL_LABEL_TH[c]}
+            >
+              <span
+                className="ttd-supply__swatch"
+                style={{ background: TTD_CAMEL_HEX[c] }}
+                aria-hidden
+              />
+              <span className="ttd-supply__label">{TTD_CAMEL_LABEL_TH[c]}</span>
+              <span className="text-sm font-semibold tabular-nums">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+      {view.pendingColourBans[0] === myId ? (
+        <p className="m-0 text-xs text-[var(--text-muted)]">
+          แตะสีคาราวานด้านบนเพื่อเลือกสีที่จะไม่ใช้ในเกมนี้
+        </p>
+      ) : isMe && view.phase === 'place_leaders' ? (
+        <p className="m-0 text-xs text-[var(--text-muted)]">
+          แตะสีเพื่อเลือกคาราวาน แล้วแตะช่องที่ไฮไลต์
+        </p>
+      ) : isMe && view.phase === 'place_camels' ? (
+        <p className="m-0 text-xs text-[var(--text-muted)]">
+          แตะหัวหน้าอูฐของตัวเองเพื่อเลือกสี แล้วแตะช่องที่ไฮไลต์ — วางต่อจากคาราวานสีเดียวกัน
+        </p>
+      ) : null}
+    </section>
+  );
 
   const iWon = Boolean(view.result?.winners.includes(myId));
 
@@ -89,6 +178,7 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
     <GameShell className="ttd-page">
       <GamePlayHeader
         title="Through the Desert"
+        className="ttd-header"
         subtitle={
           <span className="inline-flex flex-wrap items-center gap-2">
             <span>{phaseSubtitle(view)}</span>
@@ -99,6 +189,7 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
         }
         onLeave={onLeave}
         onRestart={onRestart}
+        leaveLabel="short"
       />
 
       <PlayerStatusRail
@@ -107,82 +198,39 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
         seats={rosterSeats}
       />
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-start">
-        <div className="min-w-0 flex-1">
+      <div className="ttd-layout">
+        {supplyPanel}
+
+        <div className="ttd-layout__map min-w-0">
           <ThroughTheDesertBoard
             layout={layoutForBoardSide(view.boardSide)}
             boardSide={view.boardSide}
             smallMap={view.smallMap}
             hexes={view.hexes}
             riderByPlayer={riderByPlayer}
+            myId={myId}
+            selectedLeaderHexId={selectedLeaderHexId}
+            enclosures={view.enclosures}
             legalHexIds={legalHexIds}
             onHexClick={isMe ? onHexClick : undefined}
           />
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col gap-3 md:w-72 lg:w-80">
-          <section className="card space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="m-0 text-sm font-semibold">กองอูฐร่วม</h3>
-              {view.phase === 'place_camels' ? (
-                <span className="text-xs opacity-70">เหลือในตา {view.camelsLeftThisTurn}</span>
-              ) : null}
-            </div>
-            <div className="ttd-supply">
-              {TTD_CAMEL_COLOURS.map((c) => {
-                const count = view.supply[c];
-                const selectable =
-                  isMe &&
-                  ((view.phase === 'place_leaders' &&
-                    view.pendingColourBans.length === 0 &&
-                    view.legalLeaderColours.includes(c)) ||
-                    (view.phase === 'place_camels' &&
-                      Boolean(view.legalCamelHexIdsByColour[c]?.length)) ||
-                    (view.pendingColourBans[0] === myId && !view.bannedColours.includes(c)));
-                const selected = activeColour === c;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    className={cn(
-                      'ttd-supply__chip',
-                      selected && 'ttd-supply__chip--selected',
-                      !selectable && 'ttd-supply__chip--disabled',
-                    )}
-                    disabled={!selectable}
-                    onClick={() => {
-                      if (view.pendingColourBans[0] === myId) {
-                        send({ type: 'ban-colour', colour: c });
-                        return;
-                      }
-                      setSelectedColour(c);
-                    }}
-                    title={TTD_CAMEL_LABEL_TH[c]}
-                  >
-                    <span
-                      className="ttd-supply__swatch"
-                      style={{ background: TTD_CAMEL_HEX[c] }}
-                      aria-hidden
-                    />
-                    <span className="text-[0.65rem]">{TTD_CAMEL_LABEL_TH[c]}</span>
-                    <span className="text-sm font-semibold tabular-nums">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {view.pendingColourBans[0] === myId ? (
-              <p className="m-0 text-xs text-[var(--text-muted)]">
-                แตะสีคาราวานด้านบนเพื่อเลือกสีที่จะไม่ใช้ในเกมนี้
-              </p>
-            ) : null}
-          </section>
-
+        <div className="ttd-layout__dock">
           <section className="card space-y-2">
             <h3 className="m-0 text-sm font-semibold">คะแนนที่เห็นได้</h3>
             <ul className="m-0 list-none space-y-1 p-0 text-sm">
               {view.players.map((p) => (
                 <li key={p.id} className="flex justify-between gap-2">
-                  <PlayerIdentity playerId={p.id} name={p.name} avatarSize={22} />
+                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                    <span
+                      className="ttd-roster-dot"
+                      style={{ background: TTD_RIDER_HEX[p.riderColour] }}
+                      title={TTD_RIDER_LABEL_TH[p.riderColour]}
+                      aria-label={`สีผู้เล่น ${TTD_RIDER_LABEL_TH[p.riderColour]}`}
+                    />
+                    <PlayerIdentity playerId={p.id} name={p.name} avatarSize={22} />
+                  </span>
                   <span className="tabular-nums opacity-90">
                     โอเอซิส {p.oasisPoints}
                     {p.areaPointsPreview > 0 ? ` · พื้นที่ ~${p.areaPointsPreview}` : ''}
@@ -203,25 +251,29 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
           </section>
 
           {isMe && view.phase === 'place_camels' && activeColour ? (
-            <section className="card">
+            <section className="card ttd-layout__hint">
               <p className="m-0 text-sm">
-                เลือกสี <strong>{TTD_CAMEL_LABEL_TH[activeColour]}</strong> แล้วแตะช่องที่ไฮไลต์
+                เลือกคาราวานสี <strong>{TTD_CAMEL_LABEL_TH[activeColour]}</strong> แล้วแตะช่องที่ไฮไลต์
               </p>
+            </section>
+          ) : isMe && view.phase === 'place_camels' ? (
+            <section className="card ttd-layout__hint">
+              <p className="m-0 text-sm">แตะหัวหน้าอูฐของตัวเองเพื่อดูช่องที่วางได้</p>
             </section>
           ) : null}
 
           {!isMe && view.phase !== 'game_over' ? (
-            <section className="card">
+            <section className="card ttd-layout__hint">
               <p className="m-0 text-sm opacity-70">รอผู้เล่นคนอื่น…</p>
             </section>
           ) : null}
 
           {view.endAfterTurn ? (
-            <section className="card">
+            <section className="card ttd-layout__hint">
               <p className="m-0 text-sm text-amber-200">กองอูฐสีหนึ่งหมด — จบหลังจบตานี้</p>
             </section>
           ) : null}
-        </aside>
+        </div>
       </div>
 
       {view.phase === 'game_over' ? (

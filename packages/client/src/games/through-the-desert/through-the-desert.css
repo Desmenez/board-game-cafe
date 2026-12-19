@@ -9,12 +9,70 @@
   --ttd-enclosed: rgba(40, 30, 20, 0.35);
 }
 
+.game-shell__content.ttd-page {
+  max-width: min(1680px, 100%);
+}
+
+@media (min-width: 1440px) {
+
+  .game-shell:has(.player-status-rail) .game-shell__content.ttd-page {
+    max-width: min(1680px, calc(100vw - 19.5rem));
+    width: min(1680px, calc(100vw - 19.5rem));
+    margin-left: 1rem !important;
+    margin-right: 18.5rem !important;
+  }
+
+  .game-shell:has(.player-status-rail[data-edge='top']) .game-shell__content.ttd-page,
+  .game-shell:has(.player-status-rail[data-edge='bottom']) .game-shell__content.ttd-page,
+  .game-shell:has(.player-status-rail[data-edge='left']) .game-shell__content.ttd-page {
+    max-width: min(1680px, calc(100vw - 2rem));
+    width: min(1680px, calc(100vw - 2rem));
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  .game-shell:has(.player-status-rail[data-edge='left']) .game-shell__content.ttd-page {
+    margin-left: 18.5rem !important;
+    margin-right: 1rem !important;
+    max-width: min(1680px, calc(100vw - 19.5rem));
+    width: min(1680px, calc(100vw - 19.5rem));
+  }
+}
+
+.ttd-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ttd-layout__map {
+  display: flex;
+  justify-content: center;
+}
+
+.ttd-layout__dock {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .ttd-layout__dock {
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+    align-items: start;
+  }
+
+  .ttd-layout__hint {
+    grid-column: 1 / -1;
+  }
+}
+
 /*
  * Clear fixed «เชื่อมต่อแล้ว» status pill (bottom ≈ 48px). GameShell’s `pt-4!`
  * wins over padding overrides, so push the header with margin instead.
  */
 .ttd-page > .game-play-header {
   margin-top: 2.75rem;
+  padding-block: 0.7rem;
 }
 
 @media (min-width: 768px) {
@@ -78,9 +136,9 @@
 .ttd-board {
   position: relative;
   width: 100%;
-  max-width: min(100%, 920px);
+  max-width: 100%;
   margin-inline: auto;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 1900 / 1390;
   border-radius: 0.75rem;
   overflow: hidden;
   background:
@@ -91,7 +149,7 @@
 }
 
 .ttd-board--has-art {
-  background-size: cover;
+  background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
 }
@@ -168,6 +226,24 @@
   opacity: 1;
 }
 
+.ttd-hex--overlay.ttd-hex--outline .ttd-hex__shape {
+  fill: color-mix(in oklab, #fff 10%, transparent);
+  stroke: color-mix(in oklab, #fff 55%, #3a2410);
+  stroke-width: 1.4;
+}
+
+.ttd-hex--marked .ttd-hex__shape,
+.ttd-hex--overlay.ttd-hex--marked .ttd-hex__shape {
+  fill: color-mix(in oklab, #e23b3b 52%, transparent);
+  stroke: #ffd0d0;
+  stroke-width: 2.4;
+  opacity: 1;
+}
+
+.ttd-hex__label {
+  pointer-events: none;
+}
+
 .ttd-hex--out {
   pointer-events: none;
 }
@@ -185,6 +261,37 @@
   opacity: 0.72;
 }
 
+.ttd-hex--out.ttd-hex--clickable {
+  pointer-events: auto;
+}
+
+.ttd-hex--overlay.ttd-hex--out.ttd-hex--outline .ttd-hex__shape {
+  fill: color-mix(in oklab, #1a1208 28%, transparent);
+  stroke: color-mix(in oklab, #fff 40%, #3a2410);
+  opacity: 0.9;
+}
+
+.ttd-hex--marked .ttd-hex__shape,
+.ttd-hex--overlay.ttd-hex--marked .ttd-hex__shape,
+.ttd-hex--out.ttd-hex--marked .ttd-hex__shape,
+.ttd-hex--overlay.ttd-hex--out.ttd-hex--marked .ttd-hex__shape {
+  fill: color-mix(in oklab, #e23b3b 58%, transparent);
+  stroke: #ffd0d0;
+  stroke-width: 2.4;
+  opacity: 1;
+}
+
+.ttd-hex--outline .ttd-hex__label {
+  font-size: clamp(0.42rem, 0.72vw, 0.72rem);
+  font-weight: 650;
+  color: #fff8e8;
+  text-shadow:
+    0 1px 2px #1a1208,
+    0 0 4px #1a1208;
+  opacity: 0.96;
+  pointer-events: none;
+}
+
 .ttd-hex--enclosed .ttd-hex__shape {
   fill: color-mix(in oklab, var(--ttd-sand) 40%, #000 60%);
 }
@@ -192,6 +299,69 @@
 .ttd-hex--overlay.ttd-hex--enclosed .ttd-hex__shape {
   fill: color-mix(in oklab, #000 45%, transparent);
   stroke: transparent;
+}
+
+.ttd-hex--owned .ttd-hex__shape,
+.ttd-hex--overlay.ttd-hex--owned .ttd-hex__shape {
+  fill: color-mix(in oklab, var(--ttd-owner) 52%, transparent);
+  stroke: color-mix(in oklab, var(--ttd-owner) 78%, white 10%);
+  stroke-width: 2.2;
+  opacity: 1;
+}
+
+.player-status-rail__seat.ttd-roster-seat--blue {
+  box-shadow: inset 3px 0 #3a6fd8;
+}
+
+.player-status-rail__seat.ttd-roster-seat--green {
+  box-shadow: inset 3px 0 #2f8f4e;
+}
+
+.player-status-rail__seat.ttd-roster-seat--pink {
+  box-shadow: inset 3px 0 #e07a9a;
+}
+
+.player-status-rail__seat.ttd-roster-seat--cream {
+  box-shadow: inset 3px 0 #f0e2c4;
+}
+
+.player-status-rail__seat.ttd-roster-seat--orange {
+  box-shadow: inset 3px 0 #e0893a;
+}
+
+.player-status-rail__seat.ttd-roster-seat--turn.ttd-roster-seat--blue {
+  box-shadow:
+    inset 3px 0 #3a6fd8,
+    0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent-hover) 45%, transparent);
+}
+
+.player-status-rail__seat.ttd-roster-seat--turn.ttd-roster-seat--green {
+  box-shadow:
+    inset 3px 0 #2f8f4e,
+    0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent-hover) 45%, transparent);
+}
+
+.player-status-rail__seat.ttd-roster-seat--turn.ttd-roster-seat--pink {
+  box-shadow:
+    inset 3px 0 #e07a9a,
+    0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent-hover) 45%, transparent);
+}
+
+.player-status-rail__seat.ttd-roster-seat--turn.ttd-roster-seat--cream {
+  box-shadow:
+    inset 3px 0 #f0e2c4,
+    0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent-hover) 45%, transparent);
+}
+
+.player-status-rail__seat.ttd-roster-seat--turn.ttd-roster-seat--orange {
+  box-shadow:
+    inset 3px 0 #e0893a,
+    0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent-hover) 45%, transparent);
 }
 
 .ttd-hex--legal .ttd-hex__shape {
@@ -232,6 +402,43 @@ img.ttd-token-img.ttd-token {
   z-index: 6;
 }
 
+.ttd-leader-owner {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--ttd-owner) 82%, white 8%) 0%,
+    color-mix(in oklab, var(--ttd-owner) 55%, transparent) 38%,
+    transparent 72%
+  );
+  filter: blur(3px);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ttd-leader-owner--selected {
+  filter: blur(4px);
+  opacity: 1;
+  animation: ttd-leader-glow 1.4s ease-in-out infinite;
+}
+
+.ttd-token--water {
+  z-index: 4;
+}
+
+img.ttd-token-img.ttd-token--water,
+.ttd-token-slot.ttd-token--water {
+  height: 100%;
+  object-fit: fill;
+  filter: none;
+}
+
+.ttd-token-slot.ttd-token--water .ttd-water-fallback {
+  width: 72%;
+}
+
 .ttd-token-img {
   display: block;
   width: 100%;
@@ -261,8 +468,21 @@ img.ttd-token-img.ttd-token {
     transition: none;
   }
 
-  .ttd-hex--legal .ttd-hex__shape {
+  .ttd-hex--legal .ttd-hex__shape,
+  .ttd-leader-owner--selected {
     animation: none;
+  }
+}
+
+@keyframes ttd-leader-glow {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
   }
 }
 
@@ -325,13 +545,28 @@ img.ttd-token-img.ttd-token {
   flex-direction: column;
   align-items: center;
   gap: 0.15rem;
-  padding: 0.35rem 0.2rem;
+  padding: 0.4rem 0.3rem;
   border-radius: 0.5rem;
   background: color-mix(in oklab, var(--bg-elevated) 85%, transparent);
   border: 1px solid transparent;
   cursor: pointer;
   font: inherit;
   color: inherit;
+}
+
+.ttd-supply__label {
+  max-width: 100%;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .ttd-supply__label {
+    font-size: 0.62rem;
+    white-space: normal;
+  }
 }
 
 .ttd-supply__chip--selected {
@@ -342,6 +577,10 @@ img.ttd-token-img.ttd-token {
 .ttd-supply__chip--disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.ttd-supply__chip--display {
+  cursor: default;
 }
 
 .ttd-supply__swatch {
@@ -417,4 +656,22 @@ img.ttd-token-img.ttd-token {
   display: grid;
   gap: 0.75rem;
   max-width: 28rem;
+}
+
+.ttd-hex-lab__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 16rem;
+  overflow: auto;
+}
+
+.ttd-hex-lab__chip {
+  border: 1px solid color-mix(in oklab, #e23b3b 55%, transparent);
+  background: color-mix(in oklab, #e23b3b 22%, transparent);
+  color: inherit;
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.72rem;
+  cursor: pointer;
 }
