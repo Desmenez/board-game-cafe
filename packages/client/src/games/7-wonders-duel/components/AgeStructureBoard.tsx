@@ -11,9 +11,9 @@ import {
   swdStructureRowStepY,
   type SevenWondersDuelBoardLayout,
 } from '../boardLayout';
-import { cardPreviewCaption } from '../labels';
 import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
+import { SwdCardHoverCaption } from './SwdCardHoverCaption';
 
 type Props = {
   view: SwdPlayerView;
@@ -184,7 +184,7 @@ export function AgeStructureBoard({
                   preview={
                     <SwdCardFace card={slot.card} size="preview" className="!h-auto !w-full" />
                   }
-                  caption={cardPreviewCaption(slot.card)}
+                  caption={<SwdCardHoverCaption card={slot.card} />}
                 >
                   {tile}
                 </SwdArtPreview>

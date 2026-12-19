@@ -1,11 +1,14 @@
 import { getSwdCard, getSwdProgress, getSwdWonder, type SwdPlayerPublic } from 'shared';
 import { PlayerIdentity } from '../../../components/player-avatar';
 import { cn } from '../../../utils/cn';
-import { swdWonderMetaLine } from '../labels';
+import { swdWonderCostLine, swdWonderMetaLine } from '../labels';
 import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
+import { SwdCardHoverCaption } from './SwdCardHoverCaption';
 import { SwdProgressFace } from './SwdProgressFace';
+import { SwdPlayerResources } from './SwdPlayerResources';
 import { SwdProgressTooltip } from './SwdProgressTooltip';
+import { SwdResourceChips } from './SwdResourceChips';
 import { SwdWonderFace } from './SwdWonderFace';
 
 type Props = {
@@ -42,15 +45,24 @@ export function PlayerTableau({ player, myId, isCurrent, className }: Props) {
         </div>
       </header>
 
+      <SwdPlayerResources player={player} />
+
       <div className="grid grid-cols-2 gap-2">
         {player.wonders.map((w) => {
           const def = getSwdWonder(w.wonderId);
           const meta = swdWonderMetaLine(def);
+          const cost = swdWonderCostLine(def);
           return (
             <SwdArtPreview
               key={w.wonderId}
               preview={<SwdWonderFace wonder={def} size="preview" className="!w-full" />}
-              caption={meta || def.name}
+              caption={
+                <div className="space-y-1">
+                  <p className="font-medium text-white">{def.name}</p>
+                  {meta ? <p>{meta}</p> : null}
+                  {!w.built && cost ? <p>ต้องใช้ {cost}</p> : null}
+                </div>
+              }
             >
               <div className="space-y-1">
                 <SwdWonderFace
@@ -62,6 +74,7 @@ export function PlayerTableau({ player, myId, isCurrent, className }: Props) {
                   imageWidth={180}
                 />
                 {meta ? <p className="truncate text-[0.65rem] text-ink-2">{meta}</p> : null}
+                {!w.built ? <SwdResourceChips resources={def.resourceCost} /> : null}
               </div>
             </SwdArtPreview>
           );
@@ -89,7 +102,7 @@ export function PlayerTableau({ player, myId, isCurrent, className }: Props) {
                 <SwdArtPreview
                   key={card.id}
                   preview={<SwdCardFace card={card} size="preview" />}
-                  caption={card.name}
+                  caption={<SwdCardHoverCaption card={card} />}
                 >
                   <SwdCardFace card={card} size="md" />
                 </SwdArtPreview>

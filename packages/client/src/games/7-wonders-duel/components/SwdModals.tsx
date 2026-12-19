@@ -1,8 +1,9 @@
 import { getSwdCard, type SwdPlayerView } from 'shared';
 import { Button, Dialog, DialogDescription, DialogTitle } from '../../../components/ui';
+import { cn } from '../../../utils/cn';
 import { swdWonderMetaLine } from '../labels';
-import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
+import { SwdResourceChips } from './SwdResourceChips';
 import { SwdProgressFace } from './SwdProgressFace';
 import { SwdProgressTooltip } from './SwdProgressTooltip';
 import { SwdWonderFace } from './SwdWonderFace';
@@ -15,37 +16,64 @@ export function WonderDraftModal({
   onPick: (wonderId: string) => void;
 }) {
   if (view.phase !== 'wonder_draft') return null;
+  const pickNumber = view.draftPickIndex + 1;
+  const round = view.draftPickIndex < 4 ? 1 : 2;
   return (
     <Dialog
       open
       dismissible={false}
       onOpenChange={() => undefined}
       overlayClassName="room-night-dialog-overlay"
-      contentClassName="room-night-dialog max-w-lg"
+      contentClassName="room-night-dialog swd-wonder-draft-dialog"
     >
-      <DialogTitle>เลือก Wonder</DialogTitle>
-      <DialogDescription>
-        {view.canAct ? 'เลือก 1 ชิ้น' : 'รอคู่แข่งเลือก...'} · pick {view.draftPickIndex + 1}/8
-      </DialogDescription>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <DialogTitle>เลือก Wonder</DialogTitle>
+          <DialogDescription>
+            {view.canAct
+              ? `แตะการ์ดเพื่อเลือก 1 จาก ${view.draftOffer.length} ชิ้น`
+              : 'รอคู่แข่งเลือก...'}
+          </DialogDescription>
+        </div>
+        <p className="text-sm tabular-nums text-ink-2">
+          รอบ {round} · ตาที่ {pickNumber}/8
+        </p>
+      </div>
+      <ol
+        className="mt-2.5 flex gap-1"
+        aria-label={`ความคืบหน้าการเลือก Wonder ตาที่ ${pickNumber} จาก 8`}
+      >
+        {Array.from({ length: 8 }, (_, i) => (
+          <li
+            key={i}
+            className={cn(
+              'h-1 flex-1 rounded-full',
+              i < view.draftPickIndex
+                ? 'bg-[var(--color-pear)]'
+                : i === view.draftPickIndex
+                  ? 'bg-[var(--color-pear)]/55'
+                  : 'bg-white/10',
+            )}
+          />
+        ))}
+      </ol>
+      <div className="mt-3 grid grid-cols-2 gap-3">
         {view.draftOffer.map((w) => {
           const meta = swdWonderMetaLine(w);
           return (
             <div key={w.id} className="min-w-0">
-              <SwdArtPreview
-                preview={<SwdWonderFace wonder={w} size="preview" className="!w-full" />}
-                caption={meta || w.name}
-              >
-                <SwdWonderFace
-                  wonder={w}
-                  size="md"
-                  className="!w-full"
-                  dimmed={!view.canAct}
-                  imageWidth={200}
-                  onClick={view.canAct ? () => onPick(w.id) : undefined}
-                />
-              </SwdArtPreview>
-              {meta ? <p className="mt-1 text-[0.65rem] text-ink-2">{meta}</p> : null}
+              <SwdWonderFace
+                wonder={w}
+                size="lg"
+                className="!w-full rounded-lg"
+                dimmed={!view.canAct}
+                imageWidth={360}
+                onClick={view.canAct ? () => onPick(w.id) : undefined}
+              />
+              <div className="mt-1.5 space-y-1 px-0.5">
+                {meta ? <p className="text-xs text-ink-2">{meta}</p> : null}
+                <SwdResourceChips resources={w.resourceCost} />
+              </div>
             </div>
           );
         })}

@@ -1,8 +1,10 @@
-import type { SwdCostBreakdown, SwdPlayerView } from 'shared';
+import { type SwdCostBreakdown, type SwdPlayerView, type SwdWonderDef } from 'shared';
 import { Button } from '../../../components/ui';
-import { cardPreviewCaption, swdWonderMetaLine } from '../labels';
+import { cardPreviewCaption, resourcesFromTrade, swdWonderCostLine, swdWonderMetaLine } from '../labels';
 import { SwdArtPreview } from './SwdArtPreview';
 import { SwdCardFace } from './SwdCardFace';
+import { SwdCardHoverCaption } from './SwdCardHoverCaption';
+import { SwdResourceChips } from './SwdResourceChips';
 import { SwdWonderFace } from './SwdWonderFace';
 
 type Props = {
@@ -49,7 +51,9 @@ export function ActionPanel({
   const slot = view.structure.find((s) => s.slotIndex === selectedSlot);
   const buildCost = selectedSlot != null ? view.buildCosts[selectedSlot] : undefined;
   const wonderCost = selectedWonderId != null ? view.wonderCosts[selectedWonderId] : undefined;
-  const myCoins = view.players.find((p) => p.id === view.myPlayerId)?.coins ?? 0;
+  const me = view.players.find((p) => p.id === view.myPlayerId);
+  const myCoins = me?.coins ?? 0;
+  const selectedWonder = view.myUnbuiltWonders.find((w) => w.id === selectedWonderId);
 
   return (
     <div className="card space-y-3 p-3">
@@ -58,7 +62,7 @@ export function ActionPanel({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <SwdArtPreview
             preview={<SwdCardFace card={slot.card} size="preview" />}
-            caption={cardPreviewCaption(slot.card)}
+            caption={<SwdCardHoverCaption card={slot.card} />}
           >
             <SwdCardFace card={slot.card} size="lg" />
           </SwdArtPreview>
@@ -102,11 +106,14 @@ export function ActionPanel({
           {view.myUnbuiltWonders.map((w) => {
             const selected = selectedWonderId === w.id;
             const meta = swdWonderMetaLine(w);
+            const cost = swdWonderCostLine(w);
             return (
               <div key={w.id} className="min-w-0">
                 <SwdArtPreview
                   preview={<SwdWonderFace wonder={w} size="preview" className="!w-full" />}
-                  caption={meta || w.name}
+                  caption={
+                    <WonderPreviewCaption wonder={w} meta={meta} cost={cost} />
+                  }
                 >
                   <SwdWonderFace
                     wonder={w}
@@ -118,10 +125,30 @@ export function ActionPanel({
                   />
                 </SwdArtPreview>
                 {meta ? <p className="mt-1 truncate text-[0.65rem] text-ink-2">{meta}</p> : null}
+                <SwdResourceChips className="mt-1" resources={w.resourceCost} />
               </div>
             );
           })}
         </div>
+        {selectedWonder ? (
+          <div className="space-y-1.5 rounded-md border border-white/10 bg-black/15 p-2">
+            <p className="text-xs font-medium">{selectedWonder.name}</p>
+            <div className="space-y-1">
+              <p className="text-[0.65rem] text-ink-2">ต้องใช้</p>
+              <SwdResourceChips resources={selectedWonder.resourceCost} />
+            </div>
+            {wonderCost ? (
+              wonderCost.total === 0 ? (
+                <p className="text-xs text-ink-2">มีทรัพยากรครบ สร้างได้ฟรี</p>
+              ) : (
+                <div className="space-y-1">
+                  <p className="text-[0.65rem] text-ink-2">ยังขาด ต้องซื้อ</p>
+                  <SwdResourceChips resources={resourcesFromTrade(wonderCost.tradeByResource)} />
+                </div>
+              )
+            ) : null}
+          </div>
+        ) : null}
         <CostLine label="Wonder" cost={wonderCost} />
         <Button
           type="button"
@@ -135,6 +162,24 @@ export function ActionPanel({
           สร้าง Wonder
         </Button>
       </div>
+    </div>
+  );
+}
+
+function WonderPreviewCaption({
+  wonder,
+  meta,
+  cost,
+}: {
+  wonder: SwdWonderDef;
+  meta: string;
+  cost: string;
+}) {
+  return (
+    <div className="space-y-1">
+      <p className="font-medium text-white">{wonder.name}</p>
+      {meta ? <p>{meta}</p> : null}
+      {cost ? <p>ต้องใช้ {cost}</p> : null}
     </div>
   );
 }

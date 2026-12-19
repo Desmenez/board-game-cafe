@@ -14,6 +14,7 @@ import {
 } from './components/SwdModals';
 import { SWD_GAME_OVER_TITLE_ID, SwdGameOverBody } from './components/SwdGameOverBody';
 import { SwdBoardFrame } from './components/SwdBoardFrame';
+import './7-wonders-duel.css';
 
 type Props = {
   gameState: SwdPlayerView;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../../utils/cn';
 
@@ -11,6 +11,10 @@ type Props = {
   children: ReactNode;
 };
 
+const PREVIEW_W = 232;
+const GAP = 12;
+const EDGE = 8;
+
 /**
  * Hover (desktop) / long-press (touch) enlarges art so costs and chain icons are readable.
  */
@@ -18,20 +22,21 @@ export function SwdArtPreview({ preview, caption, className, children }: Props) 
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const anchorRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const longPressRef = useRef<number | null>(null);
 
   const placeNearAnchor = useCallback(() => {
     const el = anchorRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const previewW = 240;
-    const previewH = 360;
-    let x = rect.right + 12;
+    const previewW = previewRef.current?.offsetWidth ?? PREVIEW_W;
+    const previewH = previewRef.current?.offsetHeight ?? 360;
+    let x = rect.right + GAP;
     let y = rect.top;
-    if (x + previewW > window.innerWidth - 8) x = rect.left - previewW - 12;
-    if (x < 8) x = Math.max(8, (window.innerWidth - previewW) / 2);
-    if (y + previewH > window.innerHeight - 8) y = window.innerHeight - previewH - 8;
-    if (y < 8) y = 8;
+    if (x + previewW > window.innerWidth - EDGE) x = rect.left - previewW - GAP;
+    if (x < EDGE) x = Math.max(EDGE, (window.innerWidth - previewW) / 2);
+    if (y + previewH > window.innerHeight - EDGE) y = window.innerHeight - previewH - EDGE;
+    if (y < EDGE) y = EDGE;
     setPos({ x, y });
   }, []);
 
@@ -47,6 +52,11 @@ export function SwdArtPreview({ preview, caption, className, children }: Props) 
     }
     setOpen(false);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    placeNearAnchor();
+  }, [open, caption, placeNearAnchor]);
 
   useEffect(() => () => hide(), [hide]);
 
@@ -69,7 +79,8 @@ export function SwdArtPreview({ preview, caption, className, children }: Props) 
       {open
         ? createPortal(
             <div
-              className="pointer-events-none fixed z-[80] w-[12.5rem] rounded-lg border border-white/20 bg-slate-950/95 p-2 shadow-2xl"
+              ref={previewRef}
+              className="pointer-events-none fixed z-[80] w-[14.5rem] rounded-lg border border-white/20 bg-slate-950/95 p-2 shadow-2xl"
               style={{ left: pos.x, top: pos.y }}
               role="presentation"
             >

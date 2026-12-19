@@ -103,11 +103,22 @@ export function SwdWonderFace({
         </div>
       ) : null}
       {artOk && !faceDown ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-black/80 via-black/45 to-transparent px-1.5 pb-1 pt-4">
+        <div
+          className={cn(
+            'pointer-events-none absolute inset-x-0 bottom-0 z-[1] bg-gradient-to-t from-black/80 via-black/45 to-transparent',
+            resolvedSize === 'lg' || resolvedSize === 'preview'
+              ? 'px-2.5 pb-1.5 pt-6'
+              : 'px-1.5 pb-1 pt-4',
+          )}
+        >
           <span
             className={cn(
               'block truncate font-semibold leading-tight text-white drop-shadow',
-              resolvedSize === 'sm' ? 'text-[0.6rem]' : 'text-[0.7rem]',
+              resolvedSize === 'sm'
+                ? 'text-[0.6rem]'
+                : resolvedSize === 'lg' || resolvedSize === 'preview'
+                  ? 'text-sm'
+                  : 'text-[0.7rem]',
             )}
           >
             {wonder.name}
