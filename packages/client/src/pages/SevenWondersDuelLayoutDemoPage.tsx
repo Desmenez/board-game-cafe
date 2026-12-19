@@ -7,11 +7,16 @@ import {
   type SwdPlayerView,
 } from 'shared';
 import { Button, Slider } from '../components/ui';
+import { ActionPanel } from '../games/7-wonders-duel/components/ActionPanel';
+import { AgeStructureBoard } from '../games/7-wonders-duel/components/AgeStructureBoard';
+import { PlayerTableau } from '../games/7-wonders-duel/components/PlayerTableau';
 import { SwdBoardFrame } from '../games/7-wonders-duel/components/SwdBoardFrame';
 import { SwdProgressFace } from '../games/7-wonders-duel/components/SwdProgressFace';
 import { SwdProgressTooltip } from '../games/7-wonders-duel/components/SwdProgressTooltip';
+import { SwdTopBar } from '../games/7-wonders-duel/components/SwdTopBar';
 import { SwdWonderFace } from '../games/7-wonders-duel/components/SwdWonderFace';
 import { swdWonderMetaLine } from '../games/7-wonders-duel/labels';
+import { buildSwdPlayLayoutMock } from '../games/7-wonders-duel/mockPlayView';
 import {
   DEFAULT_SWD_LAYOUT,
   SWD_CONFLICT_POSITIONS,
@@ -20,6 +25,7 @@ import {
   type SwdConflictPos,
   type SwdLootPos,
 } from '../games/7-wonders-duel/boardLayout';
+import { cn } from '../utils/cn';
 
 type ScalarField =
   | 'originLeft'
@@ -308,12 +314,20 @@ export function SevenWondersDuelLayoutDemoPage() {
   const [copied, setCopied] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [showBoardGuides, setShowBoardGuides] = useState(true);
+  const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
+  const [selectedWonderId, setSelectedWonderId] = useState<string | null>(null);
 
   const bounds = useMemo(() => targetBounds(target), [target]);
   const view = useMemo(
     () => mockView(age, conflictPawn, takenLoot, seatIndex),
     [age, conflictPawn, takenLoot, seatIndex],
   );
+  const playView = useMemo(
+    () => buildSwdPlayLayoutMock({ age: 3, conflictPawn: 4, seatIndex: 1 }),
+    [],
+  );
+  const playMe = playView.players.find((p) => p.id === playView.myPlayerId)!;
+  const playOpponent = playView.players.find((p) => p.id !== playView.myPlayerId)!;
 
   const updateValue = useCallback(
     (value: number) => setLayout((current) => withTarget(current, target, value)),
@@ -343,7 +357,7 @@ export function SevenWondersDuelLayoutDemoPage() {
 
   return (
     <div className="page app-night-page min-h-dvh p-4 md:p-6">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs opacity-60">
@@ -352,7 +366,7 @@ export function SevenWondersDuelLayoutDemoPage() {
               </Link>{' '}
               · 7 Wonders Duel layout lab
             </p>
-            <h1 className="text-xl font-semibold">Board layout · Copy JSON</h1>
+            <h1 className="text-xl font-semibold">Play layout + board overlay lab</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={copyLayout}>
@@ -368,6 +382,66 @@ export function SevenWondersDuelLayoutDemoPage() {
           </div>
         </header>
 
+        <section
+          id="swd-play-layout-preview"
+          className="space-y-2 rounded-xl border border-amber-500/30 bg-slate-950/40 p-2 sm:p-3"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+            <div>
+              <h2 className="text-sm font-semibold text-amber-100">3-column play layout preview</h2>
+              <p className="text-xs text-ink-2">
+                Age III mock with stacked built cards, 4 wonders/side, top military/progress bar.
+              </p>
+            </div>
+          </div>
+          <SwdTopBar view={playView} />
+          <div
+            className={cn(
+              'grid gap-2',
+              'lg:grid-cols-[minmax(15rem,1fr)_minmax(20rem,1.25fr)_minmax(15rem,1fr)]',
+              'xl:grid-cols-[minmax(16rem,1fr)_minmax(22rem,1.35fr)_minmax(16rem,1fr)]',
+            )}
+          >
+            <PlayerTableau player={playOpponent} myId={playView.myPlayerId} isCurrent={false} />
+            <div className="flex min-w-0 flex-col gap-2">
+              <div className="mx-auto w-fit rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 text-center text-xs font-medium text-amber-100">
+                ยุค {playView.age} · ตาของคุณ
+              </div>
+              <section className="overflow-visible rounded-xl border border-white/10 bg-[radial-gradient(ellipse_at_center,#1e293b_0%,#0f172a_75%)] px-1.5 py-2 sm:px-2">
+                <AgeStructureBoard
+                  view={playView}
+                  selectedSlot={selectedSlot}
+                  onSelectSlot={setSelectedSlot}
+                  hideAgeLabel
+                  maxPyramidHeight={320}
+                />
+              </section>
+              <ActionPanel
+                view={playView}
+                selectedSlot={selectedSlot}
+                selectedWonderId={selectedWonderId}
+                onSelectWonder={setSelectedWonderId}
+                compact
+                onBuild={() => setSelectedSlot(null)}
+                onDiscard={() => setSelectedSlot(null)}
+                onWonder={() => {
+                  setSelectedSlot(null);
+                  setSelectedWonderId(null);
+                }}
+              />
+            </div>
+            <PlayerTableau
+              player={playMe}
+              myId={playView.myPlayerId}
+              isCurrent
+              selectableWonderIds={playView.myUnbuiltWonders.map((w) => w.id)}
+              selectedWonderId={selectedWonderId}
+              onSelectWonder={setSelectedWonderId}
+            />
+          </div>
+        </section>
+
+        <h2 className="text-sm font-semibold text-ink-2">Printed board overlay lab</h2>
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
           <aside className="card space-y-3 p-3">
             <label className="block text-xs">
@@ -548,6 +622,7 @@ export function SevenWondersDuelLayoutDemoPage() {
               layout={layout}
               showLabels={showLabels}
               showBoardGuides={showBoardGuides}
+              mode="lab"
             />
 
             <section className="card space-y-2 p-3">
