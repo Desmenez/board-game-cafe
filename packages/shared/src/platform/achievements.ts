@@ -874,6 +874,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797676186/sea-salt-and-paper-chip',
     plate2: 'v1797676187/sea-salt-and-paper-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('abracawhat', 'Abracada…What?', 'จอมเวทสายเดา!', {
+    icon: 'v1797697424/abracawhat-icon',
+    plate1: 'v1797697427/abracawhat-plate-1',
+    chip: 'v1797697430/abracawhat-chip',
+    plate2: 'v1797697434/abracawhat-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

@@ -3,6 +3,10 @@ import type { GameResult } from '../../platform/game.js';
 /** Spell rank 1–8 — count in deck: rank r appears r times (36 total) */
 export type AbracaSpellRank = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
+/** Official Abracada…What? magic die faces (values 1–3 only) */
+export const ABRACA_MAGIC_DIE_FACES = [1, 1, 2, 2, 3, 3] as const;
+export type AbracaMagicDieValue = (typeof ABRACA_MAGIC_DIE_FACES)[number];
+
 export type AbracaAction =
   | { type: 'cast_spell'; spellRank: AbracaSpellRank }
   | { type: 'end_turn' }
@@ -15,6 +19,39 @@ export interface AbracaPublicPlayer {
   /** 0–7 = below floors; 8 = won */
   towerFloor: number;
   handSize: number;
+}
+
+export type AbracaRoundEndReason = 'empty_hand' | 'knockout' | 'knockout_sole';
+
+export interface AbracaRoundSummaryPlayer {
+  id: string;
+  name: string;
+  baseDelta: number;
+  secretDelta: number;
+  totalDelta: number;
+  newTowerFloor: number;
+  remainingLife: number;
+}
+
+export interface AbracaRoundSummary {
+  roundNo: number;
+  reason: AbracaRoundEndReason;
+  reasonLabel: string;
+  players: AbracaRoundSummaryPlayer[];
+}
+
+export type AbracaMotionKind = 'cast' | 'fail' | 'draw';
+
+export interface AbracaMotionMove {
+  kind: AbracaMotionKind;
+  playerId: string;
+  spellRank?: AbracaSpellRank;
+  count?: number;
+}
+
+export interface AbracaMotionEvent {
+  seq: number;
+  moves: AbracaMotionMove[];
 }
 
 export interface AbracaPlayerView {
@@ -41,11 +78,14 @@ export interface AbracaPlayerView {
   lastEvent: string;
   gameResult?: GameResult;
   /** Shown once for dice animation (Ancient Dragon / Sweet Dream / fail spell 1) */
-  lastDieRoll: { value: 1 | 2 | 3 | 4 | 5 | 6; context: AbracaDieContext } | null;
+  lastDieRoll: { value: AbracaMagicDieValue; context: AbracaDieContext } | null;
   /** Secret stones you took this round (ranks) — only you see */
   mySecretRanks: number[];
   /** ผลล่าสุดของการร่ายสเปลล์ (ทายถูก/ผิด) — ล้างเมื่อเริ่มรอบใหม่ */
   lastSpellReveal: AbracaSpellReveal | null;
+  /** สรุปรอบล่าสุด — เก็บไว้ให้ดูระหว่างรอบถัดไป (dismiss ฝั่ง client) */
+  lastRoundSummary: AbracaRoundSummary | null;
+  motion?: AbracaMotionEvent;
 }
 
 export type AbracaDieContext = 'dragon_success' | 'dragon_fail' | 'sweet_dream' | 'generic';
@@ -69,7 +109,7 @@ export type AbracaSpellReveal =
       playerId: string;
       spellRank: 1;
       outcome: 'fail_dragon';
-      dragonDamage: number;
+      dragonDamage: AbracaMagicDieValue;
     }
   | {
       seq: number;

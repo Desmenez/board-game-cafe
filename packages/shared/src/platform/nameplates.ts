@@ -119,6 +119,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   saboteur: 'Saboteur',
   '13-clues': '13 Clues',
   'sea-salt-and-paper': 'Sea Salt & Paper',
+  abracawhat: 'Abracada…What?',
 };
 
 export interface NameplateSection {
