@@ -1,14 +1,19 @@
 import type {
   AbracaAction,
   AbracaDieContext,
+  AbracaMagicDieValue,
+  AbracaMotionEvent,
+  AbracaMotionMove,
   AbracaPlayerView,
+  AbracaRoundEndReason,
+  AbracaRoundSummary,
   AbracaSpellRank,
   AbracaSpellReveal,
   GameDefinition,
   GameResult,
   Player,
 } from 'shared';
-import { GAME_THUMBNAIL_BY_ID } from 'shared';
+import { ABRACA_MAGIC_DIE_FACES, GAME_THUMBNAIL_BY_ID } from 'shared';
 import { GameActionRejectedError } from '../../game-action-rejected.js';
 
 const TARGET_TOWER = 8 as const;
@@ -41,8 +46,10 @@ function buildFullStoneBag(): number[] {
   return bag;
 }
 
-function rollD6(): 1 | 2 | 3 | 4 | 5 | 6 {
-  return (1 + Math.floor(Math.random() * 6)) as 1 | 2 | 3 | 4 | 5 | 6;
+/** Official Abracada…What? magic die: faces [1,1,2,2,3,3] */
+function rollMagicDie(): AbracaMagicDieValue {
+  const i = Math.floor(Math.random() * ABRACA_MAGIC_DIE_FACES.length);
+  return ABRACA_MAGIC_DIE_FACES[i]!;
 }
 
 function clampLife(n: number): number {
@@ -68,15 +75,18 @@ interface AbracaState {
   lastCastRank: number | null;
   successfulCastsThisTurn: number;
   subPhase: 'normal' | 'pick_secret';
-  lastDieRoll: { value: 1 | 2 | 3 | 4 | 5 | 6; context: AbracaDieContext } | null;
+  lastDieRoll: { value: AbracaMagicDieValue; context: AbracaDieContext } | null;
   lastEvent: string;
   result: GameResult | null;
   /** Index of player who took the last turn (for next round starter) */
   lastTurnPlayerIndex: number;
   /** Tower movement applied last round — tiebreak at game end */
   lastRoundDeltas: Record<string, number> | null;
+  lastRoundSummary: AbracaRoundSummary | null;
   lastSpellReveal: AbracaSpellReveal | null;
   spellRevealSeq: number;
+  motion: AbracaMotionEvent | undefined;
+  motionSeq: number;
 }
 
 function idxRight(order: string[], pid: string): number {
@@ -110,12 +120,32 @@ function countRank(hand: readonly number[], rank: number): number {
   return hand.filter((x) => x === rank).length;
 }
 
+function pushMotion(s: AbracaState, moves: AbracaMotionMove[]): void {
+  s.motionSeq += 1;
+  s.motion = { seq: s.motionSeq, moves };
+}
+
 function pushSpellReveal<O extends Omit<AbracaSpellReveal, 'seq'>>(
   s: AbracaState,
   reveal: O,
 ): void {
   s.spellRevealSeq += 1;
   s.lastSpellReveal = { ...reveal, seq: s.spellRevealSeq } as AbracaSpellReveal;
+}
+
+function refillHand(s: AbracaState, playerId: string): number {
+  const hand = s.hands[playerId] ?? (s.hands[playerId] = []);
+  let drawn = 0;
+  while (hand.length < HAND_SIZE && s.drawPile.length > 0) {
+    const c = s.drawPile.pop();
+    if (c === undefined) break;
+    hand.push(c);
+    drawn += 1;
+  }
+  if (drawn > 0) {
+    pushMotion(s, [{ kind: 'draw', playerId, count: drawn }]);
+  }
+  return drawn;
 }
 
 function setupRound(s: AbracaState): void {
@@ -135,6 +165,7 @@ function setupRound(s: AbracaState): void {
   s.lastDieRoll = null;
   s.lastSpellReveal = null;
   s.spellRevealSeq = 0;
+  // Keep lastRoundSummary / lastRoundDeltas so clients can show the prior round.
 
   for (const id of s.playerOrder) {
     s.hands[id] = [];
@@ -144,7 +175,7 @@ function setupRound(s: AbracaState): void {
   for (const id of s.playerOrder) {
     for (let k = 0; k < HAND_SIZE; k += 1) {
       const c = s.drawPile.pop();
-      if (c !== undefined) s.hands[id].push(c);
+      if (c !== undefined) s.hands[id]!.push(c);
     }
   }
 
@@ -182,39 +213,49 @@ function endRoundAndMaybeGame(
 ): void {
   const { kind, winnerId } = opts;
   const n = s.playerOrder.length;
-  const deltas: Record<string, number> = Object.fromEntries(s.playerOrder.map((id) => [id, 0]));
+  const remainingLife: Record<string, number> = Object.fromEntries(
+    s.playerOrder.map((id) => [id, s.life[id] ?? 0]),
+  );
 
-  /** ผู้ที่เลือดหมดไม่ได้คะแนนจาก secret stone (กติกากล่อง) */
-  const secretBonus = (pid: string) => {
-    if ((s.life[pid] ?? 0) <= 0) return 0;
-    if (kind === 'empty_hand' && pid !== winnerId) return 0;
-    return s.secretHeld[pid]?.length ?? 0;
-  };
+  const rows: Array<{
+    id: string;
+    baseDelta: number;
+    secretDelta: number;
+  }> = [];
 
-  if (kind === 'empty_hand') {
-    for (const id of s.playerOrder) {
+  for (const id of s.playerOrder) {
+    const lifeLeft = remainingLife[id] ?? 0;
+    const secrets = s.secretHeld[id]?.length ?? 0;
+    let baseDelta = 0;
+    let secretDelta = 0;
+
+    if (kind === 'empty_hand') {
       if (id === winnerId) {
-        deltas[id] = 3 + secretBonus(id);
-      } else {
-        deltas[id] = 0;
-        s.life[id] = 0;
+        baseDelta = 3;
+        secretDelta = secrets;
+      } else if (lifeLeft > 0) {
+        baseDelta = 0;
+        secretDelta = secrets;
       }
+    } else if (opts.soleLoserId) {
+      if (id !== opts.soleLoserId && lifeLeft > 0) {
+        baseDelta = 1;
+        secretDelta = secrets;
+      }
+    } else if (id === winnerId) {
+      baseDelta = 3;
+      secretDelta = secrets;
+    } else if (lifeLeft > 0) {
+      baseDelta = 1;
+      secretDelta = secrets;
     }
-  } else if (opts.soleLoserId) {
-    const sole = opts.soleLoserId;
-    for (const id of s.playerOrder) {
-      if (id === sole) deltas[id] = 0;
-      else if ((s.life[id] ?? 0) > 0) deltas[id] = 1 + secretBonus(id);
-      else deltas[id] = 0;
-    }
-  } else {
-    const w = winnerId;
-    for (const id of s.playerOrder) {
-      if (id === w) deltas[id] = 3 + secretBonus(id);
-      else if ((s.life[id] ?? 0) > 0) deltas[id] = 1 + secretBonus(id);
-      else deltas[id] = 0;
-    }
+
+    rows.push({ id, baseDelta, secretDelta });
   }
+
+  const deltas: Record<string, number> = Object.fromEntries(
+    rows.map((r) => [r.id, r.baseDelta + r.secretDelta]),
+  );
 
   s.lastRoundDeltas = { ...deltas };
 
@@ -222,43 +263,71 @@ function endRoundAndMaybeGame(
     s.tower[id] = Math.min(TARGET_TOWER, (s.tower[id] ?? 0) + (deltas[id] ?? 0));
   }
 
+  let reason: AbracaRoundEndReason;
+  let reasonLabel: string;
+  if (kind === 'empty_hand') {
+    reason = 'empty_hand';
+    reasonLabel = `${s.playerNames[winnerId] ?? winnerId} ใช้หินหมดมือ`;
+  } else if (opts.soleLoserId) {
+    reason = 'knockout_sole';
+    reasonLabel = `${s.playerNames[opts.soleLoserId] ?? opts.soleLoserId} หมดเลือดเพียงลำพัง`;
+  } else {
+    reason = 'knockout';
+    reasonLabel = `${s.playerNames[winnerId] ?? winnerId} ทำให้มีผู้หมดเลือด`;
+  }
+
+  s.lastRoundSummary = {
+    roundNo: s.roundNo,
+    reason,
+    reasonLabel,
+    players: rows.map((r) => ({
+      id: r.id,
+      name: s.playerNames[r.id] ?? r.id,
+      baseDelta: r.baseDelta,
+      secretDelta: r.secretDelta,
+      totalDelta: deltas[r.id] ?? 0,
+      newTowerFloor: s.tower[r.id] ?? 0,
+      remainingLife: remainingLife[r.id] ?? 0,
+    })),
+  };
+
   const leaders = s.playerOrder.filter((id) => (s.tower[id] ?? 0) >= TARGET_TOWER);
   if (leaders.length > 0) {
     const ld = s.lastRoundDeltas ?? deltas;
     let winnersList: string[];
-    let reason: string;
+    let gameReason: string;
     if (leaders.length === 1) {
       const w = leaders[0]!;
       winnersList = [w];
-      reason = `${s.playerNames[w] ?? w} ถึงชั้น ${TARGET_TOWER} ก่อน`;
+      gameReason = `${s.playerNames[w] ?? w} ถึงชั้น ${TARGET_TOWER} ก่อน`;
     } else {
       const maxDelta = Math.max(...leaders.map((id) => ld[id] ?? 0));
       const topByDelta = leaders.filter((id) => (ld[id] ?? 0) === maxDelta);
       if (topByDelta.length === 1) {
         const w = topByDelta[0]!;
         winnersList = [w];
-        reason = `หลายคนถึงชั้น ${TARGET_TOWER} — ผู้ได้แต้มขึ้นหอมากที่สุดในรอบนี้ชนะ`;
+        gameReason = `หลายคนถึงชั้น ${TARGET_TOWER} — ผู้ได้แต้มขึ้นหอมากที่สุดในรอบนี้ชนะ`;
       } else {
-        const maxLife = Math.max(...topByDelta.map((id) => s.life[id] ?? 0));
-        const topByLife = topByDelta.filter((id) => (s.life[id] ?? 0) === maxLife);
+        const maxLife = Math.max(...topByDelta.map((id) => remainingLife[id] ?? 0));
+        const topByLife = topByDelta.filter((id) => (remainingLife[id] ?? 0) === maxLife);
         if (topByLife.length === 1) {
           const w = topByLife[0]!;
           winnersList = [w];
-          reason = `หลายคนถึงชั้น ${TARGET_TOWER} — ตัดสินจากเลือดที่เหลือ`;
+          gameReason = `หลายคนถึงชั้น ${TARGET_TOWER} — ตัดสินจากเลือดที่เหลือ`;
         } else {
           winnersList = [...topByLife];
-          reason = `หลายคนถึงชั้น ${TARGET_TOWER} — แต้มรอบและเลือดเท่ากัน · แชร์ชัยชนะ`;
+          gameReason = `หลายคนถึงชั้น ${TARGET_TOWER} — แต้มรอบและเลือดเท่ากัน · แชร์ชัยชนะ`;
         }
       }
     }
     s.phase = 'game_over';
-    s.result = { winners: winnersList, reason };
-    s.lastEvent = reason;
+    s.result = { winners: winnersList, reason: gameReason };
+    s.lastEvent = gameReason;
     return;
   }
 
   s.roundNo += 1;
-  /** Next round: first player = ซ้ายของผู้ที่กำลังเป็นตอนจบรอบ (กติกา: ต่อจากเทิร์นสุดท้ายของรอบที่แล้ว) */
+  /** Next round: first player = left of whoever took the last turn */
   s.roundStartTurnIndex = (s.currentTurnIndex + 1) % n;
   setupRound(s);
   if (kind === 'empty_hand') {
@@ -270,11 +339,14 @@ function endRoundAndMaybeGame(
   }
 }
 
-function checkRoundEndAfterKnockout(s: AbracaState, casterId: string): void {
-  if (s.phase !== 'playing') return;
+/**
+ * @returns true if the round or game ended (do NOT refill / advance turn)
+ */
+function checkRoundEndAfterKnockout(s: AbracaState, casterId: string): boolean {
+  if (s.phase !== 'playing') return true;
 
   const dead = s.playerOrder.filter((id) => (s.life[id] ?? 0) <= 0);
-  if (dead.length === 0) return;
+  if (dead.length === 0) return false;
 
   const casterAlive = (s.life[casterId] ?? 0) > 0;
   const survivors = s.playerOrder.filter((id) => (s.life[id] ?? 0) > 0);
@@ -286,19 +358,32 @@ function checkRoundEndAfterKnockout(s: AbracaState, casterId: string): void {
       winnerId: casterId,
       soleLoserId: casterId,
     });
-    return;
+    return true;
   }
 
   /** ผู้ร่ายยังมีเลือด = เป็นผู้ “โจมตีจนรอบจบ” ได้ +3 */
   if (casterAlive) {
     endRoundAndMaybeGame(s, { kind: 'knockout', winnerId: casterId });
-    return;
+    return true;
   }
 
   /** กรณีหายาก: ผู้ร่ายตายไปแล้วแต่มีผู้รอด — ผู้รอดคนสุดท้ายชนะรอบ */
   if (survivors.length === 1) {
     endRoundAndMaybeGame(s, { kind: 'knockout', winnerId: survivors[0]! });
+    return true;
   }
+
+  return false;
+}
+
+/** End turn after fail / end_turn: empty hand wins before refill; else refill then advance. */
+function finishTurnOrEmptyHand(s: AbracaState, playerId: string): void {
+  if ((s.hands[playerId]?.length ?? 0) === 0) {
+    endRoundAndMaybeGame(s, { kind: 'empty_hand', winnerId: playerId });
+    return;
+  }
+  refillHand(s, playerId);
+  advanceToNextTurn(s);
 }
 
 function resolveSpellEffect(s: AbracaState, casterId: string, rank: AbracaSpellRank): void {
@@ -307,7 +392,7 @@ function resolveSpellEffect(s: AbracaState, casterId: string, rank: AbracaSpellR
 
   switch (rank) {
     case 1: {
-      const v = rollD6();
+      const v = rollMagicDie();
       s.lastDieRoll = { value: v, context: 'dragon_success' };
       for (const id of others) loseLife(s, id, v);
       s.lastEvent = `${s.playerNames[casterId]} ร่ายมังกรโบราณ — ทอยได้ ${v} — ผู้อื่นเสียเลือดคนละ ${v}`;
@@ -319,7 +404,7 @@ function resolveSpellEffect(s: AbracaState, casterId: string, rank: AbracaSpellR
       s.lastEvent = `${s.playerNames[casterId]} ร่ายนักเดินทางแห่งความมืด`;
       break;
     case 3: {
-      const v = rollD6();
+      const v = rollMagicDie();
       s.lastDieRoll = { value: v, context: 'sweet_dream' };
       gainLife(s, casterId, v);
       s.lastEvent = `${s.playerNames[casterId]} ร่ายความฝันหวาน — ฟื้นฟู ${v} (สูงสุด ${MAX_LIFE})`;
@@ -396,6 +481,13 @@ function toView(s: AbracaState, viewerId: string): AbracaPlayerView {
     lastDieRoll: s.lastDieRoll,
     mySecretRanks: [...(s.secretHeld[viewerId] ?? [])],
     lastSpellReveal: s.lastSpellReveal,
+    lastRoundSummary: s.lastRoundSummary
+      ? {
+          ...s.lastRoundSummary,
+          players: s.lastRoundSummary.players.map((p) => ({ ...p })),
+        }
+      : null,
+    motion: s.motion,
   };
 }
 
@@ -424,8 +516,11 @@ function setupInitial(players: Player[]): AbracaState {
     result: null,
     lastTurnPlayerIndex: 0,
     lastRoundDeltas: null,
+    lastRoundSummary: null,
     lastSpellReveal: null,
     spellRevealSeq: 0,
+    motion: undefined,
+    motionSeq: 0,
   };
   setupRound(s);
   s.lastEvent = 'เริ่มเกม — ดูมือของผู้อื่นเท่านั้น (คุณมองไม่เห็นมือตัวเอง)';
@@ -443,8 +538,10 @@ function onAction(s: AbracaState, playerId: string, action: AbracaAction): Abrac
       throw new GameActionRejectedError('ต้องเลือก Secret stone ก่อน');
     if (s.successfulCastsThisTurn < 1)
       throw new GameActionRejectedError('ต้องร่ายเวทสำเร็จอย่างน้อยหนึ่งครั้งก่อนจบเทิร์น');
-    advanceToNextTurn(s);
-    s.lastEvent = `สิ้นเทิร์น — ถึงตา ${s.playerNames[s.playerOrder[s.currentTurnIndex]!]}`;
+    finishTurnOrEmptyHand(s, playerId);
+    if (s.phase === 'playing') {
+      s.lastEvent = `สิ้นเทิร์น — ถึงตา ${s.playerNames[s.playerOrder[s.currentTurnIndex]!]}`;
+    }
     return s;
   }
 
@@ -479,8 +576,12 @@ function onAction(s: AbracaState, playerId: string, action: AbracaAction): Abrac
         spellRank: rank as AbracaSpellRank,
         chainRequiredRank: s.lastCastRank,
       });
+      pushMotion(s, [{ kind: 'fail', playerId, spellRank: rank as AbracaSpellRank }]);
       s.lastEvent = `${s.playerNames[playerId]} พยายามร่ายเลขต่ำกว่าลำดับ — เสียเลือด 1`;
-      advanceToNextTurn(s);
+      const ended = checkRoundEndAfterKnockout(s, playerId);
+      if (!ended) {
+        finishTurnOrEmptyHand(s, playerId);
+      }
       return s;
     }
 
@@ -488,7 +589,7 @@ function onAction(s: AbracaState, playerId: string, action: AbracaAction): Abrac
     const has = countRank(hand, rank) >= 1;
     if (!has) {
       if (rank === 1) {
-        const v = rollD6();
+        const v = rollMagicDie();
         s.lastDieRoll = { value: v, context: 'dragon_fail' };
         loseLife(s, playerId, v);
         pushSpellReveal(s, {
@@ -497,6 +598,7 @@ function onAction(s: AbracaState, playerId: string, action: AbracaAction): Abrac
           spellRank: 1,
           dragonDamage: v,
         });
+        pushMotion(s, [{ kind: 'fail', playerId, spellRank: 1 }]);
         s.lastEvent = `${s.playerNames[playerId]} ร่ายมังกรไม่สำเร็จ — ทอยได้ ${v} เสียเลือด ${v}`;
       } else {
         loseLife(s, playerId, 1);
@@ -506,11 +608,12 @@ function onAction(s: AbracaState, playerId: string, action: AbracaAction): Abrac
           playerId,
           spellRank: rank as AbracaSpellRank,
         });
+        pushMotion(s, [{ kind: 'fail', playerId, spellRank: rank as AbracaSpellRank }]);
         s.lastEvent = `${s.playerNames[playerId]} ร่ายไม่สำเร็จ — เสียเลือด 1`;
       }
-      checkRoundEndAfterKnockout(s, playerId);
-      if (s.phase === 'playing') {
-        advanceToNextTurn(s);
+      const ended = checkRoundEndAfterKnockout(s, playerId);
+      if (!ended) {
+        finishTurnOrEmptyHand(s, playerId);
       }
       return s;
     }
@@ -524,15 +627,18 @@ function onAction(s: AbracaState, playerId: string, action: AbracaAction): Abrac
       playerId,
       spellRank: rank as AbracaSpellRank,
     });
+    pushMotion(s, [{ kind: 'cast', playerId, spellRank: rank as AbracaSpellRank }]);
 
-    if ((s.hands[playerId]?.length ?? 0) === 0) {
-      endRoundAndMaybeGame(s, { kind: 'empty_hand', winnerId: playerId });
+    // Resolve effect first so Night Singer (#4) as last stone can still pick a secret.
+    resolveSpellEffect(s, playerId, rank as AbracaSpellRank);
+
+    // Narrowing: resolveSpellEffect may set pick_secret (Night Singer).
+    if ((s.subPhase as 'normal' | 'pick_secret') === 'pick_secret') {
       return s;
     }
 
-    resolveSpellEffect(s, playerId, rank as AbracaSpellRank);
-
-    if ((s.subPhase as 'normal' | 'pick_secret') === 'pick_secret') {
+    if ((s.hands[playerId]?.length ?? 0) === 0) {
+      endRoundAndMaybeGame(s, { kind: 'empty_hand', winnerId: playerId });
       return s;
     }
 
@@ -541,6 +647,12 @@ function onAction(s: AbracaState, playerId: string, action: AbracaAction): Abrac
   }
 
   return s;
+}
+
+function getAwaitingPlayerIds(s: AbracaState): string[] {
+  if (s.phase === 'game_over') return [];
+  const current = s.playerOrder[s.currentTurnIndex];
+  return current ? [current] : [];
 }
 
 function isGameOver(s: AbracaState): GameResult | null {
@@ -559,5 +671,6 @@ export const abracawhatGame: GameDefinition<AbracaState, AbracaAction> = {
   onAction: (state: AbracaState, playerId: string, action: AbracaAction) =>
     onAction(state, playerId, action),
   getPlayerView: (state: AbracaState, playerId: string) => toView(state, playerId),
+  getAwaitingPlayerIds,
   isGameOver: (state: AbracaState) => isGameOver(state),
 };

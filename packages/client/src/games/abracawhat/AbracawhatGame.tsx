@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AbracaAction, AbracaPlayerView, AbracaSpellReveal } from 'shared';
 import { ABRACA_SPELLBOOK } from 'shared';
-import { GameOverActions, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
+import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerStatusRail } from '../../components/player-status';
 import { Button, Dice } from '../../components/ui';
 import { imageMap } from '../../imageMap';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { startWinCelebrationLoop } from '../../utils/winCelebration';
-import '../flip7/flip7.css';
+import { useAbracawhatMotion } from './useAbracawhatMotion';
 import './abracawhat.css';
 
 type Props = {
@@ -75,6 +75,7 @@ function SpellRevealModalContent({
           <p className="aw-spell-reveal-name">
             {rank}. {sp?.nameTh ?? `หิน ${rank}`}
           </p>
+          {sp?.effectTh ? <p className="aw-spell-reveal-effect muted">{sp.effectTh}</p> : null}
         </div>
       </div>
       {detail}
@@ -86,13 +87,10 @@ function SpellRevealModalContent({
 }
 
 export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+  const motion = useAbracawhatMotion(gameState, myId);
   const [diceRolling, setDiceRolling] = useState(false);
   const [dismissedRevealSeq, setDismissedRevealSeq] = useState(0);
-
-  useEffect(() => {
-    if (gameState.phase !== 'game_over') return;
-    return startWinCelebrationLoop();
-  }, [gameState.phase]);
+  const [dismissedSummaryRound, setDismissedSummaryRound] = useState(0);
 
   const spellByRank = useMemo(() => Object.fromEntries(ABRACA_SPELLBOOK.map((s) => [s.id, s])), []);
 
@@ -123,6 +121,7 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
   const isMyTurn = gameState.phase === 'playing' && gameState.currentPlayerId === myId;
   const canEndTurn =
     isMyTurn && gameState.subPhase === 'normal' && gameState.successfulCastsThisTurn >= 1;
+  const iWon = Boolean(gameState.gameResult?.winners.includes(myId));
 
   useYourTurnToast(isMyTurn, gameState.phase === 'playing');
 
@@ -158,6 +157,17 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
     return gameState.players.find((p) => p.id === lastReveal.playerId)?.name ?? lastReveal.playerId;
   }, [lastReveal, gameState.players]);
 
+  const summary = gameState.lastRoundSummary;
+  const showRoundSummary =
+    summary != null &&
+    summary.roundNo > dismissedSummaryRound &&
+    !showSpellRevealModal &&
+    (gameState.phase === 'playing' || gameState.phase === 'game_over');
+
+  const dismissRoundSummary = () => {
+    if (summary) setDismissedSummaryRound(summary.roundNo);
+  };
+
   return (
     <>
       {showSpellRevealModal && lastReveal ? (
@@ -183,6 +193,64 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
         </div>
       ) : null}
 
+      {showRoundSummary && summary ? (
+        <div
+          className="modal-overlay aw-round-summary-overlay"
+          role="presentation"
+          onClick={dismissRoundSummary}
+        >
+          <div
+            className="modal aw-round-summary-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="aw-round-summary-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="aw-round-summary-title" className="aw-round-summary-title">
+              สรุปรอบ {summary.roundNo}
+            </h2>
+            <p className="aw-round-summary-reason">{summary.reasonLabel}</p>
+            <div className="aw-round-summary-table-wrap">
+              <table className="aw-round-summary-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ผู้เล่น</th>
+                    <th scope="col">ฐาน</th>
+                    <th scope="col">หินลับ</th>
+                    <th scope="col">รวม</th>
+                    <th scope="col">ชั้น</th>
+                    <th scope="col">เลือด</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.players.map((p) => (
+                    <tr
+                      key={p.id}
+                      className={p.id === myId ? 'aw-round-summary-row--me' : undefined}
+                    >
+                      <td>
+                        {p.name}
+                        {p.id === myId ? ' (คุณ)' : ''}
+                      </td>
+                      <td>+{p.baseDelta}</td>
+                      <td>+{p.secretDelta}</td>
+                      <td>
+                        <strong>+{p.totalDelta}</strong>
+                      </td>
+                      <td>{p.newTowerFloor}</td>
+                      <td>{p.remainingLife}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Button type="button" block variant="primary" onClick={dismissRoundSummary}>
+              {gameState.phase === 'game_over' ? 'ดูผลเกม' : 'เล่นต่อ'}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {gameState.phase === 'playing' ? (
         <GameShell className="aw-page">
           <GamePlayHeader
@@ -198,10 +266,7 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
                   {gameState.lastEvent}
                 </p>
                 {gameState.lastDieRoll ? (
-                  <div
-                    className="aw-event"
-                    style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}
-                  >
+                  <div className="aw-dice-inline">
                     <Dice
                       value={gameState.lastDieRoll.value}
                       rolling={diceRolling}
@@ -226,19 +291,22 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
           />
 
           <PlayerStatusRail
+            ref={motion.ref}
             myId={myId}
             ariaLabel="สถานะผู้เล่น Abracawhat"
+            storageKey="abracawhat.rail"
+            headerActions={<GameSoundButton sound={motion.sound} mute={motion.mute} />}
             seats={gameState.players.map((p) => ({
               id: p.id,
               name: p.name,
-              active: p.id === gameState.currentPlayerId && gameState.phase === 'playing',
-              status: `ชีวิต ${p.life} · ชั้น ${p.towerFloor} · มือ ${p.handSize}`,
+              active: p.id === gameState.currentPlayerId,
+              status: `♥ ${p.life} · ชั้น ${p.towerFloor}`,
             }))}
           />
 
-          <section className="aw-players" aria-labelledby="aw-players-heading">
+          <section className="aw-players" aria-labelledby="aw-players-heading" data-aw-hand-zone>
             <h2 id="aw-players-heading" className="aw-section-title">
-              ผู้เล่น
+              มือบนโต๊ะ
             </h2>
             <ul className="aw-player-list">
               {gameState.players.map((p) => {
@@ -317,7 +385,7 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
             </ul>
           </section>
 
-          <section className="aw-board-panel card" aria-labelledby="aw-board-heading">
+          <section className="aw-board-panel card" aria-labelledby="aw-board-heading" data-aw-board>
             <h2 id="aw-board-heading" className="aw-board-panel__title">
               โต๊ะกลางรอบนี้
             </h2>
@@ -393,17 +461,23 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
                   {([1, 2, 3, 4, 5, 6, 7, 8] as const).map((n) => {
                     const sp = spellByRank[n];
                     const blocked = chainBlocked(n);
+                    const tip = sp ? `${sp.nameTh} — ${sp.effectTh}` : `เวทเลข ${n}`;
                     return (
                       <button
                         key={n}
                         type="button"
                         className="aw-spell-btn"
                         disabled={blocked}
+                        title={tip}
+                        aria-label={tip}
                         onClick={() => castSpell(n)}
                       >
                         <img src={imageMap.abracawhat.spell[n]} alt="" />
-                        <span>
-                          {n}. {sp?.nameTh}
+                        <span className="aw-spell-btn__label">
+                          <span className="aw-spell-btn__name">
+                            {n}. {sp?.nameTh}
+                          </span>
+                          <span className="aw-spell-btn__effect">{sp?.effectTh}</span>
                         </span>
                       </button>
                     );
@@ -435,75 +509,53 @@ export function AbracawhatGame({ gameState, myId, sendAction, onLeave, onRestart
       ) : null}
 
       {gameState.phase === 'game_over' && gameState.gameResult ? (
-        <div
-          className="modal-overlay f7-game-over-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="aw-game-over-title"
+        <GameOverModal
+          titleId="aw-game-over-title"
+          onLeave={onLeave}
+          onRestart={onRestart}
+          tone={iWon ? 'win' : 'default'}
+          gameId="abracawhat"
+          panelClassName="aw-game-over-modal"
         >
-          <div className="modal f7-game-over-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="f7-game-over-toolbar">
-              <p className="f7-game-over-kicker" id="aw-game-over-title">
-                🏆 เกมจบแล้ว
-              </p>
+          <h2 id="aw-game-over-title" className="aw-game-over-title">
+            Abracada…What? — จบเกม
+          </h2>
+          <p className="aw-game-over-winners">
+            ผู้ชนะ: <strong>{gameOverWinnerLine}</strong>
+          </p>
+          <p className="aw-game-over-reason muted">{gameState.gameResult.reason}</p>
+
+          {gameOverBoard.length > 0 ? (
+            <div className="aw-game-over-table-wrap">
+              <table className="aw-game-over-table">
+                <thead>
+                  <tr>
+                    <th scope="col">อันดับ</th>
+                    <th scope="col">ผู้เล่น</th>
+                    <th scope="col">ชั้น</th>
+                    <th scope="col">สถานะ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {gameOverBoard.map((row) => (
+                    <tr
+                      key={row.id}
+                      className={row.isWinner ? 'aw-game-over-table__row--winner' : undefined}
+                    >
+                      <td>{row.place}</td>
+                      <td>
+                        {row.name}
+                        {row.id === myId ? ' (คุณ)' : ''}
+                      </td>
+                      <td>{row.towerFloor}</td>
+                      <td>{row.isWinner ? 'ชนะ' : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-
-            <div className="f7-game-over-hero" aria-live="polite">
-              <p className="f7-game-over-hero-label">ผู้ชนะ</p>
-              <p className="f7-game-over-hero-names">{gameOverWinnerLine}</p>
-              <p className="f7-game-over-hero-reason">{gameState.gameResult.reason}</p>
-            </div>
-
-            {gameOverBoard.length > 0 ? (
-              <>
-                <h3 className="f7-game-over-score-heading">
-                  ชั้นหอ (คะแนน){' '}
-                  <span className="f7-game-over-score-sub">
-                    (เป้าหมาย {gameState.targetTowerFloor} · เรียงจากมากไปน้อย)
-                  </span>
-                </h3>
-                <div className="f7-game-over-table-wrap">
-                  <table className="f7-game-over-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">อันดับ</th>
-                        <th scope="col">ผู้เล่น</th>
-                        <th scope="col">ชั้น</th>
-                        <th scope="col" className="f7-game-over-table__th-narrow">
-                          สถานะ
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {gameOverBoard.map((row) => (
-                        <tr
-                          key={row.id}
-                          className={row.isWinner ? 'f7-game-over-table__row--winner' : undefined}
-                        >
-                          <td className="f7-game-over-table__place">{row.place}</td>
-                          <td className="f7-game-over-table__name">
-                            {row.name}
-                            {row.id === myId ? ' (คุณ)' : ''}
-                          </td>
-                          <td className="f7-game-over-table__score">{row.towerFloor}</td>
-                          <td className="f7-game-over-table__badge-cell">
-                            {row.isWinner ? (
-                              <span className="f7-game-over-winner-badge">ชนะ</span>
-                            ) : (
-                              <span className="f7-game-over-table__dash">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            ) : null}
-
-            <GameOverActions onLeave={onLeave} onRestart={onRestart} />
-          </div>
-        </div>
+          ) : null}
+        </GameOverModal>
       ) : null}
     </>
   );
