@@ -29,11 +29,7 @@ import { UpOrDownGameOverBody } from './components/UpOrDownGameOverBody';
 import { UpOrDownPlayerTabs } from './components/UpOrDownPlayerTabs';
 import { UpOrDownPendingDrag } from './components/UpOrDownPendingDrag';
 import { buildUpOrDownRosterSeats } from './components/upOrDownRosterSeats';
-import {
-  isUodPlaceNewDropId,
-  parseUodPlaceColDropId,
-  UOD_PENDING_DRAG_ID,
-} from './placeDropIds';
+import { isUodPlaceNewDropId, parseUodPlaceColDropId, UOD_PENDING_DRAG_ID } from './placeDropIds';
 import { useUpOrDownMotion } from './useUpOrDownMotion';
 import './up-or-down.css';
 

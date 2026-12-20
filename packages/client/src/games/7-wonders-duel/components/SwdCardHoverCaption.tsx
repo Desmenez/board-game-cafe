@@ -26,7 +26,9 @@ export function SwdCardHoverCaption({ card }: { card: SwdCardDef }) {
       <div className="space-y-1">
         <p className="text-[0.65rem] text-white/60">ต้นทุน</p>
         {costBits.length > 0 ? <p>{costBits.join(' · ')}</p> : null}
-        {hasResources(card.resourceCost) ? <SwdResourceChips resources={card.resourceCost} /> : null}
+        {hasResources(card.resourceCost) ? (
+          <SwdResourceChips resources={card.resourceCost} />
+        ) : null}
       </div>
 
       {hasResources(card.produces) ? (

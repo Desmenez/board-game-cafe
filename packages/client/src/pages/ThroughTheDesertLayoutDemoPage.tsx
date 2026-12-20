@@ -217,7 +217,8 @@ export function ThroughTheDesertLayoutDemoPage() {
 
         <aside className="ttd-layout-demo__controls card w-full lg:w-80">
           <p className="m-0 text-sm">
-            ปรับกรอบ hex ให้ทับเส้นบนแผนที่ แล้วกด Copy JSON ส่งค่ากลับมาได้ ค่าที่ปรับถูกเก็บในเบราว์เซอร์นี้
+            ปรับกรอบ hex ให้ทับเส้นบนแผนที่ แล้วกด Copy JSON ส่งค่ากลับมาได้
+            ค่าที่ปรับถูกเก็บในเบราว์เซอร์นี้
           </p>
 
           <label className="flex flex-col gap-1 text-sm">

@@ -17,7 +17,7 @@ import {
 type EditTarget = keyof SeaSaltAndPaperBoardLayout;
 
 const TARGETS: { id: EditTarget; label: string; min: number; max: number; step: number }[] = [
-  { id: 'cardWidthRem', label: 'Card width (rem)', min: 2.4, max: 5, step: 0.05 },
+  { id: 'cardWidthRem', label: 'Card width (rem)', min: 2.4, max: 7, step: 0.05 },
   { id: 'eventBannerMaxRem', label: 'Event banner max (rem)', min: 8, max: 20, step: 0.5 },
   { id: 'tablePadRem', label: 'Table pad (rem)', min: 0.25, max: 2, step: 0.05 },
   { id: 'discardGapRem', label: 'Discard gap (rem)', min: 0.25, max: 2, step: 0.05 },

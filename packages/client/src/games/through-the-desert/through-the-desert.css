@@ -14,7 +14,6 @@
 }
 
 @media (min-width: 1440px) {
-
   .game-shell:has(.player-status-rail) .game-shell__content.ttd-page {
     max-width: min(1680px, calc(100vw - 19.5rem));
     width: min(1680px, calc(100vw - 19.5rem));

@@ -253,7 +253,8 @@ export function ThroughTheDesertGame({ gameState, myId, sendAction, onLeave, onR
           {isMe && view.phase === 'place_camels' && activeColour ? (
             <section className="card ttd-layout__hint">
               <p className="m-0 text-sm">
-                เลือกคาราวานสี <strong>{TTD_CAMEL_LABEL_TH[activeColour]}</strong> แล้วแตะช่องที่ไฮไลต์
+                เลือกคาราวานสี <strong>{TTD_CAMEL_LABEL_TH[activeColour]}</strong>{' '}
+                แล้วแตะช่องที่ไฮไลต์
               </p>
             </section>
           ) : isMe && view.phase === 'place_camels' ? (

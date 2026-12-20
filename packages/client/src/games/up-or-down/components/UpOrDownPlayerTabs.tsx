@@ -51,7 +51,9 @@ export function UpOrDownPlayerTabs({
     [myId, players],
   );
   const playerKey = orderedPlayers.map((player) => player.id).join(',');
-  const [tab, setTab] = useState(() => preferredTab(orderedPlayers, myId, currentPlayerId, canPlace));
+  const [tab, setTab] = useState(() =>
+    preferredTab(orderedPlayers, myId, currentPlayerId, canPlace),
+  );
 
   useEffect(() => {
     const ids = playerKey ? playerKey.split(',') : [];

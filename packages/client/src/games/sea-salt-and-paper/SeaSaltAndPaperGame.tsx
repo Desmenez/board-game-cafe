@@ -89,8 +89,11 @@ export function SeaSaltAndPaperGame({ gameState, myId, sendAction, onLeave, onRe
                 : 'เล่นดูโอ หรือจบตา'
             : `ตาของ ${activePlayer?.name ?? '…'}`;
 
+  const canSelectHand = isMyTurn && view.turnStep === 'play';
+  const selectedHandIds = [...selectedIds, ...(starfishId ? [starfishId] : [])];
+
   const toggleSelect = (cardId: string) => {
-    if (!isMyTurn || view.turnStep !== 'play') return;
+    if (!canSelectHand) return;
     const card = view.myHand.find((c) => c.id === cardId);
     if (!card) return;
     if (card.type === 'starfish') {
@@ -276,6 +279,25 @@ export function SeaSaltAndPaperGame({ gameState, myId, sendAction, onLeave, onRe
                 </span>
                 <span className="opacity-80">{p.totalScore} แต้ม</span>
               </div>
+              {p.id !== myId ? (
+                <div className="mb-2 flex flex-wrap items-end gap-1">
+                  {p.revealedHand
+                    ? p.revealedHand.map((c) => (
+                        <SsapCardFace key={c.id} card={c} className="w-14" />
+                      ))
+                    : Array.from({ length: p.handCount }, (_, i) => (
+                        <img
+                          key={`${p.id}-hand-${i}`}
+                          src={ssapCardBack()}
+                          alt=""
+                          className="h-14 w-10 rounded-[3px] border border-white/20 object-cover shadow"
+                          onError={ssapFallbackOnError}
+                          aria-hidden
+                        />
+                      ))}
+                  <span className="ml-1 text-xs opacity-80">{p.handCount} ใบในมือ</span>
+                </div>
+              ) : null}
               <div className="flex min-h-12 flex-wrap gap-2">
                 {p.playedDuos.length === 0 && !p.hasCoralShield ? (
                   <span className="text-xs opacity-70">ยังไม่มีดูโอ</span>
@@ -337,6 +359,36 @@ export function SeaSaltAndPaperGame({ gameState, myId, sendAction, onLeave, onRe
           ))}
         </div>
       </div>
+
+      <section className="card mt-2 p-3" aria-label="มือของคุณ">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="m-0 text-base font-semibold">มือของคุณ</h2>
+          <span className="text-sm text-[var(--text-muted)]">
+            {view.myHand.length} ใบ
+            {canSelectHand ? ' · แตะ 2 ใบเพื่อเล่นดูโอ' : ''}
+          </span>
+        </div>
+        {view.myHand.length === 0 ? (
+          <p className="m-0 text-sm text-[var(--text-muted)]">
+            {view.turnStep === 'draw' && isMyTurn
+              ? 'มือว่าง — จั่วจากสำรับ หรือหยิบกองทิ้ง'
+              : 'ยังไม่มีการ์ดในมือ'}
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-end gap-2">
+            {view.myHand.map((card) => (
+              <SsapCardFace
+                key={card.id}
+                card={card}
+                className="w-[5.5rem] sm:w-28"
+                selected={selectedHandIds.includes(card.id)}
+                dimmed={!canSelectHand}
+                onClick={canSelectHand ? () => toggleSelect(card.id) : undefined}
+              />
+            ))}
+          </div>
+        )}
+      </section>
 
       {isMyTurn && view.phase === 'playing' ? (
         <div className="card mt-2 flex flex-wrap items-center gap-2 p-2">
@@ -424,9 +476,9 @@ export function SeaSaltAndPaperGame({ gameState, myId, sendAction, onLeave, onRe
         getCardId={(c) => c.id}
         dragMode="reorder"
         dockPeek={false}
-        selectedIds={[...selectedIds, ...(starfishId ? [starfishId] : [])]}
+        selectedIds={selectedHandIds}
         onSelectToggle={(id) => toggleSelect(id)}
-        disabledCardIds={isMyTurn && view.turnStep === 'play' ? [] : view.myHand.map((c) => c.id)}
+        disabledCardIds={canSelectHand ? [] : view.myHand.map((c) => c.id)}
         getPreview={(c) => ({
           src: ssapCardImage(c.artId),
           alt: ssapCardAlt(c),
@@ -482,7 +534,7 @@ export function SeaSaltAndPaperGame({ gameState, myId, sendAction, onLeave, onRe
               <SsapCardFace
                 key={c.id}
                 card={c}
-                className="w-24"
+                className="w-32"
                 onClick={() => {
                   if (!discardPick) return;
                   send({
@@ -760,7 +812,7 @@ function EffectModals({
                 <SsapCardFace
                   key={c.id}
                   card={c}
-                  className="w-16"
+                  className="w-20"
                   onClick={() => send({ type: 'crab_take_card', cardId: c.id })}
                 />
               ))}
@@ -791,7 +843,7 @@ function EffectModals({
             <SsapCardFace
               key={c.id}
               card={c}
-              className="w-20"
+              className="w-24"
               onClick={() => send({ type: 'lobster_pick', cardId: c.id })}
             />
           ))}
@@ -877,7 +929,7 @@ function EffectModals({
             <SsapCardFace
               key={c.id}
               card={c}
-              className="w-14"
+              className="w-16"
               selected={pending.myCardId === c.id}
               onClick={() => send({ type: 'swap_select_my_card', cardId: c.id })}
             />
@@ -889,7 +941,7 @@ function EffectModals({
             <SsapCardFace
               key={c.id}
               card={c}
-              className="w-14"
+              className="w-16"
               selected={pending.theirCardId === c.id}
               onClick={() => send({ type: 'swap_select_their_card', cardId: c.id })}
             />

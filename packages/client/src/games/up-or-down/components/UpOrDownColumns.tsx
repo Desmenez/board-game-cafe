@@ -98,7 +98,9 @@ export function UpOrDownColumns({
           const lastCard = col.cards.length - 1;
           const body = (
             <>
-              <div className="text-center text-xs font-medium">{directionLabelTh(col.direction)}</div>
+              <div className="text-center text-xs font-medium">
+                {directionLabelTh(col.direction)}
+              </div>
               {preview && col.cards.length === 1 && isLegal ? (
                 <div className="text-center text-[0.65rem] text-[var(--text-muted)]">
                   จะล็อก {directionLabelTh(preview)}

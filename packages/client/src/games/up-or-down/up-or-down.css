@@ -79,12 +79,11 @@
   position: absolute;
   inset: calc(50% - var(--uod-ring-r));
   border-radius: 50%;
-  background:
-    radial-gradient(
-      ellipse at 50% 42%,
-      color-mix(in srgb, var(--bg-elevated, #222) 88%, #3a2a18),
-      color-mix(in srgb, var(--bg-card, #16161c) 70%, transparent) 72%
-    );
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    color-mix(in srgb, var(--bg-elevated, #222) 88%, #3a2a18),
+    color-mix(in srgb, var(--bg-card, #16161c) 70%, transparent) 72%
+  );
   border: 1px solid color-mix(in srgb, var(--border-subtle, #fff) 55%, transparent);
   pointer-events: none;
 }

@@ -10,9 +10,9 @@ export type SeaSaltAndPaperBoardLayout = {
 };
 
 export const DEFAULT_SSAP_LAYOUT: SeaSaltAndPaperBoardLayout = {
-  cardWidthRem: 3.4,
+  cardWidthRem: 5.4,
   eventBannerMaxRem: 14,
-  tablePadRem: 0.75,
-  discardGapRem: 0.75,
-  duoStackOffsetRem: 0.55,
+  tablePadRem: 0.9,
+  discardGapRem: 1,
+  duoStackOffsetRem: 0.85,
 };
