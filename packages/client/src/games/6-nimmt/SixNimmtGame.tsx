@@ -102,14 +102,6 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
         onLeave={onLeave}
         onRestart={onRestart}
         leaveLabel={isGameOver ? 'full' : 'short'}
-        trailing={
-          <span
-            className="max-w-[12rem] truncate text-sm text-[var(--text-muted)]"
-            title={view.lastEvent}
-          >
-            {view.lastEvent}
-          </span>
-        }
       />
 
       <PlayerStatusRail
@@ -260,7 +252,12 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
             caption: `${n} · ${bullheadsForCard(n)} หัววัว`,
           })}
           renderCard={({ card, isSelected }) => (
-            <SixNimmtCard value={card} highlight={isSelected} className="!w-full" />
+            <SixNimmtCard
+              value={card}
+              highlight={isSelected}
+              showBullBadge={false}
+              className="!w-full"
+            />
           )}
           className="sn-player-hand"
           aria-label="มือของคุณ"

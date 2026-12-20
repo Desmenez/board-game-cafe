@@ -14,6 +14,9 @@
 .sn-rows {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
 }
 
 .sn-row {
@@ -109,6 +112,14 @@
   width: 0.7rem;
   height: 0.7rem;
   object-fit: contain;
+}
+
+/* PlayerHand sets nested imgs to 100% — pin the badge icon size. */
+.player-hand-card__face .sn-card__bull-icon {
+  width: 0.7rem !important;
+  height: 0.7rem !important;
+  max-width: 0.7rem !important;
+  max-height: 0.7rem !important;
 }
 
 .sn-card--highlight {
