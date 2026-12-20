@@ -73,6 +73,16 @@
   cursor: pointer;
 }
 
+.player-status-rail__drag {
+  cursor: grab;
+  touch-action: none;
+  color: #c5d0dc;
+}
+
+.player-status-rail[data-dragging='true'] .player-status-rail__drag {
+  cursor: grabbing;
+}
+
 .player-status-rail header button:hover,
 .player-status-rail header button:focus-visible {
   outline: 2px solid #e4b352;
@@ -154,6 +164,11 @@ button.player-status-rail__seat {
     max-width: min(1280px, calc(100% - 2 * var(--rail-gutter)));
   }
 
+  .game-shell:has(.player-status-rail[data-edge='top']) .game-shell__content,
+  .game-shell:has(.player-status-rail[data-edge='bottom']) .game-shell__content {
+    max-width: min(1280px, calc(100% - 32px));
+  }
+
   .player-status-rail {
     position: fixed;
     right: 14px;
@@ -163,6 +178,30 @@ button.player-status-rail__seat {
     max-height: calc(100dvh - 32px);
     overflow: auto;
     overscroll-behavior: contain;
+    cursor: grab;
+  }
+
+  .player-status-rail[data-edge] {
+    right: auto;
+    left: var(--rail-left, auto);
+    top: var(--rail-top, 50dvh);
+    translate: none;
+  }
+
+  .player-status-rail button,
+  .player-status-rail a {
+    cursor: pointer;
+  }
+
+  .player-status-rail__drag {
+    cursor: grab;
+  }
+
+  .player-status-rail[data-dragging='true'] {
+    z-index: 40;
+    view-transition-name: none;
+    user-select: none;
+    cursor: grabbing;
   }
 
   .player-status-rail[data-compact='true'] {
@@ -171,6 +210,14 @@ button.player-status-rail__seat {
 
   .player-status-rail[data-compact='true'] .player-status-rail__expand svg {
     rotate: 180deg;
+  }
+
+  .player-status-rail[data-edge='left'] .player-status-rail__expand svg {
+    rotate: 180deg;
+  }
+
+  .player-status-rail[data-edge='left'][data-compact='true'] .player-status-rail__expand svg {
+    rotate: 0deg;
   }
 
   .player-status-rail[data-compact='true'] header,
@@ -188,6 +235,54 @@ button.player-status-rail__seat {
 
   .player-status-rail[data-compact='true'] .player-status-rail__mini {
     display: flex;
+  }
+
+  .player-status-rail[data-edge='top'],
+  .player-status-rail[data-edge='bottom'] {
+    width: max-content;
+    max-width: calc(100vw - 28px);
+    max-height: min(42dvh, 360px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .player-status-rail[data-edge='top'] .player-status-rail__seats,
+  .player-status-rail[data-edge='bottom'] .player-status-rail__seats {
+    display: flex;
+    gap: 8px;
+    overflow: auto;
+  }
+
+  .player-status-rail[data-edge='top'] .player-status-rail__seat,
+  .player-status-rail[data-edge='bottom'] .player-status-rail__seat {
+    width: auto;
+    min-width: 168px;
+  }
+
+  .player-status-rail[data-edge='top'][data-compact='true'],
+  .player-status-rail[data-edge='bottom'][data-compact='true'] {
+    width: max-content;
+    max-height: none;
+  }
+
+  .player-status-rail[data-edge='top'][data-compact='true'] header,
+  .player-status-rail[data-edge='bottom'][data-compact='true'] header,
+  .player-status-rail[data-edge='top'][data-compact='true'] .player-status-rail__seat,
+  .player-status-rail[data-edge='bottom'][data-compact='true'] .player-status-rail__seat {
+    flex-direction: row;
+  }
+
+  .player-status-rail[data-edge='top'] .player-status-rail__expand svg,
+  .player-status-rail[data-edge='bottom'] .player-status-rail__expand svg {
+    rotate: 90deg;
+  }
+
+  .player-status-rail[data-edge='top'][data-compact='true'] .player-status-rail__expand svg {
+    rotate: -90deg;
+  }
+
+  .player-status-rail[data-edge='bottom'][data-compact='true'] .player-status-rail__expand svg {
+    rotate: 90deg;
   }
 }
 

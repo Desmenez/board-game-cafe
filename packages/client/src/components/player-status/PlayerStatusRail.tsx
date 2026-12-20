@@ -1,10 +1,11 @@
-import { useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
+import { useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, GripHorizontal, GripVertical } from 'lucide-react';
 import { PlayerAvatar } from '../player-avatar';
 import type { RosterSeat } from '../player-roster';
 import { Badge } from '../ui';
 import { cn } from '../../utils/cn';
+import { useRailDock } from './useRailDock';
 import './player-status-rail.css';
 
 const WIDE_QUERY = '(min-width: 1440px)';
@@ -65,6 +66,9 @@ export function PlayerStatusRail({
   const [open, setOpen] = useState(false);
   const [compact, setCompact] = useState(() => readCompact(storageKey));
   const desktop = useSyncExternalStore(subscribeWide, readWide, () => false);
+  const railRef = useRef<HTMLElement | null>(null);
+  const dock = useRailDock(desktop, railRef);
+  const horizontal = dock.dock.edge === 'top' || dock.dock.edge === 'bottom';
 
   function toggle() {
     const update = () => {
@@ -91,13 +95,31 @@ export function PlayerStatusRail({
 
   return (
     <aside
-      ref={ref}
+      ref={(node) => {
+        railRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      }}
       className={cn('player-status-rail', className)}
       data-open={open}
       data-compact={compact}
+      data-dragging={dock.dragging ? 'true' : undefined}
       aria-label={ariaLabel}
+      onPointerDown={dock.onPointerDown}
+      onClickCapture={dock.onClickCapture}
     >
       <header>
+        {desktop ? (
+          <button
+            type="button"
+            className="player-status-rail__drag"
+            aria-label="ลากเพื่อย้ายแถบผู้เล่นตามขอบจอ"
+            title="ลากตามขอบจอ"
+            onKeyDown={dock.onHandleKeyDown}
+          >
+            {horizontal ? <GripHorizontal size={18} /> : <GripVertical size={18} />}
+          </button>
+        ) : null}
         <div className="player-status-rail__heading">
           <strong>ผู้เล่น · {seats.length}</strong>
           {meta ? <div className="player-status-rail__meta">{meta}</div> : null}
