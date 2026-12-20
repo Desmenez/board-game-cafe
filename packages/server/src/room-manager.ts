@@ -149,6 +149,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { topSecretVariant: false };
     case 'sea-salt-and-paper':
       return { extraSalt: false, extraPepper: false, doublePoints: false };
+    case '6-nimmt':
+      return { deckMode: 'standard', targetScore: 66 };
     default:
       return undefined;
   }

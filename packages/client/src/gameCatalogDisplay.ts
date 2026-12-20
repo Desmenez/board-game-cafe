@@ -33,6 +33,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   saboteur: imageMap.saboteur.cover,
   '13-clues': imageMap.thirteenClues.cover,
   'sea-salt-and-paper': imageMap.seaSaltAndPaper.cover,
+  '6-nimmt': imageMap.sixNimmt.cover,
 };
 
 export function getCatalogThumb(game: GameMeta): string {

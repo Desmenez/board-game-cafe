@@ -26,6 +26,7 @@ import { UpOrDownLayoutDemoPage } from './pages/UpOrDownLayoutDemoPage';
 import { SaboteurLayoutDemoPage } from './pages/SaboteurLayoutDemoPage';
 import { ThirteenCluesLayoutDemoPage } from './pages/ThirteenCluesLayoutDemoPage';
 import { SeaSaltAndPaperLayoutDemoPage } from './pages/SeaSaltAndPaperLayoutDemoPage';
+import { SixNimmtLayoutDemoPage } from './pages/SixNimmtLayoutDemoPage';
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -160,6 +161,7 @@ function App() {
                     path="/dev/sea-salt-and-paper-layout"
                     element={<SeaSaltAndPaperLayoutDemoPage />}
                   />
+                  <Route path="/dev/6-nimmt-layout" element={<SixNimmtLayoutDemoPage />} />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}
