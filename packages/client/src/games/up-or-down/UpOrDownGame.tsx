@@ -1,12 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  pointerWithin,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { UpOrDownAction, UpOrDownPlayerView } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import {
   PlayerHand,
-  PLAYER_HAND_DOCK_RESERVE_PX,
   useHandOrder,
+  useLockBodyScroll,
   useNewlyDrawnCardIds,
+  usePlayDragSensors,
+  withHandSorting,
 } from '../../components/player-hand';
 import { PlayerStatusRail } from '../../components/player-status';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -14,10 +23,17 @@ import { cn } from '../../utils/cn';
 import { UOD_TITLE, upOrDownCardAlt, upOrDownCardImage } from './art';
 import { DEFAULT_UP_OR_DOWN_LAYOUT, MOBILE_UP_OR_DOWN_LAYOUT } from './boardLayout';
 import { UpOrDownCardFace } from './components/UpOrDownCardFace';
-import { UpOrDownColumns } from './components/UpOrDownColumns';
 import { UpOrDownDisplay } from './components/UpOrDownDisplay';
+import { UOD_DISPLAY_DROP_ID, UpOrDownDisplayDrop } from './components/UpOrDownDisplayDrop';
 import { UpOrDownGameOverBody } from './components/UpOrDownGameOverBody';
+import { UpOrDownPlayerTabs } from './components/UpOrDownPlayerTabs';
+import { UpOrDownPendingDrag } from './components/UpOrDownPendingDrag';
 import { buildUpOrDownRosterSeats } from './components/upOrDownRosterSeats';
+import {
+  isUodPlaceNewDropId,
+  parseUodPlaceColDropId,
+  UOD_PENDING_DRAG_ID,
+} from './placeDropIds';
 import { useUpOrDownMotion } from './useUpOrDownMotion';
 import './up-or-down.css';
 
@@ -28,6 +44,8 @@ type Props = {
   onLeave: () => void;
   onRestart?: () => void;
 };
+
+const HAND_PREFIX = 'uod-hand';
 
 function useIsNarrow(max = 640) {
   const [narrow, setNarrow] = useState(false);
@@ -41,25 +59,24 @@ function useIsNarrow(max = 640) {
   return narrow;
 }
 
-/**
- * Extra clearance beyond PLAYER_HAND_DOCK_RESERVE_PX.
- * Full (non-peek) dock with UOD card sizing is ~200–230px; reserve 168 + this.
- */
-const HAND_CLEARANCE_PX = 96;
-
 export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
   const view = gameState;
   const handOrder = useHandOrder();
+  const playSensors = usePlayDragSensors();
   const faceDownRef = useRef<HTMLElement | null>(null);
+  const suppressClickRef = useRef(false);
   const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
+  const [dragCard, setDragCard] = useState<number | null>(null);
   const narrow = useIsNarrow();
   const layout = narrow ? MOBILE_UP_OR_DOWN_LAYOUT : DEFAULT_UP_OR_DOWN_LAYOUT;
+  useLockBodyScroll(dragCard != null);
 
   const isMyTurn = view.phase === 'playing' && view.currentPlayerId === myId && view.canAct;
   const canPlay = isMyTurn && view.turnStep === 'play';
   const canTake = isMyTurn && view.turnStep === 'take';
   const canPlace = isMyTurn && view.turnStep === 'place';
   const canDraw = isMyTurn && view.turnStep === 'draw';
+  const dndActive = canPlay || (canPlace && view.pendingCard != null);
   const isGameOver = view.phase === 'game_over';
   const showHand = view.myHand.length > 0;
 
@@ -67,8 +84,6 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
 
   const motion = useUpOrDownMotion(view, myId);
 
-  const me = view.players.find((p) => p.id === myId);
-  const opponents = view.players.filter((p) => p.id !== myId);
   const activePlayer = view.players.find((p) => p.id === view.currentPlayerId);
   const rosterSeats = useMemo(() => buildUpOrDownRosterSeats(view), [view]);
   const iWon = Boolean(view.result?.winners.includes(myId));
@@ -78,18 +93,92 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
 
   const send = (action: UpOrDownAction) => sendAction(action);
 
+  useEffect(() => {
+    setDragCard(null);
+  }, [view.turnStep, view.currentPlayerId, view.phase]);
+
+  const finishDrag = useCallback(() => {
+    setDragCard(null);
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 0);
+  }, []);
+
+  const onDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const id = String(event.active.id);
+      if (canPlace && id === UOD_PENDING_DRAG_ID && view.pendingCard != null) {
+        suppressClickRef.current = true;
+        setDragCard(view.pendingCard);
+        return;
+      }
+      if (!canPlay) return;
+      if (!id.startsWith(`${HAND_PREFIX}-`)) return;
+      const card = Number(id.slice(HAND_PREFIX.length + 1));
+      if (!view.myHand.includes(card)) return;
+      suppressClickRef.current = true;
+      setDragCard(card);
+    },
+    [canPlace, canPlay, view.myHand, view.pendingCard],
+  );
+
+  const onDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      const id = String(event.active.id);
+      finishDrag();
+      const overId = event.over?.id?.toString();
+      if (!overId) return;
+
+      if (canPlay && overId === UOD_DISPLAY_DROP_ID && id.startsWith(`${HAND_PREFIX}-`)) {
+        const card = Number(id.slice(HAND_PREFIX.length + 1));
+        if (view.myHand.includes(card)) sendAction({ type: 'play-card', card });
+        return;
+      }
+
+      if (!canPlace || id !== UOD_PENDING_DRAG_ID || view.pendingCard == null) return;
+      if (isUodPlaceNewDropId(overId) && view.canStartNewColumn && !view.mustDiscardColumn) {
+        sendAction({ type: 'start-column' });
+        return;
+      }
+      const columnIndex = parseUodPlaceColDropId(overId);
+      if (columnIndex != null && view.legalColumnIndices.includes(columnIndex)) {
+        sendAction({ type: 'place-column', columnIndex });
+      }
+    },
+    [
+      canPlace,
+      canPlay,
+      finishDrag,
+      sendAction,
+      view.canStartNewColumn,
+      view.legalColumnIndices,
+      view.mustDiscardColumn,
+      view.myHand,
+      view.pendingCard,
+    ],
+  );
+
+  const playCard = useCallback(
+    (id: string) => {
+      if (!canPlay || suppressClickRef.current) return;
+      const card = Number(id);
+      if (view.myHand.includes(card)) sendAction({ type: 'play-card', card });
+    },
+    [canPlay, sendAction, view.myHand],
+  );
+
   const stepHint = (() => {
     if (isGameOver) return 'เกมจบแล้ว';
     if (!isMyTurn) return `รอ ${activePlayer?.name ?? '…'}…`;
     switch (view.turnStep) {
       case 'play':
-        return 'เลือกการ์ดจากมือ ใส่ลงวงแสดง';
+        return 'ลากการ์ดจากมือไปวางในวงแสดง หรือแตะการ์ดเพื่อเล่น';
       case 'take':
         return 'เลือกใบข้างเคียงของใบที่เพิ่งเล่น';
       case 'place':
         return view.mustDiscardColumn
           ? 'ทิ้งคอลัมน์หนึ่งกอง แล้วเริ่มคอลัมน์ใหม่ด้วยใบที่เก็บ'
-          : 'วางลงคอลัมน์ / เปิดคอลัมน์ใหม่ หรือทิ้งคอลัมน์';
+          : 'แตะหรือลากใบที่เก็บไปวางในคอลัมน์ที่ไฮไลต์';
       case 'draw':
         return 'จั่วจากกองคว่ำหรือกองหงาย';
       default:
@@ -99,6 +188,110 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
 
   const lengthLabel = view.gameLength === 'short' ? 'เกมสั้น' : 'ปกติ';
 
+  const display = (
+    <UpOrDownDisplay
+      layout={layout}
+      display={view.display}
+      justPlayedIndex={view.justPlayedIndex}
+      legalNeighborIndices={view.legalNeighborIndices}
+      faceDownCount={view.faceDownCount}
+      faceUpCount={view.faceUpCount}
+      faceUpTopCard={view.faceUpTopCard}
+      canTake={canTake}
+      canDraw={canDraw}
+      stacksOnMobile={narrow}
+      faceDownRef={faceDownRef}
+      onTake={(displayIndex) => send({ type: 'take-neighbor', displayIndex })}
+      onDrawFaceDown={(origin) => {
+        setDrawFromRect(origin);
+        send({ type: 'draw-face-down' });
+      }}
+      onDrawFaceUp={(origin) => {
+        setDrawFromRect(origin);
+        send({ type: 'draw-face-up' });
+      }}
+    />
+  );
+
+  const tableAndHand = (
+    <>
+      <section className="card uod-table p-3 sm:p-5">
+        <p className={cn('uod-hint', isMyTurn && 'uod-hint--active')} aria-live="polite">
+          {stepHint}
+        </p>
+
+        <div className="uod-display-block">
+          <p className="uod-section-label">วงแสดง</p>
+          {canPlay ? (
+            <UpOrDownDisplayDrop enabled dragging={dragCard != null}>
+              {display}
+            </UpOrDownDisplayDrop>
+          ) : (
+            display
+          )}
+        </div>
+
+        {canPlace && view.pendingCard != null ? (
+          <div className="uod-pending">
+            <UpOrDownPendingDrag card={view.pendingCard} />
+            <div>
+              <div className="text-sm font-medium">ใบที่เก็บ: {view.pendingCard}</div>
+              <div className="text-xs text-[var(--text-muted)]">
+                แตะคอลัมน์ที่ไฮไลต์ หรือลากใบนี้ไปวาง · เปิดคอลัมน์ใหม่ หรือกด «ทิ้งคอลัมน์»
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        <UpOrDownPlayerTabs
+          players={view.players}
+          myId={myId}
+          currentPlayerId={view.currentPlayerId}
+          canPlace={canPlace}
+          pendingCard={view.pendingCard}
+          legalColumnIndices={view.legalColumnIndices}
+          canStartNew={view.canStartNewColumn}
+          mustDiscard={view.mustDiscardColumn}
+          dndEnabled={canPlace && view.pendingCard != null}
+          onPlace={(columnIndex) => send({ type: 'place-column', columnIndex })}
+          onStart={() => send({ type: 'start-column' })}
+          onDiscardColumn={(columnIndex) => send({ type: 'discard-column', columnIndex })}
+        />
+      </section>
+
+      {showHand ? (
+        <>
+          <div className="uod-hand-clearance" aria-hidden />
+          <PlayerHand
+            {...handOrder}
+            onReorder={canPlace ? undefined : handOrder.onReorder}
+            cards={view.myHand}
+            getCardId={(n: number) => String(n)}
+            dragMode={canPlay ? 'play' : canPlace ? 'none' : 'reorder'}
+            dockPeek
+            draggableIdPrefix={HAND_PREFIX}
+            selectedIds={[]}
+            onSelectToggle={canPlay ? playCard : undefined}
+            disabledCardIds={canPlay ? [] : view.myHand.map(String)}
+            getPreview={(n) => ({
+              src: upOrDownCardImage(n),
+              alt: upOrDownCardAlt(n),
+              caption: upOrDownCardAlt(n),
+            })}
+            renderCard={({ card }) => <UpOrDownCardFace n={card} className="!w-full" />}
+            drawAnimation={{
+              newlyDrawnIds: newlyDrawn,
+              drawFromRect,
+              drawFromRef: faceDownRef,
+            }}
+            className="uod-player-hand"
+            aria-label="มือของคุณ"
+          />
+        </>
+      ) : null}
+    </>
+  );
+
   return (
     <GameShell className="uod-page">
       <GamePlayHeader
@@ -107,7 +300,9 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
           <span className="inline-flex flex-wrap items-center gap-2">
             <span>{lengthLabel}</span>
             <span aria-hidden>·</span>
-            <span>{stepHint}</span>
+            <span>
+              {isGameOver ? 'เกมจบแล้ว' : isMyTurn ? 'ตาคุณ' : `รอ ${activePlayer?.name ?? '…'}`}
+            </span>
           </span>
         }
         onLeave={onLeave}
@@ -132,146 +327,27 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
         headerActions={<GameSoundButton sound={motion.sound} mute={motion.mute} />}
       />
 
-      <section className="card uod-table space-y-3 p-3 sm:p-4">
-        <p className={cn('uod-hint', isMyTurn && 'uod-hint--active')} aria-live="polite">
-          {stepHint}
-        </p>
-
-        {opponents.length > 0 ? (
-          <div
-            className={cn('uod-opponents', `uod-opponents--n${Math.min(opponents.length, 5)}`)}
-            aria-label="พื้นที่เล่นของคู่แข่ง"
-          >
-            {opponents.map((opp) => (
-              <div key={opp.id} className="uod-opp">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="font-medium">{opp.name}</span>
-                  <span className="text-xs text-[var(--text-muted)]">
-                    ≈ {opp.projectedScore} · ทิ้ง {opp.discardCount}
-                  </span>
-                </div>
-                <div className="uod-opp-cols" data-uod-columns={opp.id}>
-                  <UpOrDownColumns
-                    columns={opp.columns}
-                    discardCount={opp.discardCount}
-                    pendingCard={null}
-                    legalColumnIndices={[]}
-                    canStartNew={false}
-                    mustDiscard={false}
-                    interactive={false}
-                    compact
-                    onPlace={() => {}}
-                    onStart={() => {}}
-                    onDiscardColumn={() => {}}
-                  />
-                </div>
+      {dndActive ? (
+        <DndContext
+          sensors={playSensors}
+          collisionDetection={canPlay ? withHandSorting(pointerWithin) : pointerWithin}
+          autoScroll={false}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          onDragCancel={finishDrag}
+        >
+          {tableAndHand}
+          <DragOverlay dropAnimation={null}>
+            {dragCard != null ? (
+              <div className="uod-drag-overlay">
+                <UpOrDownCardFace n={dragCard} className="!w-full" />
               </div>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="uod-display-block">
-          <p className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-            วงแสดง · กองจั่วคว่ำ {view.faceDownCount} / หงาย {view.faceUpCount}
-          </p>
-          <UpOrDownDisplay
-            layout={layout}
-            display={view.display}
-            justPlayedIndex={view.justPlayedIndex}
-            legalNeighborIndices={view.legalNeighborIndices}
-            faceDownCount={view.faceDownCount}
-            faceUpCount={view.faceUpCount}
-            faceUpTopCard={view.faceUpTopCard}
-            canTake={canTake}
-            canDraw={canDraw}
-            stacksOnMobile={narrow}
-            faceDownRef={faceDownRef}
-            onTake={(displayIndex) => send({ type: 'take-neighbor', displayIndex })}
-            onDrawFaceDown={(origin) => {
-              setDrawFromRect(origin);
-              send({ type: 'draw-face-down' });
-            }}
-            onDrawFaceUp={(origin) => {
-              setDrawFromRect(origin);
-              send({ type: 'draw-face-up' });
-            }}
-          />
-        </div>
-
-        {canPlace && view.pendingCard != null ? (
-          <div className="uod-pending">
-            <UpOrDownCardFace n={view.pendingCard} />
-            <div>
-              <div className="text-sm font-medium">ใบที่เก็บ: {view.pendingCard}</div>
-              <div className="text-xs text-[var(--text-muted)]">
-                เลือกคอลัมน์ที่ไฮไลต์ เปิดคอลัมน์ใหม่ หรือกด «ทิ้งคอลัมน์»
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        {me ? (
-          <div className="uod-me" data-uod-my-columns data-uod-columns={myId}>
-            <p className="mb-2 text-center text-xs font-medium text-[var(--text-muted)] sm:text-left">
-              คอลัมน์ของคุณ · ≈ {me.projectedScore} แต้ม
-            </p>
-            <UpOrDownColumns
-              columns={me.columns}
-              discardCount={me.discardCount}
-              pendingCard={canPlace ? view.pendingCard : null}
-              legalColumnIndices={canPlace ? view.legalColumnIndices : []}
-              canStartNew={canPlace && view.canStartNewColumn}
-              mustDiscard={canPlace && view.mustDiscardColumn}
-              interactive={canPlace}
-              onPlace={(columnIndex) => send({ type: 'place-column', columnIndex })}
-              onStart={() => send({ type: 'start-column' })}
-              onDiscardColumn={(columnIndex) => send({ type: 'discard-column', columnIndex })}
-            />
-          </div>
-        ) : null}
-      </section>
-
-      {showHand ? (
-        <>
-          <div
-            className="uod-hand-clearance"
-            style={{
-              ['--uod-hand-reserve' as string]: `${PLAYER_HAND_DOCK_RESERVE_PX + HAND_CLEARANCE_PX}px`,
-            }}
-            aria-hidden
-          />
-          <PlayerHand
-            {...handOrder}
-            cards={view.myHand}
-            getCardId={(n: number) => String(n)}
-            dragMode="reorder"
-            dockPeek={false}
-            selectedIds={[]}
-            onSelectToggle={
-              canPlay
-                ? (id) => {
-                    const card = Number(id);
-                    if (view.myHand.includes(card)) send({ type: 'play-card', card });
-                  }
-                : undefined
-            }
-            disabledCardIds={canPlay ? [] : view.myHand.map(String)}
-            getPreview={(n) => ({
-              src: upOrDownCardImage(n),
-              alt: upOrDownCardAlt(n),
-              caption: upOrDownCardAlt(n),
-            })}
-            renderCard={({ card }) => <UpOrDownCardFace n={card} className="!w-full" />}
-            drawAnimation={{
-              newlyDrawnIds: newlyDrawn,
-              drawFromRect,
-              drawFromRef: faceDownRef,
-            }}
-            className="uod-player-hand"
-            aria-label="มือของคุณ"
-          />
-        </>
-      ) : null}
+            ) : null}
+          </DragOverlay>
+        </DndContext>
+      ) : (
+        tableAndHand
+      )}
 
       {isGameOver ? (
         <GameOverModal

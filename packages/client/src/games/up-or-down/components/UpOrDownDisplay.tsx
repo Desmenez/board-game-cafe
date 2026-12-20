@@ -24,10 +24,10 @@ type Props = {
 
 function slotStyle(index: number, total: number, layout: UpOrDownBoardLayout) {
   const angle = -Math.PI / 2 + (index / total) * Math.PI * 2;
-  const rx = layout.ringRadiusPct;
-  const ry = layout.ringRadiusPct / layout.ovalRatio;
-  const x = 50 + rx * Math.cos(angle);
-  const y = 50 + ry * Math.sin(angle);
+  // left/top are % of width/height. Equal radii on a square box make a circle.
+  const r = layout.ringRadiusPct;
+  const x = 50 + r * Math.cos(angle);
+  const y = 50 + r * Math.sin(angle);
   return {
     left: `${x}%`,
     top: `${y}%`,

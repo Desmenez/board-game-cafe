@@ -8,7 +8,7 @@ import {
   type UpOrDownPublicPlayer,
 } from 'shared';
 import { GameOverModal, GamePlayHeader, GameShell } from '../components/game-shell';
-import { PlayerHand, PLAYER_HAND_DOCK_RESERVE_PX, useHandOrder } from '../components/player-hand';
+import { PlayerHand, useHandOrder } from '../components/player-hand';
 import { PlayerStatusRail } from '../components/player-status';
 import { Button, Slider } from '../components/ui';
 import { UOD_TITLE } from '../games/up-or-down/art';
@@ -18,19 +18,18 @@ import {
   type UpOrDownBoardLayout,
 } from '../games/up-or-down/boardLayout';
 import { UpOrDownCardFace } from '../games/up-or-down/components/UpOrDownCardFace';
-import { UpOrDownColumns } from '../games/up-or-down/components/UpOrDownColumns';
 import { UpOrDownDisplay } from '../games/up-or-down/components/UpOrDownDisplay';
 import { UpOrDownGameOverBody } from '../games/up-or-down/components/UpOrDownGameOverBody';
+import { UpOrDownPlayerTabs } from '../games/up-or-down/components/UpOrDownPlayerTabs';
 import { buildUpOrDownRosterSeats } from '../games/up-or-down/components/upOrDownRosterSeats';
-import { cn } from '../utils/cn';
 import '../games/up-or-down/up-or-down.css';
 
 type EditTarget = keyof UpOrDownBoardLayout;
 type Scenario = 'lab' | '2p' | '4p' | 'neighbor' | 'place' | 'scoring';
 
 const TARGETS: { id: EditTarget; label: string; min: number; max: number; step: number }[] = [
-  { id: 'ringRadiusPct', label: 'Ring radius %', min: 28, max: 46, step: 0.5 },
-  { id: 'cardWidthRem', label: 'Card width (rem)', min: 2.4, max: 4.5, step: 0.05 },
+  { id: 'ringRadiusPct', label: 'Circle radius %', min: 28, max: 46, step: 0.5 },
+  { id: 'cardWidthRem', label: 'Card width (rem)', min: 2.4, max: 7, step: 0.05 },
   { id: 'pileGapRem', label: 'Pile gap (rem)', min: 0.2, max: 1.2, step: 0.05 },
   { id: 'ovalRatio', label: 'Oval ratio', min: 1, max: 1.8, step: 0.05 },
 ];
@@ -324,8 +323,6 @@ function ScenarioPlay({
 }) {
   const handOrder = useHandOrder();
   const rosterSeats = useMemo(() => buildUpOrDownRosterSeats(view), [view]);
-  const me = view.players.find((p) => p.id === view.myId);
-  const opponents = view.players.filter((p) => p.id !== view.myId);
   const narrow = useIsNarrow();
   const layout = layoutOverride ?? (narrow ? MOBILE_UP_OR_DOWN_LAYOUT : DEFAULT_UP_OR_DOWN_LAYOUT);
   const canTake = view.turnStep === 'take' && view.canAct;
@@ -349,34 +346,8 @@ function ScenarioPlay({
         seats={rosterSeats}
         storageKey="up-or-down.demo.rail"
       />
-      <section className="card uod-table space-y-3 p-3 sm:p-4">
-        {opponents.length > 0 ? (
-          <div className={cn('uod-opponents', `uod-opponents--n${Math.min(opponents.length, 5)}`)}>
-            {opponents.map((opp) => (
-              <div key={opp.id} className="uod-opp">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium">{opp.name}</span>
-                  <span className="text-xs text-[var(--text-muted)]">
-                    ≈ {opp.projectedScore} · ทิ้ง {opp.discardCount}
-                  </span>
-                </div>
-                <UpOrDownColumns
-                  columns={opp.columns}
-                  discardCount={opp.discardCount}
-                  pendingCard={null}
-                  legalColumnIndices={[]}
-                  canStartNew={false}
-                  mustDiscard={false}
-                  interactive={false}
-                  compact
-                  onPlace={() => {}}
-                  onStart={() => {}}
-                  onDiscardColumn={() => {}}
-                />
-              </div>
-            ))}
-          </div>
-        ) : null}
+      <section className="card uod-table p-3 sm:p-5">
+        <p className="uod-section-label">วงแสดง</p>
         <UpOrDownDisplay
           layout={layout}
           display={view.display}
@@ -398,38 +369,30 @@ function ScenarioPlay({
             <div className="text-sm font-medium">ใบที่เก็บ: {view.pendingCard}</div>
           </div>
         ) : null}
-        {me ? (
-          <div className="uod-me">
-            <UpOrDownColumns
-              columns={me.columns}
-              discardCount={me.discardCount}
-              pendingCard={canPlace ? view.pendingCard : null}
-              legalColumnIndices={canPlace ? view.legalColumnIndices : []}
-              canStartNew={canPlace && view.canStartNewColumn}
-              mustDiscard={canPlace && view.mustDiscardColumn}
-              interactive={canPlace}
-              onPlace={() => {}}
-              onStart={() => {}}
-              onDiscardColumn={() => {}}
-            />
-          </div>
-        ) : null}
+        <UpOrDownPlayerTabs
+          players={view.players}
+          myId={view.myId}
+          currentPlayerId={view.currentPlayerId}
+          canPlace={canPlace}
+          pendingCard={view.pendingCard}
+          legalColumnIndices={view.legalColumnIndices}
+          canStartNew={view.canStartNewColumn}
+          mustDiscard={view.mustDiscardColumn}
+          dndEnabled={false}
+          onPlace={() => {}}
+          onStart={() => {}}
+          onDiscardColumn={() => {}}
+        />
       </section>
       {showHand ? (
         <>
-          <div
-            className="uod-hand-clearance"
-            style={{
-              ['--uod-hand-reserve' as string]: `${PLAYER_HAND_DOCK_RESERVE_PX + 96}px`,
-            }}
-            aria-hidden
-          />
+          <div className="uod-hand-clearance" aria-hidden />
           <PlayerHand
             {...handOrder}
             cards={view.myHand}
             getCardId={(n: number) => String(n)}
             dragMode="reorder"
-            dockPeek={false}
+            dockPeek
             className="uod-player-hand"
             renderCard={({ card }) => <UpOrDownCardFace n={card} className="!w-full" />}
             aria-label="มือของคุณ"
