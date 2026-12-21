@@ -158,15 +158,17 @@ body {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent), #6d28d9);
-  color: white;
-  box-shadow: 0 4px 14px var(--accent-glow);
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+  border: 1px solid var(--color-pear);
+  box-shadow: none;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--accent-hover), #7c3aed);
+  background: var(--color-pear-deep);
+  border-color: var(--color-pear-deep);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px var(--accent-glow);
+  box-shadow: none;
 }
 
 .btn-secondary {

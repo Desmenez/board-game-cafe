@@ -1,6 +1,7 @@
 .bgc-notif-optin {
   position: fixed;
-  z-index: 40;
+  /* Above .home-join-dock (40); below .modal-overlay (100). */
+  z-index: 45;
   left: 12px;
   right: 12px;
   bottom: max(12px, env(safe-area-inset-bottom));
@@ -185,4 +186,9 @@
     bottom: 16px;
     margin-inline: 0;
   }
+}
+
+/* Sit above the home room-code dock so the banner does not cover join controls. */
+body.home-fixed-join .bgc-notif-optin {
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px));
 }
