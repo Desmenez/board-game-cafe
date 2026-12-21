@@ -94,6 +94,8 @@
 }
 
 .player-status-rail__seat {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   padding: 10px;
   gap: 10px;
@@ -106,16 +108,43 @@
   text-align: left;
 }
 
+.player-status-rail__seat.player-seat-frame--default {
+  background: #182431;
+}
+
+.player-status-rail__seat.player-seat-frame--bronze {
+  background: linear-gradient(135deg, #5c3a1e 0%, #8b5a2b 45%, #c48a4a 100%);
+}
+
+.player-status-rail__seat.player-seat-frame--silver {
+  background: linear-gradient(135deg, #4a5568 0%, #718096 50%, #a0aec0 100%);
+}
+
+.player-status-rail__seat.player-seat-frame--gold {
+  background: linear-gradient(135deg, #7a5a10 0%, #b8860b 40%, #f0c14b 100%);
+}
+
+.player-status-rail__seat.player-seat-frame--marrakech:not(.player-seat-frame--has-art) {
+  background: linear-gradient(135deg, #5c3d2e 0%, #8b5a3c 50%, #c4a574 100%);
+}
+
+.player-status-rail__seat.player-seat-frame--has-art {
+  background-color: transparent;
+}
+
 button.player-status-rail__seat {
   cursor: pointer;
 }
 
 .player-status-rail__seat[data-active='true'] {
   border-color: #dfa944;
-  background: linear-gradient(110deg, #423629, #1a2530);
   box-shadow:
     inset 3px 0 #e6ad44,
     0 0 12px #efb03a20;
+}
+
+.player-status-rail__seat.player-seat-frame--default[data-active='true'] {
+  background: linear-gradient(110deg, #423629, #1a2530);
 }
 
 .player-status-rail__seat[data-muted='true'] {
@@ -123,12 +152,16 @@ button.player-status-rail__seat {
 }
 
 .player-status-rail__avatar {
+  position: relative;
+  z-index: 2;
   display: grid;
   place-items: center;
   flex: none;
 }
 
 .player-status-rail__details {
+  position: relative;
+  z-index: 2;
   min-width: 0;
   font-size: 14px;
 }
@@ -137,10 +170,13 @@ button.player-status-rail__seat {
   margin-bottom: 4px;
 }
 
-.player-status-rail__name strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.player-status-rail__nameplate {
+  min-width: 0;
+  flex: 1;
+}
+
+.player-status-rail__nameplate .player-nameplate__label {
+  font-weight: 700;
 }
 
 .player-status-rail__details small {
@@ -153,6 +189,8 @@ button.player-status-rail__seat {
 }
 
 .player-status-rail__mini {
+  position: relative;
+  z-index: 2;
   display: none;
   font-size: 12px;
 }
@@ -328,7 +366,7 @@ button.player-status-rail__seat {
     flex: 1;
     flex-direction: column;
     gap: 3px;
-    padding: 4px 0;
+    padding: 4px 3px;
     max-width: 86px;
   }
 

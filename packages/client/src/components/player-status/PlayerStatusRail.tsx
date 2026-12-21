@@ -1,7 +1,14 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { ChevronRight, GripHorizontal, GripVertical } from 'lucide-react';
-import { PlayerAvatar } from '../player-avatar';
+import {
+  NameplateFrameVideo,
+  PlayerAvatar,
+  PlayerAvatarIconBadge,
+  PlayerNameplate,
+  nameplateFrameProps,
+  usePlayerAvatar,
+} from '../player-avatar';
 import type { RosterSeat } from '../player-roster';
 import { Badge } from '../ui';
 import { cn } from '../../utils/cn';
@@ -149,6 +156,12 @@ function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
   const isMe = seat.id === myId;
   const mutedLabel = seat.muted && seat.mutedLabel ? seat.mutedLabel : null;
   const interactive = typeof seat.onClick === 'function';
+  const roomSeat = usePlayerAvatar(seat.id);
+  const nameplateId = seat.equippedNameplateId ?? roomSeat?.equippedNameplateId;
+  const titleId = seat.equippedTitleId ?? roomSeat?.equippedTitleId;
+  const iconId = seat.equippedIconId ?? roomSeat?.equippedIconId;
+  const chipId = seat.equippedChipId ?? roomSeat?.equippedChipId;
+  const frame = nameplateFrameProps(nameplateId);
   const statusContent =
     seat.status == null ? null : typeof seat.status === 'string' ? (
       <Badge size="sm" variant="default">
@@ -158,15 +171,26 @@ function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
       seat.status
     );
   const label = `${seat.name}${seat.active ? ' กำลังเล่น' : ''}${isMe ? ' คุณ' : ''}`;
+  const seatClassName = cn('player-status-rail__seat', frame.className, seat.className);
 
   const body = (
     <>
+      <NameplateFrameVideo nameplateId={nameplateId} />
       <span className="player-status-rail__avatar" data-seat={seat.id}>
         <PlayerAvatar playerId={seat.id} name={seat.name} size={40} decorative />
+        <PlayerAvatarIconBadge iconId={iconId} avatarSize={40} />
       </span>
       <div className="player-status-rail__details">
         <div className="player-status-rail__name">
-          <strong>{seat.name}</strong>
+          <PlayerNameplate
+            name={seat.name}
+            nameplateId={nameplateId}
+            titleId={titleId}
+            chipId={chipId}
+            surface="text"
+            className="player-status-rail__nameplate"
+            nameClassName="font-bold"
+          />
           {isMe ? <small>คุณ</small> : null}
           {seat.active ? <small>ตานี้</small> : null}
           {mutedLabel ? <small className="player-status-rail__muted">{mutedLabel}</small> : null}
@@ -189,7 +213,8 @@ function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
     return (
       <button
         type="button"
-        className={cn('player-status-rail__seat', seat.className)}
+        className={seatClassName}
+        style={frame.style}
         data-active={seat.active ? 'true' : 'false'}
         data-muted={seat.muted ? 'true' : 'false'}
         title={seat.name}
@@ -203,7 +228,8 @@ function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
 
   return (
     <div
-      className={cn('player-status-rail__seat', seat.className)}
+      className={seatClassName}
+      style={frame.style}
       data-active={seat.active ? 'true' : 'false'}
       data-muted={seat.muted ? 'true' : 'false'}
       title={seat.name}
