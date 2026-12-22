@@ -76,6 +76,28 @@
 .kd-cell--preview {
   border-color: #7dd3fc;
   box-shadow: inset 0 0 0 2px color-mix(in oklab, #7dd3fc 75%, transparent);
+  cursor: grab;
+}
+
+.kd-cell--preview-invalid {
+  border-color: #f87171;
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, #f87171 80%, transparent);
+}
+
+.kd-cell--overlap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(248 113 113 / 38%);
+  pointer-events: none;
+}
+
+.kd-kingdom__grid--place {
+  touch-action: none;
+}
+
+.kd-kingdom__grid--dragging .kd-cell--preview {
+  cursor: grabbing;
 }
 
 .kd-cell__img,

@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RotateCw } from 'lucide-react';
-import {
-  coordKey,
-  dominoCellsAt,
-  type KingdominoAction,
-  type KingdominoLegalPlacement,
-  type KingdominoOrientation,
-  type KingdominoPlayerView,
-} from 'shared';
+import { type KingdominoAction, type KingdominoPlayerView } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerStatusRail } from '../../components/player-status';
@@ -20,6 +13,13 @@ import { KingdominoKingdomGrid } from './components/KingdominoKingdomGrid';
 import { KingdominoScorePanel } from './components/KingdominoScorePanel';
 import { buildKingdominoRosterSeats } from './components/kingdominoRosterSeats';
 import { DEFAULT_KINGDOMINO_LAYOUT } from './boardLayout';
+import {
+  defaultLegalPlacement,
+  isLegalPreview,
+  nudgePreview,
+  rotatePreviewAt,
+  type KingdominoPreview,
+} from './placement';
 import { useKingdominoMotion } from './useKingdominoMotion';
 import './kingdomino.css';
 
@@ -30,42 +30,6 @@ type Props = {
   onLeave: () => void;
   onRestart?: () => void;
 };
-
-const ORIENTATIONS: KingdominoOrientation[] = [0, 90, 180, 270];
-
-function placementKeys(p: { x: number; y: number; orientation: KingdominoOrientation }) {
-  const [a, b] = dominoCellsAt(p.x, p.y, p.orientation);
-  return [coordKey(a.x, a.y), coordKey(b.x, b.y)];
-}
-
-/** Next legal twist that still covers the domino, so it swings into open space. */
-function nextRotatedPlacement(
-  preview: KingdominoLegalPlacement,
-  legal: KingdominoLegalPlacement[],
-): KingdominoLegalPlacement {
-  const idx = ORIENTATIONS.indexOf(preview.orientation);
-  const held = new Set(placementKeys(preview));
-  const [anchor] = placementKeys(preview);
-
-  for (let step = 1; step <= 3; step += 1) {
-    const orientation = ORIENTATIONS[(idx + step) % ORIENTATIONS.length]!;
-    const candidates = legal.filter((p) => {
-      if (p.orientation !== orientation) return false;
-      return placementKeys(p).some((key) => held.has(key));
-    });
-    if (candidates.length === 0) continue;
-    candidates.sort((a, b) => pivotScore(b) - pivotScore(a));
-    return candidates[0]!;
-  }
-  return preview;
-
-  function pivotScore(p: KingdominoLegalPlacement) {
-    const keys = placementKeys(p);
-    let score = keys.filter((key) => held.has(key)).length;
-    if (keys.includes(anchor)) score += 2;
-    return score;
-  }
-}
 
 function phaseSubtitle(view: KingdominoPlayerView): string {
   if (view.phase === 'game_over') return 'เกมจบแล้ว';
@@ -90,74 +54,102 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
     return mine ? [mine, ...others] : view.players;
   }, [view.players, myId]);
 
-  const [preview, setPreview] = useState<{
-    x: number;
-    y: number;
-    orientation: KingdominoOrientation;
-  } | null>(null);
+  const canPlace = awaitingMe && view.phase === 'place' && !view.mustDiscard;
+  const [preview, setPreview] = useState<KingdominoPreview | null>(null);
+  const previewLegal = isLegalPreview(preview, view.legalPlacements);
 
   useEffect(() => {
-    setPreview(null);
-  }, [view.phase, view.activeKingId, view.pendingDominoNumber]);
+    if (!canPlace) {
+      setPreview(null);
+      return;
+    }
+    setPreview(defaultLegalPlacement(view.legalPlacements));
+  }, [canPlace, view.activeKingId, view.pendingDominoNumber, view.legalPlacements]);
 
-  useEffect(() => {
-    if (!awaitingMe || view.phase !== 'place' || view.mustDiscard) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'r' && e.key !== 'R') return;
-      e.preventDefault();
-      setPreview((prev) => (prev ? nextRotatedPlacement(prev, view.legalPlacements) : prev));
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [awaitingMe, view.phase, view.mustDiscard, view.legalPlacements]);
-
-  const send = (action: KingdominoAction) => sendAction(action);
-
-  const onCellClick = (x: number, y: number) => {
-    if (!awaitingMe || view.phase !== 'place' || view.mustDiscard) return;
-    const atCell = view.legalPlacements.filter((p) => {
-      // Accept click on either half of a legal placement
-      const cells = [
-        [p.x, p.y],
-        p.orientation === 0
-          ? [p.x + 1, p.y]
-          : p.orientation === 90
-            ? [p.x, p.y + 1]
-            : p.orientation === 180
-              ? [p.x - 1, p.y]
-              : [p.x, p.y - 1],
-      ];
-      return cells.some(([cx, cy]) => cx === x && cy === y);
-    });
-    if (atCell.length === 0) return;
-    const preferred =
-      atCell.find((p) => p.x === x && p.y === y) ??
-      atCell.find((p) => p.orientation === preview?.orientation) ??
-      atCell[0]!;
-    setPreview(preferred);
-  };
-
-  const rotatePreview = () => {
-    if (!preview) return;
-    setPreview(nextRotatedPlacement(preview, view.legalPlacements));
+  const rotatePreview = (pivotX?: number, pivotY?: number) => {
+    setPreview((prev) => (prev ? rotatePreviewAt(prev, pivotX, pivotY) : prev));
   };
 
   const confirmPlace = () => {
-    if (!preview || !awaitingMe) return;
-    send({
+    if (!preview || !canPlace || !previewLegal) return;
+    sendAction({
       type: 'place-domino',
       x: preview.x,
       y: preview.y,
       orientation: preview.orientation,
-    });
+    } satisfies KingdominoAction);
     setPreview(null);
   };
+
+  useEffect(() => {
+    if (!canPlace) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        setPreview((prev) => (prev ? rotatePreviewAt(prev) : prev));
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!preview || !canPlace || !isLegalPreview(preview, view.legalPlacements)) return;
+        sendAction({
+          type: 'place-domino',
+          x: preview.x,
+          y: preview.y,
+          orientation: preview.orientation,
+        } satisfies KingdominoAction);
+        setPreview(null);
+        return;
+      }
+      const delta =
+        e.key === 'ArrowLeft'
+          ? ([-1, 0] as const)
+          : e.key === 'ArrowRight'
+            ? ([1, 0] as const)
+            : e.key === 'ArrowUp'
+              ? ([0, -1] as const)
+              : e.key === 'ArrowDown'
+                ? ([0, 1] as const)
+                : null;
+      if (!delta) return;
+      e.preventDefault();
+      setPreview((prev) => (prev ? nudgePreview(prev, delta[0], delta[1]) : prev));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canPlace, preview, sendAction, view.legalPlacements]);
+
+  const send = (action: KingdominoAction) => sendAction(action);
 
   const iWon = Boolean(view.result?.winners.includes(myId));
   const winners = new Set(view.result?.winners ?? []);
 
   const pickLine = view.firstRoundPick ? view.currentLine : view.nextLine;
   const canPick = awaitingMe && view.phase === 'pick';
+
+  const placeControls = canPlace ? (
+    <div className="flex flex-col gap-2">
+      <p className="m-0 text-xs text-[var(--text-muted)]">
+        แตะช่องเพื่อวางจุดหมุน · แตะโดมิโนเพื่อหมุนรอบช่องนั้น · ลากเพื่อย้าย
+      </p>
+      {preview && !previewLegal ? (
+        <p className="m-0 text-xs text-[#fca5a5]">วางตรงนี้ไม่ได้ หรือทับช่องอื่นอยู่</p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!preview}
+          onClick={() => rotatePreview()}
+        >
+          <RotateCw size={16} /> หมุน (R)
+        </Button>
+        <Button type="button" disabled={!previewLegal} onClick={confirmPlace}>
+          ยืนยันการวาง
+        </Button>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <GameShell className="kd-page">
@@ -201,23 +193,25 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
         <div className="min-w-0 w-full max-w-xl space-y-3" data-kd-kingdoms>
           <div className="kd-kingdoms-grid">
             {kingdomsOrdered.map((p) => (
-              <KingdominoKingdomGrid
-                key={p.id}
-                playerId={p.id}
-                name={p.name}
-                color={p.color}
-                kingdom={p.kingdom}
-                gridSize={view.gridSize}
-                layout={DEFAULT_KINGDOMINO_LAYOUT}
-                highlightMine={p.id === myId}
-                interactive={
-                  awaitingMe && view.phase === 'place' && p.id === myId && !view.mustDiscard
-                }
-                legalPlacements={p.id === myId ? view.legalPlacements : []}
-                pendingDominoNumber={p.id === myId ? view.pendingDominoNumber : null}
-                preview={p.id === myId ? preview : null}
-                onCellClick={p.id === myId ? onCellClick : undefined}
-              />
+              <div key={p.id} className="space-y-2">
+                <KingdominoKingdomGrid
+                  playerId={p.id}
+                  name={p.name}
+                  color={p.color}
+                  kingdom={p.kingdom}
+                  gridSize={view.gridSize}
+                  layout={DEFAULT_KINGDOMINO_LAYOUT}
+                  highlightMine={p.id === myId}
+                  interactive={canPlace && p.id === myId}
+                  legalPlacements={p.id === myId ? view.legalPlacements : []}
+                  pendingDominoNumber={p.id === myId ? view.pendingDominoNumber : null}
+                  preview={p.id === myId ? preview : null}
+                  previewInvalid={p.id === myId && Boolean(preview) && !previewLegal}
+                  onPreviewChange={p.id === myId ? setPreview : undefined}
+                  onRotatePreview={p.id === myId ? rotatePreview : undefined}
+                />
+                {p.id === myId ? placeControls : null}
+              </div>
             ))}
           </div>
         </div>
@@ -236,19 +230,7 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
                   ทิ้งโดมิโน (วางไม่ได้)
                 </Button>
               ) : (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={!preview}
-                    onClick={rotatePreview}
-                  >
-                    <RotateCw size={16} /> หมุน (R)
-                  </Button>
-                  <Button type="button" disabled={!preview} onClick={confirmPlace}>
-                    ยืนยันการวาง
-                  </Button>
-                </div>
+                placeControls
               )}
             </section>
           ) : null}

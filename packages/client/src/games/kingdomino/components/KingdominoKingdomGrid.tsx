@@ -1,4 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import {
   coordKey,
   dominoCellsAt,
@@ -20,6 +26,13 @@ import {
 } from '../art';
 import { DEFAULT_KINGDOMINO_LAYOUT, type KingdominoBoardLayout } from '../boardLayout';
 import { KINGDOMINO_COLOR_LABEL_TH } from '../labels';
+import {
+  dragPreviewTo,
+  halfAt,
+  placePreviewAt,
+  type KingdominoPivotHalf,
+  type KingdominoPreview,
+} from '../placement';
 
 type Props = {
   playerId: string;
@@ -32,10 +45,15 @@ type Props = {
   legalPlacements?: KingdominoLegalPlacement[];
   pendingDominoNumber?: number | null;
   preview?: { x: number; y: number; orientation: KingdominoOrientation } | null;
+  previewInvalid?: boolean;
   onCellClick?: (x: number, y: number) => void;
+  onPreviewChange?: (placement: KingdominoPreview) => void;
+  onRotatePreview?: (x: number, y: number) => void;
   highlightMine?: boolean;
   className?: string;
 };
+
+const DRAG_THRESHOLD_PX = 8;
 
 function Img({
   src,
@@ -60,6 +78,30 @@ function Img({
   );
 }
 
+function cellFromPoint(clientX: number, clientY: number): { x: number; y: number } | null {
+  const hit = document.elementFromPoint(clientX, clientY);
+  const cell = hit?.closest<HTMLElement>('[data-kd-x][data-kd-y]');
+  if (!cell) return null;
+  return { x: Number(cell.dataset.kdX), y: Number(cell.dataset.kdY) };
+}
+
+function asPreview(
+  preview: { x: number; y: number; orientation: KingdominoOrientation } | null | undefined,
+): KingdominoPreview | null {
+  if (!preview) return null;
+  if ('pivotX' in preview && 'pivotY' in preview && 'pivotHalf' in preview) {
+    return preview as KingdominoPreview;
+  }
+  return {
+    x: preview.x,
+    y: preview.y,
+    orientation: preview.orientation,
+    pivotX: preview.x,
+    pivotY: preview.y,
+    pivotHalf: 'left',
+  };
+}
+
 export function KingdominoKingdomGrid({
   playerId,
   name,
@@ -71,17 +113,30 @@ export function KingdominoKingdomGrid({
   legalPlacements = [],
   pendingDominoNumber,
   preview,
+  previewInvalid,
   onCellClick,
+  onPreviewChange,
+  onRotatePreview,
   highlightMine,
   className,
 }: Props) {
+  const livePreview = asPreview(preview);
   const bounds = kingdomBounds(kingdom.cells);
-  // 5×5 (or 7×7) window. Include the preview so a rotate into open space
-  // slides the kingdom until both halves of the domino are on screen.
   let minX = bounds.minX;
   let maxX = bounds.maxX;
   let minY = bounds.minY;
   let maxY = bounds.maxY;
+
+  const expandForPlacement = Boolean(interactive && onPreviewChange && legalPlacements.length > 0);
+  if (expandForPlacement) {
+    for (const p of legalPlacements) {
+      const [a, b] = dominoCellsAt(p.x, p.y, p.orientation);
+      minX = Math.min(minX, a.x, b.x);
+      maxX = Math.max(maxX, a.x, b.x);
+      minY = Math.min(minY, a.y, b.y);
+      maxY = Math.max(maxY, a.y, b.y);
+    }
+  }
   if (preview) {
     const [a, b] = dominoCellsAt(preview.x, preview.y, preview.orientation);
     minX = Math.min(minX, a.x, b.x);
@@ -89,14 +144,28 @@ export function KingdominoKingdomGrid({
     minY = Math.min(minY, a.y, b.y);
     maxY = Math.max(maxY, a.y, b.y);
   }
-  const midX = Math.floor((minX + maxX) / 2);
-  const midY = Math.floor((minY + maxY) / 2);
-  let originX = midX - Math.floor((gridSize - 1) / 2);
-  let originY = midY - Math.floor((gridSize - 1) / 2);
-  originX = Math.min(originX, minX);
-  originY = Math.min(originY, minY);
-  originX = Math.max(originX, maxX - gridSize + 1);
-  originY = Math.max(originY, maxY - gridSize + 1);
+
+  const spanX = maxX - minX + 1;
+  const spanY = maxY - minY + 1;
+  const viewSize = expandForPlacement
+    ? Math.max(gridSize, spanX, spanY)
+    : Math.max(gridSize, preview ? Math.max(spanX, spanY) : gridSize);
+
+  let originX: number;
+  let originY: number;
+  if (expandForPlacement || (preview && viewSize > gridSize)) {
+    originX = minX - Math.floor((viewSize - spanX) / 2);
+    originY = minY - Math.floor((viewSize - spanY) / 2);
+  } else {
+    const midX = Math.floor((minX + maxX) / 2);
+    const midY = Math.floor((minY + maxY) / 2);
+    originX = midX - Math.floor((viewSize - 1) / 2);
+    originY = midY - Math.floor((viewSize - 1) / 2);
+    originX = Math.min(originX, minX);
+    originY = Math.min(originY, minY);
+    originX = Math.max(originX, maxX - viewSize + 1);
+    originY = Math.max(originY, maxY - viewSize + 1);
+  }
 
   const legalAnchors = useMemo(() => {
     const set = new Set<string>();
@@ -124,11 +193,93 @@ export function KingdominoKingdomGrid({
   }, [preview, pendingDominoNumber]);
 
   const cells: { x: number; y: number }[] = [];
-  for (let row = 0; row < gridSize; row += 1) {
-    for (let col = 0; col < gridSize; col += 1) {
+  for (let row = 0; row < viewSize; row += 1) {
+    for (let col = 0; col < viewSize; col += 1) {
       cells.push({ x: originX + col, y: originY + row });
     }
   }
+
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    dragging: boolean;
+    fromPreview: boolean;
+    grabbedHalf: KingdominoPivotHalf;
+    cellX: number;
+    cellY: number;
+  } | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const canManipulate = Boolean(interactive && (onPreviewChange || onCellClick));
+
+  const movePreviewTo = (x: number, y: number, grabbedHalf: KingdominoPivotHalf) => {
+    if (onPreviewChange) {
+      const current = livePreview;
+      onPreviewChange(
+        current ? dragPreviewTo(current, x, y, grabbedHalf) : placePreviewAt(null, x, y),
+      );
+      return;
+    }
+    onCellClick?.(x, y);
+  };
+
+  const onGridPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!canManipulate || e.button !== 0) return;
+    const cell = cellFromPoint(e.clientX, e.clientY);
+    if (!cell) return;
+    const grabbedHalf = livePreview ? halfAt(livePreview, cell.x, cell.y) : null;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      dragging: false,
+      fromPreview: grabbedHalf != null,
+      grabbedHalf: grabbedHalf ?? 'left',
+      cellX: cell.x,
+      cellY: cell.y,
+    };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* Synthetic or already-released pointers can skip capture. */
+    }
+  };
+
+  const onGridPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (!drag.dragging && dist < DRAG_THRESHOLD_PX) return;
+    if (!drag.dragging) {
+      drag.dragging = true;
+      setDragging(true);
+    }
+    const cell = cellFromPoint(e.clientX, e.clientY);
+    if (!cell) return;
+    movePreviewTo(cell.x, cell.y, drag.grabbedHalf);
+  };
+
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (drag.dragging) return;
+    const cell = cellFromPoint(e.clientX, e.clientY) ?? { x: drag.cellX, y: drag.cellY };
+    if (drag.fromPreview) {
+      onRotatePreview?.(cell.x, cell.y);
+      return;
+    }
+    if (onPreviewChange) {
+      onPreviewChange(placePreviewAt(livePreview, cell.x, cell.y));
+      return;
+    }
+    onCellClick?.(cell.x, cell.y);
+  };
 
   return (
     <section
@@ -140,18 +291,27 @@ export function KingdominoKingdomGrid({
         <span className="text-xs opacity-70">{KINGDOMINO_COLOR_LABEL_TH[color]}</span>
       </header>
       <div
-        className="kd-kingdom__grid"
+        className={cn(
+          'kd-kingdom__grid',
+          canManipulate && 'kd-kingdom__grid--place',
+          dragging && 'kd-kingdom__grid--dragging',
+        )}
         style={{
-          gridTemplateColumns: `repeat(${gridSize}, 1fr)`,
+          gridTemplateColumns: `repeat(${viewSize}, 1fr)`,
           gap: `${layout.gap}%`,
           padding: `${layout.pad}%`,
         }}
+        onPointerDown={onGridPointerDown}
+        onPointerMove={onGridPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
       >
         {cells.map(({ x, y }) => {
           const key = coordKey(x, y);
           const cell = kingdom.cells[key];
           const previewHere = previewCells?.find((p) => p.x === x && p.y === y);
           const legal = interactive && legalAnchors.has(key);
+          const overlap = Boolean(previewHere && cell);
           let content: ReactNode = null;
           if (cell?.kind === 'castle') {
             content = (
@@ -204,14 +364,17 @@ export function KingdominoKingdomGrid({
             <button
               key={key}
               type="button"
+              data-kd-x={x}
+              data-kd-y={y}
               className={cn(
                 'kd-cell',
                 legal && 'kd-cell--legal',
                 previewHere && 'kd-cell--preview',
+                previewHere && previewInvalid && 'kd-cell--preview-invalid',
+                overlap && 'kd-cell--overlap',
                 !interactive && 'kd-cell--static',
               )}
               disabled={!interactive}
-              onClick={() => interactive && onCellClick?.(x, y)}
               aria-label={`ช่อง ${x},${y}`}
             >
               {content}
