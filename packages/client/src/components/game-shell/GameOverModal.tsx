@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { GAME_THUMBNAIL_BY_ID } from 'shared';
-import { getGameCoverById } from '../../gameCatalogDisplay';
+import { catalogCoverImgOnError, getGameCoverById } from '../../gameCatalogDisplay';
 import { cn } from '../../utils/cn';
 import { startGameOverCelebrationLoop } from '../../utils/winCelebration';
 import { Dialog } from '../ui';
@@ -94,6 +94,7 @@ export function GameOverModal({
   }, [celebrate, startCelebration]);
 
   const showCover = Boolean(resolvedCover) && !coverFailed;
+  const coverGameId = gameId ?? session?.gameId;
 
   return (
     <Dialog
@@ -123,7 +124,13 @@ export function GameOverModal({
             src={resolvedCover}
             alt=""
             decoding="async"
-            onError={() => setCoverFailed(true)}
+            onError={(e) => {
+              if (coverGameId === 'carcassonne') {
+                catalogCoverImgOnError(coverGameId, e);
+                return;
+              }
+              setCoverFailed(true);
+            }}
           />
           <div className="game-over-modal__scrim" />
         </div>

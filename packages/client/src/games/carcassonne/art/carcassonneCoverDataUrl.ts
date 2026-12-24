@@ -1,4 +1,4 @@
-/** Inline SVG cover for catalog until a Cloudinary cover exists. */
+/** Inline SVG cover — onError fallback when the Cloudinary catalog cover fails. */
 export const CARCASSONNE_COVER_DATA_URL =
   'data:image/svg+xml,' +
   encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">

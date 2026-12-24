@@ -3,7 +3,7 @@ import type { GameMeta } from 'shared';
 import { getRoomPlayerCountError } from 'shared';
 import { Gamepad2, Search, Users } from 'lucide-react';
 import { Badge, Button, Dialog, DialogDescription, DialogTitle, Input } from './ui';
-import { getCatalogThumb } from '../gameCatalogDisplay';
+import { catalogCoverImgOnError, getCatalogThumb } from '../gameCatalogDisplay';
 import { cn } from '../utils/cn';
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
@@ -107,7 +107,13 @@ export function LobbyGamePicker({
               >
                 <span className="lobby-game-picker-card__thumb">
                   {thumb ? (
-                    <img src={thumb} alt="" loading="lazy" draggable={false} />
+                    <img
+                      src={thumb}
+                      alt=""
+                      loading="lazy"
+                      draggable={false}
+                      onError={(e) => catalogCoverImgOnError(game.id, e)}
+                    />
                   ) : (
                     <Gamepad2 size={40} strokeWidth={1.25} aria-hidden />
                   )}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { GameMeta } from 'shared';
 import { ChevronLeft, ChevronRight, Gamepad2, Trophy, Users } from 'lucide-react';
 import { Badge } from './ui';
-import { getCatalogThumb } from '../gameCatalogDisplay';
+import { catalogCoverImgOnError, getCatalogThumb } from '../gameCatalogDisplay';
 
 function pickSpotlightGames(games: GameMeta[], count: number): GameMeta[] {
   if (games.length <= count) return [...games];
@@ -75,7 +75,12 @@ export function GameSpotlightCarousel({ games, onPickGame }: GameSpotlightCarous
                 <div className="spotlight-slide-inner">
                   <div className="spotlight-thumb">
                     {thumb ? (
-                      <img src={thumb} alt="" draggable={false} />
+                      <img
+                        src={thumb}
+                        alt=""
+                        draggable={false}
+                        onError={(e) => catalogCoverImgOnError(game.id, e)}
+                      />
                     ) : (
                       <Gamepad2 size={56} strokeWidth={1.25} className="spotlight-thumb-fallback" />
                     )}

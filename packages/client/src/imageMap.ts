@@ -1437,11 +1437,11 @@ export const imageMap = {
     };
   })(),
   /**
-   * Carcassonne — 72 unique tile faces + standing/farmer meeples.
-   * Cover not uploaded yet; catalog keeps the SVG fallback.
+   * Carcassonne — cover + 72 unique tile faces + standing/farmer meeples.
+   * Catalog/lobby use cover; SVG data-URL remains an onError fallback.
    */
   carcassonne: {
-    cover: '',
+    cover: cloudinaryImage('v1798090409/board-game-cafe/carcassonne/cover'),
     tiles: {
       'city-adjacent-connected-01': cloudinaryImage(
         'v1798084335/board-game-cafe/carcassonne/tiles/city-adjacent-connected-01',

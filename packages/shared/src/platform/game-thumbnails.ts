@@ -85,8 +85,8 @@ export const GAME_THUMBNAIL_BY_ID: Partial<Record<string, string>> = {
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1797613448/board-game-cafe/13-clues/cover',
   'sea-salt-and-paper':
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1797676156/board-game-cafe/sea-salt-and-paper/cover',
-  /** Real cover not uploaded yet — empty → engine thumbnail / CSS·SVG catalog fallback. */
-  carcassonne: '',
+  carcassonne:
+    'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798090409/board-game-cafe/carcassonne/cover',
 };
 
 /** URL ที่จะโชว์ในแคตตาล็อก / ห้อง — ค่าใน GAME_THUMBNAIL_BY_ID ชนะถ้ามีและไม่ว่าง */

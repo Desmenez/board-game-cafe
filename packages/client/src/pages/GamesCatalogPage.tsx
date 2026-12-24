@@ -7,7 +7,7 @@ import { Badge, Input } from '../components/ui';
 import { PlayerProfileModal } from '../components/PlayerProfileModal';
 import { usePlayerRoomFlow } from '../hooks/usePlayerRoomFlow';
 import { createPlayerToken } from '../utils/playerToken';
-import { getCatalogThumb } from '../gameCatalogDisplay';
+import { catalogCoverImgOnError, getCatalogThumb } from '../gameCatalogDisplay';
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
 
@@ -148,6 +148,7 @@ export function GamesCatalogPage({ socket }: Props) {
                         src={thumb}
                         alt=""
                         draggable={false}
+                        onError={(e) => catalogCoverImgOnError(game.id, e)}
                       />
                     ) : (
                       <Gamepad2 size={48} strokeWidth={1.25} className="game-card-thumb-icon" />

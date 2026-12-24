@@ -34,7 +34,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   saboteur: imageMap.saboteur.cover,
   '13-clues': imageMap.thirteenClues.cover,
   'sea-salt-and-paper': imageMap.seaSaltAndPaper.cover,
-  /** SVG data-URL until Cloudinary cover exists (do not invent a Cloudinary URL). */
+  /** Cloudinary cover; SVG data-URL only via `catalogCoverImgOnError`. */
   carcassonne: imageMap.carcassonne.cover || CARCASSONNE_COVER_DATA_URL,
 };
 
@@ -47,4 +47,16 @@ export function getGameCoverById(gameId: string): string {
   const local = GAME_CATALOG_COVERS[gameId]?.trim();
   if (local) return local;
   return '';
+}
+
+/** Swap broken Cloudinary catalog covers to the inline SVG (Carcassonne only). */
+export function catalogCoverImgOnError(
+  gameId: string,
+  e: { currentTarget: HTMLImageElement },
+): void {
+  if (gameId !== 'carcassonne') return;
+  const img = e.currentTarget;
+  if (img.dataset.ccCoverFallback === '1') return;
+  img.dataset.ccCoverFallback = '1';
+  img.src = CARCASSONNE_COVER_DATA_URL;
 }
