@@ -31,30 +31,32 @@ function demoBoard(): CarcassonneBoardTileView[] {
       meeples: [],
     },
     {
+      // artBaseRotation 1 — logical rot 2 so displayRot = 1; farmer must stay board-upright
       id: 'tile-2',
       letter: 'V',
       artKey: 'road-curve-01',
       x: 1,
       y: 0,
-      rotation: 3,
+      rotation: 2,
       meeples: [
         {
           id: 'm1',
           playerId: 'p1',
           color: 'red',
-          kind: 'road',
+          kind: 'field',
           featureIndex: 0,
-          farmer: false,
+          farmer: true,
         },
       ],
     },
     {
+      // City on N at rot 0 → city on E at rot 1; meeple must sit on the east city
       id: 'tile-3',
       letter: 'E',
       artKey: 'city-one-side-01',
       x: 0,
       y: -1,
-      rotation: 0,
+      rotation: 1,
       meeples: [
         {
           id: 'm2',
@@ -68,21 +70,31 @@ function demoBoard(): CarcassonneBoardTileView[] {
     },
     {
       id: 'tile-4',
-      letter: 'B',
-      artKey: 'cloister-field-01',
+      letter: 'E',
+      artKey: 'city-one-side-02',
       x: -1,
       y: 0,
-      rotation: 0,
+      rotation: 2,
       meeples: [
         {
           id: 'm3',
           playerId: 'p1',
-          color: 'red',
-          kind: 'field',
+          color: 'yellow',
+          kind: 'city',
           featureIndex: 0,
-          farmer: true,
+          farmer: false,
         },
       ],
+    },
+    {
+      // artBaseRotation 3 (I) — last placed so choice buttons show
+      id: 'tile-5',
+      letter: 'I',
+      artKey: 'city-adjacent-separate-01',
+      x: 1,
+      y: -1,
+      rotation: 1,
+      meeples: [],
     },
   ];
 }
@@ -256,7 +268,13 @@ export function CarcassonneLayoutDemoPage() {
           layout={layout}
           legalPlacements={view.legalTilePlacements}
           interactive
-          preview={{ x: 0, y: 1, rotation: 0, letter: 'U', artKey: 'road-straight-01' }}
+          lastPlacedTileId="tile-5"
+          meepleSlots={[
+            { kind: 'city', featureIndex: 0, farmer: false },
+            { kind: 'city', featureIndex: 1, farmer: false },
+            { kind: 'field', featureIndex: 0, farmer: true },
+          ]}
+          preview={{ x: 0, y: 1, rotation: 1, letter: 'U', artKey: 'road-straight-01' }}
         />
 
         <pre className="overflow-auto rounded-md bg-black/30 p-3 text-xs">
