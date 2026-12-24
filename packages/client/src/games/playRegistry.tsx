@@ -44,8 +44,10 @@ import type {
   SaboteurPlayerView,
   ThirteenCluesPlayerView,
   SeaSaltAndPaperPlayerView,
+  CarcassonnePlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
+import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
 import { CantStopGame } from './cant-stop/CantStopGame';
@@ -254,6 +256,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   'sea-salt-and-paper': (ctx) => (
     <SeaSaltAndPaperGame {...base(ctx)} gameState={ctx.gameState as SeaSaltAndPaperPlayerView} />
+  ),
+  carcassonne: (ctx) => (
+    <CarcassonneGame {...base(ctx)} gameState={ctx.gameState as CarcassonnePlayerView} />
   ),
 };
 

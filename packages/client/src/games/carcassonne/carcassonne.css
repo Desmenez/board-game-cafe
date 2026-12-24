@@ -1,0 +1,12 @@
+.cc-page .cc-tile--last {
+  outline: 2px solid color-mix(in oklab, #fbbf24 70%, transparent);
+  outline-offset: 1px;
+  z-index: 5;
+}
+
+.cc-cover-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

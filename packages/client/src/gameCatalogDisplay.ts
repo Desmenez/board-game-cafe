@@ -1,4 +1,5 @@
 import type { GameMeta } from 'shared';
+import { CARCASSONNE_COVER_DATA_URL } from './games/carcassonne/art/carcassonneCoverDataUrl';
 import { imageMap } from './imageMap';
 
 /** Local cover overrides — falls back to `game.thumbnail` from API */
@@ -33,6 +34,8 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   saboteur: imageMap.saboteur.cover,
   '13-clues': imageMap.thirteenClues.cover,
   'sea-salt-and-paper': imageMap.seaSaltAndPaper.cover,
+  /** SVG data-URL until Cloudinary cover exists (do not invent a Cloudinary URL). */
+  carcassonne: imageMap.carcassonne.cover || CARCASSONNE_COVER_DATA_URL,
 };
 
 export function getCatalogThumb(game: GameMeta): string {

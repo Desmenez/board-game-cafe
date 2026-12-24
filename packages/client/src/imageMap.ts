@@ -1436,6 +1436,14 @@ export const imageMap = {
       cards,
     };
   })(),
+  /**
+   * Carcassonne — real tile/meeple art not on Cloudinary yet.
+   * Leave cover/tiles empty; client uses SVG faces via `art/tileArtMap.ts`.
+   */
+  carcassonne: {
+    cover: '',
+    tiles: {} as Partial<Record<string, string>>,
+  },
 } as const;
 
 export function csFilesRoleCardUrl(
