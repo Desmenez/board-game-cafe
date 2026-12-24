@@ -31,18 +31,37 @@ function demoBoard(): CarcassonneBoardTileView[] {
       meeples: [],
     },
     {
-      // artBaseRotation 1 — logical rot 2 so displayRot = 1; farmer must stay board-upright
+      // Cloister+road (A): farmer must sit in a field corner, not on the cloister
       id: 'tile-2',
-      letter: 'V',
-      artKey: 'road-curve-01',
+      letter: 'A',
+      artKey: 'cloister-road-01',
       x: 1,
       y: 0,
-      rotation: 2,
+      rotation: 1,
       meeples: [
         {
           id: 'm1',
           playerId: 'p1',
           color: 'red',
+          kind: 'cloister',
+          featureIndex: 0,
+          farmer: false,
+        },
+      ],
+    },
+    {
+      // Cloister in field (B) rotated — farmer corner + cloister center stay distinct
+      id: 'tile-3',
+      letter: 'B',
+      artKey: 'cloister-field-01',
+      x: 0,
+      y: -1,
+      rotation: 2,
+      meeples: [
+        {
+          id: 'm2',
+          playerId: 'p2',
+          color: 'blue',
           kind: 'field',
           featureIndex: 0,
           farmer: true,
@@ -50,50 +69,22 @@ function demoBoard(): CarcassonneBoardTileView[] {
       ],
     },
     {
-      // City on N at rot 0 → city on E at rot 1; meeple must sit on the east city
-      id: 'tile-3',
-      letter: 'E',
-      artKey: 'city-one-side-01',
-      x: 0,
-      y: -1,
-      rotation: 1,
-      meeples: [
-        {
-          id: 'm2',
-          playerId: 'p2',
-          color: 'blue',
-          kind: 'city',
-          featureIndex: 0,
-          farmer: false,
-        },
-      ],
-    },
-    {
       id: 'tile-4',
-      letter: 'E',
-      artKey: 'city-one-side-02',
+      letter: 'B',
+      artKey: 'cloister-field-02',
       x: -1,
       y: 0,
-      rotation: 2,
-      meeples: [
-        {
-          id: 'm3',
-          playerId: 'p1',
-          color: 'yellow',
-          kind: 'city',
-          featureIndex: 0,
-          farmer: false,
-        },
-      ],
+      rotation: 3,
+      meeples: [],
     },
     {
-      // artBaseRotation 3 (I) — last placed so choice buttons show
+      // Last placed: show cloister + road + farmer choice buttons separately
       id: 'tile-5',
-      letter: 'I',
-      artKey: 'city-adjacent-separate-01',
+      letter: 'A',
+      artKey: 'cloister-road-02',
       x: 1,
       y: -1,
-      rotation: 1,
+      rotation: 0,
       meeples: [],
     },
   ];
@@ -270,8 +261,8 @@ export function CarcassonneLayoutDemoPage() {
           interactive
           lastPlacedTileId="tile-5"
           meepleSlots={[
-            { kind: 'city', featureIndex: 0, farmer: false },
-            { kind: 'city', featureIndex: 1, farmer: false },
+            { kind: 'cloister', featureIndex: 0, farmer: false },
+            { kind: 'road', featureIndex: 0, farmer: false },
             { kind: 'field', featureIndex: 0, farmer: true },
           ]}
           preview={{ x: 0, y: 1, rotation: 1, letter: 'U', artKey: 'road-straight-01' }}

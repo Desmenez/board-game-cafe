@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  CARCASSONNE_MIN_SLOT_SEPARATION,
   CARCASSONNE_TILE_ART,
+  CARCASSONNE_TILE_TYPES,
+  carcassonneAllFeatureSlots,
   carcassonneDisplayRotation,
   carcassonneFeatureSlotPos,
   carcassonneFeatureSlotPosUnrotated,
@@ -133,6 +136,55 @@ describe('carcassonne feature slot rotation', () => {
       const via = rotateCarcassonneSlotPoint(base.left, base.top, rot);
       const direct = carcassonneFeatureSlotPos('E', 'city', 0, rot);
       near(direct, via, 0.01);
+    }
+  });
+
+  it('cloister farmer sits in a field corner, not on the cloister (A and B, all rotations)', () => {
+    for (const letter of ['A', 'B'] as const) {
+      for (const rot of [0, 1, 2, 3] as CarcassonneRotation[]) {
+        const cloister = carcassonneFeatureSlotPos(letter, 'cloister', 0, rot);
+        const farmer = carcassonneFeatureSlotPos(letter, 'field', 0, rot);
+        near(cloister, { left: 50, top: 50 }, 0.01);
+        const d = Math.hypot(farmer.left - cloister.left, farmer.top - cloister.top);
+        assert.ok(
+          d >= CARCASSONNE_MIN_SLOT_SEPARATION,
+          `${letter}@${rot}: farmer (${farmer.left},${farmer.top}) too close to cloister (d=${d})`,
+        );
+        // Corner-ish: away from center on both axes
+        assert.ok(
+          Math.abs(farmer.left - 50) >= 20 && Math.abs(farmer.top - 50) >= 20,
+          `${letter}@${rot}: farmer should be in a corner, got (${farmer.left},${farmer.top})`,
+        );
+      }
+      // A: unrotated farmer must not sit on the south road
+      if (letter === 'A') {
+        const farmer0 = carcassonneFeatureSlotPosUnrotated('A', 'field', 0);
+        assert.ok(
+          farmer0.top < 40,
+          `A farmer should be on a north field corner away from the south road, got top=${farmer0.top}`,
+        );
+      }
+    }
+  });
+
+  it('all feature slots on a tile are distinct and separated for every type × rotation', () => {
+    for (const tile of CARCASSONNE_TILE_TYPES) {
+      for (const rot of [0, 1, 2, 3] as CarcassonneRotation[]) {
+        const slots = carcassonneAllFeatureSlots(tile.letter, rot);
+        for (let i = 0; i < slots.length; i += 1) {
+          for (let j = i + 1; j < slots.length; j += 1) {
+            const a = slots[i]!;
+            const b = slots[j]!;
+            const d = Math.hypot(a.left - b.left, a.top - b.top);
+            assert.ok(
+              d >= CARCASSONNE_MIN_SLOT_SEPARATION,
+              `${tile.letter}@${rot}: ${a.kind}${a.featureIndex}@(${a.left.toFixed(1)},${a.top.toFixed(1)}) ` +
+                `vs ${b.kind}${b.featureIndex}@(${b.left.toFixed(1)},${b.top.toFixed(1)}) d=${d.toFixed(2)} ` +
+                `< min ${CARCASSONNE_MIN_SLOT_SEPARATION}`,
+            );
+          }
+        }
+      }
     }
   });
 });
