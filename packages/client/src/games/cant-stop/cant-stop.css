@@ -94,6 +94,16 @@
   }
 }
 
+/* Corner index: seat number on the player color, same idea as the old roster chip. */
+.player-status-rail__leading > .cant-stop-roster-seat-index,
+.player-status-rail__seat[data-active='true']
+  .player-status-rail__leading
+  > .cant-stop-roster-seat-index {
+  background: var(--cs-seat, #22303c);
+  border-left-color: color-mix(in srgb, var(--cs-seat, #22303c) 55%, white);
+  border-bottom-color: color-mix(in srgb, var(--cs-seat, #22303c) 55%, white);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cant-stop-bust-banner,
   .cant-stop-runner-flash,

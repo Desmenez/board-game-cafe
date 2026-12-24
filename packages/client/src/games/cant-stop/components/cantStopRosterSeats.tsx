@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { CantStopPlayerView } from 'shared';
 import type { RosterSeat } from '../../../components/player-roster';
 import { Badge } from '../../../components/ui';
@@ -11,21 +12,26 @@ export function buildCantStopRosterSeats(view: CantStopPlayerView): RosterSeat[]
       id: player.id,
       name: player.name,
       active: onTurn,
-      leading: <span aria-hidden>{i + 1}</span>,
-      status: (
-        <span className="flex flex-wrap items-center gap-1">
-          <span
-            className="inline-block size-2.5 shrink-0 rounded-full border border-black/30"
-            style={{ background: CANT_STOP_COLOR_HEX[player.color] }}
-            aria-hidden
-          />
-          <Badge size="sm" variant="outline">
-            {CANT_STOP_COLOR_LABEL[player.color]}
-          </Badge>
-          <Badge size="sm" variant={player.claimCount > 0 ? 'success' : 'outline'}>
-            เคลม {player.claimCount}/3
-          </Badge>
+      leading: (
+        <span
+          className="cant-stop-roster-seat-index"
+          style={
+            {
+              '--cs-seat': CANT_STOP_COLOR_HEX[player.color],
+              color: player.color === 'yellow' ? '#1a1408' : '#fff',
+              textShadow: player.color === 'yellow' ? 'none' : undefined,
+            } as CSSProperties
+          }
+          title={CANT_STOP_COLOR_LABEL[player.color]}
+          aria-label={`${i + 1} ${CANT_STOP_COLOR_LABEL[player.color]}`}
+        >
+          {i + 1}
         </span>
+      ),
+      status: (
+        <Badge size="sm" variant={player.claimCount > 0 ? 'success' : 'outline'}>
+          เคลม {player.claimCount}/3
+        </Badge>
       ),
     };
   });

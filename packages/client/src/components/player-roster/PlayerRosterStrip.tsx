@@ -27,7 +27,7 @@ export type RosterSeat = {
   mutedLabel?: string;
   /** Will skip their next turn (e.g. Stocks). */
   skipped?: boolean;
-  /** Seat index / order marker — rendered absolute top-right on the seat. */
+  /** Seat index / order marker — corner badge on the seat. */
   leading?: ReactNode;
   /** Plain string → solid Badge; ReactNode sits in solid status chip surface. */
   status?: ReactNode;

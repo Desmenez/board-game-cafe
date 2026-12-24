@@ -37,7 +37,11 @@
 }
 
 .player-status-rail header {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+}
+
+.player-status-rail:has(.player-status-rail__turn) header {
+  margin-bottom: 2px;
 }
 
 .player-status-rail__heading {
@@ -86,6 +90,18 @@
 .player-status-rail header button:hover,
 .player-status-rail header button:focus-visible {
   outline: 2px solid #e4b352;
+}
+
+.player-status-rail__turn {
+  margin: 0 0 10px;
+  padding: 0 6px;
+  overflow: hidden;
+  color: #ffcf72;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .player-status-rail__seats {
@@ -149,6 +165,41 @@ button.player-status-rail__seat {
 
 .player-status-rail__seat[data-muted='true'] {
   opacity: 0.62;
+}
+
+.player-status-rail__leading {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  line-height: 0;
+}
+
+.player-status-rail__leading > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 1.45rem;
+  min-height: 1.35rem;
+  padding: 0.12rem 0.4rem;
+  border-left: 1px solid #324251;
+  border-bottom: 1px solid #324251;
+  border-radius: 0 0 0 0.55rem;
+  background: #22303c;
+  color: #edf2f8;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.player-status-rail__seat[data-active='true'] .player-status-rail__leading > * {
+  color: #fffbeb;
+  background: #8a6a22;
+  border-left-color: #dfa944;
+  border-bottom-color: #dfa944;
 }
 
 .player-status-rail__avatar {
@@ -265,10 +316,26 @@ button.player-status-rail__seat {
     gap: 4px;
   }
 
+  .player-status-rail[data-compact='true'] .player-status-rail__leading > * {
+    min-width: 1.15rem;
+    min-height: 1.1rem;
+    padding: 0.08rem 0.28rem;
+    font-size: 0.68rem;
+    border-radius: 0 0 0 0.45rem;
+  }
+
   .player-status-rail[data-compact='true'] .player-status-rail__details,
   .player-status-rail[data-compact='true'] .player-status-rail__heading,
   .player-status-rail[data-compact='true'] .player-status-rail__footer {
     display: none;
+  }
+
+  .player-status-rail[data-compact='true'] .player-status-rail__turn {
+    margin: 0 0 6px;
+    padding: 0 2px;
+    font-size: 11px;
+    text-align: center;
+    white-space: normal;
   }
 
   .player-status-rail[data-compact='true'] .player-status-rail__mini {
@@ -310,6 +377,13 @@ button.player-status-rail__seat {
     flex-direction: row;
   }
 
+  .player-status-rail[data-edge='top'][data-compact='true'] .player-status-rail__turn,
+  .player-status-rail[data-edge='bottom'][data-compact='true'] .player-status-rail__turn {
+    max-width: 9rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+
   .player-status-rail[data-edge='top'] .player-status-rail__expand svg,
   .player-status-rail[data-edge='bottom'] .player-status-rail__expand svg {
     rotate: 90deg;
@@ -330,8 +404,16 @@ button.player-status-rail__seat {
     top: 4px;
     padding: 6px;
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
     align-items: center;
+  }
+
+  .player-status-rail__turn {
+    order: 3;
+    width: 100%;
+    margin: 2px 0 0;
+    padding: 0 4px;
   }
 
   .player-status-rail header {
@@ -370,6 +452,13 @@ button.player-status-rail__seat {
     max-width: 86px;
   }
 
+  .player-status-rail__leading > * {
+    min-width: 1.1rem;
+    min-height: 1.05rem;
+    padding: 0.06rem 0.26rem;
+    font-size: 0.65rem;
+  }
+
   .player-status-rail__avatar {
     width: min(9vw, 40px);
     height: min(9vw, 40px);
@@ -389,6 +478,11 @@ button.player-status-rail__seat {
     display: none;
   }
 
+  .player-status-rail[data-open='true'] .player-status-rail__turn {
+    order: 1;
+    margin: 0 0 8px;
+  }
+
   .player-status-rail[data-open='true'] {
     flex-direction: column;
     align-items: stretch;
@@ -406,10 +500,15 @@ button.player-status-rail__seat {
   }
 
   .player-status-rail[data-open='true'] .player-status-rail__seats {
+    order: 2;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
     max-height: 42dvh;
     overflow: auto;
+  }
+
+  .player-status-rail[data-open='true'] .player-status-rail__footer {
+    order: 3;
   }
 
   .player-status-rail[data-open='true'] .player-status-rail__seat {

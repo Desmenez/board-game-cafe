@@ -99,6 +99,8 @@ export function PlayerStatusRail({
   }
 
   const expanded = desktop ? !compact : open;
+  const activeSeats = seats.filter((seat) => seat.active);
+  const turnLabel = activeSeats.length > 0 ? turnCalloutLabel(activeSeats, myId) : null;
 
   return (
     <aside
@@ -142,6 +144,11 @@ export function PlayerStatusRail({
           <ChevronRight size={18} />
         </button>
       </header>
+      {turnLabel ? (
+        <p className="player-status-rail__turn" role="status" aria-live="polite">
+          {turnLabel}
+        </p>
+      ) : null}
       <div className="player-status-rail__seats">
         {seats.map((seat) => (
           <PlayerStatusSeat key={seat.id} seat={seat} myId={myId} />
@@ -150,6 +157,14 @@ export function PlayerStatusRail({
       {footer ? <div className="player-status-rail__footer">{footer}</div> : null}
     </aside>
   );
+}
+
+function turnCalloutLabel(seats: RosterSeat[], myId: string) {
+  if (seats.length === 1) {
+    const seat = seats[0]!;
+    return seat.id === myId ? 'ตาของคุณ' : `ตาของ ${seat.name}`;
+  }
+  return `กำลังเล่น · ${seats.map((seat) => seat.name).join(', ')}`;
 }
 
 function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
@@ -176,6 +191,9 @@ function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
   const body = (
     <>
       <NameplateFrameVideo nameplateId={nameplateId} />
+      {seat.leading != null ? (
+        <span className="player-status-rail__leading">{seat.leading}</span>
+      ) : null}
       <span className="player-status-rail__avatar" data-seat={seat.id}>
         <PlayerAvatar playerId={seat.id} name={seat.name} size={40} decorative />
         <PlayerAvatarIconBadge iconId={iconId} avatarSize={40} />
@@ -192,10 +210,8 @@ function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
             nameClassName="font-bold"
           />
           {isMe ? <small>คุณ</small> : null}
-          {seat.active ? <small>ตานี้</small> : null}
           {mutedLabel ? <small className="player-status-rail__muted">{mutedLabel}</small> : null}
           {seat.skipped ? <small>ข้าม</small> : null}
-          {seat.leading}
         </div>
         {seat.trailing}
         {seat.badges}
@@ -217,6 +233,7 @@ function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
         style={frame.style}
         data-active={seat.active ? 'true' : 'false'}
         data-muted={seat.muted ? 'true' : 'false'}
+        aria-current={seat.active ? 'true' : undefined}
         title={seat.name}
         aria-label={label}
         onClick={seat.onClick}
@@ -232,6 +249,7 @@ function PlayerStatusSeat({ seat, myId }: { seat: RosterSeat; myId: string }) {
       style={frame.style}
       data-active={seat.active ? 'true' : 'false'}
       data-muted={seat.muted ? 'true' : 'false'}
+      aria-current={seat.active ? 'true' : undefined}
       title={seat.name}
       aria-label={label}
     >
