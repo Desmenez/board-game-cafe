@@ -1,5 +1,6 @@
-import type { CarcassonneRotation, CarcassonneTileLetter } from 'shared';
-import { getTileDef } from 'shared';
+import { useState } from 'react';
+import type { CarcassonneArtKey, CarcassonneRotation, CarcassonneTileLetter } from 'shared';
+import { carcassonneDisplayRotation, getCarcassonneTileArt, getTileDef } from 'shared';
 import { carcassonneTileImageUrl } from './tileArtMap';
 
 const FIELD = '#c5d86d';
@@ -12,6 +13,8 @@ const PENNANT = '#2b6cb0';
 
 type Props = {
   letter: CarcassonneTileLetter;
+  /** Unique face; when omitted, SVG fallback only. */
+  artKey?: CarcassonneArtKey | string;
   rotation?: CarcassonneRotation;
   className?: string;
   /** Mark the physical start tile (darker back stripe). */
@@ -188,7 +191,6 @@ function RoadPath({ edges }: { edges: number[] }) {
         />
       );
     }
-    // Curve through center
     return (
       <path
         d={`M ${x1} ${y1} Q 50 50 ${x2} ${y2}`}
@@ -199,7 +201,6 @@ function RoadPath({ edges }: { edges: number[] }) {
       />
     );
   }
-  // Junction: draw arms + village hub
   return (
     <g>
       {edges.map((e) => {
@@ -249,11 +250,9 @@ function SvgTileFace({ letter, isStart }: { letter: CarcassonneTileLetter; isSta
       {def.cities.map((c, i) => (
         <CityWedge key={`c-${i}`} edges={c.edges} pennant={c.pennant} />
       ))}
-      {/* Road underlay (lighter) then stroke */}
       {def.roads.map((r, i) => (
         <g key={`r-${i}`}>
           <RoadPath edges={r.edges} />
-          {/* center line dashes */}
           {r.edges.length === 2 && Math.abs(r.edges[0]! - r.edges[1]!) === 2 ? (
             <line
               x1={r.edges.includes(0) || r.edges.includes(2) ? 50 : 8}
@@ -295,9 +294,20 @@ function SvgTileFace({ letter, isStart }: { letter: CarcassonneTileLetter; isSta
   );
 }
 
-export function CarcassonneTileFace({ letter, rotation = 0, className, isStart }: Props) {
-  const imageUrl = carcassonneTileImageUrl(letter);
-  const rotDeg = rotation * 90;
+export function CarcassonneTileFace({ letter, artKey, rotation = 0, className, isStart }: Props) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const imageUrl = artKey && !imgFailed ? carcassonneTileImageUrl(artKey) : null;
+  const artBase = artKey
+    ? (() => {
+        try {
+          return getCarcassonneTileArt(artKey).artBaseRotation;
+        } catch {
+          return 0 as CarcassonneRotation;
+        }
+      })()
+    : (0 as CarcassonneRotation);
+  const displayRot = imageUrl ? carcassonneDisplayRotation(rotation, artBase) : rotation;
+  const rotDeg = displayRot * 90;
 
   return (
     <div
@@ -307,10 +317,18 @@ export function CarcassonneTileFace({ letter, rotation = 0, className, isStart }
         transformOrigin: 'center',
       }}
       data-cc-tile={letter}
+      data-cc-art={artKey ?? ''}
       data-cc-rot={rotation}
+      data-cc-display-rot={displayRot}
     >
       {imageUrl ? (
-        <img src={imageUrl} alt="" draggable={false} className="h-full w-full object-cover" />
+        <img
+          src={imageUrl}
+          alt=""
+          draggable={false}
+          className="h-full w-full object-cover"
+          onError={() => setImgFailed(true)}
+        />
       ) : (
         <SvgTileFace letter={letter} isStart={isStart} />
       )}

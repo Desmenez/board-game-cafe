@@ -4,14 +4,17 @@ import {
   CARCASSONNE_MAX_PLAYERS,
   CARCASSONNE_MEEPLES_PER_PLAYER,
   CARCASSONNE_MIN_PLAYERS,
+  CARCASSONNE_START_ART_KEY,
   CARCASSONNE_START_LETTER,
   CARCASSONNE_TITLE,
   GAME_THUMBNAIL_BY_ID,
+  assertCarcassonneArtEdgeIntegrity,
   assertCarcassonneTileTotals,
   buildBoardView,
   buildCarcassonneDrawPile,
   carcassonneCellKey,
   featureOccupied,
+  getCarcassonneTileArt,
   getTileDef,
   listLegalMeepleSlots,
   listLegalTilePlacements,
@@ -29,6 +32,7 @@ import {
 import { GameActionRejectedError } from '../../game-action-rejected.js';
 
 assertCarcassonneTileTotals();
+assertCarcassonneArtEdgeIntegrity();
 
 const reject = (message: string): never => {
   throw new GameActionRejectedError(message);
@@ -70,9 +74,10 @@ function drawPlaceableTile(state: CarcassonneState): void {
   state.drawnTile = null;
   const discardedLetters: string[] = [];
   while (state.drawPile.length > 0) {
-    const letter = state.drawPile.shift()!;
+    const artKey = state.drawPile.shift()!;
+    const letter = getCarcassonneTileArt(artKey).letter;
     if (tileHasAnyLegalPlacement(state, letter)) {
-      state.drawnTile = { id: nextTileId(state), letter };
+      state.drawnTile = { id: nextTileId(state), letter, artKey };
       if (discardedLetters.length > 0) {
         pushMotion(state, [
           {
@@ -195,6 +200,7 @@ function setup(players: Player[]): CarcassonneState {
       [carcassonneCellKey(0, 0)]: {
         id: startId,
         letter: CARCASSONNE_START_LETTER,
+        artKey: CARCASSONNE_START_ART_KEY,
         x: 0,
         y: 0,
         rotation: 0,
@@ -243,6 +249,7 @@ function onAction(
     const placed = {
       id: drawn.id,
       letter: drawn.letter,
+      artKey: drawn.artKey,
       x,
       y,
       rotation,

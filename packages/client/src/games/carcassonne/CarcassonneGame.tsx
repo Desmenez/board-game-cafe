@@ -91,6 +91,7 @@ export function CarcassonneGame({
           y: previewCell.y,
           rotation,
           letter: view.drawnTile.letter,
+          artKey: view.drawnTile.artKey,
         }
       : null;
 
@@ -218,6 +219,7 @@ export function CarcassonneGame({
               <div className="mx-auto aspect-square w-28 overflow-hidden rounded-md shadow">
                 <CarcassonneTileFace
                   letter={view.drawnTile.letter}
+                  artKey={view.drawnTile.artKey}
                   rotation={canPlaceTile ? rotation : 0}
                   className="h-full w-full"
                 />

@@ -1,4 +1,5 @@
 import type { GameResult } from '../../platform/game.js';
+import type { CarcassonneArtKey } from './tileArt.js';
 import type { CarcassonneRotation, CarcassonneTileLetter } from './tiles.js';
 
 export const CARCASSONNE_COLORS = ['yellow', 'red', 'green', 'blue', 'black'] as const;
@@ -14,6 +15,8 @@ export type CarcassonneSegmentId = `${string}:${CarcassonneFeatureKind}:${number
 export interface CarcassonnePlacedTile {
   id: string;
   letter: CarcassonneTileLetter;
+  /** Unique Cloudinary art face for this physical tile. */
+  artKey: CarcassonneArtKey;
   x: number;
   y: number;
   rotation: CarcassonneRotation;
@@ -70,11 +73,11 @@ export interface CarcassonneState {
   /** Sparse board keyed by "x,y". */
   board: Record<string, CarcassonnePlacedTile>;
   meeples: CarcassonneMeeple[];
-  /** Face-down remaining letters. */
-  drawPile: CarcassonneTileLetter[];
+  /** Face-down remaining art keys. */
+  drawPile: CarcassonneArtKey[];
   discardedCount: number;
   /** Current player's drawn tile (hidden from pile; shown to all once drawn). */
-  drawnTile: { id: string; letter: CarcassonneTileLetter } | null;
+  drawnTile: { id: string; letter: CarcassonneTileLetter; artKey: CarcassonneArtKey } | null;
   /** Tile id just placed this turn (meeple must go here). */
   lastPlacedTileId: string | null;
   /** Meeple ids returned this turn — cannot re-place. */
@@ -141,7 +144,7 @@ export interface CarcassonnePlayerView {
   drawPileCount: number;
   discardedCount: number;
   /** Drawn tile is public once drawn. */
-  drawnTile: { id: string; letter: CarcassonneTileLetter } | null;
+  drawnTile: { id: string; letter: CarcassonneTileLetter; artKey: CarcassonneArtKey } | null;
   lastPlacedTileId: string | null;
   legalTilePlacements: CarcassonneLegalTilePlacement[];
   legalMeepleSlots: CarcassonneLegalMeepleSlot[];

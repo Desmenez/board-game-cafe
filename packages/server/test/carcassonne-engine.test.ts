@@ -8,8 +8,11 @@ import {
   isRoadComplete,
   listLegalMeepleSlots,
   listLegalTilePlacements,
+  CARCASSONNE_ART_KEYS,
+  CARCASSONNE_TILE_ART,
   scoreCityPoints,
   type CarcassonneAction,
+  type CarcassonneArtKey,
   type CarcassonnePlayerView,
   type CarcassonneState,
   type CarcassonneTileLetter,
@@ -53,15 +56,32 @@ function expectReject(fn: () => unknown, messageIncludes?: string) {
   });
 }
 
+function artKeyFor(letter: CarcassonneTileLetter): CarcassonneArtKey {
+  const key = CARCASSONNE_ART_KEYS.find((k) => CARCASSONNE_TILE_ART[k].letter === letter);
+  assert.ok(key, `no art for letter ${letter}`);
+  return key;
+}
+
+function tile(
+  id: string,
+  letter: CarcassonneTileLetter,
+  x: number,
+  y: number,
+  rotation: 0 | 1 | 2 | 3 = 0,
+) {
+  return { id, letter, artKey: artKeyFor(letter), x, y, rotation };
+}
+
 function forceDrawn(state: CarcassonneState, letter: CarcassonneTileLetter): void {
   assert.ok(state.drawnTile);
-  state.drawnTile = { ...state.drawnTile, letter };
+  state.drawnTile = { ...state.drawnTile, letter, artKey: artKeyFor(letter) };
 }
 
 describe('carcassonne setup', () => {
   it('places start D at 0,0 and draws for first player; pile hides letters', () => {
     const s = setup(2);
     assert.equal(s.board['0,0']?.letter, 'D');
+    assert.equal(s.board['0,0']?.artKey, 'city-parallel-road-01');
     assert.ok(s.drawnTile);
     assert.equal(s.phase, 'placing_tile');
     assert.equal(s.drawPile.length, 70);
@@ -120,14 +140,14 @@ describe('carcassonne tile placement', () => {
     const s = setup(2);
     const before = s.discardedCount;
     // Surround start so C (all city) cannot attach to any open edge, then open a field-only ring
-    s.board['0,-1'] = { id: 'tN', letter: 'B', x: 0, y: -1, rotation: 0 };
-    s.board['1,0'] = { id: 'tE', letter: 'B', x: 1, y: 0, rotation: 0 };
-    s.board['0,1'] = { id: 'tS', letter: 'B', x: 0, y: 1, rotation: 0 };
-    s.board['-1,0'] = { id: 'tW', letter: 'B', x: -1, y: 0, rotation: 0 };
+    s.board['0,-1'] = tile('tN', 'B', 0, -1, 0);
+    s.board['1,0'] = tile('tE', 'B', 1, 0, 0);
+    s.board['0,1'] = tile('tS', 'B', 0, 1, 0);
+    s.board['-1,0'] = tile('tW', 'B', -1, 0, 0);
     s.phase = 'placing_meeple';
     s.lastPlacedTileId = 'tile-1';
-    s.drawnTile = { id: 'tmp', letter: 'U' };
-    s.drawPile = ['C', 'V'];
+    s.drawnTile = { id: 'tmp', letter: 'U', artKey: artKeyFor('U') };
+    s.drawPile = [artKeyFor('C'), artKeyFor('V')];
     const next = act(s, cur(s), { type: 'skip_meeple' });
     // C cannot place against field cloisters; V can — expect discard then V drawn
     assert.ok(next.discardedCount > before);
@@ -140,8 +160,8 @@ describe('carcassonne meeples', () => {
     // Two separate cities with meeples, then join with G
     const s = setup(2);
     s.board = {
-      '0,0': { id: 'a', letter: 'E', x: 0, y: 0, rotation: 1 }, // city east
-      '2,0': { id: 'b', letter: 'E', x: 2, y: 0, rotation: 3 }, // city west
+      '0,0': tile('a', 'E', 0, 0, 1), // city east
+      '2,0': tile('b', 'E', 2, 0, 3), // city west
     };
     s.meeples = [
       { id: 'ma', playerId: 'p1', tileId: 'a', kind: 'city', featureIndex: 0, farmer: false },
@@ -153,7 +173,7 @@ describe('carcassonne meeples', () => {
     let cityA = collectConnectedCity(s, 'a', 0);
     assert.equal(cityA.nodes.length, 1);
 
-    s.drawnTile = { id: 'c', letter: 'G' };
+    s.drawnTile = { id: 'c', letter: 'G', artKey: artKeyFor('G') };
     s.phase = 'placing_tile';
     s.currentPlayerIndex = 0;
     // G rot1 → city east-west through
@@ -192,20 +212,20 @@ describe('carcassonne scoring features', () => {
   it('one tile can complete a neighbor cloister', () => {
     const s = setup(2);
     s.board = {
-      '0,0': { id: 'c0', letter: 'B', x: 0, y: 0, rotation: 0 },
-      '-1,-1': { id: 'a', letter: 'B', x: -1, y: -1, rotation: 0 },
-      '0,-1': { id: 'b', letter: 'B', x: 0, y: -1, rotation: 0 },
-      '1,-1': { id: 'c', letter: 'B', x: 1, y: -1, rotation: 0 },
-      '-1,0': { id: 'd', letter: 'B', x: -1, y: 0, rotation: 0 },
-      '1,0': { id: 'e', letter: 'B', x: 1, y: 0, rotation: 0 },
-      '-1,1': { id: 'f', letter: 'B', x: -1, y: 1, rotation: 0 },
-      '1,1': { id: 'g', letter: 'B', x: 1, y: 1, rotation: 0 },
+      '0,0': tile('c0', 'B', 0, 0, 0),
+      '-1,-1': tile('a', 'B', -1, -1, 0),
+      '0,-1': tile('b', 'B', 0, -1, 0),
+      '1,-1': tile('c', 'B', 1, -1, 0),
+      '-1,0': tile('d', 'B', -1, 0, 0),
+      '1,0': tile('e', 'B', 1, 0, 0),
+      '-1,1': tile('f', 'B', -1, 1, 0),
+      '1,1': tile('g', 'B', 1, 1, 0),
     };
     s.meeples = [
       { id: 'mc', playerId: 'p1', tileId: 'c0', kind: 'cloister', featureIndex: 0, farmer: false },
     ];
     s.players.p1!.meeplesInSupply = 6;
-    s.drawnTile = { id: 'last', letter: 'B' };
+    s.drawnTile = { id: 'last', letter: 'B', artKey: artKeyFor('B') };
     s.phase = 'placing_tile';
     s.currentPlayerIndex = 0;
     let next = act(s, cur(s), { type: 'place_tile', x: 0, y: 1, rotation: 0 });
@@ -218,17 +238,17 @@ describe('carcassonne scoring features', () => {
   it('road loop completes; roads end at junctions', () => {
     const s = setup(2);
     s.board = {
-      '0,0': { id: 'v1', letter: 'V', x: 0, y: 0, rotation: 0 },
-      '1,0': { id: 'v2', letter: 'V', x: 1, y: 0, rotation: 1 },
-      '1,1': { id: 'v3', letter: 'V', x: 1, y: 1, rotation: 2 },
-      '0,1': { id: 'v4', letter: 'V', x: 0, y: 1, rotation: 3 },
+      '0,0': tile('v1', 'V', 0, 0, 0),
+      '1,0': tile('v2', 'V', 1, 0, 1),
+      '1,1': tile('v3', 'V', 1, 1, 2),
+      '0,1': tile('v4', 'V', 0, 1, 3),
     };
     const road = collectConnectedRoad(s, 'v1', 0);
     assert.equal(isRoadComplete(road), true);
     assert.equal(road.tileIds.length, 4);
 
     const alone = setup(2);
-    alone.board = { '0,0': { id: 'w', letter: 'W', x: 0, y: 0, rotation: 0 } };
+    alone.board = { '0,0': tile('w', 'W', 0, 0, 0) };
     const openArm = collectConnectedRoad(alone, 'w', 0);
     assert.equal(isRoadComplete(openArm), false);
   });
@@ -236,10 +256,10 @@ describe('carcassonne scoring features', () => {
   it('city with internal hole is not complete', () => {
     const s = setup(2);
     s.board = {
-      '0,-1': { id: 'n', letter: 'R', x: 0, y: -1, rotation: 2 },
-      '-1,0': { id: 'w', letter: 'R', x: -1, y: 0, rotation: 1 },
-      '1,0': { id: 'e', letter: 'R', x: 1, y: 0, rotation: 3 },
-      '0,1': { id: 's', letter: 'R', x: 0, y: 1, rotation: 0 },
+      '0,-1': tile('n', 'R', 0, -1, 2),
+      '-1,0': tile('w', 'R', -1, 0, 1),
+      '1,0': tile('e', 'R', 1, 0, 3),
+      '0,1': tile('s', 'R', 0, 1, 0),
     };
     const city = collectConnectedCity(s, 'n', 0);
     assert.ok(city.openEdges > 0);
@@ -263,30 +283,30 @@ describe('carcassonne scoring features', () => {
     // Custom: open road arm and open city both closed by one tile
     const s = setup(2);
     s.board = {
-      '0,0': { id: 'd', letter: 'D', x: 0, y: 0, rotation: 0 }, // city N, road E-W
-      '1,0': { id: 'u', letter: 'U', x: 1, y: 0, rotation: 1 }, // extend road east (U rot1 = E-W road)
+      '0,0': tile('d', 'D', 0, 0, 0), // city N, road E-W
+      '1,0': tile('u', 'U', 1, 0, 1), // extend road east (U rot1 = E-W road)
     };
     // D road goes E-W; U at 1,0 rot1: RFRF→FRFR so N=F E=R S=F W=R — connects to D east.
     // Close west end of D road with city terminator: E at -1,0 city east (rot1)
-    s.board['-1,0'] = { id: 'e', letter: 'E', x: -1, y: 0, rotation: 1 };
+    s.board['-1,0'] = tile('e', 'E', -1, 0, 1);
     // Wait E rot1 has city east, west is F — D west is R, need city/road end.
     // Road ends when neighbor edge is not R. City edge closes road.
     // E rot1: N=F E=C S=F W=F — W=F not C. Need tile with city on east: E rot3 has W=C.
-    s.board['-1,0'] = { id: 'e', letter: 'E', x: -1, y: 0, rotation: 3 }; // W=C? rot3: W gets orig N=C → yes W=C. East of E is F. D west is R — C vs R mismatch!
+    s.board['-1,0'] = tile('e', 'E', -1, 0, 3); // W=C? rot3: W gets orig N=C → yes W=C. East of E is F. D west is R — C vs R mismatch!
     // Proper road end: cloister road A, or junction, or city with road. Use W junction east of U to end?
     // Simpler assert via rules helpers: place closing tile that completes D's city (already tested)
     // and simultaneously a road — use L tile.
     // Keep this as multi-feature via findCompletedFeatures path already covered by city+cloister.
     // Assert listLegal for multi-complete scenario using scoreCityPoints + road on same turn:
     s.board = {
-      '0,0': { id: 'd', letter: 'D', x: 0, y: 0, rotation: 0 },
+      '0,0': tile('d', 'D', 0, 0, 0),
     };
     s.meeples = [
       { id: 'mc', playerId: 'p1', tileId: 'd', kind: 'city', featureIndex: 0, farmer: false },
       { id: 'mr', playerId: 'p2', tileId: 'd', kind: 'road', featureIndex: 0, farmer: false },
     ];
     // Complete city with E north; road still open — only city completes this turn
-    s.drawnTile = { id: 't', letter: 'E' };
+    s.drawnTile = { id: 't', letter: 'E', artKey: artKeyFor('E') };
     s.phase = 'placing_tile';
     s.currentPlayerIndex = 0;
     let next = act(s, cur(s), { type: 'place_tile', x: 0, y: -1, rotation: 2 });
@@ -303,11 +323,11 @@ describe('carcassonne farmers', () => {
   it('scores each completed adjacent city once per field', () => {
     const s = setup(2);
     s.board = {
-      '0,0': { id: 'c1a', letter: 'E', x: 0, y: 0, rotation: 0 },
-      '0,-1': { id: 'c1b', letter: 'E', x: 0, y: -1, rotation: 2 },
-      '2,0': { id: 'c2a', letter: 'E', x: 2, y: 0, rotation: 0 },
-      '2,-1': { id: 'c2b', letter: 'E', x: 2, y: -1, rotation: 2 },
-      '1,0': { id: 'f1', letter: 'B', x: 1, y: 0, rotation: 0 },
+      '0,0': tile('c1a', 'E', 0, 0, 0),
+      '0,-1': tile('c1b', 'E', 0, -1, 2),
+      '2,0': tile('c2a', 'E', 2, 0, 0),
+      '2,-1': tile('c2b', 'E', 2, -1, 2),
+      '1,0': tile('f1', 'B', 1, 0, 0),
     };
     assert.equal(isCityComplete(collectConnectedCity(s, 'c1a', 0)), true);
     assert.equal(isCityComplete(collectConnectedCity(s, 'c2a', 0)), true);
@@ -333,7 +353,7 @@ describe('carcassonne farmers', () => {
     ];
     s.phase = 'placing_meeple';
     s.lastPlacedTileId = 'f1';
-    s.drawnTile = { id: 'f1', letter: 'B' };
+    s.drawnTile = { id: 'f1', letter: 'B', artKey: artKeyFor('B') };
     s.drawPile = [];
     s.currentPlayerIndex = 0;
     const next = act(s, cur(s), { type: 'skip_meeple' });

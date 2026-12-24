@@ -83,6 +83,7 @@ export * from './games/13-clues/cards.js';
 export * from './games/13-clues/assets.js';
 export * from './games/sea-salt-and-paper/index.js';
 export * from './games/carcassonne/tiles.js';
+export * from './games/carcassonne/tileArt.js';
 export * from './games/carcassonne/types.js';
 export * from './games/carcassonne/rules.js';
 export * from './games/skull/types.js';

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { CarcassonneColor } from 'shared';
+import { carcassonneMeepleImageUrl } from './tileArtMap';
 
 const FILL: Record<CarcassonneColor, string> = {
   yellow: '#e6b422',
@@ -16,7 +18,17 @@ type Props = {
   title?: string;
 };
 
-export function CarcassonneMeeple({ color, farmer = false, className, title }: Props) {
+function SvgMeeple({
+  color,
+  farmer,
+  className,
+  title,
+}: {
+  color: CarcassonneColor;
+  farmer: boolean;
+  className?: string;
+  title?: string;
+}) {
   const fill = FILL[color];
   return (
     <svg
@@ -27,16 +39,13 @@ export function CarcassonneMeeple({ color, farmer = false, className, title }: P
       style={farmer ? { transform: 'rotate(90deg)' } : undefined}
     >
       <ellipse cx={20} cy={44} rx={12} ry={3.5} fill="rgba(0,0,0,0.2)" />
-      {/* legs */}
       <path
         d="M12 28 Q10 40 14 44 H26 Q30 40 28 28 Z"
         fill={fill}
         stroke="#1a1a1a"
         strokeWidth={0.8}
       />
-      {/* body */}
       <path d="M13 16 H27 L30 30 H10 Z" fill={fill} stroke="#1a1a1a" strokeWidth={0.8} />
-      {/* arms */}
       <path d="M10 18 Q4 22 8 28" fill="none" stroke={fill} strokeWidth={5} strokeLinecap="round" />
       <path
         d="M30 18 Q36 22 32 28"
@@ -59,8 +68,26 @@ export function CarcassonneMeeple({ color, farmer = false, className, title }: P
         strokeWidth={1}
         strokeLinecap="round"
       />
-      {/* head */}
       <circle cx={20} cy={10} r={8} fill={fill} stroke="#1a1a1a" strokeWidth={0.8} />
     </svg>
   );
+}
+
+export function CarcassonneMeeple({ color, farmer = false, className, title }: Props) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const imageUrl = !imgFailed ? carcassonneMeepleImageUrl(color, farmer) : null;
+
+  if (imageUrl) {
+    return (
+      <img
+        src={imageUrl}
+        alt={title ?? (farmer ? 'ชาวนา' : 'มีเปิล')}
+        draggable={false}
+        className={className}
+        onError={() => setImgFailed(true)}
+      />
+    );
+  }
+
+  return <SvgMeeple color={color} farmer={farmer} className={className} title={title} />;
 }

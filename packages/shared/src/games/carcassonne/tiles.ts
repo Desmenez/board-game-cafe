@@ -755,18 +755,3 @@ export function assertCarcassonneTileTotals(): void {
     throw new Error('Start tile type D must have count 4');
   }
 }
-
-/** Build a shuffled draw pile of tile letters (excluding one D reserved for start). */
-export function buildCarcassonneDrawPile(random = Math.random): CarcassonneTileLetter[] {
-  assertCarcassonneTileTotals();
-  const pile: CarcassonneTileLetter[] = [];
-  for (const t of CARCASSONNE_TILE_TYPES) {
-    const n = t.letter === CARCASSONNE_START_LETTER ? t.count - 1 : t.count;
-    for (let i = 0; i < n; i += 1) pile.push(t.letter);
-  }
-  for (let i = pile.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [pile[i], pile[j]] = [pile[j]!, pile[i]!];
-  }
-  return pile;
-}

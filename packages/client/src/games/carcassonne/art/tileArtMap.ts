@@ -1,16 +1,18 @@
-import type { CarcassonneTileLetter } from 'shared';
+import type { CarcassonneArtKey, CarcassonneColor } from 'shared';
 import { imageMap } from '../../../imageMap';
 
-/**
- * Single mapping point for tile face art.
- * When Cloudinary URLs are added under `imageMap.carcassonne.tiles[letter]`,
- * the board swaps to photos without changing game logic.
- */
-export function carcassonneTileImageUrl(letter: CarcassonneTileLetter): string | null {
-  const url = imageMap.carcassonne?.tiles?.[letter]?.trim();
+/** Per-physical-tile Cloudinary face URL. */
+export function carcassonneTileImageUrl(artKey: CarcassonneArtKey | string): string | null {
+  const url = imageMap.carcassonne?.tiles?.[artKey]?.trim();
   return url ? url : null;
 }
 
 export function carcassonneCoverUrl(): string {
   return imageMap.carcassonne?.cover?.trim() || '';
+}
+
+export function carcassonneMeepleImageUrl(color: CarcassonneColor, farmer: boolean): string | null {
+  const entry = imageMap.carcassonne?.meeples?.[color];
+  const url = (farmer ? entry?.farmer : entry?.standing)?.trim();
+  return url ? url : null;
 }

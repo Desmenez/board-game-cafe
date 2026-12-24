@@ -1437,12 +1437,251 @@ export const imageMap = {
     };
   })(),
   /**
-   * Carcassonne — real tile/meeple art not on Cloudinary yet.
-   * Leave cover/tiles empty; client uses SVG faces via `art/tileArtMap.ts`.
+   * Carcassonne — 72 unique tile faces + standing/farmer meeples.
+   * Cover not uploaded yet; catalog keeps the SVG fallback.
    */
   carcassonne: {
     cover: '',
-    tiles: {} as Partial<Record<string, string>>,
+    tiles: {
+      'city-adjacent-connected-01': cloudinaryImage(
+        'v1798084335/board-game-cafe/carcassonne/tiles/city-adjacent-connected-01',
+      ),
+      'city-adjacent-connected-02': cloudinaryImage(
+        'v1798084337/board-game-cafe/carcassonne/tiles/city-adjacent-connected-02',
+      ),
+      'city-adjacent-connected-03': cloudinaryImage(
+        'v1798084340/board-game-cafe/carcassonne/tiles/city-adjacent-connected-03',
+      ),
+      'city-adjacent-connected-shield-01': cloudinaryImage(
+        'v1798084342/board-game-cafe/carcassonne/tiles/city-adjacent-connected-shield-01',
+      ),
+      'city-adjacent-connected-shield-02': cloudinaryImage(
+        'v1798084344/board-game-cafe/carcassonne/tiles/city-adjacent-connected-shield-02',
+      ),
+      'city-adjacent-separate-01': cloudinaryImage(
+        'v1798084346/board-game-cafe/carcassonne/tiles/city-adjacent-separate-01',
+      ),
+      'city-adjacent-separate-02': cloudinaryImage(
+        'v1798084349/board-game-cafe/carcassonne/tiles/city-adjacent-separate-02',
+      ),
+      'city-corner-curve-01': cloudinaryImage(
+        'v1798084351/board-game-cafe/carcassonne/tiles/city-corner-curve-01',
+      ),
+      'city-corner-curve-02': cloudinaryImage(
+        'v1798084353/board-game-cafe/carcassonne/tiles/city-corner-curve-02',
+      ),
+      'city-corner-curve-03': cloudinaryImage(
+        'v1798084356/board-game-cafe/carcassonne/tiles/city-corner-curve-03',
+      ),
+      'city-corner-curve-shield-01': cloudinaryImage(
+        'v1798084358/board-game-cafe/carcassonne/tiles/city-corner-curve-shield-01',
+      ),
+      'city-corner-curve-shield-02': cloudinaryImage(
+        'v1798084360/board-game-cafe/carcassonne/tiles/city-corner-curve-shield-02',
+      ),
+      'city-curve-a-01': cloudinaryImage(
+        'v1798084362/board-game-cafe/carcassonne/tiles/city-curve-a-01',
+      ),
+      'city-curve-a-02': cloudinaryImage(
+        'v1798084364/board-game-cafe/carcassonne/tiles/city-curve-a-02',
+      ),
+      'city-curve-a-03': cloudinaryImage(
+        'v1798084366/board-game-cafe/carcassonne/tiles/city-curve-a-03',
+      ),
+      'city-curve-b-01': cloudinaryImage(
+        'v1798084369/board-game-cafe/carcassonne/tiles/city-curve-b-01',
+      ),
+      'city-curve-b-02': cloudinaryImage(
+        'v1798084371/board-game-cafe/carcassonne/tiles/city-curve-b-02',
+      ),
+      'city-curve-b-03': cloudinaryImage(
+        'v1798084373/board-game-cafe/carcassonne/tiles/city-curve-b-03',
+      ),
+      'city-four-sides-shield-01': cloudinaryImage(
+        'v1798084376/board-game-cafe/carcassonne/tiles/city-four-sides-shield-01',
+      ),
+      'city-one-side-01': cloudinaryImage(
+        'v1798084378/board-game-cafe/carcassonne/tiles/city-one-side-01',
+      ),
+      'city-one-side-02': cloudinaryImage(
+        'v1798084380/board-game-cafe/carcassonne/tiles/city-one-side-02',
+      ),
+      'city-one-side-03': cloudinaryImage(
+        'v1798084383/board-game-cafe/carcassonne/tiles/city-one-side-03',
+      ),
+      'city-one-side-04': cloudinaryImage(
+        'v1798084385/board-game-cafe/carcassonne/tiles/city-one-side-04',
+      ),
+      'city-one-side-05': cloudinaryImage(
+        'v1798084388/board-game-cafe/carcassonne/tiles/city-one-side-05',
+      ),
+      'city-opposite-connected-01': cloudinaryImage(
+        'v1798084390/board-game-cafe/carcassonne/tiles/city-opposite-connected-01',
+      ),
+      'city-opposite-connected-shield-01': cloudinaryImage(
+        'v1798084392/board-game-cafe/carcassonne/tiles/city-opposite-connected-shield-01',
+      ),
+      'city-opposite-connected-shield-02': cloudinaryImage(
+        'v1798084395/board-game-cafe/carcassonne/tiles/city-opposite-connected-shield-02',
+      ),
+      'city-opposite-separate-01': cloudinaryImage(
+        'v1798084397/board-game-cafe/carcassonne/tiles/city-opposite-separate-01',
+      ),
+      'city-opposite-separate-02': cloudinaryImage(
+        'v1798084399/board-game-cafe/carcassonne/tiles/city-opposite-separate-02',
+      ),
+      'city-opposite-separate-03': cloudinaryImage(
+        'v1798084401/board-game-cafe/carcassonne/tiles/city-opposite-separate-03',
+      ),
+      'city-parallel-road-01': cloudinaryImage(
+        'v1798084403/board-game-cafe/carcassonne/tiles/city-parallel-road-01',
+      ),
+      'city-parallel-road-02': cloudinaryImage(
+        'v1798084405/board-game-cafe/carcassonne/tiles/city-parallel-road-02',
+      ),
+      'city-parallel-road-03': cloudinaryImage(
+        'v1798084407/board-game-cafe/carcassonne/tiles/city-parallel-road-03',
+      ),
+      'city-parallel-road-04': cloudinaryImage(
+        'v1798084409/board-game-cafe/carcassonne/tiles/city-parallel-road-04',
+      ),
+      'city-three-sides-01': cloudinaryImage(
+        'v1798084412/board-game-cafe/carcassonne/tiles/city-three-sides-01',
+      ),
+      'city-three-sides-02': cloudinaryImage(
+        'v1798084414/board-game-cafe/carcassonne/tiles/city-three-sides-02',
+      ),
+      'city-three-sides-03': cloudinaryImage(
+        'v1798084416/board-game-cafe/carcassonne/tiles/city-three-sides-03',
+      ),
+      'city-three-sides-road-01': cloudinaryImage(
+        'v1798084418/board-game-cafe/carcassonne/tiles/city-three-sides-road-01',
+      ),
+      'city-three-sides-road-shield-01': cloudinaryImage(
+        'v1798084420/board-game-cafe/carcassonne/tiles/city-three-sides-road-shield-01',
+      ),
+      'city-three-sides-road-shield-02': cloudinaryImage(
+        'v1798084423/board-game-cafe/carcassonne/tiles/city-three-sides-road-shield-02',
+      ),
+      'city-three-sides-shield-01': cloudinaryImage(
+        'v1798084425/board-game-cafe/carcassonne/tiles/city-three-sides-shield-01',
+      ),
+      'city-threeway-01': cloudinaryImage(
+        'v1798084427/board-game-cafe/carcassonne/tiles/city-threeway-01',
+      ),
+      'city-threeway-02': cloudinaryImage(
+        'v1798084430/board-game-cafe/carcassonne/tiles/city-threeway-02',
+      ),
+      'city-threeway-03': cloudinaryImage(
+        'v1798084433/board-game-cafe/carcassonne/tiles/city-threeway-03',
+      ),
+      'cloister-field-01': cloudinaryImage(
+        'v1798084435/board-game-cafe/carcassonne/tiles/cloister-field-01',
+      ),
+      'cloister-field-02': cloudinaryImage(
+        'v1798084437/board-game-cafe/carcassonne/tiles/cloister-field-02',
+      ),
+      'cloister-field-03': cloudinaryImage(
+        'v1798084439/board-game-cafe/carcassonne/tiles/cloister-field-03',
+      ),
+      'cloister-field-04': cloudinaryImage(
+        'v1798084441/board-game-cafe/carcassonne/tiles/cloister-field-04',
+      ),
+      'cloister-road-01': cloudinaryImage(
+        'v1798084444/board-game-cafe/carcassonne/tiles/cloister-road-01',
+      ),
+      'cloister-road-02': cloudinaryImage(
+        'v1798084446/board-game-cafe/carcassonne/tiles/cloister-road-02',
+      ),
+      'road-cross-01': cloudinaryImage(
+        'v1798084448/board-game-cafe/carcassonne/tiles/road-cross-01',
+      ),
+      'road-curve-01': cloudinaryImage(
+        'v1798084451/board-game-cafe/carcassonne/tiles/road-curve-01',
+      ),
+      'road-curve-02': cloudinaryImage(
+        'v1798084453/board-game-cafe/carcassonne/tiles/road-curve-02',
+      ),
+      'road-curve-03': cloudinaryImage(
+        'v1798084455/board-game-cafe/carcassonne/tiles/road-curve-03',
+      ),
+      'road-curve-04': cloudinaryImage(
+        'v1798084457/board-game-cafe/carcassonne/tiles/road-curve-04',
+      ),
+      'road-curve-05': cloudinaryImage(
+        'v1798084460/board-game-cafe/carcassonne/tiles/road-curve-05',
+      ),
+      'road-curve-06': cloudinaryImage(
+        'v1798084462/board-game-cafe/carcassonne/tiles/road-curve-06',
+      ),
+      'road-curve-07': cloudinaryImage(
+        'v1798084464/board-game-cafe/carcassonne/tiles/road-curve-07',
+      ),
+      'road-curve-08': cloudinaryImage(
+        'v1798084466/board-game-cafe/carcassonne/tiles/road-curve-08',
+      ),
+      'road-curve-09': cloudinaryImage(
+        'v1798084468/board-game-cafe/carcassonne/tiles/road-curve-09',
+      ),
+      'road-straight-01': cloudinaryImage(
+        'v1798084470/board-game-cafe/carcassonne/tiles/road-straight-01',
+      ),
+      'road-straight-02': cloudinaryImage(
+        'v1798084472/board-game-cafe/carcassonne/tiles/road-straight-02',
+      ),
+      'road-straight-03': cloudinaryImage(
+        'v1798084474/board-game-cafe/carcassonne/tiles/road-straight-03',
+      ),
+      'road-straight-04': cloudinaryImage(
+        'v1798084477/board-game-cafe/carcassonne/tiles/road-straight-04',
+      ),
+      'road-straight-05': cloudinaryImage(
+        'v1798084479/board-game-cafe/carcassonne/tiles/road-straight-05',
+      ),
+      'road-straight-06': cloudinaryImage(
+        'v1798084481/board-game-cafe/carcassonne/tiles/road-straight-06',
+      ),
+      'road-straight-07': cloudinaryImage(
+        'v1798084483/board-game-cafe/carcassonne/tiles/road-straight-07',
+      ),
+      'road-straight-08': cloudinaryImage(
+        'v1798084485/board-game-cafe/carcassonne/tiles/road-straight-08',
+      ),
+      'road-threeway-01': cloudinaryImage(
+        'v1798084487/board-game-cafe/carcassonne/tiles/road-threeway-01',
+      ),
+      'road-threeway-02': cloudinaryImage(
+        'v1798084490/board-game-cafe/carcassonne/tiles/road-threeway-02',
+      ),
+      'road-threeway-03': cloudinaryImage(
+        'v1798084492/board-game-cafe/carcassonne/tiles/road-threeway-03',
+      ),
+      'road-threeway-04': cloudinaryImage(
+        'v1798084494/board-game-cafe/carcassonne/tiles/road-threeway-04',
+      ),
+    } as Record<string, string>,
+    meeples: {
+      yellow: {
+        standing: cloudinaryImage('v1798084517/board-game-cafe/carcassonne/meeples/meeple-yellow'),
+        farmer: cloudinaryImage('v1798084505/board-game-cafe/carcassonne/meeples/farmer-yellow'),
+      },
+      red: {
+        standing: cloudinaryImage('v1798084515/board-game-cafe/carcassonne/meeples/meeple-red'),
+        farmer: cloudinaryImage('v1798084503/board-game-cafe/carcassonne/meeples/farmer-red'),
+      },
+      green: {
+        standing: cloudinaryImage('v1798084513/board-game-cafe/carcassonne/meeples/meeple-green'),
+        farmer: cloudinaryImage('v1798084501/board-game-cafe/carcassonne/meeples/farmer-green'),
+      },
+      blue: {
+        standing: cloudinaryImage('v1798084510/board-game-cafe/carcassonne/meeples/meeple-blue'),
+        farmer: cloudinaryImage('v1798084499/board-game-cafe/carcassonne/meeples/farmer-blue'),
+      },
+      black: {
+        standing: cloudinaryImage('v1798084508/board-game-cafe/carcassonne/meeples/meeple-black'),
+        farmer: cloudinaryImage('v1798084497/board-game-cafe/carcassonne/meeples/farmer-black'),
+      },
+    },
   },
 } as const;
 

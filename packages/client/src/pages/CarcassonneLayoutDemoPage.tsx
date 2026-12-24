@@ -24,6 +24,7 @@ function demoBoard(): CarcassonneBoardTileView[] {
     {
       id: 'tile-1',
       letter: 'D',
+      artKey: 'city-parallel-road-01',
       x: 0,
       y: 0,
       rotation: 0,
@@ -32,6 +33,7 @@ function demoBoard(): CarcassonneBoardTileView[] {
     {
       id: 'tile-2',
       letter: 'V',
+      artKey: 'road-curve-01',
       x: 1,
       y: 0,
       rotation: 3,
@@ -49,6 +51,7 @@ function demoBoard(): CarcassonneBoardTileView[] {
     {
       id: 'tile-3',
       letter: 'E',
+      artKey: 'city-one-side-01',
       x: 0,
       y: -1,
       rotation: 0,
@@ -66,6 +69,7 @@ function demoBoard(): CarcassonneBoardTileView[] {
     {
       id: 'tile-4',
       letter: 'B',
+      artKey: 'cloister-field-01',
       x: -1,
       y: 0,
       rotation: 0,
@@ -110,7 +114,7 @@ function mockView(board: CarcassonneBoardTileView[]): CarcassonnePlayerView {
     board,
     drawPileCount: 60,
     discardedCount: 0,
-    drawnTile: { id: 'tile-99', letter: 'U' },
+    drawnTile: { id: 'tile-99', letter: 'U', artKey: 'road-straight-01' },
     lastPlacedTileId: null,
     legalTilePlacements: [
       { x: 1, y: -1, rotation: 0 },
@@ -252,7 +256,7 @@ export function CarcassonneLayoutDemoPage() {
           layout={layout}
           legalPlacements={view.legalTilePlacements}
           interactive
-          preview={{ x: 0, y: 1, rotation: 0, letter: 'U' }}
+          preview={{ x: 0, y: 1, rotation: 0, letter: 'U', artKey: 'road-straight-01' }}
         />
 
         <pre className="overflow-auto rounded-md bg-black/30 p-3 text-xs">

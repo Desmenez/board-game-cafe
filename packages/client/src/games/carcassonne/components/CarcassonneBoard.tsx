@@ -19,6 +19,7 @@ type Props = {
     y: number;
     rotation: CarcassonneRotation;
     letter: CarcassonneTileLetter;
+    artKey: string;
   } | null;
   lastPlacedTileId?: string | null;
   meepleSlots?: CarcassonneLegalMeepleSlot[];
@@ -106,6 +107,7 @@ export function CarcassonneBoard({
             >
               <CarcassonneTileFace
                 letter={tile.letter}
+                artKey={tile.artKey}
                 rotation={tile.rotation}
                 isStart={tile.id === 'tile-1'}
                 className="h-full w-full overflow-hidden rounded-sm shadow-sm"
@@ -192,6 +194,7 @@ export function CarcassonneBoard({
                   {isPreview && preview ? (
                     <CarcassonneTileFace
                       letter={preview.letter}
+                      artKey={preview.artKey}
                       rotation={preview.rotation}
                       className="h-full w-full opacity-90"
                     />
