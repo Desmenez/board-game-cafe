@@ -61,6 +61,7 @@ export interface CastleComboGainEffect {
   shield?: CastleComboShield;
   scope?: string;
   banner?: CastleComboLocation;
+  printedCost?: number;
 }
 
 export type CastleComboScoringScroll = Record<string, unknown> & {
