@@ -149,6 +149,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { topSecretVariant: false };
     case 'sea-salt-and-paper':
       return { extraSalt: false, extraPepper: false, doublePoints: false };
+    case 'goodcritters':
+      return { limitedBossTerms: false, payoffs: false };
     default:
       return undefined;
   }
