@@ -151,6 +151,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { extraSalt: false, extraPepper: false, doublePoints: false };
     case 'goodcritters':
       return { limitedBossTerms: false, payoffs: false };
+    case '6-nimmt':
+      return { deckMode: 'standard', targetScore: 66 };
     default:
       return undefined;
   }

@@ -63,6 +63,13 @@ import {
   GOODCRITTERS_STANDEE_ASSETS,
   GOODCRITTERS_TOKEN_ASSETS,
   goodCrittersCloudinaryUrl,
+  SIX_NIMMT_BULLHEAD_VERSION,
+  SIX_NIMMT_CARD_BACK_VERSION,
+  SIX_NIMMT_CARD_VERSIONS,
+  SIX_NIMMT_CLOUD_FOLDER,
+  SIX_NIMMT_COVER_VERSION,
+  SIX_NIMMT_FULL_DECK_MAX,
+  SIX_NIMMT_TABLE_BG_VERSION,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1740,6 +1747,26 @@ export const imageMap = {
       action,
       voteToken,
       standee,
+    };
+  })(),
+  /**
+   * 6 nimmt! — cover / bullhead / card-back / table-bg + cards 001…104.
+   * Versions from shared `SIX_NIMMT_CARD_VERSIONS`.
+   */
+  sixNimmt: (() => {
+    const base = SIX_NIMMT_CLOUD_FOLDER;
+    const cards: Record<number, string> = {};
+    for (let n = 1; n <= SIX_NIMMT_FULL_DECK_MAX; n += 1) {
+      const padded = String(n).padStart(3, '0');
+      const version = SIX_NIMMT_CARD_VERSIONS[n];
+      cards[n] = cloudinaryImage(`v${version}/${base}/cards/card-${padded}`);
+    }
+    return {
+      cover: cloudinaryImage(`v${SIX_NIMMT_COVER_VERSION}/${base}/cover`),
+      bullhead: cloudinaryImage(`v${SIX_NIMMT_BULLHEAD_VERSION}/${base}/bullhead`),
+      cardBack: cloudinaryImage(`v${SIX_NIMMT_CARD_BACK_VERSION}/${base}/card-back`),
+      tableBg: cloudinaryImage(`v${SIX_NIMMT_TABLE_BG_VERSION}/${base}/table-bg`),
+      cards,
     };
   })(),
 } as const;

@@ -863,10 +863,10 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     plate2: 'v1797605812/saboteur-plate-2.mp4',
   }),
   ...gameCosmeticTrack('13-clues', '13 Clues', 'ยอดนักสืบแห่งลอนดอน', {
-    icon: 'v1797613529/13-clues-icon',
-    plate1: 'v1797613532/13-clues-plate-1',
-    chip: 'v1797613534/13-clues-chip',
-    plate2: 'v1797613537/13-clues-plate-2.mp4',
+    icon: 'v1797734122/13-clues-icon',
+    plate1: 'v1797734125/13-clues-plate-1',
+    chip: 'v1797734127/13-clues-chip',
+    plate2: 'v1797734131/13-clues-plate-2.mp4',
   }),
   ...gameCosmeticTrack('sea-salt-and-paper', 'Sea Salt & Paper', 'เจ้าสมุทรกระดาษพับ!', {
     icon: 'v1797676185/sea-salt-and-paper-icon',
@@ -885,6 +885,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     plate1: 'v1798162373/carcassonne-plate-1.webp',
     chip: 'v1798162376/carcassonne-chip.webp',
     plate2: 'v1798162380/carcassonne-plate-2.mp4',
+  }),
+  ...gameCosmeticTrack('6-nimmt', '6 nimmt!', 'เจ้าพ่อหลบหัววัว!', {
+    icon: 'v1797733874/6-nimmt-icon',
+    plate1: 'v1797733878/6-nimmt-plate-1',
+    chip: 'v1797733881/6-nimmt-chip',
+    plate2: 'v1797733886/6-nimmt-plate-2.mp4',
   }),
 ];
 

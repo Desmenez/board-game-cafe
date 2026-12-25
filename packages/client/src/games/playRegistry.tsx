@@ -46,6 +46,7 @@ import type {
   SeaSaltAndPaperPlayerView,
   CarcassonnePlayerView,
   GoodCrittersPlayerView,
+  SixNimmtPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
@@ -60,6 +61,7 @@ import { UpOrDownGame } from './up-or-down/UpOrDownGame';
 import { SaboteurGame } from './saboteur/SaboteurGame';
 import { ThirteenCluesGame } from './13-clues/ThirteenCluesGame';
 import { SeaSaltAndPaperGame } from './sea-salt-and-paper/SeaSaltAndPaperGame';
+import { SixNimmtGame } from './6-nimmt/SixNimmtGame';
 import { AvalonGame } from './avalon/AvalonGame';
 import { CamelUpGame } from './camel-up/CamelUpGame';
 import { CodenamesGame } from './codenames/CodenamesGame';
@@ -264,6 +266,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   goodcritters: (ctx) => (
     <GoodCrittersGame {...base(ctx)} gameState={ctx.gameState as GoodCrittersPlayerView} />
+  ),
+  '6-nimmt': (ctx) => (
+    <SixNimmtGame {...base(ctx)} gameState={ctx.gameState as SixNimmtPlayerView} />
   ),
 };
 
