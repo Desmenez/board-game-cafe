@@ -122,7 +122,7 @@ export function GcPayoffsPanel({ view, myId, lockedIn, onChangeOffers }: Props) 
                   ) : null}
                   <span>{briber?.name ?? o.briberId}</span>
                   <img
-                    src={gcVoteTokenUrl(you.critterId, o.side)}
+                    src={gcVoteTokenUrl(briber?.critterId ?? you.critterId, o.side)}
                     alt={o.side === 'yes' ? 'YES' : 'NO!'}
                     className="h-5 w-auto"
                     onError={gcImgOnError}

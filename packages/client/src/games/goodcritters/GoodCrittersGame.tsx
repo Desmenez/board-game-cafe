@@ -491,14 +491,19 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
                   {you.privateSteals.length > 0 ? (
                     <div className="mt-2 rounded border border-amber-500/30 bg-amber-500/10 p-2 text-xs">
                       <p className="mb-1 font-medium">การ์ดที่คุณเห็นจากการขโมย</p>
-                      {you.privateSteals.map((s, i) => (
-                        <p key={i}>
-                          {s.via === 'rob' ? 'Rob' : 'Guard'}:{' '}
-                          {view.seats.find((x) => x.id === s.robberId)?.name} ←{' '}
-                          {view.seats.find((x) => x.id === s.targetId)?.name}
-                          {s.card ? ` · $${s.card.value}` : ''}
-                        </p>
-                      ))}
+                      {you.privateSteals.map((s, i) => {
+                        // Rob: card target → robber. Guard: card robber → guarder (target).
+                        const receiverId = s.via === 'guard' ? s.targetId : s.robberId;
+                        const giverId = s.via === 'guard' ? s.robberId : s.targetId;
+                        return (
+                          <p key={i}>
+                            {s.via === 'rob' ? 'Rob' : 'Guard'}:{' '}
+                            {view.seats.find((x) => x.id === receiverId)?.name} ←{' '}
+                            {view.seats.find((x) => x.id === giverId)?.name}
+                            {s.card ? ` · $${s.card.value}` : ''}
+                          </p>
+                        );
+                      })}
                     </div>
                   ) : null}
                 </>

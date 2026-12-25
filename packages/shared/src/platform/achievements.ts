@@ -880,6 +880,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797697430/abracawhat-chip',
     plate2: 'v1797697434/abracawhat-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('goodcritters', 'GoodCritters', 'เจ้าพ่อแก๊งโจร', {
+    icon: 'v1798210244/goodcritters-icon.png',
+    plate1: 'v1798210246/goodcritters-plate-1.webp',
+    chip: 'v1798210249/goodcritters-chip.webp',
+    plate2: 'v1798210252/goodcritters-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
