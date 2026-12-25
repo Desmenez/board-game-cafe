@@ -6,6 +6,7 @@ import {
   type CastleComboCoord,
   type CastleComboPlayerView,
   type CastleComboPublicPlacedCard,
+  type CastleComboPublicSeat,
 } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import {
@@ -18,6 +19,7 @@ import { PlayerStatusRail } from '../../components/player-status';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
+import { formatCastleComboAbilityOption } from './abilityLabels';
 import { CC_TITLE, ccCardBackUrl, ccCardUrl, ccImgOnError, ccTokenUrl } from './art';
 import { DEFAULT_CASTLE_COMBO_LAYOUT } from './boardLayout';
 import { buildCcRosterSeats } from './components/ccRosterSeats';
@@ -52,19 +54,38 @@ function abilityHint(def: CastleComboCardDef): string {
   return `ผลทันที: ${def.ability.type}`;
 }
 
+function adjacentNeighborSeats(
+  players: readonly CastleComboPublicSeat[],
+  myId: string,
+): CastleComboPublicSeat[] {
+  const n = players.length;
+  const myIdx = players.findIndex((p) => p.id === myId);
+  if (myIdx < 0 || n < 2) return [];
+  const left = players[(myIdx - 1 + n) % n]!;
+  const right = players[(myIdx + 1) % n]!;
+  if (left.id === right.id) return [left];
+  return [left, right];
+}
+
 function CardFace({
   def,
   widthRem,
   dimmed,
   onClick,
   selected,
+  purseGold,
 }: {
   def: CastleComboCardDef;
   widthRem: number;
   dimmed?: boolean;
   onClick?: () => void;
   selected?: boolean;
+  purseGold?: number;
 }) {
+  const capacity = def.purseCapacity;
+  const showPurse = purseGold != null && capacity != null && capacity > 0;
+  const gold = purseGold ?? 0;
+
   return (
     <button
       type="button"
@@ -86,6 +107,21 @@ function CardFace({
         onError={ccImgOnError}
         draggable={false}
       />
+      {showPurse ? (
+        <span
+          className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded bg-black/70 px-1 py-0.5 text-[0.65rem] font-semibold tabular-nums text-amber-100"
+          title={`ทองในกระเป๋า ${gold}/${capacity}`}
+        >
+          <img
+            src={ccTokenUrl('coin-1')}
+            alt=""
+            className="h-3 w-3 object-contain"
+            onError={ccImgOnError}
+            aria-hidden
+          />
+          {gold}/{capacity}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -252,7 +288,10 @@ export function CastleComboGame({ gameState, myId, sendAction, onLeave, onRestar
                   size="sm"
                   variant="secondary"
                   disabled={view.messengerLocked}
-                  onClick={() => send({ type: 'spend_key', mode: 'move_messenger' })}
+                  onClick={() => {
+                    setSelectedDisplay(null);
+                    send({ type: 'spend_key', mode: 'move_messenger' });
+                  }}
                 >
                   ใช้กุญแจ: ย้าย Messenger
                 </Button>
@@ -260,7 +299,10 @@ export function CastleComboGame({ gameState, myId, sendAction, onLeave, onRestar
                   type="button"
                   size="sm"
                   variant="secondary"
-                  onClick={() => send({ type: 'spend_key', mode: 'refresh_display' })}
+                  onClick={() => {
+                    setSelectedDisplay(null);
+                    send({ type: 'spend_key', mode: 'refresh_display' });
+                  }}
                 >
                   ใช้กุญแจ: รีเฟรชแถว
                 </Button>
@@ -370,7 +412,7 @@ export function CastleComboGame({ gameState, myId, sendAction, onLeave, onRestar
                   type="button"
                   onClick={() => send({ type: 'choose_ability_option', optionIndex: i })}
                 >
-                  ตัวเลือก {i + 1}: {opt.type}
+                  {formatCastleComboAbilityOption(opt)}
                 </Button>
               ))}
             </div>
@@ -392,17 +434,15 @@ export function CastleComboGame({ gameState, myId, sendAction, onLeave, onRestar
           onOpenChange={() => {}}
           footer={
             <div className="flex flex-wrap gap-2">
-              {view.players
-                .filter((p) => p.id !== myId)
-                .map((p) => (
-                  <Button
-                    key={p.id}
-                    type="button"
-                    onClick={() => send({ type: 'choose_neighbor', neighborId: p.id })}
-                  >
-                    {p.name}
-                  </Button>
-                ))}
+              {adjacentNeighborSeats(view.players, myId).map((p) => (
+                <Button
+                  key={p.id}
+                  type="button"
+                  onClick={() => send({ type: 'choose_neighbor', neighborId: p.id })}
+                >
+                  {p.name}
+                </Button>
+              ))}
             </div>
           }
         >
@@ -633,11 +673,14 @@ function TableauGrid({
 
         if (card) {
           if (card.faceUp && card.def) {
+            const showPurseBadge =
+              (card.def.purseCapacity != null && card.def.purseCapacity > 0) || card.purseGold > 0;
             return (
               <CardFace
                 key={card.instanceId}
                 def={card.def}
                 widthRem={layout.cardWidthRem}
+                purseGold={showPurseBadge ? card.purseGold : undefined}
                 onClick={() => onPreview(card)}
               />
             );
