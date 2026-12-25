@@ -105,7 +105,7 @@ export const CASTLE_COMBO_TOKEN_VERSIONS: Readonly<Record<string, number>> = {
   'coin-5': 1798212069,
   'key-1': 1798212069,
   'key-3': 1798212070,
-  'messenger': 1798212070,
+  messenger: 1798212070,
 };
 
 export function castleComboCloudinaryUrl(version: number, publicId: string): string {
@@ -113,10 +113,7 @@ export function castleComboCloudinaryUrl(version: number, publicId: string): str
 }
 
 export function castleComboCoverUrl(): string {
-  return castleComboCloudinaryUrl(
-    CASTLE_COMBO_COVER_VERSION,
-    `${CASTLE_COMBO_CLOUD_FOLDER}/cover`,
-  );
+  return castleComboCloudinaryUrl(CASTLE_COMBO_COVER_VERSION, `${CASTLE_COMBO_CLOUD_FOLDER}/cover`);
 }
 
 export function castleComboScorepadUrl(): string {

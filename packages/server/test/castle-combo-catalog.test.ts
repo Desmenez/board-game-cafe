@@ -32,9 +32,18 @@ describe('Castle Combo catalog integrity', () => {
     assert.deepEqual(village, { ...CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.village });
     assert.deepEqual(total, { ...CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.total });
 
-    assert.equal(Object.values(castle).reduce((a, b) => a + b, 0), 52);
-    assert.equal(Object.values(village).reduce((a, b) => a + b, 0), 53);
-    assert.equal(Object.values(total).reduce((a, b) => a + b, 0), 105);
+    assert.equal(
+      Object.values(castle).reduce((a, b) => a + b, 0),
+      52,
+    );
+    assert.equal(
+      Object.values(village).reduce((a, b) => a + b, 0),
+      53,
+    );
+    assert.equal(
+      Object.values(total).reduce((a, b) => a + b, 0),
+      105,
+    );
   });
 
   it('has Cloudinary versions for every card, both backs, cover, and tokens', () => {

@@ -26,7 +26,11 @@ function mockPlayers(n: number): Player[] {
   }));
 }
 
-function act(state: CastleComboState, playerId: string, action: CastleComboAction): CastleComboState {
+function act(
+  state: CastleComboState,
+  playerId: string,
+  action: CastleComboAction,
+): CastleComboState {
   return castleComboGame.onAction(state, playerId, action) as CastleComboState;
 }
 
@@ -122,7 +126,13 @@ describe('Castle Combo rules — QA edge cases', () => {
       GameActionRejectedError,
     );
     cur.gold = 6; // banker 7 - alchemist any-1 = 6
-    const after = act(state, cur.id, { type: 'recruit', displayIndex: 0, faceUp: true, x: 1, y: 0 });
+    const after = act(state, cur.id, {
+      type: 'recruit',
+      displayIndex: 0,
+      faceUp: true,
+      x: 1,
+      y: 0,
+    });
     const afterSeat = after.players.find((p) => p.id === cur.id)!;
     assert.equal(afterSeat.gold, 0);
   });

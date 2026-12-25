@@ -33,7 +33,7 @@ function faceUpCards(cards: readonly CastleComboScoredCard[]): CastleComboScored
 function allShields(cards: readonly CastleComboScoredCard[]): CastleComboShield[] {
   const out: CastleComboShield[] = [];
   for (const c of faceUpCards(cards)) {
-    out.push(...(c.def!.shields));
+    out.push(...c.def!.shields);
   }
   return out;
 }
@@ -63,7 +63,11 @@ function cardsInCol(cards: readonly CastleComboScoredCard[], col: number): Castl
   return cards.filter((c) => c.col === col);
 }
 
-function cardsInCross(cards: readonly CastleComboScoredCard[], col: number, row: number): CastleComboScoredCard[] {
+function cardsInCross(
+  cards: readonly CastleComboScoredCard[],
+  col: number,
+  row: number,
+): CastleComboScoredCard[] {
   const seen = new Set<string>();
   const out: CastleComboScoredCard[] = [];
   for (const c of cards) {
@@ -98,7 +102,10 @@ function scopeCards(
 }
 
 /** Non-overlapping set count for a required multiset of shields. */
-function countShieldSets(shields: readonly CastleComboShield[], required: readonly CastleComboShield[]): number {
+function countShieldSets(
+  shields: readonly CastleComboShield[],
+  required: readonly CastleComboShield[],
+): number {
   const pool = new Map<CastleComboShield, number>();
   for (const s of shields) pool.set(s, (pool.get(s) ?? 0) + 1);
   let sets = 0;
@@ -167,7 +174,9 @@ function evaluateScroll(
       case 'bottomRow':
         return self.row === 2 ? points : 0;
       case 'corner':
-        return (self.col === 0 || self.col === 2) && (self.row === 0 || self.row === 2) ? points : 0;
+        return (self.col === 0 || self.col === 2) && (self.row === 0 || self.row === 2)
+          ? points
+          : 0;
       case 'centerOfOuterEdgeExcludingCorners': {
         const edgeCenter =
           (self.row === 0 && self.col === 1) ||
@@ -197,18 +206,14 @@ function evaluateScroll(
     case 'banner':
       return points * bannerCount(scoped, scroll.banner as CastleComboLocation);
     case 'cardWithDiscount':
-      return (
-        points *
-        faceUpCards(scoped).filter((c) => c.def!.discount != null).length
-      );
+      return points * faceUpCards(scoped).filter((c) => c.def!.discount != null).length;
     case 'cardWithTwoShields':
       return points * faceUpCards(scoped).filter((c) => c.def!.shields.length === 2).length;
     case 'cardWithExactlyOneShield':
       return points * faceUpCards(scoped).filter((c) => c.def!.shields.length === 1).length;
     case 'cardWithPrintedCost':
       return (
-        points *
-        faceUpCards(scoped).filter((c) => c.def!.printedCost === scroll.printedCost).length
+        points * faceUpCards(scoped).filter((c) => c.def!.printedCost === scroll.printedCost).length
       );
     case 'cardWithPrintedCostAtLeast':
       return (
@@ -249,7 +254,9 @@ function evaluateScroll(
   }
 }
 
-export function buildScoredTableau(tableau: readonly CastleComboPlacedCard[]): CastleComboScoredCard[] {
+export function buildScoredTableau(
+  tableau: readonly CastleComboPlacedCard[],
+): CastleComboScoredCard[] {
   const bounds = castleComboBounds(tableau.map((c) => ({ x: c.x, y: c.y })));
   return tableau.map((placed) => {
     const norm: CastleComboCoord = bounds
@@ -277,9 +284,10 @@ export function buildScoredTableau(tableau: readonly CastleComboPlacedCard[]): C
  * Prefer highest VP-per-gold purses first (goldOnThisCard rate), then banker-style
  * global purse gold. Returns new tableau + leftover gold.
  */
-export function allocateGoldToPurses(
-  seat: CastleComboPlayerSeat,
-): { tableau: CastleComboPlacedCard[]; leftoverGold: number } {
+export function allocateGoldToPurses(seat: CastleComboPlayerSeat): {
+  tableau: CastleComboPlacedCard[];
+  leftoverGold: number;
+} {
   const tableau = seat.tableau.map((c) => ({ ...c }));
   let gold = seat.gold;
 
