@@ -30,6 +30,22 @@ export interface GoodCrittersPayoffOffer {
   offeredCardIds: string[];
 }
 
+/** Public bribe summary — no loot identities for third parties. */
+export interface GoodCrittersPublicPayoffOffer {
+  briberId: string;
+  targetId: string;
+  side: GoodCrittersPayoffSide;
+  tokenIndex: 0 | 1;
+  payoffCount: number;
+  lootCount: number;
+}
+
+/** Full bribe details for briber and target only. */
+export interface GoodCrittersPayoffOfferDetail extends GoodCrittersPublicPayoffOffer {
+  offeredLoot: GoodCrittersLootCard[];
+  offeredPayoffs: GoodCrittersPayoffCard[];
+}
+
 export interface GoodCrittersSeat {
   id: string;
   name: string;
@@ -105,6 +121,10 @@ export interface GoodCrittersState {
   /** During resolve: whose action is currently being resolved. */
   resolveIndex: number;
   resolveLog: GoodCrittersResolveLog | null;
+  /** Snapshot kept after resolve ack advances (optional UI summary). */
+  lastResolveLog: GoodCrittersResolveLog | null;
+  /** Players who still need to ack the resolve summary before the next round. */
+  resolveAckPending: string[];
   /** Pending payoff offers drafted in Step 3 (keyed by briber). */
   payoffOffers: Record<string, GoodCrittersPayoffOffer[]>;
   /**
@@ -162,6 +182,10 @@ export interface GoodCrittersPlayerView {
   fuzzRevealed: boolean;
   resolveIndex: number;
   resolveLog: GoodCrittersResolveLog | null;
+  lastResolveLog: GoodCrittersResolveLog | null;
+  resolveAckPending: string[];
+  /** Public bribe tokens (side + counts only). */
+  publicPayoffOffers: GoodCrittersPublicPayoffOffer[];
   lastEvent: string;
   round: number;
   result: GameResult | null;
@@ -174,11 +198,15 @@ export interface GoodCrittersPlayerView {
     selectedAction: GoodCrittersActionKind | null;
     lockedIn: boolean;
     threatTargetId: string | null;
-    payoffOffers: GoodCrittersPayoffOffer[];
+    /** Your outgoing bribes with full card details. */
+    payoffOffers: GoodCrittersPayoffOfferDetail[];
+    /** Incoming bribes targeting you (full card details). */
+    incomingPayoffOffers: GoodCrittersPayoffOfferDetail[];
     payoffTokensAvailable: number;
     canAct: boolean;
     /** Steal events involving you (full card identity). */
     privateSteals: GoodCrittersStealEvent[];
+    hasAckedResolve: boolean;
   };
   awaitingPlayerIds: string[];
 }

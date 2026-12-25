@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   GOODCRITTERS_ACTION_KINDS,
   goodCrittersPhaseLabelTh,
   type GoodCrittersAction,
   type GoodCrittersActionKind,
+  type GoodCrittersPayoffOffer,
   type GoodCrittersPlayerView,
 } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
@@ -18,17 +19,16 @@ import {
   gcActionLabel,
   gcActionUrl,
   gcBossRingUrl,
-  gcBribeUrl,
   gcCritterLabel,
   gcFuzzUrl,
   gcImgOnError,
   gcLootBackUrl,
   gcStandeeUrl,
-  gcVoteTokenUrl,
   GC_TITLE,
 } from './art';
 import { DEFAULT_GOODCRITTERS_LAYOUT } from './boardLayout';
 import { GcLootCard } from './components/GcLootCard';
+import { GcPayoffsPanel } from './components/GcPayoffsPanel';
 import { buildGcRosterSeats } from './components/gcRosterSeats';
 import { useGoodCrittersMotion } from './useGoodCrittersMotion';
 
@@ -58,12 +58,35 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
   const [assignTargetId, setAssignTargetId] = useState<string | null>(null);
   const [draftAssignments, setDraftAssignments] = useState<Record<string, string[]>>({});
 
+  // Reset local Step 2 draft whenever the round/phase changes (prevents Round 2+ soft-lock).
+  useEffect(() => {
+    setSelectedCenterIds([]);
+    setAssignTargetId(null);
+    const fromServer: Record<string, string[]> = {};
+    for (const seat of view.seats) {
+      if (seat.assignedLoot.length) fromServer[seat.id] = seat.assignedLoot.map((c) => c.id);
+    }
+    setDraftAssignments(fromServer);
+    // Only re-seed on round/phase — not when seats update mid-draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
+  }, [view.round, view.phase]);
+
   const handCards: HandCard[] = useMemo(
     () => GOODCRITTERS_ACTION_KINDS.map((kind) => ({ id: kind, kind })),
     [],
   );
 
   const send = (action: GoodCrittersAction) => sendAction(action);
+
+  /** Boss drafts locally; everyone else mirrors server seat.assignedLoot. */
+  const effectiveAssignments = useMemo(() => {
+    if (view.phase === 'distribute' && isBoss) return draftAssignments;
+    const fromServer: Record<string, string[]> = {};
+    for (const seat of view.seats) {
+      if (seat.assignedLoot.length) fromServer[seat.id] = seat.assignedLoot.map((c) => c.id);
+    }
+    return fromServer;
+  }, [draftAssignments, view.seats, view.phase, isBoss]);
 
   const subtitle = (() => {
     const phase = goodCrittersPhaseLabelTh(view.phase);
@@ -78,39 +101,44 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
 
   const assignedIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const list of Object.values(draftAssignments)) {
+    for (const list of Object.values(effectiveAssignments)) {
       for (const id of list) ids.add(id);
     }
-    // Also count live assigned from server when not drafting
-    for (const seat of view.seats) {
-      for (const c of seat.assignedLoot) ids.add(c.id);
-    }
     return ids;
-  }, [draftAssignments, view.seats]);
+  }, [effectiveAssignments]);
 
-  const unassignedCenter = view.centerLoot.filter((c) => {
-    // Prefer draft if boss is assigning
-    if (isBoss && view.phase === 'distribute' && Object.keys(draftAssignments).length > 0) {
-      return !Object.values(draftAssignments).some((list) => list.includes(c.id));
+  /** Center cards not yet assigned (hide duplicates during distribute / choose_actions). */
+  const unassignedCenter = useMemo(
+    () => view.centerLoot.filter((c) => !assignedIds.has(c.id)),
+    [view.centerLoot, assignedIds],
+  );
+
+  const assignedLootBySeat = useMemo(() => {
+    const map: Record<string, typeof view.centerLoot> = {};
+    for (const seat of view.seats) {
+      const ids = effectiveAssignments[seat.id] ?? [];
+      map[seat.id] = ids
+        .map(
+          (id) =>
+            view.centerLoot.find((c) => c.id === id) ?? seat.assignedLoot.find((c) => c.id === id),
+        )
+        .filter((c): c is NonNullable<typeof c> => c != null);
     }
-    return !view.seats.some((s) => s.assignedLoot.some((a) => a.id === c.id));
-  });
+    return map;
+  }, [effectiveAssignments, view]);
 
   const syncAssign = (next: Record<string, string[]>) => {
-    setDraftAssignments(next);
-    send({ type: 'assign_loot', assignments: next });
+    const cleaned: Record<string, string[]> = {};
+    for (const [id, list] of Object.entries(next)) {
+      if (list.length) cleaned[id] = list;
+    }
+    setDraftAssignments(cleaned);
+    send({ type: 'assign_loot', assignments: cleaned });
   };
 
   const assignSelectedTo = (targetId: string) => {
     if (!isBoss || view.phase !== 'distribute' || selectedCenterIds.length === 0) return;
-    const next: Record<string, string[]> = { ...draftAssignments };
-    // Seed from current server assignments if draft empty
-    if (Object.keys(next).length === 0) {
-      for (const seat of view.seats) {
-        if (seat.assignedLoot.length) next[seat.id] = seat.assignedLoot.map((c) => c.id);
-      }
-    }
-    // Remove selected from all targets first
+    const next: Record<string, string[]> = { ...effectiveAssignments };
     for (const id of Object.keys(next)) {
       next[id] = (next[id] ?? []).filter((cid) => !selectedCenterIds.includes(cid));
     }
@@ -118,6 +146,31 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
     setSelectedCenterIds([]);
     setAssignTargetId(targetId);
     syncAssign(next);
+  };
+
+  const returnAssignedCard = (ownerId: string, cardId: string) => {
+    if (!isBoss || view.phase !== 'distribute') return;
+    const next: Record<string, string[]> = { ...effectiveAssignments };
+    next[ownerId] = (next[ownerId] ?? []).filter((id) => id !== cardId);
+    setSelectedCenterIds([]);
+    syncAssign(next);
+  };
+
+  const clearDistribution = () => {
+    if (!isBoss || view.phase !== 'distribute') return;
+    setSelectedCenterIds([]);
+    setAssignTargetId(null);
+    syncAssign({});
+  };
+
+  const confirmDistribution = () => {
+    if (!isBoss || view.phase !== 'distribute') return;
+    if (unassignedCenter.length > 0) return;
+    syncAssign(effectiveAssignments);
+    send({ type: 'confirm_distribution' });
+    setSelectedCenterIds([]);
+    setAssignTargetId(null);
+    setDraftAssignments({});
   };
 
   const seatAngle = (index: number, total: number) => {
@@ -196,7 +249,7 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
             />
           </div>
 
-          {/* Center loot */}
+          {/* Center loot — hide already-assigned cards during distribute / choose_actions */}
           <div
             className="absolute flex flex-wrap items-center justify-center gap-1.5"
             style={{
@@ -206,39 +259,27 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
               transform: 'translate(-50%, -50%)',
             }}
           >
-            {(view.phase === 'distribute' && isBoss
-              ? view.centerLoot
-              : view.centerLoot.length
-                ? view.centerLoot
-                : []
-            ).map((card) => {
-              const taken =
-                view.phase === 'distribute' && isBoss
-                  ? Object.values(draftAssignments).some((list) => list.includes(card.id)) ||
-                    (Object.keys(draftAssignments).length === 0 &&
-                      view.seats.some((s) => s.assignedLoot.some((a) => a.id === card.id)))
-                  : false;
-              if (view.phase === 'distribute' && isBoss && taken) return null;
-              return (
-                <GcLootCard
-                  key={card.id}
-                  card={card}
-                  size="sm"
-                  selected={selectedCenterIds.includes(card.id)}
-                  onClick={
-                    view.phase === 'distribute' && isBoss
-                      ? () =>
-                          setSelectedCenterIds((prev) =>
-                            prev.includes(card.id)
-                              ? prev.filter((id) => id !== card.id)
-                              : [...prev, card.id],
-                          )
-                      : undefined
-                  }
-                />
-              );
-            })}
-            {view.centerLoot.length === 0 && view.phase !== 'choose_actions' ? (
+            {unassignedCenter.map((card) => (
+              <GcLootCard
+                key={card.id}
+                card={card}
+                size="sm"
+                selected={selectedCenterIds.includes(card.id)}
+                onClick={
+                  view.phase === 'distribute' && isBoss
+                    ? () =>
+                        setSelectedCenterIds((prev) =>
+                          prev.includes(card.id)
+                            ? prev.filter((id) => id !== card.id)
+                            : [...prev, card.id],
+                        )
+                    : undefined
+                }
+              />
+            ))}
+            {unassignedCenter.length === 0 &&
+            view.phase !== 'choose_actions' &&
+            view.phase !== 'resolve' ? (
               <span className="text-xs text-white/60">ไม่มีของกลาง</span>
             ) : null}
           </div>
@@ -309,11 +350,21 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
                   <span className="text-[9px] text-white/70">Stash {seat.stashCount}</span>
                 </button>
 
-                {/* Assigned loot */}
-                {seat.assignedLoot.length > 0 ? (
+                {/* Assigned loot — Boss can click to return a card to center during Step 2 */}
+                {(assignedLootBySeat[seat.id]?.length ?? 0) > 0 ? (
                   <div className="flex max-w-full flex-wrap justify-center gap-0.5">
-                    {seat.assignedLoot.map((c) => (
-                      <GcLootCard key={c.id} card={c} size="sm" className="!h-12 !w-8" />
+                    {(assignedLootBySeat[seat.id] ?? []).map((c) => (
+                      <GcLootCard
+                        key={c.id}
+                        card={c}
+                        size="sm"
+                        className="!h-12 !w-8"
+                        onClick={
+                          view.phase === 'distribute' && isBoss
+                            ? () => returnAssignedCard(seat.id, c.id)
+                            : undefined
+                        }
+                      />
                     ))}
                   </div>
                 ) : null}
@@ -351,24 +402,18 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
         {view.phase === 'distribute' && isBoss ? (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-1)] bg-[var(--bg-elevated)] p-3">
             <p className="text-sm text-[var(--text-2)]">
-              เลือกของกลาง แล้วแตะที่นั่งผู้เล่นเพื่อแจก — เหลือ {unassignedCenter.length} ใบ
+              เลือกของกลาง แล้วแตะที่นั่งผู้เล่นเพื่อแจก — เหลือ {unassignedCenter.length} ใบ ·
+              แตะการ์ดที่แจกแล้วเพื่อดึงกลับ
             </p>
             <Button
               size="sm"
-              disabled={unassignedCenter.length > 0 && assignedIds.size < view.centerLoot.length}
-              onClick={() => {
-                // Ensure server has full assignment
-                const next: Record<string, string[]> = { ...draftAssignments };
-                if (Object.keys(next).length === 0) {
-                  for (const seat of view.seats) {
-                    if (seat.assignedLoot.length)
-                      next[seat.id] = seat.assignedLoot.map((c) => c.id);
-                  }
-                }
-                send({ type: 'assign_loot', assignments: next });
-                send({ type: 'confirm_distribution' });
-              }}
+              variant="secondary"
+              disabled={assignedIds.size === 0}
+              onClick={clearDistribution}
             >
+              ล้างการแจก
+            </Button>
+            <Button size="sm" disabled={unassignedCenter.length > 0} onClick={confirmDistribution}>
               ยืนยันการแจก
             </Button>
           </div>
@@ -387,24 +432,14 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
                 : ' (ยังไม่วาง Threat)'}
             </p>
             {view.options.payoffs ? (
-              <p className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                <img src={gcBribeUrl()} alt="" className="h-6 w-auto" onError={gcImgOnError} />
-                Payoff tokens:{' '}
-                <img
-                  src={gcVoteTokenUrl(you.critterId, 'yes')}
-                  alt="YES"
-                  className="h-5 w-auto"
-                  onError={gcImgOnError}
-                />
-                <img
-                  src={gcVoteTokenUrl(you.critterId, 'no')}
-                  alt="NO"
-                  className="h-5 w-auto"
-                  onError={gcImgOnError}
-                />
-                เหลือ {you.payoffTokensAvailable} · ตั้งสินบนผ่านเซ็ต offer (v1: ใช้ token ใน UI
-                ขั้นสูงถัดไป — ตอนนี้เลือกแอ็กชันได้อย่างเดียว)
-              </p>
+              <GcPayoffsPanel
+                view={view}
+                myId={myId}
+                lockedIn={you.lockedIn}
+                onChangeOffers={(offers: GoodCrittersPayoffOffer[]) =>
+                  send({ type: 'set_payoff_offers', offers })
+                }
+              />
             ) : null}
             <div className="flex flex-wrap gap-2">
               {!you.lockedIn ? (
@@ -427,28 +462,57 @@ export function GoodCrittersGame({ gameState, myId, sendAction, onLeave, onResta
           </div>
         ) : null}
 
-        {view.resolveLog ? (
+        {view.phase === 'resolve' && (view.resolveLog || view.lastResolveLog) ? (
           <div className="rounded-lg border border-[var(--border-1)] bg-[var(--bg-elevated)] p-3 text-sm">
             <p className="mb-1 font-medium">ผลการเปิดแอ็กชัน</p>
-            <p>
-              Yes {view.resolveLog.yesVotes} · No {view.resolveLog.noVotes}
-              {view.resolveLog.voteResult ? ` → ${view.resolveLog.voteResult}` : ''}
-            </p>
-            {view.resolveLog.skim && !view.resolveLog.skim.noop ? (
-              <p>
-                Skim: {view.seats.find((s) => s.id === view.resolveLog!.skim!.playerId)?.name}
-                {view.resolveLog.skim.hitFuzz ? ' (The Fuzz!)' : ''}
+            {(() => {
+              const log = view.resolveLog ?? view.lastResolveLog!;
+              return (
+                <>
+                  <p>
+                    Yes {log.yesVotes} · No {log.noVotes}
+                    {log.voteResult ? ` → ${log.voteResult}` : ''}
+                  </p>
+                  {log.skim && !log.skim.noop ? (
+                    <p>
+                      Skim: {view.seats.find((s) => s.id === log.skim!.playerId)?.name}
+                      {log.skim.hitFuzz ? ' (The Fuzz!)' : ''}
+                    </p>
+                  ) : null}
+                  {log.steals.map((s, i) => (
+                    <p key={i}>
+                      {s.via === 'rob' ? 'Rob' : 'Guard'}:{' '}
+                      {view.seats.find((x) => x.id === s.robberId)?.name} →{' '}
+                      {view.seats.find((x) => x.id === s.targetId)?.name}
+                      {s.blocked ? ' (กันได้)' : ''}
+                      {s.card ? ` · $${s.card.value}` : ''}
+                    </p>
+                  ))}
+                  {you.privateSteals.length > 0 ? (
+                    <div className="mt-2 rounded border border-amber-500/30 bg-amber-500/10 p-2 text-xs">
+                      <p className="mb-1 font-medium">การ์ดที่คุณเห็นจากการขโมย</p>
+                      {you.privateSteals.map((s, i) => (
+                        <p key={i}>
+                          {s.via === 'rob' ? 'Rob' : 'Guard'}:{' '}
+                          {view.seats.find((x) => x.id === s.robberId)?.name} ←{' '}
+                          {view.seats.find((x) => x.id === s.targetId)?.name}
+                          {s.card ? ` · $${s.card.value}` : ''}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              );
+            })()}
+            {!you.hasAckedResolve ? (
+              <Button size="sm" className="mt-2" onClick={() => send({ type: 'ack_resolve' })}>
+                รับทราบ ไปรอบถัดไป
+              </Button>
+            ) : (
+              <p className="mt-2 text-xs text-[var(--text-muted)]">
+                รอผู้เล่นอื่น… ({view.resolveAckPending.length} คน)
               </p>
-            ) : null}
-            {view.resolveLog.steals.map((s, i) => (
-              <p key={i}>
-                {s.via === 'rob' ? 'Rob' : 'Guard'}:{' '}
-                {view.seats.find((x) => x.id === s.robberId)?.name} →{' '}
-                {view.seats.find((x) => x.id === s.targetId)?.name}
-                {s.blocked ? ' (กันได้)' : ''}
-                {s.card ? ` · $${s.card.value}` : ''}
-              </p>
-            ))}
+            )}
           </div>
         ) : null}
 

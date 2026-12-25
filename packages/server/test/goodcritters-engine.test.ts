@@ -96,6 +96,16 @@ function lockAll(
   return s;
 }
 
+/** Advance past the resolve inspection pause (no-op if game_over / already advanced). */
+function ackAllResolve(state: GoodCrittersState): GoodCrittersState {
+  let s = state;
+  if (s.phase !== 'resolve') return s;
+  for (const id of [...s.resolveAckPending]) {
+    s = act(s, id, { type: 'ack_resolve' });
+  }
+  return s;
+}
+
 describe('goodcritters player count', () => {
   it('rejects below 4 and above 8', async () => {
     const { createInitialState } = await import('../src/games/goodcritters/rules.js');
@@ -224,7 +234,12 @@ describe('goodcritters vote outcomes', () => {
     }
     state = lockAll(state, actions);
 
-    // After fail: skip show, distribute with +2
+    // Pause in resolve so players can inspect; then ack → distribute with +2
+    assert.equal(state.phase, 'resolve');
+    assert.equal(state.bossId, boss, 'Boss keeps role when only self No');
+    assert.ok(state.resolveLog);
+    assert.ok(state.seats[boss]!.revealedAction);
+    state = ackAllResolve(state);
     assert.notEqual(state.phase, 'game_over');
     assert.equal(state.bossId, boss, 'Boss keeps role when only self No');
     assert.equal(state.phase, 'distribute');
@@ -251,11 +266,12 @@ describe('goodcritters vote outcomes', () => {
       [order[3]!]: 'skim',
     });
 
-    // Tie → new round at show/distribute; boss moved
+    // Tie → pause in resolve with loot already accepted
+    assert.equal(state.phase, 'resolve');
     assert.equal(state.bossId, nextBoss);
-    // Loot accepted into stashes before next round
-    // After startRound, assigned is cleared; stash should have grown for boss who got all
     assert.ok(state.seats[boss]!.stash.length >= beforeStash[boss]! + assignedCount);
+    state = ackAllResolve(state);
+    assert.ok(state.phase === 'distribute' || state.phase === 'game_over');
   });
 });
 
@@ -282,11 +298,13 @@ describe('goodcritters Skim', () => {
     actions[orderFromBoss[3]!] = 'vote_yes';
 
     state = lockAll(state, actions);
-    // After resolve + pass, new round started; check via resolve happened
-    // First skim should have drawn 1 (unless fuzz); second noop
-    // We inspect by comparing stash growth vs vote accept
-    assert.ok(state.seats[first]!.stash.length >= stashBefore.first);
-    // Second player's skim should not have added from skim (may get assigned loot if any)
+    assert.ok(state.phase === 'resolve' || state.phase === 'game_over');
+    if (state.phase === 'resolve') {
+      assert.ok(state.resolveLog?.skim);
+      assert.equal(state.resolveLog!.skim!.playerId, first);
+      assert.ok(state.seats[first]!.stash.length >= stashBefore.first);
+      state = ackAllResolve(state);
+    }
   });
 
   it('Skim hitting Fuzz draws next card, finishes Step 4, then ends', async () => {
@@ -350,8 +368,11 @@ describe('goodcritters Step1 / +2 Fuzz immediate end', () => {
     for (const id of state.playerOrder) {
       actions[id] = id === boss ? 'vote_no' : 'skim';
     }
-    // Only boss votes no → fail, +2 draws fuzz → immediate end
+    // Only boss votes no → fail, then +2 on ack draws fuzz → immediate end
     state = lockAll(state, actions);
+    if (state.phase === 'resolve') {
+      state = ackAllResolve(state);
+    }
     assert.equal(state.phase, 'game_over');
     assert.equal(state.centerLoot.length, 0);
   });
@@ -371,8 +392,9 @@ describe('goodcritters Rob / Guard', () => {
     }
     // no set_threat
     state = lockAll(state, actions);
-    // After pass, stash of target shouldn't lose to rob
+    // After pass (still in resolve), stash of target shouldn't lose to rob
     assert.ok(state.seats[target]!.stash.length >= targetBefore);
+    if (state.phase === 'resolve') state = ackAllResolve(state);
   });
 
   it('cannot place Threat on self', async () => {
@@ -401,6 +423,7 @@ describe('goodcritters Rob / Guard', () => {
 
     // a should have gained from c (if c had cards); b empty so 0
     assert.ok(state.seats[a!]!.stash.length >= 4);
+    if (state.phase === 'resolve') state = ackAllResolve(state);
   });
 });
 
@@ -418,9 +441,11 @@ describe('goodcritters failed vote skips Step 1', () => {
       [others[1]!]: 'vote_no',
       [others[2]!]: 'skim',
     });
+    assert.equal(state.phase, 'resolve');
+    assert.equal(state.bossId, others[0]); // first clockwise No from boss
+    state = ackAllResolve(state);
     assert.equal(state.phase, 'distribute');
     assert.equal(state.centerLoot.length, centerBefore + 2);
-    assert.equal(state.bossId, others[0]); // first clockwise No from boss
   });
 });
 
@@ -436,6 +461,11 @@ describe('goodcritters action & threat retrieval', () => {
       [state.playerOrder[2]!]: 'vote_yes',
       [state.playerOrder[3]!]: 'vote_yes',
     });
+    // Resolve pause keeps revealed actions visible
+    if (state.phase === 'resolve') {
+      assert.ok(state.seats[me]!.revealedAction);
+      state = ackAllResolve(state);
+    }
     // New round distribute/show
     assert.ok(
       state.phase === 'distribute' || state.phase === 'show_loot' || state.phase === 'game_over',
@@ -466,7 +496,11 @@ describe('goodcritters limitedBossTerms', () => {
       [state.playerOrder[3]!]: 'vote_yes',
     });
 
-    if (state.phase === 'game_over') {
+    if (state.phase === 'resolve') {
+      assert.notEqual(state.bossId, boss);
+      assert.equal(state.consecutiveBossRounds, 1);
+      state = ackAllResolve(state);
+    } else if (state.phase === 'game_over') {
       // Bonus hit fuzz — acceptable
       assert.ok(state.fuzzTriggered || state.result);
     } else {
@@ -500,14 +534,34 @@ describe('goodcritters payoffs', () => {
     });
     assert.equal(state.seats[briber]!.payoffTokensAvailable, 1);
 
+    // Target sees full incoming offer; third party sees public counts only
+    const vTarget = view(state, target);
+    assert.equal(vTarget.you.incomingPayoffOffers.length, 1);
+    assert.equal(vTarget.you.incomingPayoffOffers[0]!.offeredPayoffs[0]!.id, payoffId);
+    const vOther = view(state, state.playerOrder[2]!);
+    assert.equal(vOther.you.incomingPayoffOffers.length, 0);
+    assert.equal(vOther.publicPayoffOffers.length, 1);
+    assert.equal(vOther.publicPayoffOffers[0]!.payoffCount, 1);
+    assert.equal(vOther.publicPayoffOffers[0]!.lootCount, 0);
+    assert.ok(!('offeredPayoffs' in vOther.publicPayoffOffers[0]!));
+
+    const briberPayoffsBefore = state.seats[briber]!.payoffCards.length;
+    const targetPayoffsBefore = state.seats[target]!.payoffCards.length;
+
     state = lockAll(state, {
       [briber]: 'vote_yes',
       [target]: 'vote_yes',
       [state.playerOrder[2]!]: 'vote_yes',
       [state.playerOrder[3]!]: 'vote_yes',
     });
-    // Target matched YES → received payoff
-    // After new round, check payoff moved (or game over)
+    // Target matched YES → received payoff during resolve
+    assert.ok(state.phase === 'resolve' || state.phase === 'game_over');
+    if (state.phase === 'resolve') {
+      assert.equal(state.seats[briber]!.payoffCards.length, briberPayoffsBefore - 1);
+      assert.equal(state.seats[target]!.payoffCards.length, targetPayoffsBefore + 1);
+      assert.ok(state.resolveLog?.payoffs.some((p) => p.matched && p.targetId === target));
+      state = ackAllResolve(state);
+    }
     if (state.phase !== 'game_over') {
       const totalPayoffs = state.playerOrder.reduce(
         (sum, id) => sum + state.seats[id]!.payoffCards.length,
@@ -542,7 +596,7 @@ describe('goodcritters getPlayerView anti-leak', () => {
     assert.ok(!('selectedAction' in other));
   });
 
-  it('stolen card identity only for giver and receiver', async () => {
+  it('stolen card identity only for giver and receiver during resolve pause', async () => {
     let state = await setupWithRng(4, undefined, rng(61));
     state = assignAllToBoss(state);
     const [a, b, c, d] = state.playerOrder;
@@ -554,37 +608,103 @@ describe('goodcritters getPlayerView anti-leak', () => {
       [d!]: 'vote_yes',
     });
 
-    // If game continued, check private steals; if over, final scores revealed
     if (state.phase === 'game_over') {
       const v = view(state, c!);
       assert.ok(v.seats.every((s) => s.stash != null));
-    } else {
-      // Find steal in previous resolve — state already new round; privateStealSight cleared on new round
-      // So test mid-resolve by inspecting apply path: re-run and peek before startRound — hard.
-      // Instead verify view sanitization helper via a synthetic state
-      state.resolveLog = {
-        order: state.playerOrder,
-        skim: null,
-        steals: [
-          {
-            robberId: b!,
-            targetId: a!,
-            card: { id: 'x', kind: 'loot', lootType: 'cash', value: 2000 },
-            via: 'rob',
-            blocked: false,
-          },
-        ],
-        payoffs: [],
-        yesVotes: 3,
-        noVotes: 0,
-        voteResult: 'pass',
-      };
-      state.phase = 'resolve';
-      const vb = view(state, b!);
-      const vc = view(state, c!);
-      assert.ok(vb.resolveLog?.steals[0]?.card != null);
-      assert.equal(vc.resolveLog?.steals[0]?.card, null);
+      return;
     }
+
+    assert.equal(state.phase, 'resolve');
+    const steal = state.resolveLog?.steals.find((s) => s.via === 'rob' && !s.blocked);
+    assert.ok(steal);
+    const vb = view(state, b!);
+    const va = view(state, a!);
+    const vc = view(state, c!);
+    assert.ok(vb.resolveLog?.steals[0]?.card != null || steal!.card == null);
+    assert.ok(va.resolveLog?.steals.some((s) => s.card != null) || steal!.card == null);
+    assert.equal(vc.resolveLog?.steals.find((s) => s.robberId === b!)?.card ?? null, null);
+    if (steal!.card) {
+      assert.ok(vb.you.privateSteals.some((s) => s.card?.id === steal!.card!.id));
+      assert.ok(va.you.privateSteals.some((s) => s.card?.id === steal!.card!.id));
+      assert.equal(vc.you.privateSteals.length, 0);
+    }
+  });
+});
+
+describe('goodcritters resolve ack pause', () => {
+  it('pauses in resolve with revealed actions until every player acks', async () => {
+    let state = await setupWithRng(4, undefined, rng(80));
+    state = assignAllToBoss(state);
+    state = lockAll(state, {
+      [state.playerOrder[0]!]: 'vote_yes',
+      [state.playerOrder[1]!]: 'vote_yes',
+      [state.playerOrder[2]!]: 'vote_yes',
+      [state.playerOrder[3]!]: 'vote_yes',
+    });
+    if (state.phase === 'game_over') return;
+
+    assert.equal(state.phase, 'resolve');
+    assert.deepEqual([...state.resolveAckPending].sort(), [...state.playerOrder].sort());
+    assert.deepEqual(
+      goodCrittersGame.getAwaitingPlayerIds!(state)!.sort(),
+      [...state.playerOrder].sort(),
+    );
+    for (const id of state.playerOrder) {
+      assert.ok(state.seats[id]!.revealedAction);
+      const v = view(state, id);
+      assert.ok(v.resolveLog);
+      assert.equal(v.you.hasAckedResolve, false);
+    }
+
+    const first = state.playerOrder[0]!;
+    state = act(state, first, { type: 'ack_resolve' });
+    assert.equal(state.phase, 'resolve');
+    assert.ok(!state.resolveAckPending.includes(first));
+    assert.equal(view(state, first).you.hasAckedResolve, true);
+    assert.equal(goodCrittersGame.getAwaitingPlayerIds!(state)!.length, 3);
+
+    // Idempotent re-ack
+    state = act(state, first, { type: 'ack_resolve' });
+    assert.equal(state.phase, 'resolve');
+
+    state = ackAllResolve(state);
+    assert.ok(state.phase === 'distribute' || state.phase === 'show_loot');
+    assert.ok(state.lastResolveLog);
+    assert.equal(state.resolveLog, null);
+    assert.equal(state.resolveAckPending.length, 0);
+  });
+});
+
+describe('goodcritters round 2+ distribution', () => {
+  it('rejects assign_loot with stale center card ids from a prior round', async () => {
+    let state = await setupWithRng(4, undefined, rng(81));
+    const round1Ids = state.centerLoot.map((c) => c.id);
+    state = assignAllToBoss(state);
+    state = lockAll(state, {
+      [state.playerOrder[0]!]: 'vote_yes',
+      [state.playerOrder[1]!]: 'vote_yes',
+      [state.playerOrder[2]!]: 'vote_yes',
+      [state.playerOrder[3]!]: 'vote_yes',
+    });
+    if (state.phase === 'game_over') return;
+    state = ackAllResolve(state);
+    assert.ok(state.phase === 'distribute' || state.phase === 'show_loot');
+    if (state.phase !== 'distribute') return;
+
+    const boss = state.bossId;
+    const staleAssignments: Record<string, string[]> = {
+      [boss]: round1Ids.slice(0, 1),
+    };
+    expectReject(
+      () => act(state, boss, { type: 'assign_loot', assignments: staleAssignments }),
+      'การ์ดไม่อยู่กองกลาง',
+    );
+
+    // Fresh round ids work
+    const fresh = state.centerLoot.map((c) => c.id);
+    state = act(state, boss, { type: 'assign_loot', assignments: { [boss]: fresh } });
+    state = act(state, boss, { type: 'confirm_distribution' });
+    assert.equal(state.phase, 'choose_actions');
   });
 });
 

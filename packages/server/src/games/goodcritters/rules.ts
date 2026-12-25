@@ -96,8 +96,19 @@ function resetRoundChoices(state: GoodCrittersState): void {
   }
   state.payoffOffers = {};
   state.resolveIndex = 0;
+  if (state.resolveLog) {
+    state.lastResolveLog = structuredClone(state.resolveLog);
+  }
   state.resolveLog = null;
+  state.resolveAckPending = [];
   state.privateStealSight = {};
+}
+
+/** After vote outcomes are applied, pause so everyone can inspect the reveal. */
+function pauseForResolveAcks(state: GoodCrittersState): GoodCrittersState {
+  state.phase = 'resolve';
+  state.resolveAckPending = [...state.playerOrder];
+  return state;
 }
 
 function beginShowLoot(state: GoodCrittersState): GoodCrittersState {
@@ -201,6 +212,8 @@ export function createInitialState(
     fuzzTriggered: false,
     resolveIndex: 0,
     resolveLog: null,
+    lastResolveLog: null,
+    resolveAckPending: [],
     payoffOffers: {},
     privateStealSight: {},
     lastEvent: 'เริ่มเกม',
@@ -460,7 +473,7 @@ function finishVote(state: GoodCrittersState, log: GoodCrittersResolveLog): Good
       return endGame(state, 'The Fuzz! จาก Skim — จบหลังโหวต (ของแจกเข้า Stash แล้ว)', false);
     }
     state.skipShowLootNextRound = false;
-    return startRound(state);
+    return pauseForResolveAcks(state);
   }
 
   // Vote fails
@@ -505,7 +518,7 @@ function finishVote(state: GoodCrittersState, log: GoodCrittersResolveLog): Good
 
   state.skipShowLootNextRound = true;
   state.lastEvent = `โหวตไม่ผ่าน (${yes}-${no}) — บอสใหม่จั่ว +2`;
-  return startRound(state);
+  return pauseForResolveAcks(state);
 }
 
 function runFullResolve(state: GoodCrittersState): GoodCrittersState {
@@ -655,9 +668,19 @@ export function applyAction(
       return next;
     }
 
-    case 'ack_resolve':
-      reject('ไม่ต้อง ack — ระบบ resolve อัตโนมัติ');
-      break;
+    case 'ack_resolve': {
+      if (next.phase !== 'resolve') reject('ยังไม่ถึงขั้นเปิดแอ็กชัน');
+      if (!next.resolveAckPending.includes(playerId)) {
+        // Already acked — idempotent
+        return next;
+      }
+      next.resolveAckPending = next.resolveAckPending.filter((id) => id !== playerId);
+      next.lastEvent = `${seat.name} รับทราบผลรอบนี้`;
+      if (next.resolveAckPending.length === 0) {
+        return startRound(next);
+      }
+      return next;
+    }
 
     default:
       reject('แอ็กชันไม่รู้จัก');
@@ -673,7 +696,7 @@ export function getAwaitingPlayerIds(state: GoodCrittersState): string[] {
     case 'choose_actions':
       return state.playerOrder.filter((id) => !state.seats[id]!.lockedIn);
     case 'resolve':
-      return [];
+      return [...state.resolveAckPending];
     case 'game_over':
       return [];
   }

@@ -1,6 +1,11 @@
 import {
   lootValueTotal,
+  type GoodCrittersLootCard,
+  type GoodCrittersPayoffCard,
+  type GoodCrittersPayoffOffer,
+  type GoodCrittersPayoffOfferDetail,
   type GoodCrittersPlayerView,
+  type GoodCrittersPublicPayoffOffer,
   type GoodCrittersPublicSeat,
   type GoodCrittersResolveLog,
   type GoodCrittersState,
@@ -17,12 +22,8 @@ function sanitizeResolveLog(
   viewerId: string,
 ): GoodCrittersResolveLog | null {
   if (!log) return null;
-  const canSee = (event: GoodCrittersStealEvent) => {
-    if (event.via === 'rob') {
-      return viewerId === event.robberId || viewerId === event.targetId;
-    }
-    return viewerId === event.robberId || viewerId === event.targetId;
-  };
+  const canSee = (event: GoodCrittersStealEvent) =>
+    viewerId === event.robberId || viewerId === event.targetId;
   return {
     ...log,
     steals: log.steals.map((e) => (canSee(e) ? e : sanitizeStealForPublic(e))),
@@ -32,6 +33,53 @@ function sanitizeResolveLog(
         : log.skim.playerId === viewerId || log.skim.noop
           ? log.skim
           : { ...log.skim, card: null },
+  };
+}
+
+function splitOfferCards(
+  briber: GoodCrittersState['seats'][string],
+  offer: GoodCrittersPayoffOffer,
+): { loot: GoodCrittersLootCard[]; payoffs: GoodCrittersPayoffCard[] } {
+  const loot: GoodCrittersLootCard[] = [];
+  const payoffs: GoodCrittersPayoffCard[] = [];
+  for (const cardId of offer.offeredCardIds) {
+    const stashCard = briber.stash.find((c) => c.id === cardId);
+    if (stashCard) {
+      loot.push(stashCard);
+      continue;
+    }
+    const payCard = briber.payoffCards.find((c) => c.id === cardId);
+    if (payCard) payoffs.push(payCard);
+  }
+  return { loot, payoffs };
+}
+
+function toPublicOffer(
+  briberId: string,
+  offer: GoodCrittersPayoffOffer,
+  briber: GoodCrittersState['seats'][string],
+): GoodCrittersPublicPayoffOffer {
+  const { loot, payoffs } = splitOfferCards(briber, offer);
+  return {
+    briberId,
+    targetId: offer.targetId,
+    side: offer.side,
+    tokenIndex: offer.tokenIndex,
+    payoffCount: payoffs.length,
+    lootCount: loot.length,
+  };
+}
+
+function toDetailOffer(
+  briberId: string,
+  offer: GoodCrittersPayoffOffer,
+  briber: GoodCrittersState['seats'][string],
+): GoodCrittersPayoffOfferDetail {
+  const { loot, payoffs } = splitOfferCards(briber, offer);
+  return {
+    ...toPublicOffer(briberId, offer, briber),
+    offeredLoot: loot,
+    offeredPayoffs: payoffs,
   };
 }
 
@@ -60,6 +108,23 @@ export function toPlayerView(state: GoodCrittersState, playerId: string): GoodCr
     };
   });
 
+  const publicPayoffOffers: GoodCrittersPublicPayoffOffer[] = [];
+  const yourOutgoing: GoodCrittersPayoffOfferDetail[] = [];
+  const incoming: GoodCrittersPayoffOfferDetail[] = [];
+
+  for (const briberId of state.playerOrder) {
+    const briber = state.seats[briberId]!;
+    for (const offer of state.payoffOffers[briberId] ?? []) {
+      publicPayoffOffers.push(toPublicOffer(briberId, offer, briber));
+      if (briberId === playerId) {
+        yourOutgoing.push(toDetailOffer(briberId, offer, briber));
+      }
+      if (offer.targetId === playerId) {
+        incoming.push(toDetailOffer(briberId, offer, briber));
+      }
+    }
+  }
+
   const awaiting = getAwaitingPlayerIds(state);
   const canAct = awaiting.includes(playerId);
 
@@ -77,6 +142,9 @@ export function toPlayerView(state: GoodCrittersState, playerId: string): GoodCr
     fuzzRevealed: state.fuzzTriggered || gameOver,
     resolveIndex: state.resolveIndex,
     resolveLog: sanitizeResolveLog(state.resolveLog, playerId),
+    lastResolveLog: sanitizeResolveLog(state.lastResolveLog, playerId),
+    resolveAckPending: [...state.resolveAckPending],
+    publicPayoffOffers,
     lastEvent: state.lastEvent,
     round: state.round,
     result: state.result,
@@ -89,10 +157,12 @@ export function toPlayerView(state: GoodCrittersState, playerId: string): GoodCr
       selectedAction: you.selectedAction,
       lockedIn: you.lockedIn,
       threatTargetId: you.threatTargetId,
-      payoffOffers: [...(state.payoffOffers[playerId] ?? [])],
+      payoffOffers: yourOutgoing,
+      incomingPayoffOffers: incoming,
       payoffTokensAvailable: you.payoffTokensAvailable,
       canAct,
       privateSteals: [...(state.privateStealSight[playerId] ?? [])],
+      hasAckedResolve: state.phase === 'resolve' && !state.resolveAckPending.includes(playerId),
     },
     awaitingPlayerIds: awaiting,
   };
