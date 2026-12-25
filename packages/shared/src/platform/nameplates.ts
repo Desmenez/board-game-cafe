@@ -121,6 +121,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   'sea-salt-and-paper': 'Sea Salt & Paper',
   abracawhat: 'Abracada…What?',
   carcassonne: 'Carcassonne',
+  goodcritters: 'GoodCritters',
 };
 
 export interface NameplateSection {

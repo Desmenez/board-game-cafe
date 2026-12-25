@@ -125,7 +125,7 @@ export function GameOverModal({
             alt=""
             decoding="async"
             onError={(e) => {
-              if (coverGameId === 'carcassonne') {
+              if (coverGameId === 'carcassonne' || coverGameId === 'goodcritters') {
                 catalogCoverImgOnError(coverGameId, e);
                 return;
               }

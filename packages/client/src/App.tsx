@@ -27,6 +27,7 @@ import { SaboteurLayoutDemoPage } from './pages/SaboteurLayoutDemoPage';
 import { ThirteenCluesLayoutDemoPage } from './pages/ThirteenCluesLayoutDemoPage';
 import { SeaSaltAndPaperLayoutDemoPage } from './pages/SeaSaltAndPaperLayoutDemoPage';
 import { CarcassonneLayoutDemoPage } from './pages/CarcassonneLayoutDemoPage';
+import { GoodCrittersLayoutDemoPage } from './pages/GoodCrittersLayoutDemoPage';
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -162,6 +163,7 @@ function App() {
                     element={<SeaSaltAndPaperLayoutDemoPage />}
                   />
                   <Route path="/dev/carcassonne-layout" element={<CarcassonneLayoutDemoPage />} />
+                  <Route path="/dev/goodcritters-layout" element={<GoodCrittersLayoutDemoPage />} />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}

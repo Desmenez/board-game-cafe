@@ -57,6 +57,12 @@ import {
   SSAP_CARD_VERSIONS,
   SSAP_EXTRA_PEPPER_CARD_DEFS,
   SSAP_EXTRA_SALT_CARD_DEFS,
+  GOODCRITTERS_CARD_ASSETS,
+  GOODCRITTERS_COVER,
+  GOODCRITTERS_CRITTERS,
+  GOODCRITTERS_STANDEE_ASSETS,
+  GOODCRITTERS_TOKEN_ASSETS,
+  goodCrittersCloudinaryUrl,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1683,6 +1689,59 @@ export const imageMap = {
       },
     },
   },
+
+  goodcritters: (() => {
+    const gcUrl = (ref: { version: string; publicId: string }) =>
+      cloudinaryImage(`${ref.version}/${ref.publicId}`);
+    const actionKinds = ['back', 'guard', 'rob', 'skim', 'vote-no', 'vote-yes'] as const;
+    const action: Record<
+      string,
+      { back: string; guard: string; rob: string; skim: string; voteNo: string; voteYes: string }
+    > = {};
+    for (const critter of GOODCRITTERS_CRITTERS) {
+      action[critter] = {
+        back: gcUrl(GOODCRITTERS_CARD_ASSETS[`${critter}-back`]),
+        guard: gcUrl(GOODCRITTERS_CARD_ASSETS[`${critter}-guard`]),
+        rob: gcUrl(GOODCRITTERS_CARD_ASSETS[`${critter}-rob`]),
+        skim: gcUrl(GOODCRITTERS_CARD_ASSETS[`${critter}-skim`]),
+        voteNo: gcUrl(GOODCRITTERS_CARD_ASSETS[`${critter}-vote-no`]),
+        voteYes: gcUrl(GOODCRITTERS_CARD_ASSETS[`${critter}-vote-yes`]),
+      };
+    }
+    const lootTypes = ['cash', 'gems', 'jewelry', 'paintings', 'sculptures'] as const;
+    const lootValues = [2000, 3000, 4000, 5000] as const;
+    const loot: Record<string, string> = {};
+    for (const t of lootTypes) {
+      for (const v of lootValues) {
+        const key = `loot-${t}-${v}` as keyof typeof GOODCRITTERS_CARD_ASSETS;
+        loot[`${t}-${v}`] = gcUrl(GOODCRITTERS_CARD_ASSETS[key]);
+      }
+    }
+    const voteToken: Record<string, { yes: string; no: string }> = {};
+    for (const critter of GOODCRITTERS_CRITTERS) {
+      voteToken[critter] = {
+        yes: gcUrl(GOODCRITTERS_TOKEN_ASSETS[`vote-${critter}-yes`]),
+        no: gcUrl(GOODCRITTERS_TOKEN_ASSETS[`vote-${critter}-no`]),
+      };
+    }
+    const standee: Record<string, string> = {};
+    for (const critter of GOODCRITTERS_CRITTERS) {
+      standee[critter] = gcUrl(GOODCRITTERS_STANDEE_ASSETS[`standee-${critter}`]);
+    }
+    void actionKinds;
+    void goodCrittersCloudinaryUrl;
+    return {
+      cover: gcUrl(GOODCRITTERS_COVER),
+      lootBack: gcUrl(GOODCRITTERS_CARD_ASSETS['loot-back']),
+      theFuzz: gcUrl(GOODCRITTERS_CARD_ASSETS['the-fuzz']),
+      bribe1000: gcUrl(GOODCRITTERS_TOKEN_ASSETS['bribe-1000']),
+      bossRing: gcUrl(GOODCRITTERS_TOKEN_ASSETS['boss-ring']),
+      loot,
+      action,
+      voteToken,
+      standee,
+    };
+  })(),
 } as const;
 
 export function csFilesRoleCardUrl(

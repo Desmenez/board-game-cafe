@@ -87,6 +87,7 @@ export * from './games/carcassonne/tileArt.js';
 export * from './games/carcassonne/featureSlots.js';
 export * from './games/carcassonne/types.js';
 export * from './games/carcassonne/rules.js';
+export * from './games/goodcritters/types.js';
 export * from './games/skull/types.js';
 export * from './games/spicy/types.js';
 export * from './games/spicy/deck.js';
