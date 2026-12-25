@@ -880,6 +880,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1797697430/abracawhat-chip',
     plate2: 'v1797697434/abracawhat-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('carcassonne', 'Carcassonne', 'เจ้าเมืองป้อมปราการ', {
+    icon: 'v1798162370/carcassonne-icon.png',
+    plate1: 'v1798162373/carcassonne-plate-1.webp',
+    chip: 'v1798162376/carcassonne-chip.webp',
+    plate2: 'v1798162380/carcassonne-plate-2.mp4',
+  }),
   ...gameCosmeticTrack('goodcritters', 'GoodCritters', 'เจ้าพ่อแก๊งโจร', {
     icon: 'v1798210244/goodcritters-icon.png',
     plate1: 'v1798210246/goodcritters-plate-1.webp',
