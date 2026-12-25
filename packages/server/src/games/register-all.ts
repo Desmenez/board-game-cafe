@@ -46,3 +46,4 @@ import './13-clues/index.js';
 import './sea-salt-and-paper/index.js';
 import './carcassonne/index.js';
 import './goodcritters/index.js';
+import './6-nimmt/index.js';
