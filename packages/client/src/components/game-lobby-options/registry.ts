@@ -26,6 +26,7 @@ import { UpOrDownLobbyOptions } from './up-or-down/UpOrDownLobbyOptions';
 import { SaboteurLobbyOptions } from './saboteur/SaboteurLobbyOptions';
 import { ThirteenCluesLobbyOptions } from './13-clues/ThirteenCluesLobbyOptions';
 import { SeaSaltAndPaperLobbyOptions } from './sea-salt-and-paper/SeaSaltAndPaperLobbyOptions';
+import { GoodCrittersLobbyOptions } from './goodcritters/GoodCrittersLobbyOptions';
 import type { LobbyOptionsProps } from './types';
 
 const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | undefined> = {
@@ -55,6 +56,7 @@ const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | un
   saboteur: SaboteurLobbyOptions,
   '13-clues': ThirteenCluesLobbyOptions,
   'sea-salt-and-paper': SeaSaltAndPaperLobbyOptions,
+  goodcritters: GoodCrittersLobbyOptions,
 };
 
 export function getLobbyOptionsComponent(gameId: string): ComponentType<LobbyOptionsProps> {

@@ -45,9 +45,11 @@ import type {
   ThirteenCluesPlayerView,
   SeaSaltAndPaperPlayerView,
   CarcassonnePlayerView,
+  GoodCrittersPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
+import { GoodCrittersGame } from './goodcritters/GoodCrittersGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
 import { CantStopGame } from './cant-stop/CantStopGame';
@@ -259,6 +261,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   carcassonne: (ctx) => (
     <CarcassonneGame {...base(ctx)} gameState={ctx.gameState as CarcassonnePlayerView} />
+  ),
+  goodcritters: (ctx) => (
+    <GoodCrittersGame {...base(ctx)} gameState={ctx.gameState as GoodCrittersPlayerView} />
   ),
 };
 

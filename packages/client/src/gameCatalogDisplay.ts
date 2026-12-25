@@ -1,5 +1,6 @@
 import type { GameMeta } from 'shared';
 import { CARCASSONNE_COVER_DATA_URL } from './games/carcassonne/art/carcassonneCoverDataUrl';
+import { GOODCRITTERS_COVER_DATA_URL } from './games/goodcritters/art/goodCrittersCoverDataUrl';
 import { imageMap } from './imageMap';
 
 /** Local cover overrides — falls back to `game.thumbnail` from API */
@@ -36,6 +37,13 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   'sea-salt-and-paper': imageMap.seaSaltAndPaper.cover,
   /** Cloudinary cover; SVG data-URL only via `catalogCoverImgOnError`. */
   carcassonne: imageMap.carcassonne.cover || CARCASSONNE_COVER_DATA_URL,
+  /** Cloudinary cover; SVG data-URL only via `catalogCoverImgOnError`. */
+  goodcritters: imageMap.goodcritters.cover || GOODCRITTERS_COVER_DATA_URL,
+};
+
+const COVER_FALLBACK_BY_ID: Record<string, string> = {
+  carcassonne: CARCASSONNE_COVER_DATA_URL,
+  goodcritters: GOODCRITTERS_COVER_DATA_URL,
 };
 
 export function getCatalogThumb(game: GameMeta): string {
@@ -49,14 +57,15 @@ export function getGameCoverById(gameId: string): string {
   return '';
 }
 
-/** Swap broken Cloudinary catalog covers to the inline SVG (Carcassonne only). */
+/** Swap broken Cloudinary catalog covers to the inline SVG fallback when available. */
 export function catalogCoverImgOnError(
   gameId: string,
   e: { currentTarget: HTMLImageElement },
 ): void {
-  if (gameId !== 'carcassonne') return;
+  const fallback = COVER_FALLBACK_BY_ID[gameId];
+  if (!fallback) return;
   const img = e.currentTarget;
   if (img.dataset.ccCoverFallback === '1') return;
   img.dataset.ccCoverFallback = '1';
-  img.src = CARCASSONNE_COVER_DATA_URL;
+  img.src = fallback;
 }
