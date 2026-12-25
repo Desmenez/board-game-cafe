@@ -92,31 +92,6 @@ export interface CastleComboCardDef {
   scoringScroll: CastleComboScoringScroll;
 }
 
-
-import {
-  CASTLE_COMBO_ACHIEVEMENT_TITLE,
-  CASTLE_COMBO_CLOUD_FOLDER,
-  CASTLE_COMBO_COVER_VERSION,
-  CASTLE_COMBO_FACE_DOWN_GOLD,
-  CASTLE_COMBO_FACE_DOWN_KEYS,
-  CASTLE_COMBO_ID,
-  CASTLE_COMBO_MAX_PLAYERS,
-  CASTLE_COMBO_MIN_PLAYERS,
-  CASTLE_COMBO_SCOREPAD_VERSION,
-  CASTLE_COMBO_STARTING_GOLD,
-  CASTLE_COMBO_STARTING_KEYS,
-  CASTLE_COMBO_TITLE,
-  CASTLE_COMBO_TITLE_TH,
-  CASTLE_COMBO_TURNS_PER_PLAYER,
-  CASTLE_COMBO_CARD_VERSIONS,
-  CASTLE_COMBO_TOKEN_VERSIONS,
-  castleComboCardUrl,
-  castleComboCloudinaryUrl,
-  castleComboCoverUrl,
-  castleComboScorepadUrl,
-  castleComboTokenUrl,
-} from './assets.js';
-
 export {
   CASTLE_COMBO_ACHIEVEMENT_TITLE,
   CASTLE_COMBO_CLOUD_FOLDER,
@@ -143,2106 +118,1910 @@ export {
 
 export const CASTLE_COMBO_CARD_DEFS: readonly CastleComboCardDef[] = [
   {
-    "id": "castle-alchemist",
-    "nameEn": "Alchemist",
-    "location": "castle",
-    "printedCost": 6,
-    "shields": [
-      "scholarship"
-    ],
-    "messengerIcon": null,
-    "discount": {
-      "amount": 1,
-      "appliesTo": "any"
+    id: 'castle-alchemist',
+    nameEn: 'Alchemist',
+    location: 'castle',
+    printedCost: 6,
+    shields: ['scholarship'],
+    messengerIcon: null,
+    discount: {
+      amount: 1,
+      appliesTo: 'any',
     },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "per": "cardWithDiscount",
-      "scope": "yourTableau"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      per: 'cardWithDiscount',
+      scope: 'yourTableau',
     },
-    "nameTh": "นักเล่นแร่แปรธาตุ"
+    nameTh: 'นักเล่นแร่แปรธาตุ',
   },
   {
-    "id": "castle-apothecary",
-    "nameEn": "Apothecary",
-    "location": "castle",
-    "printedCost": 3,
-    "shields": [
-      "scholarship"
-    ],
-    "messengerIcon": "village",
-    "discount": {
-      "amount": 1,
-      "appliesTo": "castle"
+    id: 'castle-apothecary',
+    nameEn: 'Apothecary',
+    location: 'castle',
+    printedCost: 3,
+    shields: ['scholarship'],
+    messengerIcon: 'village',
+    discount: {
+      amount: 1,
+      appliesTo: 'castle',
     },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "scholarship",
-      "scope": "column"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'scholarship',
+      scope: 'column',
     },
-    "nameTh": "เภสัชกร"
+    nameTh: 'เภสัชกร',
   },
   {
-    "id": "castle-architect",
-    "nameEn": "Architect",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "scholarship"
-    ],
-    "messengerIcon": "village",
-    "discount": {
-      "amount": 1,
-      "appliesTo": "village"
+    id: 'castle-architect',
+    nameEn: 'Architect',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['scholarship'],
+    messengerIcon: 'village',
+    discount: {
+      amount: 1,
+      appliesTo: 'village',
     },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "differentShieldType",
-      "scope": "yourTableau"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'differentShieldType',
+      scope: 'yourTableau',
     },
-    "nameTh": "สถาปนิก"
+    nameTh: 'สถาปนิก',
   },
   {
-    "id": "castle-astronomer",
-    "nameEn": "Astronomer",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "scholarship",
-      "scholarship"
-    ],
-    "messengerIcon": null,
-    "discount": {
-      "amount": 1,
-      "appliesTo": "castle"
+    id: 'castle-astronomer',
+    nameEn: 'Astronomer',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['scholarship', 'scholarship'],
+    messengerIcon: null,
+    discount: {
+      amount: 1,
+      appliesTo: 'castle',
     },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 8,
-      "if": "leftmostColumn"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 8,
+      if: 'leftmostColumn',
     },
-    "nameTh": "นักดาราศาสตร์"
+    nameTh: 'นักดาราศาสตร์',
   },
   {
-    "id": "castle-banker",
-    "nameEn": "Banker",
-    "location": "castle",
-    "printedCost": 7,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "choice",
-      "options": [
+    id: 'castle-banker',
+    nameEn: 'Banker',
+    location: 'castle',
+    printedCost: 7,
+    shields: ['craftsmanship'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'choice',
+      options: [
         {
-          "type": "placeGoldOnEachPurse",
-          "amount": 2,
-          "scope": "yourTableau"
+          type: 'placeGoldOnEachPurse',
+          amount: 2,
+          scope: 'yourTableau',
         },
         {
-          "type": "gain",
-          "resource": "key",
-          "amount": 3
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 1,
-      "per": "goldInAllPurses",
-      "scope": "yourTableau"
-    },
-    "nameTh": "นายธนาคาร"
-  },
-  {
-    "id": "castle-baron",
-    "nameEn": "Baron",
-    "location": "castle",
-    "printedCost": 3,
-    "shields": [
-      "nobility"
-    ],
-    "messengerIcon": null,
-    "discount": {
-      "amount": 1,
-      "appliesTo": "any"
-    },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 10,
-      "if": "shieldMissing",
-      "shield": "peasantry",
-      "scope": "yourTableau"
-    },
-    "nameTh": "บารอน"
-  },
-  {
-    "id": "castle-captain",
-    "nameEn": "Captain",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "military",
-      "military"
-    ],
-    "messengerIcon": "village",
-    "discount": {
-      "amount": 1,
-      "appliesTo": "village"
-    },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 8,
-      "if": "rightmostColumn"
-    },
-    "nameTh": "กัปตัน"
-  },
-  {
-    "id": "castle-cardinal",
-    "nameEn": "Cardinal",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "faith"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "banner",
-      "banner": "castle",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "faith",
-      "scope": "row"
-    },
-    "nameTh": "คาร์ดินัล"
-  },
-  {
-    "id": "castle-chancellor",
-    "nameEn": "Chancellor",
-    "location": "castle",
-    "printedCost": 6,
-    "shields": [
-      "nobility",
-      "scholarship"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "shield",
-      "shield": "scholarship",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "banner",
-      "banner": "castle",
-      "scope": "yourTableau"
-    },
-    "nameTh": "ชานเซลเลอร์"
-  },
-  {
-    "id": "castle-chaplain",
-    "nameEn": "Chaplain",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "faith"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "cardWithExactlyOneShield",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "banner",
-      "banner": "village",
-      "scope": "yourTableau"
-    },
-    "nameTh": "บาทหลวงประจำวัง"
-  },
-  {
-    "id": "castle-chatelaine",
-    "nameEn": "Chatelaine",
-    "location": "castle",
-    "printedCost": 2,
-    "shields": [
-      "nobility",
-      "craftsmanship"
-    ],
-    "messengerIcon": null,
-    "discount": {
-      "amount": 1,
-      "appliesTo": "castle"
-    },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "differentShieldType",
-      "scope": "row"
-    },
-    "nameTh": "ชาเทอแลน"
-  },
-  {
-    "id": "castle-devout",
-    "nameEn": "Devout",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "faith"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "emptySpace",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 10,
-      "if": "shieldMissing",
-      "shield": "craftsmanship",
-      "scope": "yourTableau"
-    },
-    "nameTh": "ผู้ศรัทธา"
-  },
-  {
-    "id": "castle-duchess",
-    "nameEn": "Duchess",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "nobility",
-      "nobility"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 2
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 8,
-      "if": "topRow"
-    },
-    "nameTh": "ดัชเชส"
-  },
-  {
-    "id": "castle-general",
-    "nameEn": "General",
-    "location": "castle",
-    "printedCost": 7,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "differentShieldType",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 6,
-      "per": "set",
-      "setSize": 3,
-      "identicalShields": true,
-      "scope": "yourTableau"
-    },
-    "nameTh": "นายพล"
-  },
-  {
-    "id": "castle-glassblower",
-    "nameEn": "Glassblower",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "effects": [
-        {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "faith",
-          "scope": "yourTableau"
+          type: 'gain',
+          resource: 'key',
+          amount: 3,
         },
-        {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "craftsmanship",
-          "scope": "yourTableau"
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "per": "set",
-      "shields": [
-        "faith",
-        "craftsmanship"
       ],
-      "scope": "yourTableau"
     },
-    "nameTh": "ช่างเป่าแก้ว"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 1,
+      per: 'goldInAllPurses',
+      scope: 'yourTableau',
+    },
+    nameTh: 'นายธนาคาร',
   },
   {
-    "id": "castle-goldsmith",
-    "nameEn": "Goldsmith",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "scholarship",
-      "craftsmanship"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "cardWithTwoShields",
-      "scope": "yourTableau"
+    id: 'castle-baron',
+    nameEn: 'Baron',
+    location: 'castle',
+    printedCost: 3,
+    shields: ['nobility'],
+    messengerIcon: null,
+    discount: {
+      amount: 1,
+      appliesTo: 'any',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 6,
-      "if": "leftmostColumn"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 10,
+      if: 'shieldMissing',
+      shield: 'peasantry',
+      scope: 'yourTableau',
     },
-    "nameTh": "ช่างทอง"
+    nameTh: 'บารอน',
   },
   {
-    "id": "castle-gravedigger",
-    "nameEn": "Gravedigger",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "faith",
-      "scholarship"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "discardFaceUpVillageCharacter",
-      "gainGoldEqualToPrintedCost": true
+    id: 'castle-captain',
+    nameEn: 'Captain',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['military', 'military'],
+    messengerIcon: 'village',
+    discount: {
+      amount: 1,
+      appliesTo: 'village',
     },
-    "purseCapacity": 8,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 8,
+      if: 'rightmostColumn',
     },
-    "nameTh": "คนขุดหลุมศพ"
+    nameTh: 'กัปตัน',
   },
   {
-    "id": "castle-guildmaster",
-    "nameEn": "Guildmaster",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "craftsmanship",
-      "craftsmanship"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "discardFaceUpVillageCharacter",
-      "gainGoldEqualToPrintedCost": true
+    id: 'castle-cardinal',
+    nameEn: 'Cardinal',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['faith'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'banner',
+      banner: 'castle',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 5,
-      "if": "bottomRow"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'faith',
+      scope: 'row',
     },
-    "nameTh": "หัวหน้ากิลด์"
+    nameTh: 'คาร์ดินัล',
   },
   {
-    "id": "castle-her-majesty",
-    "nameEn": "Her Majesty",
-    "location": "castle",
-    "printedCost": 7,
-    "shields": [
-      "nobility"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "yourTableau"
+    id: 'castle-chancellor',
+    nameEn: 'Chancellor',
+    location: 'castle',
+    printedCost: 6,
+    shields: ['nobility', 'scholarship'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'shield',
+      shield: 'scholarship',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 10,
-      "per": "set",
-      "shields": [
-        "nobility",
-        "scholarship",
-        "craftsmanship"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'banner',
+      banner: 'castle',
+      scope: 'yourTableau',
+    },
+    nameTh: 'ชานเซลเลอร์',
+  },
+  {
+    id: 'castle-chaplain',
+    nameEn: 'Chaplain',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['faith'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'cardWithExactlyOneShield',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'banner',
+      banner: 'village',
+      scope: 'yourTableau',
+    },
+    nameTh: 'บาทหลวงประจำวัง',
+  },
+  {
+    id: 'castle-chatelaine',
+    nameEn: 'Chatelaine',
+    location: 'castle',
+    printedCost: 2,
+    shields: ['nobility', 'craftsmanship'],
+    messengerIcon: null,
+    discount: {
+      amount: 1,
+      appliesTo: 'castle',
+    },
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'differentShieldType',
+      scope: 'row',
+    },
+    nameTh: 'ชาเทอแลน',
+  },
+  {
+    id: 'castle-devout',
+    nameEn: 'Devout',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['faith'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'emptySpace',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 10,
+      if: 'shieldMissing',
+      shield: 'craftsmanship',
+      scope: 'yourTableau',
+    },
+    nameTh: 'ผู้ศรัทธา',
+  },
+  {
+    id: 'castle-duchess',
+    nameEn: 'Duchess',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['nobility', 'nobility'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 2,
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 8,
+      if: 'topRow',
+    },
+    nameTh: 'ดัชเชส',
+  },
+  {
+    id: 'castle-general',
+    nameEn: 'General',
+    location: 'castle',
+    printedCost: 7,
+    shields: ['military'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'differentShieldType',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 6,
+      per: 'set',
+      setSize: 3,
+      identicalShields: true,
+      scope: 'yourTableau',
+    },
+    nameTh: 'นายพล',
+  },
+  {
+    id: 'castle-glassblower',
+    nameEn: 'Glassblower',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['craftsmanship'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      effects: [
+        {
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'faith',
+          scope: 'yourTableau',
+        },
+        {
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'craftsmanship',
+          scope: 'yourTableau',
+        },
       ],
-      "scope": "yourTableau"
     },
-    "nameTh": "สมเด็จพระราชินี"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      per: 'set',
+      shields: ['faith', 'craftsmanship'],
+      scope: 'yourTableau',
+    },
+    nameTh: 'ช่างเป่าแก้ว',
   },
   {
-    "id": "castle-his-holiness",
-    "nameEn": "His Holiness",
-    "location": "castle",
-    "printedCost": 7,
-    "shields": [
-      "faith"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 3,
-      "opponentsGainKey": 1
+    id: 'castle-goldsmith',
+    nameEn: 'Goldsmith',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['scholarship', 'craftsmanship'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'cardWithTwoShields',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 6,
-      "per": "missingShieldType",
-      "scope": "yourTableau"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 6,
+      if: 'leftmostColumn',
     },
-    "nameTh": "สมเด็จพระสันตะปาปา"
+    nameTh: 'ช่างทอง',
   },
   {
-    "id": "castle-his-majesty",
-    "nameEn": "His Majesty",
-    "location": "castle",
-    "printedCost": 6,
-    "shields": [
-      "nobility",
-      "faith"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "opponentsGain",
-      "resource": "gold",
-      "amount": 1
+    id: 'castle-gravedigger',
+    nameEn: 'Gravedigger',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['faith', 'scholarship'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'discardFaceUpVillageCharacter',
+      gainGoldEqualToPrintedCost: true,
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "column"
+    purseCapacity: 8,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
     },
-    "nameTh": "สมเด็จพระราชา"
+    nameTh: 'คนขุดหลุมศพ',
   },
   {
-    "id": "castle-jester",
-    "nameEn": "Jester",
-    "location": "castle",
-    "printedCost": 3,
-    "shields": [
-      "nobility"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 2,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "yourTableau"
+    id: 'castle-guildmaster',
+    nameEn: 'Guildmaster',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['craftsmanship', 'craftsmanship'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'discardFaceUpVillageCharacter',
+      gainGoldEqualToPrintedCost: true,
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "rowAndColumn"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 5,
+      if: 'bottomRow',
     },
-    "nameTh": "ตัวตลกประจำวัง"
+    nameTh: 'หัวหน้ากิลด์',
   },
   {
-    "id": "castle-judge",
-    "nameEn": "Judge",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "scholarship"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 2
+    id: 'castle-her-majesty',
+    nameEn: 'Her Majesty',
+    location: 'castle',
+    printedCost: 7,
+    shields: ['nobility'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "pairOfBanners",
-      "scope": "yourTableau"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 10,
+      per: 'set',
+      shields: ['nobility', 'scholarship', 'craftsmanship'],
+      scope: 'yourTableau',
     },
-    "nameTh": "ผู้พิพากษา"
+    nameTh: 'สมเด็จพระราชินี',
   },
   {
-    "id": "castle-knight",
-    "nameEn": "Knight",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "banner",
-      "banner": "castle",
-      "scope": "yourTableau"
+    id: 'castle-his-holiness',
+    nameEn: 'His Holiness',
+    location: 'castle',
+    printedCost: 7,
+    shields: ['faith'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 3,
+      opponentsGainKey: 1,
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "rowAndColumn"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 6,
+      per: 'missingShieldType',
+      scope: 'yourTableau',
     },
-    "nameTh": "อัศวิน"
+    nameTh: 'สมเด็จพระสันตะปาปา',
   },
   {
-    "id": "castle-lookout",
-    "nameEn": "Lookout",
-    "location": "castle",
-    "printedCost": 6,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "shield",
-      "shield": "military",
-      "scope": "yourTableau"
+    id: 'castle-his-majesty',
+    nameEn: 'His Majesty',
+    location: 'castle',
+    printedCost: 6,
+    shields: ['nobility', 'faith'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'opponentsGain',
+      resource: 'gold',
+      amount: 1,
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "per": "differentShieldType",
-      "scope": "column"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'column',
     },
-    "nameTh": "ยามเฝ้ายาม"
+    nameTh: 'สมเด็จพระราชา',
   },
   {
-    "id": "castle-mother-superior",
-    "nameEn": "Mother Superior",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "faith",
-      "faith"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 4
+    id: 'castle-jester',
+    nameEn: 'Jester',
+    location: 'castle',
+    printedCost: 3,
+    shields: ['nobility'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 2,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 5,
-      "if": "topRow"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'rowAndColumn',
     },
-    "nameTh": "แม่ชีใหญ่"
+    nameTh: 'ตัวตลกประจำวัง',
   },
   {
-    "id": "castle-nun",
-    "nameEn": "Nun",
-    "location": "castle",
-    "printedCost": 3,
-    "shields": [
-      "faith"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "banner",
-      "banner": "castle",
-      "scope": "yourTableau"
+    id: 'castle-judge',
+    nameEn: 'Judge',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['scholarship'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 2,
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "faith",
-      "scope": "column"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'pairOfBanners',
+      scope: 'yourTableau',
     },
-    "nameTh": "แม่ชี"
+    nameTh: 'ผู้พิพากษา',
   },
   {
-    "id": "castle-officer",
-    "nameEn": "Officer",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "effects": [
+    id: 'castle-knight',
+    nameEn: 'Knight',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['military'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'banner',
+      banner: 'castle',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'rowAndColumn',
+    },
+    nameTh: 'อัศวิน',
+  },
+  {
+    id: 'castle-lookout',
+    nameEn: 'Lookout',
+    location: 'castle',
+    printedCost: 6,
+    shields: ['military'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'shield',
+      shield: 'military',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      per: 'differentShieldType',
+      scope: 'column',
+    },
+    nameTh: 'ยามเฝ้ายาม',
+  },
+  {
+    id: 'castle-mother-superior',
+    nameEn: 'Mother Superior',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['faith', 'faith'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 4,
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 5,
+      if: 'topRow',
+    },
+    nameTh: 'แม่ชีใหญ่',
+  },
+  {
+    id: 'castle-nun',
+    nameEn: 'Nun',
+    location: 'castle',
+    printedCost: 3,
+    shields: ['faith'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'banner',
+      banner: 'castle',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'faith',
+      scope: 'column',
+    },
+    nameTh: 'แม่ชี',
+  },
+  {
+    id: 'castle-officer',
+    nameEn: 'Officer',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['military'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      effects: [
         {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "nobility",
-          "scope": "yourTableau"
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'nobility',
+          scope: 'yourTableau',
         },
         {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "military",
-          "scope": "yourTableau"
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "per": "set",
-      "shields": [
-        "nobility",
-        "military"
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'military',
+          scope: 'yourTableau',
+        },
       ],
-      "scope": "yourTableau"
     },
-    "nameTh": "นายทหาร"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      per: 'set',
+      shields: ['nobility', 'military'],
+      scope: 'yourTableau',
+    },
+    nameTh: 'นายทหาร',
   },
   {
-    "id": "castle-patron",
-    "nameEn": "Patron",
-    "location": "castle",
-    "printedCost": 7,
-    "shields": [
-      "scholarship"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "opponentsGain",
-      "resource": "gold",
-      "amount": 2
+    id: 'castle-patron',
+    nameEn: 'Patron',
+    location: 'castle',
+    printedCost: 7,
+    shields: ['scholarship'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'opponentsGain',
+      resource: 'gold',
+      amount: 2,
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 5,
-      "per": "cardWithPrintedCostAtLeast",
-      "printedCost": 5,
-      "scope": "yourTableau"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 5,
+      per: 'cardWithPrintedCostAtLeast',
+      printedCost: 5,
+      scope: 'yourTableau',
     },
-    "nameTh": "ผู้อุปถัมภ์"
+    nameTh: 'ผู้อุปถัมภ์',
   },
   {
-    "id": "castle-pawnbroker",
-    "nameEn": "Pawnbroker",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "cardWithPrintedCost",
-      "printedCost": 4,
-      "scope": "yourTableau"
+    id: 'castle-pawnbroker',
+    nameEn: 'Pawnbroker',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['craftsmanship'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'cardWithPrintedCost',
+      printedCost: 4,
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "cardWithPrintedCost",
-      "printedCost": 4,
-      "scope": "yourTableau"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'cardWithPrintedCost',
+      printedCost: 4,
+      scope: 'yourTableau',
     },
-    "nameTh": "เจ้าของโรงรับจำนำ"
+    nameTh: 'เจ้าของโรงรับจำนำ',
   },
   {
-    "id": "castle-pilgrim",
-    "nameEn": "Pilgrim",
-    "location": "castle",
-    "printedCost": 6,
-    "shields": [
-      "faith"
-    ],
-    "messengerIcon": "village",
-    "discount": {
-      "amount": 1,
-      "appliesTo": "village"
+    id: 'castle-pilgrim',
+    nameEn: 'Pilgrim',
+    location: 'castle',
+    printedCost: 6,
+    shields: ['faith'],
+    messengerIcon: 'village',
+    discount: {
+      amount: 1,
+      appliesTo: 'village',
     },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "per": "differentShieldType",
-      "scope": "row"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      per: 'differentShieldType',
+      scope: 'row',
     },
-    "nameTh": "ผู้แสวงบุญ"
+    nameTh: 'ผู้แสวงบุญ',
   },
   {
-    "id": "castle-prince",
-    "nameEn": "Prince",
-    "location": "castle",
-    "printedCost": 6,
-    "shields": [
-      "nobility"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "yourTableau"
+    id: 'castle-prince',
+    nameEn: 'Prince',
+    location: 'castle',
+    printedCost: 6,
+    shields: ['nobility'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "row"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'row',
     },
-    "nameTh": "เจ้าชาย"
+    nameTh: 'เจ้าชาย',
   },
   {
-    "id": "castle-princess",
-    "nameEn": "Princess",
-    "location": "castle",
-    "printedCost": 3,
-    "shields": [
-      "nobility"
-    ],
-    "messengerIcon": "village",
-    "discount": {
-      "amount": 1,
-      "appliesTo": "any"
+    id: 'castle-princess',
+    nameEn: 'Princess',
+    location: 'castle',
+    printedCost: 3,
+    shields: ['nobility'],
+    messengerIcon: 'village',
+    discount: {
+      amount: 1,
+      appliesTo: 'any',
     },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "row"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'row',
     },
-    "nameTh": "เจ้าหญิง"
+    nameTh: 'เจ้าหญิง',
   },
   {
-    "id": "castle-professor",
-    "nameEn": "Professor",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "scholarship"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "differentShieldType",
-      "scope": "yourTableau"
+    id: 'castle-professor',
+    nameEn: 'Professor',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['scholarship'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'differentShieldType',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "scholarship",
-      "scope": "row"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'scholarship',
+      scope: 'row',
     },
-    "nameTh": "ศาสตราจารย์"
+    nameTh: 'ศาสตราจารย์',
   },
   {
-    "id": "castle-queen-mother",
-    "nameEn": "Queen Mother",
-    "location": "castle",
-    "printedCost": 3,
-    "shields": [
-      "nobility",
-      "nobility"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "placeGoldOnEachPurse",
-      "amount": 2,
-      "scope": "yourTableau"
+    id: 'castle-queen-mother',
+    nameEn: 'Queen Mother',
+    location: 'castle',
+    printedCost: 3,
+    shields: ['nobility', 'nobility'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'placeGoldOnEachPurse',
+      amount: 2,
+      scope: 'yourTableau',
     },
-    "purseCapacity": 5,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
+    purseCapacity: 5,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
     },
-    "nameTh": "พระพันปีหลวง"
+    nameTh: 'พระพันปีหลวง',
   },
   {
-    "id": "castle-royal-guard",
-    "nameEn": "Royal Guard",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "nobility",
-      "military"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "allPlayersGain",
-      "resource": "key",
-      "amount": 1
+    id: 'castle-royal-guard',
+    nameEn: 'Royal Guard',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['nobility', 'military'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'allPlayersGain',
+      resource: 'key',
+      amount: 1,
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "column"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'column',
     },
-    "nameTh": "องครักษ์"
+    nameTh: 'องครักษ์',
   },
   {
-    "id": "castle-scribe",
-    "nameEn": "Scribe",
-    "location": "castle",
-    "printedCost": 4,
-    "shields": [
-      "faith"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "shield",
-      "shield": "faith",
-      "scope": "yourTableau"
+    id: 'castle-scribe',
+    nameEn: 'Scribe',
+    location: 'castle',
+    printedCost: 4,
+    shields: ['faith'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'shield',
+      shield: 'faith',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "scholarship",
-      "scope": "rowAndColumn"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'scholarship',
+      scope: 'rowAndColumn',
     },
-    "nameTh": "เสมียน"
+    nameTh: 'เสมียน',
   },
   {
-    "id": "castle-steward",
-    "nameEn": "Steward",
-    "location": "castle",
-    "printedCost": 0,
-    "shields": [
-      "nobility"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "fillPursesToCapacity",
-      "maxPurses": 2,
-      "scope": "yourTableau"
+    id: 'castle-steward',
+    nameEn: 'Steward',
+    location: 'castle',
+    printedCost: 0,
+    shields: ['nobility'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'fillPursesToCapacity',
+      maxPurses: 2,
+      scope: 'yourTableau',
     },
-    "purseCapacity": 3,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
+    purseCapacity: 3,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
     },
-    "nameTh": "สจ๊วต"
+    nameTh: 'สจ๊วต',
   },
   {
-    "id": "castle-templar",
-    "nameEn": "Templar",
-    "location": "castle",
-    "printedCost": 5,
-    "shields": [
-      "faith",
-      "military"
-    ],
-    "messengerIcon": "village",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "effects": [
+    id: 'castle-templar',
+    nameEn: 'Templar',
+    location: 'castle',
+    printedCost: 5,
+    shields: ['faith', 'military'],
+    messengerIcon: 'village',
+    discount: null,
+    ability: {
+      type: 'gain',
+      effects: [
         {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "faith",
-          "scope": "oneNeighborTableau"
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'faith',
+          scope: 'oneNeighborTableau',
         },
         {
-          "resource": "key",
-          "amount": 1,
-          "per": "shield",
-          "shield": "military",
-          "scope": "yourTableau"
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 1,
-      "per": "keyAtGameEnd"
-    },
-    "nameTh": "เทมพลาร์"
-  },
-  {
-    "id": "village-armorer",
-    "nameEn": "Armorer",
-    "location": "village",
-    "printedCost": 3,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": null,
-    "discount": {
-      "amount": 1,
-      "appliesTo": "any"
-    },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "military",
-      "scope": "rowAndColumn"
-    },
-    "nameTh": "ช่างเกราะ"
-  },
-  {
-    "id": "village-baker",
-    "nameEn": "Baker",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "effects": [
-        {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "peasantry",
-          "scope": "yourTableau"
+          resource: 'key',
+          amount: 1,
+          per: 'shield',
+          shield: 'military',
+          scope: 'yourTableau',
         },
-        {
-          "resource": "key",
-          "amount": 1,
-          "per": "banner",
-          "banner": "village",
-          "scope": "yourTableau"
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "if": "centerOfOuterEdgeExcludingCorners"
-    },
-    "nameTh": "คนทำขนมปัง"
-  },
-  {
-    "id": "village-barbarian",
-    "nameEn": "Barbarian",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "choice",
-      "options": [
-        {
-          "type": "gain",
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "scholarship",
-          "scope": "oneNeighborTableau"
-        },
-        {
-          "type": "gain",
-          "resource": "key",
-          "amount": 2
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 10,
-      "if": "shieldMissing",
-      "shield": "scholarship",
-      "scope": "yourTableau"
-    },
-    "nameTh": "คนป่าเถื่อน"
-  },
-  {
-    "id": "village-beekeeper",
-    "nameEn": "Beekeeper",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "placeGoldOnEachPurse",
-      "amount": 2,
-      "scope": "yourTableau"
-    },
-    "purseCapacity": 9,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
-    },
-    "nameTh": "คนเลี้ยงผึ้ง"
-  },
-  {
-    "id": "village-beggar",
-    "nameEn": "Beggar",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "occupiedSpace",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "shield",
-      "shield": "faith",
-      "scope": "rowAndColumn"
-    },
-    "nameTh": "ขอทาน"
-  },
-  {
-    "id": "village-blacksmith",
-    "nameEn": "Blacksmith",
-    "location": "village",
-    "printedCost": 5,
-    "shields": [
-      "military",
-      "craftsmanship"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "choice",
-      "options": [
-        {
-          "type": "gain",
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "nobility",
-          "scope": "oneNeighborTableau"
-        },
-        {
-          "type": "gain",
-          "resource": "key",
-          "amount": 2
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "cardWithTwoShields",
-      "scope": "yourTableau"
-    },
-    "nameTh": "ช่างตีเหล็ก"
-  },
-  {
-    "id": "village-bombarder",
-    "nameEn": "Bombardier",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "choice",
-      "options": [
-        {
-          "type": "gain",
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "craftsmanship",
-          "scope": "oneNeighborTableau"
-        },
-        {
-          "type": "gain",
-          "resource": "key",
-          "amount": 2
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "military",
-      "scope": "column"
-    },
-    "nameTh": "พลปืนใหญ่"
-  },
-  {
-    "id": "village-brigand",
-    "nameEn": "Brigand",
-    "location": "village",
-    "printedCost": 7,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "banner",
-      "banner": "castle",
-      "scope": "oneNeighborTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 7,
-      "per": "set",
-      "count": 3,
-      "banner": "village",
-      "scope": "yourTableau"
-    },
-    "nameTh": "โจร"
-  },
-  {
-    "id": "village-carpenter",
-    "nameEn": "Carpenter",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "missingShieldType",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 8,
-      "if": "atLeastOneFaceDownCard",
-      "scope": "yourTableau"
-    },
-    "nameTh": "ช่างไม้"
-  },
-  {
-    "id": "village-clockmaker",
-    "nameEn": "Clockmaker",
-    "location": "village",
-    "printedCost": 3,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "shield",
-      "shield": "craftsmanship",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "craftsmanship",
-      "scope": "row"
-    },
-    "nameTh": "ช่างนาฬิกา"
-  },
-  {
-    "id": "village-doctor",
-    "nameEn": "Doctor",
-    "location": "village",
-    "printedCost": 5,
-    "shields": [
-      "scholarship"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "effects": [
-        {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "scholarship",
-          "scope": "yourTableau"
-        },
-        {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "peasantry",
-          "scope": "yourTableau"
-        }
-      ]
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "per": "set",
-      "shields": [
-        "scholarship",
-        "peasantry"
       ],
-      "scope": "yourTableau"
     },
-    "nameTh": "หมอ"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 1,
+      per: 'keyAtGameEnd',
+    },
+    nameTh: 'เทมพลาร์',
   },
   {
-    "id": "village-executioner",
-    "nameEn": "Executioner",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "discardFaceUpCastleCharacter",
-      "gainGoldEqualToPrintedCost": true
+    id: 'village-armorer',
+    nameEn: 'Armorer',
+    location: 'village',
+    printedCost: 3,
+    shields: ['craftsmanship'],
+    messengerIcon: null,
+    discount: {
+      amount: 1,
+      appliesTo: 'any',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 1,
-      "per": "banner",
-      "banner": "castle",
-      "scope": "yourTableau"
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'military',
+      scope: 'rowAndColumn',
     },
-    "nameTh": "เพชฌฆาต"
+    nameTh: 'ช่างเกราะ',
   },
   {
-    "id": "village-farmer",
-    "nameEn": "Farmer",
-    "location": "village",
-    "printedCost": 5,
-    "shields": [
-      "peasantry",
-      "peasantry"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "shield",
-      "shield": "peasantry",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 7,
-      "if": "bottomRow"
-    },
-    "nameTh": "ชาวนา"
-  },
-  {
-    "id": "village-farmhand",
-    "nameEn": "Farmhand",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": "castle",
-    "discount": {
-      "amount": 1,
-      "appliesTo": "village"
-    },
-    "ability": null,
-    "purseCapacity": 5,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
-    },
-    "nameTh": "คนงานไร่"
-  },
-  {
-    "id": "village-fisherman",
-    "nameEn": "Fisherman",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "peasantry",
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": {
-      "amount": 1,
-      "appliesTo": "castle"
-    },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 4,
-      "if": "corner"
-    },
-    "nameTh": "ชาวประมง"
-  },
-  {
-    "id": "village-innkeeper",
-    "nameEn": "Innkeeper",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "placeGoldOnEachPurse",
-      "amount": 2,
-      "scope": "yourTableau",
-      "opponentsGainGold": 2
-    },
-    "purseCapacity": 6,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
-    },
-    "nameTh": "เจ้าของโรงแรม"
-  },
-  {
-    "id": "village-inventor",
-    "nameEn": "Inventor",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "scholarship",
-      "scholarship"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "shield",
-      "shield": "scholarship",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 1,
-      "per": "banner",
-      "banner": "village",
-      "scope": "yourTableau"
-    },
-    "nameTh": "นักประดิษฐ์"
-  },
-  {
-    "id": "village-locksmith",
-    "nameEn": "Locksmith",
-    "location": "village",
-    "printedCost": 4,
-    "shields": [
-      "craftsmanship",
-      "peasantry"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "shield",
-      "shield": "craftsmanship",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 1,
-      "per": "keyAtGameEnd"
-    },
-    "nameTh": "ช่างกุญแจ"
-  },
-  {
-    "id": "village-master-at-arms",
-    "nameEn": "Master-at-arms",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "military",
-      "military"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "shield",
-      "shield": "military",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": 4,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
-    },
-    "nameTh": "อาจารย์อาวุธ"
-  },
-  {
-    "id": "village-mercenary",
-    "nameEn": "Mercenary",
-    "location": "village",
-    "printedCost": 6,
-    "shields": [
-      "military",
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "missingShieldType",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 7,
-      "per": "set",
-      "shields": [
-        "faith",
-        "military",
-        "peasantry"
+    id: 'village-baker',
+    nameEn: 'Baker',
+    location: 'village',
+    printedCost: 0,
+    shields: ['peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      effects: [
+        {
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'peasantry',
+          scope: 'yourTableau',
+        },
+        {
+          resource: 'key',
+          amount: 1,
+          per: 'banner',
+          banner: 'village',
+          scope: 'yourTableau',
+        },
       ],
-      "scope": "yourTableau"
     },
-    "nameTh": "ทหารรับจ้าง"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      if: 'centerOfOuterEdgeExcludingCorners',
+    },
+    nameTh: 'คนทำขนมปัง',
   },
   {
-    "id": "village-militiaman",
-    "nameEn": "Militiaman",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "choice",
-      "options": [
+    id: 'village-barbarian',
+    nameEn: 'Barbarian',
+    location: 'village',
+    printedCost: 2,
+    shields: ['military'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'choice',
+      options: [
         {
-          "type": "gain",
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "peasantry",
-          "scope": "oneNeighborTableau"
+          type: 'gain',
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'scholarship',
+          scope: 'oneNeighborTableau',
         },
         {
-          "type": "gain",
-          "resource": "key",
-          "amount": 2
-        }
-      ]
+          type: 'gain',
+          resource: 'key',
+          amount: 2,
+        },
+      ],
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "military",
-      "scope": "row"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 10,
+      if: 'shieldMissing',
+      shield: 'scholarship',
+      scope: 'yourTableau',
     },
-    "nameTh": "ทหารกองหนุน"
+    nameTh: 'คนป่าเถื่อน',
   },
   {
-    "id": "village-miraculously",
-    "nameEn": "Miraculously Cured",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "faith",
-      "faith"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "cardWithPurse",
-      "scope": "yourTableau"
+    id: 'village-beekeeper',
+    nameEn: 'Beekeeper',
+    location: 'village',
+    printedCost: 2,
+    shields: ['peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'placeGoldOnEachPurse',
+      amount: 2,
+      scope: 'yourTableau',
     },
-    "purseCapacity": 4,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
+    purseCapacity: 9,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
     },
-    "nameTh": "ผู้ทำปาฏิหาริย์"
+    nameTh: 'คนเลี้ยงผึ้ง',
   },
   {
-    "id": "village-monk",
-    "nameEn": "Monk",
-    "location": "village",
-    "printedCost": 4,
-    "shields": [
-      "faith",
-      "peasantry"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "shield",
-      "shield": "faith",
-      "scope": "yourTableau"
+    id: 'village-beggar',
+    nameEn: 'Beggar',
+    location: 'village',
+    printedCost: 0,
+    shields: ['peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'occupiedSpace',
+      scope: 'yourTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "shield",
-      "shield": "peasantry",
-      "scope": "rowAndColumn"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'shield',
+      shield: 'faith',
+      scope: 'rowAndColumn',
     },
-    "nameTh": "พระ"
+    nameTh: 'ขอทาน',
   },
   {
-    "id": "village-philosopher",
-    "nameEn": "Philosopher",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "scholarship"
-    ],
-    "messengerIcon": null,
-    "discount": {
-      "amount": 1,
-      "appliesTo": "castle"
-    },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 10,
-      "if": "shieldMissing",
-      "shield": "military",
-      "scope": "yourTableau"
-    },
-    "nameTh": "นักปรัชญา"
-  },
-  {
-    "id": "village-potter",
-    "nameEn": "Potter",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "craftsmanship",
-      "craftsmanship"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "placeGoldOnEachPurse",
-      "amount": 2,
-      "scope": "yourTableau"
-    },
-    "purseCapacity": 4,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
-    },
-    "nameTh": "ช่างปั้นหม้อ"
-  },
-  {
-    "id": "village-revolutionary",
-    "nameEn": "Revolutionary",
-    "location": "village",
-    "printedCost": 4,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "banner",
-      "banner": "village",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 9,
-      "if": "shieldMissing",
-      "shield": "nobility",
-      "scope": "yourTableau"
-    },
-    "nameTh": "นักปฏิวัติ"
-  },
-  {
-    "id": "village-sculptor",
-    "nameEn": "Sculptor",
-    "location": "village",
-    "printedCost": 3,
-    "shields": [
-      "faith",
-      "craftsmanship"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "shield",
-      "shield": "faith",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": 7,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
-    },
-    "nameTh": "ช่างแกะสลัก"
-  },
-  {
-    "id": "village-shepherd",
-    "nameEn": "Shepherd",
-    "location": "village",
-    "printedCost": 5,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "emptySpace",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "peasantry",
-      "scope": "row"
-    },
-    "nameTh": "คนเลี้ยงแกะ"
-  },
-  {
-    "id": "village-spice-merchant",
-    "nameEn": "Spice Merchant",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 2,
-      "per": "shield",
-      "shield": "craftsmanship",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 5,
-      "if": "middleRow"
-    },
-    "nameTh": "พ่อค้าเครื่องเทศ"
-  },
-  {
-    "id": "village-spy",
-    "nameEn": "Spy",
-    "location": "village",
-    "printedCost": 4,
-    "shields": [
-      "scholarship",
-      "military"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "effects": [
+    id: 'village-blacksmith',
+    nameEn: 'Blacksmith',
+    location: 'village',
+    printedCost: 5,
+    shields: ['military', 'craftsmanship'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'choice',
+      options: [
         {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "scholarship",
-          "scope": "yourTableau"
+          type: 'gain',
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'nobility',
+          scope: 'oneNeighborTableau',
         },
         {
-          "resource": "key",
-          "amount": 1,
-          "per": "shield",
-          "shield": "military",
-          "scope": "oneNeighborTableau"
-        }
-      ]
+          type: 'gain',
+          resource: 'key',
+          amount: 2,
+        },
+      ],
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 6,
-      "if": "middleColumn"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'cardWithTwoShields',
+      scope: 'yourTableau',
     },
-    "nameTh": "สายลับ"
+    nameTh: 'ช่างตีเหล็ก',
   },
   {
-    "id": "village-squire",
-    "nameEn": "Squire",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "military"
-    ],
-    "messengerIcon": null,
-    "discount": {
-      "amount": 1,
-      "appliesTo": "any"
-    },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "shield",
-      "shield": "craftsmanship",
-      "scope": "rowAndColumn"
-    },
-    "nameTh": "สควายร์"
-  },
-  {
-    "id": "village-stable-boy",
-    "nameEn": "Stable Boy",
-    "location": "village",
-    "printedCost": 4,
-    "shields": [
-      "nobility",
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "shield",
-      "shield": "nobility",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "peasantry",
-      "scope": "column"
-    },
-    "nameTh": "เด็กเลี้ยงม้า"
-  },
-  {
-    "id": "village-stonemason",
-    "nameEn": "Stonemason",
-    "location": "village",
-    "printedCost": 3,
-    "shields": [
-      "craftsmanship"
-    ],
-    "messengerIcon": "castle",
-    "discount": {
-      "amount": 1,
-      "appliesTo": "village"
-    },
-    "ability": null,
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 3,
-      "per": "shield",
-      "shield": "craftsmanship",
-      "scope": "column"
-    },
-    "nameTh": "ช่างหิน"
-  },
-  {
-    "id": "village-traveler",
-    "nameEn": "Traveler",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 3,
-      "per": "cardWithPrintedCost",
-      "printedCost": 0,
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "cardWithPrintedCost",
-      "printedCost": 0,
-      "scope": "yourTableau"
-    },
-    "nameTh": "นักเดินทาง"
-  },
-  {
-    "id": "village-usurper",
-    "nameEn": "Usurper",
-    "location": "village",
-    "printedCost": 5,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "key",
-      "amount": 1,
-      "per": "cardWithExactlyOneShield",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "banner",
-      "banner": "castle",
-      "scope": "yourTableau"
-    },
-    "nameTh": "ผู้แย่งชิงบัลลังก์"
-  },
-  {
-    "id": "village-vicar",
-    "nameEn": "Vicar",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "faith"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "banner",
-      "banner": "village",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": 5,
-    "scoringScroll": {
-      "points": 2,
-      "per": "goldOnThisCard"
-    },
-    "nameTh": "บาทหลวงประจำหมู่บ้าน"
-  },
-  {
-    "id": "village-winemaker",
-    "nameEn": "Winemaker",
-    "location": "village",
-    "printedCost": 2,
-    "shields": [
-      "scholarship",
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "banner",
-      "banner": "village",
-      "scope": "yourTableau"
-    },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 2,
-      "per": "differentShieldType",
-      "scope": "column"
-    },
-    "nameTh": "คนทำไวน์"
-  },
-  {
-    "id": "village-witch",
-    "nameEn": "Witch",
-    "location": "village",
-    "printedCost": 4,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": "castle",
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "effects": [
+    id: 'village-bombarder',
+    nameEn: 'Bombardier',
+    location: 'village',
+    printedCost: 2,
+    shields: ['military'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'choice',
+      options: [
         {
-          "resource": "gold",
-          "amount": 1,
-          "per": "shield",
-          "shield": "peasantry",
-          "scope": "yourTableau"
+          type: 'gain',
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'craftsmanship',
+          scope: 'oneNeighborTableau',
         },
         {
-          "resource": "key",
-          "amount": 1,
-          "per": "shield",
-          "shield": "faith",
-          "scope": "oneNeighborTableau"
-        }
-      ]
+          type: 'gain',
+          resource: 'key',
+          amount: 2,
+        },
+      ],
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 9,
-      "if": "shieldMissing",
-      "shield": "faith",
-      "scope": "yourTableau"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'military',
+      scope: 'column',
     },
-    "nameTh": "แม่มด"
+    nameTh: 'พลปืนใหญ่',
   },
   {
-    "id": "village-woodcutter",
-    "nameEn": "Woodcutter",
-    "location": "village",
-    "printedCost": 0,
-    "shields": [
-      "peasantry"
-    ],
-    "messengerIcon": null,
-    "discount": null,
-    "ability": {
-      "type": "gain",
-      "resource": "gold",
-      "amount": 1,
-      "per": "occupiedSpace",
-      "scope": "yourTableau"
+    id: 'village-brigand',
+    nameEn: 'Brigand',
+    location: 'village',
+    printedCost: 7,
+    shields: ['peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'banner',
+      banner: 'castle',
+      scope: 'oneNeighborTableau',
     },
-    "purseCapacity": null,
-    "scoringScroll": {
-      "points": 5,
-      "if": "rightmostColumn"
+    purseCapacity: null,
+    scoringScroll: {
+      points: 7,
+      per: 'set',
+      count: 3,
+      banner: 'village',
+      scope: 'yourTableau',
     },
-    "nameTh": "คนตัดไม้"
-  }
+    nameTh: 'โจร',
+  },
+  {
+    id: 'village-carpenter',
+    nameEn: 'Carpenter',
+    location: 'village',
+    printedCost: 0,
+    shields: ['craftsmanship'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'missingShieldType',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 8,
+      if: 'atLeastOneFaceDownCard',
+      scope: 'yourTableau',
+    },
+    nameTh: 'ช่างไม้',
+  },
+  {
+    id: 'village-clockmaker',
+    nameEn: 'Clockmaker',
+    location: 'village',
+    printedCost: 3,
+    shields: ['craftsmanship'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'shield',
+      shield: 'craftsmanship',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'craftsmanship',
+      scope: 'row',
+    },
+    nameTh: 'ช่างนาฬิกา',
+  },
+  {
+    id: 'village-doctor',
+    nameEn: 'Doctor',
+    location: 'village',
+    printedCost: 5,
+    shields: ['scholarship'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      effects: [
+        {
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'scholarship',
+          scope: 'yourTableau',
+        },
+        {
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'peasantry',
+          scope: 'yourTableau',
+        },
+      ],
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      per: 'set',
+      shields: ['scholarship', 'peasantry'],
+      scope: 'yourTableau',
+    },
+    nameTh: 'หมอ',
+  },
+  {
+    id: 'village-executioner',
+    nameEn: 'Executioner',
+    location: 'village',
+    printedCost: 0,
+    shields: ['military'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'discardFaceUpCastleCharacter',
+      gainGoldEqualToPrintedCost: true,
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 1,
+      per: 'banner',
+      banner: 'castle',
+      scope: 'yourTableau',
+    },
+    nameTh: 'เพชฌฆาต',
+  },
+  {
+    id: 'village-farmer',
+    nameEn: 'Farmer',
+    location: 'village',
+    printedCost: 5,
+    shields: ['peasantry', 'peasantry'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'shield',
+      shield: 'peasantry',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 7,
+      if: 'bottomRow',
+    },
+    nameTh: 'ชาวนา',
+  },
+  {
+    id: 'village-farmhand',
+    nameEn: 'Farmhand',
+    location: 'village',
+    printedCost: 0,
+    shields: ['peasantry'],
+    messengerIcon: 'castle',
+    discount: {
+      amount: 1,
+      appliesTo: 'village',
+    },
+    ability: null,
+    purseCapacity: 5,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
+    },
+    nameTh: 'คนงานไร่',
+  },
+  {
+    id: 'village-fisherman',
+    nameEn: 'Fisherman',
+    location: 'village',
+    printedCost: 2,
+    shields: ['peasantry', 'peasantry'],
+    messengerIcon: null,
+    discount: {
+      amount: 1,
+      appliesTo: 'castle',
+    },
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 4,
+      if: 'corner',
+    },
+    nameTh: 'ชาวประมง',
+  },
+  {
+    id: 'village-innkeeper',
+    nameEn: 'Innkeeper',
+    location: 'village',
+    printedCost: 0,
+    shields: ['craftsmanship'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'placeGoldOnEachPurse',
+      amount: 2,
+      scope: 'yourTableau',
+      opponentsGainGold: 2,
+    },
+    purseCapacity: 6,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
+    },
+    nameTh: 'เจ้าของโรงแรม',
+  },
+  {
+    id: 'village-inventor',
+    nameEn: 'Inventor',
+    location: 'village',
+    printedCost: 2,
+    shields: ['scholarship', 'scholarship'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'shield',
+      shield: 'scholarship',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 1,
+      per: 'banner',
+      banner: 'village',
+      scope: 'yourTableau',
+    },
+    nameTh: 'นักประดิษฐ์',
+  },
+  {
+    id: 'village-locksmith',
+    nameEn: 'Locksmith',
+    location: 'village',
+    printedCost: 4,
+    shields: ['craftsmanship', 'peasantry'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'shield',
+      shield: 'craftsmanship',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 1,
+      per: 'keyAtGameEnd',
+    },
+    nameTh: 'ช่างกุญแจ',
+  },
+  {
+    id: 'village-master-at-arms',
+    nameEn: 'Master-at-arms',
+    location: 'village',
+    printedCost: 2,
+    shields: ['military', 'military'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'shield',
+      shield: 'military',
+      scope: 'yourTableau',
+    },
+    purseCapacity: 4,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
+    },
+    nameTh: 'อาจารย์อาวุธ',
+  },
+  {
+    id: 'village-mercenary',
+    nameEn: 'Mercenary',
+    location: 'village',
+    printedCost: 6,
+    shields: ['military', 'peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'missingShieldType',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 7,
+      per: 'set',
+      shields: ['faith', 'military', 'peasantry'],
+      scope: 'yourTableau',
+    },
+    nameTh: 'ทหารรับจ้าง',
+  },
+  {
+    id: 'village-militiaman',
+    nameEn: 'Militiaman',
+    location: 'village',
+    printedCost: 2,
+    shields: ['military'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'choice',
+      options: [
+        {
+          type: 'gain',
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'peasantry',
+          scope: 'oneNeighborTableau',
+        },
+        {
+          type: 'gain',
+          resource: 'key',
+          amount: 2,
+        },
+      ],
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'military',
+      scope: 'row',
+    },
+    nameTh: 'ทหารกองหนุน',
+  },
+  {
+    id: 'village-miraculously',
+    nameEn: 'Miraculously Cured',
+    location: 'village',
+    printedCost: 2,
+    shields: ['faith', 'faith'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'cardWithPurse',
+      scope: 'yourTableau',
+    },
+    purseCapacity: 4,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
+    },
+    nameTh: 'ผู้ทำปาฏิหาริย์',
+  },
+  {
+    id: 'village-monk',
+    nameEn: 'Monk',
+    location: 'village',
+    printedCost: 4,
+    shields: ['faith', 'peasantry'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'shield',
+      shield: 'faith',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'shield',
+      shield: 'peasantry',
+      scope: 'rowAndColumn',
+    },
+    nameTh: 'พระ',
+  },
+  {
+    id: 'village-philosopher',
+    nameEn: 'Philosopher',
+    location: 'village',
+    printedCost: 2,
+    shields: ['scholarship'],
+    messengerIcon: null,
+    discount: {
+      amount: 1,
+      appliesTo: 'castle',
+    },
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 10,
+      if: 'shieldMissing',
+      shield: 'military',
+      scope: 'yourTableau',
+    },
+    nameTh: 'นักปรัชญา',
+  },
+  {
+    id: 'village-potter',
+    nameEn: 'Potter',
+    location: 'village',
+    printedCost: 2,
+    shields: ['craftsmanship', 'craftsmanship'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'placeGoldOnEachPurse',
+      amount: 2,
+      scope: 'yourTableau',
+    },
+    purseCapacity: 4,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
+    },
+    nameTh: 'ช่างปั้นหม้อ',
+  },
+  {
+    id: 'village-revolutionary',
+    nameEn: 'Revolutionary',
+    location: 'village',
+    printedCost: 4,
+    shields: ['peasantry'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'banner',
+      banner: 'village',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 9,
+      if: 'shieldMissing',
+      shield: 'nobility',
+      scope: 'yourTableau',
+    },
+    nameTh: 'นักปฏิวัติ',
+  },
+  {
+    id: 'village-sculptor',
+    nameEn: 'Sculptor',
+    location: 'village',
+    printedCost: 3,
+    shields: ['faith', 'craftsmanship'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'shield',
+      shield: 'faith',
+      scope: 'yourTableau',
+    },
+    purseCapacity: 7,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
+    },
+    nameTh: 'ช่างแกะสลัก',
+  },
+  {
+    id: 'village-shepherd',
+    nameEn: 'Shepherd',
+    location: 'village',
+    printedCost: 5,
+    shields: ['peasantry'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'emptySpace',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'peasantry',
+      scope: 'row',
+    },
+    nameTh: 'คนเลี้ยงแกะ',
+  },
+  {
+    id: 'village-spice-merchant',
+    nameEn: 'Spice Merchant',
+    location: 'village',
+    printedCost: 0,
+    shields: ['craftsmanship'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 2,
+      per: 'shield',
+      shield: 'craftsmanship',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 5,
+      if: 'middleRow',
+    },
+    nameTh: 'พ่อค้าเครื่องเทศ',
+  },
+  {
+    id: 'village-spy',
+    nameEn: 'Spy',
+    location: 'village',
+    printedCost: 4,
+    shields: ['scholarship', 'military'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      effects: [
+        {
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'scholarship',
+          scope: 'yourTableau',
+        },
+        {
+          resource: 'key',
+          amount: 1,
+          per: 'shield',
+          shield: 'military',
+          scope: 'oneNeighborTableau',
+        },
+      ],
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 6,
+      if: 'middleColumn',
+    },
+    nameTh: 'สายลับ',
+  },
+  {
+    id: 'village-squire',
+    nameEn: 'Squire',
+    location: 'village',
+    printedCost: 0,
+    shields: ['military'],
+    messengerIcon: null,
+    discount: {
+      amount: 1,
+      appliesTo: 'any',
+    },
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'shield',
+      shield: 'craftsmanship',
+      scope: 'rowAndColumn',
+    },
+    nameTh: 'สควายร์',
+  },
+  {
+    id: 'village-stable-boy',
+    nameEn: 'Stable Boy',
+    location: 'village',
+    printedCost: 4,
+    shields: ['nobility', 'peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'shield',
+      shield: 'nobility',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'peasantry',
+      scope: 'column',
+    },
+    nameTh: 'เด็กเลี้ยงม้า',
+  },
+  {
+    id: 'village-stonemason',
+    nameEn: 'Stonemason',
+    location: 'village',
+    printedCost: 3,
+    shields: ['craftsmanship'],
+    messengerIcon: 'castle',
+    discount: {
+      amount: 1,
+      appliesTo: 'village',
+    },
+    ability: null,
+    purseCapacity: null,
+    scoringScroll: {
+      points: 3,
+      per: 'shield',
+      shield: 'craftsmanship',
+      scope: 'column',
+    },
+    nameTh: 'ช่างหิน',
+  },
+  {
+    id: 'village-traveler',
+    nameEn: 'Traveler',
+    location: 'village',
+    printedCost: 0,
+    shields: ['peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 3,
+      per: 'cardWithPrintedCost',
+      printedCost: 0,
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'cardWithPrintedCost',
+      printedCost: 0,
+      scope: 'yourTableau',
+    },
+    nameTh: 'นักเดินทาง',
+  },
+  {
+    id: 'village-usurper',
+    nameEn: 'Usurper',
+    location: 'village',
+    printedCost: 5,
+    shields: ['peasantry'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'key',
+      amount: 1,
+      per: 'cardWithExactlyOneShield',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'banner',
+      banner: 'castle',
+      scope: 'yourTableau',
+    },
+    nameTh: 'ผู้แย่งชิงบัลลังก์',
+  },
+  {
+    id: 'village-vicar',
+    nameEn: 'Vicar',
+    location: 'village',
+    printedCost: 0,
+    shields: ['faith'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'banner',
+      banner: 'village',
+      scope: 'yourTableau',
+    },
+    purseCapacity: 5,
+    scoringScroll: {
+      points: 2,
+      per: 'goldOnThisCard',
+    },
+    nameTh: 'บาทหลวงประจำหมู่บ้าน',
+  },
+  {
+    id: 'village-winemaker',
+    nameEn: 'Winemaker',
+    location: 'village',
+    printedCost: 2,
+    shields: ['scholarship', 'peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'banner',
+      banner: 'village',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 2,
+      per: 'differentShieldType',
+      scope: 'column',
+    },
+    nameTh: 'คนทำไวน์',
+  },
+  {
+    id: 'village-witch',
+    nameEn: 'Witch',
+    location: 'village',
+    printedCost: 4,
+    shields: ['peasantry'],
+    messengerIcon: 'castle',
+    discount: null,
+    ability: {
+      type: 'gain',
+      effects: [
+        {
+          resource: 'gold',
+          amount: 1,
+          per: 'shield',
+          shield: 'peasantry',
+          scope: 'yourTableau',
+        },
+        {
+          resource: 'key',
+          amount: 1,
+          per: 'shield',
+          shield: 'faith',
+          scope: 'oneNeighborTableau',
+        },
+      ],
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 9,
+      if: 'shieldMissing',
+      shield: 'faith',
+      scope: 'yourTableau',
+    },
+    nameTh: 'แม่มด',
+  },
+  {
+    id: 'village-woodcutter',
+    nameEn: 'Woodcutter',
+    location: 'village',
+    printedCost: 0,
+    shields: ['peasantry'],
+    messengerIcon: null,
+    discount: null,
+    ability: {
+      type: 'gain',
+      resource: 'gold',
+      amount: 1,
+      per: 'occupiedSpace',
+      scope: 'yourTableau',
+    },
+    purseCapacity: null,
+    scoringScroll: {
+      points: 5,
+      if: 'rightmostColumn',
+    },
+    nameTh: 'คนตัดไม้',
+  },
 ];
 
-export const CASTLE_COMBO_CASTLE_DEFS = CASTLE_COMBO_CARD_DEFS.filter((c) => c.location === 'castle');
-export const CASTLE_COMBO_VILLAGE_DEFS = CASTLE_COMBO_CARD_DEFS.filter((c) => c.location === 'village');
+export const CASTLE_COMBO_CASTLE_DEFS = CASTLE_COMBO_CARD_DEFS.filter(
+  (c) => c.location === 'castle',
+);
+export const CASTLE_COMBO_VILLAGE_DEFS = CASTLE_COMBO_CARD_DEFS.filter(
+  (c) => c.location === 'village',
+);
 
 export function castleComboDefById(id: string): CastleComboCardDef {
   const def = CASTLE_COMBO_CARD_DEFS.find((c) => c.id === id);
@@ -2272,8 +2051,22 @@ export function countCastleComboShields(
 /** Official rulebook shield distribution invariant (back of rulebook). */
 export const CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS = {
   castle: { nobility: 14, faith: 12, scholarship: 11, military: 8, craftsmanship: 7, peasantry: 0 },
-  village: { nobility: 1, faith: 5, scholarship: 6, military: 10, craftsmanship: 11, peasantry: 20 },
-  total: { nobility: 15, faith: 17, scholarship: 17, military: 18, craftsmanship: 18, peasantry: 20 },
+  village: {
+    nobility: 1,
+    faith: 5,
+    scholarship: 6,
+    military: 10,
+    craftsmanship: 11,
+    peasantry: 20,
+  },
+  total: {
+    nobility: 15,
+    faith: 17,
+    scholarship: 17,
+    military: 18,
+    craftsmanship: 18,
+    peasantry: 20,
+  },
 } as const;
 
 export function assertCastleComboCatalogIntegrity(): void {
@@ -2291,13 +2084,19 @@ export function assertCastleComboCatalogIntegrity(): void {
   const total = countCastleComboShields(CASTLE_COMBO_CARD_DEFS);
   for (const shield of CASTLE_COMBO_SHIELDS) {
     if (castle[shield] !== CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.castle[shield]) {
-      throw new Error(`Castle ${shield}: expected ${CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.castle[shield]}, got ${castle[shield]}`);
+      throw new Error(
+        `Castle ${shield}: expected ${CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.castle[shield]}, got ${castle[shield]}`,
+      );
     }
     if (village[shield] !== CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.village[shield]) {
-      throw new Error(`Village ${shield}: expected ${CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.village[shield]}, got ${village[shield]}`);
+      throw new Error(
+        `Village ${shield}: expected ${CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.village[shield]}, got ${village[shield]}`,
+      );
     }
     if (total[shield] !== CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.total[shield]) {
-      throw new Error(`Total ${shield}: expected ${CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.total[shield]}, got ${total[shield]}`);
+      throw new Error(
+        `Total ${shield}: expected ${CASTLE_COMBO_OFFICIAL_SHIELD_COUNTS.total[shield]}, got ${total[shield]}`,
+      );
     }
   }
   const totalShields = Object.values(total).reduce((a, b) => a + b, 0);

@@ -1,12 +1,5 @@
 import type { GameResult } from '../../platform/game.js';
-import type {
-  CastleComboAbility,
-  CastleComboCardDef,
-  CastleComboDiscount,
-  CastleComboLocation,
-  CastleComboScoringScroll,
-  CastleComboShield,
-} from './catalog.js';
+import type { CastleComboAbility, CastleComboCardDef, CastleComboLocation } from './catalog.js';
 import type { CastleComboCoord } from './placement.js';
 
 export type {
@@ -94,18 +87,10 @@ export interface CastleComboPlayerSeat {
 // Phases / pending prompts
 // ============================================================
 
-export type CastleComboPhase =
-  | 'turn'
-  | 'ability'
-  | 'end_gold_alloc'
-  | 'game_over';
+export type CastleComboPhase = 'turn' | 'ability' | 'end_gold_alloc' | 'game_over';
 
 /** Sub-step within an active turn (before ability resolution). */
-export type CastleComboTurnStep =
-  | 'key_or_recruit'
-  | 'place_card'
-  | 'resolve_ability'
-  | 'cleanup';
+export type CastleComboTurnStep = 'key_or_recruit' | 'place_card' | 'resolve_ability' | 'cleanup';
 
 export type CastleComboPendingAbility =
   | {

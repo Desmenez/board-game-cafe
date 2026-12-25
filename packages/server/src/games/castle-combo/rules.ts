@@ -153,8 +153,7 @@ function discountForPurchase(seat: CastleComboPlayerSeat, location: CastleComboL
     if (!card.faceUp) continue;
     const def = castleComboDefById(card.defId);
     if (!def.discount) continue;
-    const applies =
-      def.discount.appliesTo === 'any' || def.discount.appliesTo === location;
+    const applies = def.discount.appliesTo === 'any' || def.discount.appliesTo === location;
     if (applies) total += def.discount.amount;
   }
   return total;
@@ -548,10 +547,7 @@ function nextInstanceId(defId: string): string {
 }
 
 export function createCastleComboState(players: Player[]): CastleComboState {
-  assertCond(
-    players.length >= 2 && players.length <= 5,
-    'Castle Combo รองรับ 2–5 ผู้เล่น',
-  );
+  assertCond(players.length >= 2 && players.length <= 5, 'Castle Combo รองรับ 2–5 ผู้เล่น');
 
   const castleDeck = shuffle(CASTLE_COMBO_CASTLE_DEFS.map((d) => d.id));
   const villageDeck = shuffle(CASTLE_COMBO_VILLAGE_DEFS.map((d) => d.id));
@@ -629,7 +625,7 @@ export function applyCastleComboAction(
     case 'recruit':
       return recruit(state, action);
     default:
-      reject('แอ็กชันไม่ถูกต้องในขั้นนี้');
+      return reject('แอ็กชันไม่ถูกต้องในขั้นนี้');
   }
 }
 
@@ -680,10 +676,7 @@ function recruit(
   assertCond(!isRemoved(state, loc), 'ไม่มีแถวให้รับใบ');
 
   const display = displayOf(state, loc);
-  assertCond(
-    action.displayIndex >= 0 && action.displayIndex < display.length,
-    'เลือกใบไม่ถูกต้อง',
-  );
+  assertCond(action.displayIndex >= 0 && action.displayIndex < display.length, 'เลือกใบไม่ถูกต้อง');
   const defId = display[action.displayIndex]!;
   const def = castleComboDefById(defId);
 
@@ -749,7 +742,10 @@ function resolvePendingAbility(
     assertCond(opt, 'ตัวเลือกไม่ถูกต้อง');
     state.pendingAbility = null;
 
-    if (opt!.type === 'discardFaceUpCastleCharacter' || opt!.type === 'discardFaceUpVillageCharacter') {
+    if (
+      opt!.type === 'discardFaceUpCastleCharacter' ||
+      opt!.type === 'discardFaceUpVillageCharacter'
+    ) {
       // Re-enter discard flow
       const loc: CastleComboLocation =
         opt!.type === 'discardFaceUpCastleCharacter' ? 'castle' : 'village';
@@ -821,7 +817,7 @@ function resolvePendingAbility(
     return state;
   }
 
-  reject('สถานะความสามารถไม่ถูกต้อง');
+  return reject('สถานะความสามารถไม่ถูกต้อง');
 }
 
 /** Test helper: expose purse add */
