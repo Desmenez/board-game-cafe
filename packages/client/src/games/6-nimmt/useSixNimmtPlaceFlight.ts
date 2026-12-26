@@ -52,10 +52,7 @@ export function useSixNimmtPlaceFlight(view: SixNimmtPlayerView) {
   const doneSet = new Set(doneSteps);
   const fresh = view.lastTurnResolution.filter((step) => !doneSet.has(stepKey(step)));
   const active =
-    primed.current &&
-    doneRound === view.roundNo &&
-    currentKey !== doneKey &&
-    fresh.length > 0;
+    primed.current && doneRound === view.roundNo && currentKey !== doneKey && fresh.length > 0;
 
   useLayoutEffect(() => {
     for (const el of document.querySelectorAll<HTMLElement>('[data-sn-placed]')) {

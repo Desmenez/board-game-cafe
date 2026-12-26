@@ -175,8 +175,7 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
       placed,
       card: revealedCard,
       faceUp: Boolean(
-        revealedCard != null &&
-          (placeFlight.flying ? faceUpIds.has(playerId) : chooseReveal),
+        revealedCard != null && (placeFlight.flying ? faceUpIds.has(playerId) : chooseReveal),
       ),
       departed: placeFlight.flying && departedIds.has(playerId),
     };

@@ -21,8 +21,7 @@ export function SixNimmtTakeNotice({ step, playerName }: Props) {
         <div className="sn-take-notice__meta">
           <SixNimmtCard value={step.card} compact />
           <span className="sn-take-notice__bulls">
-            <img src={SIX_NIMMT_BULLHEAD} alt="" aria-hidden />
-            +{step.bullheadsGained}
+            <img src={SIX_NIMMT_BULLHEAD} alt="" aria-hidden />+{step.bullheadsGained}
           </span>
         </div>
       </div>
