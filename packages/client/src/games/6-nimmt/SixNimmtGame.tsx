@@ -39,7 +39,6 @@ import { SixNimmtTakeNotice } from './SixNimmtTakeNotice';
 import { buildSixNimmtRosterSeats, sixNimmtRailMeta } from './sixNimmtRosterSeats';
 import { useSixNimmtMotion } from './useSixNimmtMotion';
 import { useSixNimmtPlaceFlight } from './useSixNimmtPlaceFlight';
-import { useSixNimmtTakeNotice } from './useSixNimmtTakeNotice';
 import './six-nimmt.css';
 
 const HAND_PREFIX = 'hand';
@@ -77,7 +76,7 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
   const view = gameState;
   const motion = useSixNimmtMotion(view);
   const placeFlight = useSixNimmtPlaceFlight(view);
-  const takeNotice = useSixNimmtTakeNotice(view);
+  const takeNotice = placeFlight.noticeStep;
   const handOrder = useHandOrder();
   const playSensors = usePlayDragSensors();
   const narrow = useIsNarrow();
@@ -140,6 +139,9 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
   const iWon = Boolean(view.result?.winners.includes(myId));
   const lastStep = view.lastTurnResolution[view.lastTurnResolution.length - 1];
   const hiddenCardSet = useMemo(() => new Set(placeFlight.hiddenCards), [placeFlight.hiddenCards]);
+  const landedCardSet = useMemo(() => new Set(placeFlight.landedCards), [placeFlight.landedCards]);
+  const faceUpIds = useMemo(() => new Set(placeFlight.faceUpIds), [placeFlight.faceUpIds]);
+  const departedIds = useMemo(() => new Set(placeFlight.departedIds), [placeFlight.departedIds]);
   const revealedByPlayer = useMemo(() => {
     const map = new Map<string, number>();
     if (placeFlight.flying) {
@@ -166,14 +168,17 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
     const revealedCard = revealedByPlayer.get(playerId) ?? null;
     const locallyPlaced = playerId === myId && view.mySelectedCard != null;
     const placed = Boolean(player?.hasSelected) || locallyPlaced || revealedCard != null;
+    const chooseReveal = view.phase === 'choose_row' || view.pendingQueue.length > 0;
     return {
       playerId,
       name,
       placed,
       card: revealedCard,
       faceUp: Boolean(
-        (placeFlight.revealFaces || view.phase === 'choose_row') && revealedCard != null,
+        revealedCard != null &&
+          (placeFlight.flying ? faceUpIds.has(playerId) : chooseReveal),
       ),
+      departed: placeFlight.flying && departedIds.has(playerId),
     };
   });
   const showPlaceArea =
@@ -276,9 +281,10 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
                                 highlight={
                                   lastStep?.card === card && lastStep.targetRow === rowIndex
                                 }
-                                className={
-                                  hiddenCardSet.has(card) ? 'sn-card--awaiting' : undefined
-                                }
+                                className={cn(
+                                  hiddenCardSet.has(card) && 'sn-card--awaiting',
+                                  landedCardSet.has(card) && 'sn-card--land',
+                                )}
                               />
                             ) : null}
                           </div>
@@ -296,7 +302,9 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
             </div>
           </div>
 
-          {view.lastTurnResolution.length > 0 && view.phase === 'select_card' ? (
+          {view.lastTurnResolution.length > 0 &&
+          view.phase === 'select_card' &&
+          !placeFlight.flying ? (
             <div className="sn-last-turn mt-3 rounded-lg bg-black/35 p-2 text-sm text-white/90">
               <p className="m-0 mb-1 font-semibold">ผลตาที่แล้ว</p>
               <ul className="m-0 list-none space-y-0.5 p-0">
@@ -381,7 +389,7 @@ export function SixNimmtGame({ gameState, myId, sendAction, onLeave, onRestart }
         />
       ) : null}
 
-      {view.phase === 'choose_row' && !takeNotice ? (
+      {view.phase === 'choose_row' && !takeNotice && !placeFlight.flying ? (
         <Dialog
           open
           onOpenChange={() => {}}

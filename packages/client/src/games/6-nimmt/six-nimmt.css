@@ -268,9 +268,43 @@
   width: 3.35rem;
   aspect-ratio: 264 / 408;
   border-radius: 0.35rem;
-  overflow: hidden;
+  overflow: visible;
   border: 1px dashed rgba(255, 255, 255, 0.22);
   background: rgba(0, 0, 0, 0.22);
+}
+
+.sn-place-flip {
+  width: 100%;
+  height: 100%;
+  perspective: 640px;
+}
+
+.sn-place-flip__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.42s cubic-bezier(0.22, 0.7, 0.28, 1);
+}
+
+.sn-place-flip--up .sn-place-flip__inner {
+  transform: rotateY(180deg);
+}
+
+.sn-place-flip__face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  backface-visibility: hidden;
+}
+
+.sn-place-flip__front {
+  transform: rotateY(180deg);
+}
+
+.sn-place-slot--departed .sn-place-slot__card {
+  opacity: 0;
 }
 
 .sn-place-slot--filled .sn-place-slot__card {
@@ -330,6 +364,29 @@
 
 .sn-card--awaiting {
   opacity: 0;
+}
+
+.sn-card--land {
+  animation: sn-card-land 0.34s cubic-bezier(0.22, 0.7, 0.28, 1);
+}
+
+@keyframes sn-card-land {
+  0% {
+    transform: rotateY(88deg) scale(0.92);
+    opacity: 0.35;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-place-flip__inner,
+  .sn-card--land {
+    transition: none;
+    animation: none;
+  }
 }
 
 .sn-place-flight {
