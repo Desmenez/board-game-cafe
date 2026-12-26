@@ -48,3 +48,4 @@ import './carcassonne/index.js';
 import './goodcritters/index.js';
 import './6-nimmt/index.js';
 import './castle-combo/index.js';
+import './digging-for-dinos/index.js';
