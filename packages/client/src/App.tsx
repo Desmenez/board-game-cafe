@@ -30,6 +30,7 @@ import { CarcassonneLayoutDemoPage } from './pages/CarcassonneLayoutDemoPage';
 import { GoodCrittersLayoutDemoPage } from './pages/GoodCrittersLayoutDemoPage';
 import { SixNimmtLayoutDemoPage } from './pages/SixNimmtLayoutDemoPage';
 import { CastleComboLayoutDemoPage } from './pages/CastleComboLayoutDemoPage';
+import { DiggingForDinosLayoutDemoPage } from './pages/DiggingForDinosLayoutDemoPage';
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -168,6 +169,10 @@ function App() {
                   <Route path="/dev/goodcritters-layout" element={<GoodCrittersLayoutDemoPage />} />
                   <Route path="/dev/6-nimmt-layout" element={<SixNimmtLayoutDemoPage />} />
                   <Route path="/dev/castle-combo-layout" element={<CastleComboLayoutDemoPage />} />
+                  <Route
+                    path="/dev/digging-for-dinos-layout"
+                    element={<DiggingForDinosLayoutDemoPage />}
+                  />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}

@@ -904,6 +904,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798212315/castle-combo-chip.webp',
     plate2: 'v1798212319/castle-combo-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('digging-for-dinos', 'Digging for Dinos', 'นักขุดฟอสซิลตำนาน', {
+    icon: 'v1798249387/digging-for-dinos-icon.png',
+    plate1: 'v1798249389/digging-for-dinos-plate-1.webp',
+    chip: 'v1798249392/digging-for-dinos-chip.webp',
+    plate2: 'v1798249397/digging-for-dinos-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

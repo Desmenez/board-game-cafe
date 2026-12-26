@@ -76,6 +76,17 @@ import {
   CASTLE_COMBO_COVER_VERSION,
   CASTLE_COMBO_SCOREPAD_VERSION,
   CASTLE_COMBO_TOKEN_VERSIONS,
+  DFD_BADGE_VERSIONS,
+  DFD_BACK_VERSIONS,
+  DFD_DIGIT_VERSIONS,
+  DFD_ICON_VERSIONS,
+  DFD_PALEO_COLORS,
+  DFD_SPECIES_ORDER,
+  DFD_TILE_VERSIONS,
+  DFD_TOKEN_VERSIONS,
+  DIGGING_FOR_DINOS_CLOUD_FOLDER,
+  DIGGING_FOR_DINOS_COVER_VERSION,
+  dfdEraTilePrototypes,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1799,6 +1810,56 @@ export const imageMap = {
       scorepad: cloudinaryImage(`v${CASTLE_COMBO_SCOREPAD_VERSION}/${base}/scorepad`),
       cards,
       tokens,
+    };
+  })(),
+
+  /** Digging for Dinos — cover / tiles / backs / digits / tokens / badges / icons. */
+  diggingForDinos: (() => {
+    const base = DIGGING_FOR_DINOS_CLOUD_FOLDER;
+    const tiles: Record<string, string> = {};
+    for (const proto of dfdEraTilePrototypes()) {
+      const version = DFD_TILE_VERSIONS[proto.artKey];
+      if (version != null) {
+        tiles[proto.artKey] = cloudinaryImage(`v${version}/${base}/tiles/${proto.artKey}`);
+      }
+    }
+    const backs: Record<1 | 2 | 3, string> = {
+      1: cloudinaryImage(`v${DFD_BACK_VERSIONS[1]}/${base}/backs/back-1`),
+      2: cloudinaryImage(`v${DFD_BACK_VERSIONS[2]}/${base}/backs/back-2`),
+      3: cloudinaryImage(`v${DFD_BACK_VERSIONS[3]}/${base}/backs/back-3`),
+    };
+    const digits: Record<number, string> = {};
+    for (let d = 0; d <= 9; d += 1) {
+      digits[d] = cloudinaryImage(`v${DFD_DIGIT_VERSIONS[d]!}/${base}/digits/digit-${d}`);
+    }
+    const tokens: Record<string, { ortho: string; diag: string }> = {};
+    for (const color of DFD_PALEO_COLORS) {
+      const v = DFD_TOKEN_VERSIONS[color];
+      tokens[color] = {
+        ortho: cloudinaryImage(`v${v.ortho}/${base}/tokens/token-${color}-ortho`),
+        diag: cloudinaryImage(`v${v.diag}/${base}/tokens/token-${color}-diag`),
+      };
+    }
+    const badges: Record<string, string> = {};
+    for (const species of DFD_SPECIES_ORDER) {
+      badges[species] = cloudinaryImage(
+        `v${DFD_BADGE_VERSIONS[species]}/${base}/badges/badge-${species}`,
+      );
+    }
+    const icons = {
+      hat: cloudinaryImage(`v${DFD_ICON_VERSIONS.hat}/${base}/icons/icon-hat`),
+      pickaxe: cloudinaryImage(`v${DFD_ICON_VERSIONS.pickaxe}/${base}/icons/icon-pickaxe`),
+      compass: cloudinaryImage(`v${DFD_ICON_VERSIONS.compass}/${base}/icons/icon-compass`),
+      trowel: cloudinaryImage(`v${DFD_ICON_VERSIONS.trowel}/${base}/icons/icon-trowel`),
+    };
+    return {
+      cover: cloudinaryImage(`v${DIGGING_FOR_DINOS_COVER_VERSION}/${base}/cover`),
+      tiles,
+      backs,
+      digits,
+      tokens,
+      badges,
+      icons,
     };
   })(),
 } as const;

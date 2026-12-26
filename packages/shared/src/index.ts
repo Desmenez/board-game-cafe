@@ -90,6 +90,7 @@ export * from './games/carcassonne/types.js';
 export * from './games/carcassonne/rules.js';
 export * from './games/goodcritters/types.js';
 export * from './games/6-nimmt/index.js';
+export * from './games/digging-for-dinos/index.js';
 export * from './games/skull/types.js';
 export * from './games/spicy/types.js';
 export * from './games/spicy/deck.js';
