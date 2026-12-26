@@ -1,9 +1,10 @@
 import { Crown, Gem } from 'lucide-react';
-import type { SplendorCardView, SplendorPlayerRowView } from 'shared';
+import type { SplendorCardView, SplendorGem, SplendorPlayerRowView } from 'shared';
 import { PlayerStatusRail } from '../../../components/player-status';
-import { Badge } from '../../../components/ui';
+import { Badge, HoverCard, HoverCardContent, HoverCardTrigger } from '../../../components/ui';
 import { SplendorCardFace } from './SplendorCardFace';
 import { SplendorChip } from './SplendorChip';
+import { SplendorNobleTile } from './SplendorNobleTile';
 import { GEM_SHORT, SPLENDOR_GEMS } from '../splendorUtils';
 
 type Props = {
@@ -20,6 +21,19 @@ function opponentReserves(p: SplendorPlayerRowView) {
   );
 }
 
+function SplendorRosterHoverCards({ cards, label }: { cards: SplendorCardView[]; label: string }) {
+  return (
+    <div className="splendor-roster-hover">
+      <p className="splendor-roster-hover__title">{label}</p>
+      <div className="splendor-roster-hover__cards">
+        {cards.map((card) => (
+          <SplendorCardFace key={card.id} card={card} size="tiny" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function SplendorRosterStats({ player }: { player: SplendorPlayerRowView }) {
   const reserveCount = player.reservedSlots.filter(Boolean).length;
 
@@ -33,26 +47,53 @@ function SplendorRosterStats({ player }: { player: SplendorPlayerRowView }) {
         <span className="splendor-roster-stat-pill__value">{player.prestige}</span>
       </span>
       {player.nobles.length > 0 ? (
-        <span
-          className="splendor-roster-stat-pill"
-          aria-label={`โนเบิล ${player.nobles.length} คน`}
-        >
-          <Gem size={13} aria-hidden />
-          <span className="splendor-roster-stat-pill__value">{player.nobles.length}</span>
-        </span>
+        <HoverCard>
+          <HoverCardTrigger asChild>
+            <span
+              className="splendor-roster-stat-pill splendor-roster-stat-pill--preview"
+              role="button"
+              aria-label={`โนเบิล ${player.nobles.length} คน`}
+            >
+              <Gem size={13} aria-hidden />
+              <span className="splendor-roster-stat-pill__value">{player.nobles.length}</span>
+            </span>
+          </HoverCardTrigger>
+          <HoverCardContent side="bottom" align="start">
+            <div className="splendor-roster-hover">
+              <p className="splendor-roster-hover__title">โนเบิล {player.nobles.length} คน</p>
+              <div className="splendor-roster-hover__nobles">
+                {player.nobles.map((noble) => (
+                  <SplendorNobleTile key={noble.id} noble={noble} />
+                ))}
+              </div>
+            </div>
+          </HoverCardContent>
+        </HoverCard>
       ) : null}
-      {SPLENDOR_GEMS.map((g) =>
-        player.bonuses[g] > 0 ? (
-          <span
-            key={g}
-            className={`splendor-roster-stat-pill splendor-roster-stat-pill--bonus splendor-bonus-${g}`}
-            aria-label={`โบนัส${GEM_SHORT[g]} ${player.bonuses[g]}`}
-          >
-            <span className="splendor-roster-bonus-dot" aria-hidden />
-            <span className="splendor-roster-stat-pill__value">{player.bonuses[g]}</span>
-          </span>
-        ) : null,
-      )}
+      {SPLENDOR_GEMS.map((g: SplendorGem) => {
+        const cards = player.purchasedCards.filter((card) => card.bonus === g);
+        if (player.bonuses[g] <= 0) return null;
+        return (
+          <HoverCard key={g}>
+            <HoverCardTrigger asChild>
+              <span
+                className={`splendor-roster-stat-pill splendor-roster-stat-pill--bonus splendor-roster-stat-pill--preview splendor-bonus-${g}`}
+                role="button"
+                aria-label={`โบนัส${GEM_SHORT[g]} ${player.bonuses[g]}`}
+              >
+                <span className="splendor-roster-bonus-dot" aria-hidden />
+                <span className="splendor-roster-stat-pill__value">{player.bonuses[g]}</span>
+              </span>
+            </HoverCardTrigger>
+            <HoverCardContent side="bottom" align="start">
+              <SplendorRosterHoverCards
+                cards={cards}
+                label={`โบนัส${GEM_SHORT[g]} ${cards.length} ใบ`}
+              />
+            </HoverCardContent>
+          </HoverCard>
+        );
+      })}
       {reserveCount > 0 ? (
         <span className="splendor-roster-stat-pill" aria-label={`จอง ${reserveCount} ใบ`}>
           <span className="splendor-roster-stat-pill__label">จอง</span>

@@ -485,7 +485,9 @@ button.player-status-rail__seat {
 
   .player-status-rail[data-open='true'] {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
+    height: fit-content;
   }
 
   .player-status-rail[data-open='true'] header {
@@ -502,7 +504,14 @@ button.player-status-rail__seat {
   .player-status-rail[data-open='true'] .player-status-rail__seats {
     order: 2;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+    flex: 0 0 auto;
+    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 18rem));
+    grid-auto-rows: max-content;
+    justify-content: start;
+    align-content: start;
+    align-items: start;
+    gap: 8px;
+    height: fit-content;
     max-height: 42dvh;
     overflow: auto;
   }
@@ -512,8 +521,11 @@ button.player-status-rail__seat {
   }
 
   .player-status-rail[data-open='true'] .player-status-rail__seat {
+    flex: none;
     flex-direction: row;
-    max-width: none;
+    gap: 8px;
+    width: 100%;
+    max-width: 18rem;
     padding: 6px;
   }
 

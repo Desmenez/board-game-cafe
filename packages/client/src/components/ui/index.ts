@@ -12,3 +12,13 @@ export { Tabs, TabsContent, TabsList, TabsTrigger } from './Tabs';
 export { GameCardImage, type GameCardImageProps } from './GameCardImage';
 export { Dice, type DiceProps, type DiceSize } from './Dice';
 export { Tooltip, type TooltipProps } from './Tooltip';
+export {
+  HoverCard,
+  HoverCardTrigger,
+  HoverCardContent,
+  type HoverCardProps,
+  type HoverCardTriggerProps,
+  type HoverCardContentProps,
+  type HoverCardSide,
+  type HoverCardAlign,
+} from './HoverCard';
