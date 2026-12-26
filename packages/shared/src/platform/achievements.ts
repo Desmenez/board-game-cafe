@@ -898,6 +898,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798210249/goodcritters-chip.webp',
     plate2: 'v1798210252/goodcritters-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('castle-combo', 'Castle Combo', 'เจ้าปราสาทคอมโบ', {
+    icon: 'v1798212310/castle-combo-icon.png',
+    plate1: 'v1798212312/castle-combo-plate-1.webp',
+    chip: 'v1798212315/castle-combo-chip.webp',
+    plate2: 'v1798212319/castle-combo-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

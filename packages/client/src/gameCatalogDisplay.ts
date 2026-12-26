@@ -40,6 +40,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   /** Cloudinary cover; SVG data-URL only via `catalogCoverImgOnError`. */
   goodcritters: imageMap.goodcritters.cover || GOODCRITTERS_COVER_DATA_URL,
   '6-nimmt': imageMap.sixNimmt.cover,
+  'castle-combo': imageMap.castleCombo.cover,
 };
 
 const COVER_FALLBACK_BY_ID: Record<string, string> = {

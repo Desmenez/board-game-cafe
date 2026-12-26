@@ -47,9 +47,11 @@ import type {
   CarcassonnePlayerView,
   GoodCrittersPlayerView,
   SixNimmtPlayerView,
+  CastleComboPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
+import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { GoodCrittersGame } from './goodcritters/GoodCrittersGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
@@ -269,6 +271,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   '6-nimmt': (ctx) => (
     <SixNimmtGame {...base(ctx)} gameState={ctx.gameState as SixNimmtPlayerView} />
+  ),
+  'castle-combo': (ctx) => (
+    <CastleComboGame {...base(ctx)} gameState={ctx.gameState as CastleComboPlayerView} />
   ),
 };
 

@@ -123,6 +123,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   carcassonne: 'Carcassonne',
   goodcritters: 'GoodCritters',
   '6-nimmt': '6 nimmt!',
+  'castle-combo': 'Castle Combo',
 };
 
 export interface NameplateSection {

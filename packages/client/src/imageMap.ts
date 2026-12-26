@@ -70,6 +70,12 @@ import {
   SIX_NIMMT_COVER_VERSION,
   SIX_NIMMT_FULL_DECK_MAX,
   SIX_NIMMT_TABLE_BG_VERSION,
+  CASTLE_COMBO_CARD_DEFS,
+  CASTLE_COMBO_CARD_VERSIONS,
+  CASTLE_COMBO_CLOUD_FOLDER,
+  CASTLE_COMBO_COVER_VERSION,
+  CASTLE_COMBO_SCOREPAD_VERSION,
+  CASTLE_COMBO_TOKEN_VERSIONS,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1767,6 +1773,32 @@ export const imageMap = {
       cardBack: cloudinaryImage(`v${SIX_NIMMT_CARD_BACK_VERSION}/${base}/card-back`),
       tableBg: cloudinaryImage(`v${SIX_NIMMT_TABLE_BG_VERSION}/${base}/table-bg`),
       cards,
+    };
+  })(),
+
+  /** Castle Combo — cover / scorepad / 78 cards + backs / tokens. */
+  castleCombo: (() => {
+    const base = CASTLE_COMBO_CLOUD_FOLDER;
+    const cards: Record<string, string> = {};
+    for (const def of CASTLE_COMBO_CARD_DEFS) {
+      const version = CASTLE_COMBO_CARD_VERSIONS[def.id];
+      cards[def.id] = cloudinaryImage(`v${version}/${base}/cards/${def.id}`);
+    }
+    cards['castle-back'] = cloudinaryImage(
+      `v${CASTLE_COMBO_CARD_VERSIONS['castle-back']}/${base}/cards/castle-back`,
+    );
+    cards['village-back'] = cloudinaryImage(
+      `v${CASTLE_COMBO_CARD_VERSIONS['village-back']}/${base}/cards/village-back`,
+    );
+    const tokens: Record<string, string> = {};
+    for (const [id, version] of Object.entries(CASTLE_COMBO_TOKEN_VERSIONS)) {
+      tokens[id] = cloudinaryImage(`v${version}/${base}/tokens/${id}`);
+    }
+    return {
+      cover: cloudinaryImage(`v${CASTLE_COMBO_COVER_VERSION}/${base}/cover`),
+      scorepad: cloudinaryImage(`v${CASTLE_COMBO_SCOREPAD_VERSION}/${base}/scorepad`),
+      cards,
+      tokens,
     };
   })(),
 } as const;
