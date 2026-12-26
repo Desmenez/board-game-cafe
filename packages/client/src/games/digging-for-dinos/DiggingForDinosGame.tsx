@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   DIGGING_FOR_DINOS_TITLE,
+  dfdCompareCompletedVpLists,
   type DiggingForDinosAction,
   type DiggingForDinosPlayerView,
 } from 'shared';
@@ -85,20 +86,15 @@ export function DiggingForDinosGame({ gameState, myId, sendAction, onLeave, onRe
           : view.currentPlayerId),
   );
 
-  const legalDestKey = selectedPaleoId
-    ? (view.legalMoves[selectedPaleoId] ?? [])
-        .map((c) => `${c.row},${c.col}`)
-        .sort()
-        .join('|')
-    : '';
+  const selectedLegalMoves = selectedPaleoId ? view.legalMoves[selectedPaleoId] : undefined;
   const legalDestSet = useMemo(() => {
     const set = new Set<string>();
-    if (!selectedPaleoId) return set;
-    for (const c of view.legalMoves[selectedPaleoId] ?? []) {
+    if (!selectedLegalMoves) return set;
+    for (const c of selectedLegalMoves) {
       set.add(`${c.row},${c.col}`);
     }
     return set;
-  }, [selectedPaleoId, legalDestKey, view.legalMoves]);
+  }, [selectedLegalMoves]);
 
   const legalPlaceSet = useMemo(() => {
     const set = new Set<string>();
@@ -355,7 +351,12 @@ export function DiggingForDinosGame({ gameState, myId, sendAction, onLeave, onRe
             </h2>
             <ol className="space-y-2">
               {[...view.scores]
-                .sort((a, b) => b.total - a.total)
+                .sort(
+                  (a, b) =>
+                    b.total - a.total ||
+                    // Same sign as dfdRankWinners: negative when a ranks higher.
+                    dfdCompareCompletedVpLists(a.completedVpList, b.completedVpList),
+                )
                 .map((score, i) => (
                   <li
                     key={score.playerId}

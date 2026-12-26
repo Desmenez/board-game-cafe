@@ -518,6 +518,10 @@ describe('Digging for Dinos — anti-leak + simulations', () => {
     const v = view(state, state.playerOrder[0]!);
     const json = JSON.stringify(v);
     assert.ok(!('eraStacks' in v));
+    assert.ok(!('nextSkeletonSeq' in v));
+    assert.ok(!('motionSeq' in v));
+    assert.ok(!json.includes('"nextSkeletonSeq"'));
+    assert.ok(!json.includes('"motionSeq"'));
     assert.equal(typeof v.eraCounts[1], 'number');
     assert.equal(typeof v.eraCounts[2], 'number');
     assert.equal(typeof v.eraCounts[3], 'number');
@@ -536,6 +540,84 @@ describe('Digging for Dinos — anti-leak + simulations', () => {
         assert.ok(!json.includes(`"${tile.id}"`), `leaked stack tile ${tile.id}`);
         assert.ok(!boardIds.has(tile.id));
       }
+    }
+  });
+
+  it('concurrent rooms keep independent skeleton ids and non-regressing motionSeq', () => {
+    // Room A starts and advances far enough to allocate skeletons + motion.
+    let roomA = createDiggingForDinosState(mockPlayers(2), seqRandom(201));
+    while (roomA.phase === 'setup_place') {
+      const pid = roomA.setupPlayerId!;
+      const cell = view(roomA, pid).legalPlaceCells[0]!;
+      roomA = act(roomA, pid, { type: 'place_paleontologist', row: cell.row, col: cell.col });
+    }
+    const aPid = roomA.currentPlayerId!;
+    const aMoves = view(roomA, aPid).legalMoves;
+    const aPaleoId = Object.keys(aMoves)[0]!;
+    const aDest = aMoves[aPaleoId]![0]!;
+    roomA = act(roomA, aPid, {
+      type: 'move',
+      paleontologistId: aPaleoId,
+      row: aDest.row,
+      col: aDest.col,
+    });
+    if (roomA.phase === 'optional_flip') {
+      roomA = act(roomA, aPid, { type: 'optional_flip_skip' });
+    }
+
+    const roomASkeletonIdsBefore = Object.values(roomA.seats).flatMap((seat) =>
+      seat.museum.map((sk) => sk.id),
+    );
+    const roomAMotionSeq = roomA.motionSeq;
+    const roomANextSk = roomA.nextSkeletonSeq;
+    assert.ok(
+      roomASkeletonIdsBefore.length >= 1,
+      'room A should have collected at least one skeleton',
+    );
+    assert.ok(roomAMotionSeq > 0, 'room A motionSeq should have advanced');
+    assert.ok(roomANextSk >= 1);
+    assert.equal(new Set(roomASkeletonIdsBefore).size, roomASkeletonIdsBefore.length);
+
+    // Room B created afterward must not reset shared globals that would regress room A.
+    const roomB = createDiggingForDinosState(mockPlayers(3), seqRandom(202));
+    assert.equal(roomB.motionSeq, 0);
+    assert.equal(roomB.nextSkeletonSeq, 0);
+    assert.equal(
+      roomA.motionSeq,
+      roomAMotionSeq,
+      'creating room B must not regress room A motionSeq',
+    );
+    assert.equal(roomA.nextSkeletonSeq, roomANextSk);
+
+    // Continue room A: next skeleton id must continue from room A's counter (not restart at 1
+    // and collide with an existing sk-1 after another room's setup reset a module global).
+    if (roomA.phase === 'optional_flip') {
+      roomA = act(roomA, roomA.optionalFlipPlayerId!, { type: 'optional_flip_skip' });
+    }
+    assert.equal(roomA.phase, 'turn_move');
+    const pid2 = roomA.currentPlayerId!;
+    const moves2 = view(roomA, pid2).legalMoves;
+    const paleo2 = Object.keys(moves2)[0]!;
+    const dest2 = moves2[paleo2]![0]!;
+    const motionBefore = roomA.motionSeq;
+    roomA = act(roomA, pid2, {
+      type: 'move',
+      paleontologistId: paleo2,
+      row: dest2.row,
+      col: dest2.col,
+    });
+    if (roomA.phase === 'optional_flip') {
+      roomA = act(roomA, pid2, { type: 'optional_flip_skip' });
+    }
+    assert.ok(roomA.motionSeq > motionBefore, 'room A motionSeq must keep increasing');
+
+    const roomASkeletonIdsAfter = Object.values(roomA.seats).flatMap((seat) =>
+      seat.museum.map((sk) => sk.id),
+    );
+    assert.equal(new Set(roomASkeletonIdsAfter).size, roomASkeletonIdsAfter.length);
+    assert.ok(roomASkeletonIdsAfter.length >= roomASkeletonIdsBefore.length);
+    for (const id of roomASkeletonIdsBefore) {
+      assert.ok(roomASkeletonIdsAfter.includes(id), `prior skeleton ${id} must remain unique`);
     }
   });
 

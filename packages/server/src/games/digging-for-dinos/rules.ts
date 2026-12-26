@@ -42,28 +42,22 @@ function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[
   return next;
 }
 
-let tileSeq = 0;
-let skeletonSeq = 0;
-let motionSeq = 0;
-
-function nextTileId(era: DfdEra): string {
-  tileSeq += 1;
-  return `t${era}-${tileSeq}`;
-}
-
-function nextSkeletonId(): string {
-  skeletonSeq += 1;
-  return `sk-${skeletonSeq}`;
+function nextSkeletonId(state: DiggingForDinosState): string {
+  state.nextSkeletonSeq += 1;
+  return `sk-${state.nextSkeletonSeq}`;
 }
 
 function pushMotion(state: DiggingForDinosState, message: string, moves: DfdMotionMove[]): void {
-  motionSeq += 1;
-  state.motionSeq = motionSeq;
-  state.motion = { seq: motionSeq, moves, message };
+  state.motionSeq += 1;
+  state.motion = { seq: state.motionSeq, moves, message };
   state.lastEvent = message;
 }
 
-function buildEraStack(era: DfdEra, random: () => number): DfdFossilTile[] {
+function buildEraStack(
+  era: DfdEra,
+  random: () => number,
+  nextTileId: (era: DfdEra) => string,
+): DfdFossilTile[] {
   const prototypes = dfdEraTilePrototypes();
   const tiles: DfdFossilTile[] = prototypes.map((p) => ({
     id: nextTileId(era),
@@ -104,18 +98,22 @@ export function createDiggingForDinosState(
     );
   }
 
-  tileSeq = 0;
-  skeletonSeq = 0;
-  motionSeq = 0;
+  // Tile ids only exist for this setup pass — keep the counter local so
+  // concurrent rooms never reset a shared module global.
+  let tileSeq = 0;
+  const nextTileId = (era: DfdEra): string => {
+    tileSeq += 1;
+    return `t${era}-${tileSeq}`;
+  };
 
   const shuffled = shuffle(players, random);
   const playerOrder = shuffled.map((p) => p.id);
   const boardSize = dfdBoardSizeForPlayers(n);
   const dealCount = boardSize * boardSize;
 
-  const era1 = buildEraStack(1, random);
-  const era2 = buildEraStack(2, random);
-  const era3 = buildEraStack(3, random);
+  const era1 = buildEraStack(1, random, nextTileId);
+  const era2 = buildEraStack(2, random, nextTileId);
+  const era3 = buildEraStack(3, random, nextTileId);
 
   const board: (DfdFossilTile | null)[][] = Array.from({ length: boardSize }, () =>
     Array.from({ length: boardSize }, () => null),
@@ -179,6 +177,7 @@ export function createDiggingForDinosState(
     lastEvent: `วางนักขุดซากฟอสซิล (แนวฉาก +) — เริ่มจาก ${seats[setupOrder[0]!]!.name}`,
     motion: null,
     motionSeq: 0,
+    nextSkeletonSeq: 0,
     result: null,
     scores: null,
     optionalFlipPlayerId: null,
@@ -228,7 +227,7 @@ function collectFinalPickup(state: DiggingForDinosState): void {
       const tile = state.board[paleo.row]![paleo.col];
       if (!tile) continue;
       state.board[paleo.row]![paleo.col] = null;
-      dfdAddTileToMuseum(seat.museum, tile, nextSkeletonId);
+      dfdAddTileToMuseum(seat.museum, tile, () => nextSkeletonId(state));
     }
   }
 }
@@ -290,7 +289,9 @@ function applyCollectAndRefill(
 
   if (vacated) {
     state.board[fromRow]![fromCol] = null;
-    const { completedSkeleton } = dfdAddTileToMuseum(seat.museum, vacated, nextSkeletonId);
+    const { completedSkeleton } = dfdAddTileToMuseum(seat.museum, vacated, () =>
+      nextSkeletonId(state),
+    );
     if (completedSkeleton) {
       const def = DFD_SPECIES_DEFS[completedSkeleton.species];
       if (def.optionalFlip) {

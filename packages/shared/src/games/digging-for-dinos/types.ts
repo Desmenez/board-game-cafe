@@ -169,7 +169,10 @@ export interface DiggingForDinosState {
   finalRoundRemainingIds: string[];
   lastEvent: string;
   motion: DfdMotionEvent | null;
+  /** Monotonic per-game motion sequence (never leaked via getPlayerView). */
   motionSeq: number;
+  /** Monotonic per-game skeleton id counter (never leaked via getPlayerView). */
+  nextSkeletonSeq: number;
   result: GameResult | null;
   scores: DfdPlayerScore[] | null;
   /** Set during optional_flip — the player who may flip. */
