@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { SIX_NIMMT_TITLE } from 'shared';
 import { Button, Slider } from '../components/ui';
@@ -6,12 +6,13 @@ import { DEFAULT_SIX_NIMMT_LAYOUT, type SixNimmtBoardLayout } from '../games/6-n
 import { SixNimmtCard } from '../games/6-nimmt/SixNimmtCard';
 import { SIX_NIMMT_TABLE_BG } from '../games/6-nimmt/art';
 import { cn } from '../utils/cn';
+import '../games/6-nimmt/six-nimmt.css';
 
 type EditTarget = keyof SixNimmtBoardLayout;
 
 const TARGETS: { id: EditTarget; label: string; min: number; max: number; step: number }[] = [
-  { id: 'cardWidthRem', label: 'Card width (rem)', min: 2.2, max: 4.5, step: 0.05 },
-  { id: 'rowGapRem', label: 'Row gap (rem)', min: 0.2, max: 1.2, step: 0.05 },
+  { id: 'cardWidthRem', label: 'Max card width (rem)', min: 3.2, max: 8, step: 0.05 },
+  { id: 'rowGapRem', label: 'Row gap (rem)', min: 0.2, max: 1.4, step: 0.05 },
   { id: 'slotGapRem', label: 'Slot gap (rem)', min: 0.1, max: 0.8, step: 0.02 },
   { id: 'tablePadRem', label: 'Table pad (rem)', min: 0.25, max: 2, step: 0.05 },
 ];
@@ -33,8 +34,19 @@ export function SixNimmtLayoutDemoPage() {
     window.setTimeout(() => setCopied(false), 1500);
   };
 
+  const tableStyle = {
+    backgroundImage: `linear-gradient(180deg, rgba(12,18,12,0.55), rgba(12,18,12,0.72)), url(${SIX_NIMMT_TABLE_BG})`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    padding: `${layout.tablePadRem}rem`,
+    ['--sn-table-pad' as string]: `${layout.tablePadRem}rem`,
+    ['--sn-card-max' as string]: `${layout.cardWidthRem}rem`,
+    ['--sn-row-gap' as string]: `${layout.rowGapRem}rem`,
+    ['--sn-slot-gap' as string]: `${layout.slotGapRem}rem`,
+  } as CSSProperties;
+
   return (
-    <div className="app-night-page min-h-dvh p-4 text-[var(--text-primary)]">
+    <div className="sn-page app-night-page min-h-dvh p-4 text-[var(--text-primary)]">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <Link to="/" className="underline">
           ← หน้าแรก
@@ -62,44 +74,21 @@ export function SixNimmtLayoutDemoPage() {
           ))}
         </div>
 
-        <div
-          className="card overflow-hidden p-3"
-          style={{
-            backgroundImage: `linear-gradient(180deg, rgba(12,18,12,0.55), rgba(12,18,12,0.72)), url(${SIX_NIMMT_TABLE_BG})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            padding: `${layout.tablePadRem}rem`,
-          }}
-        >
-          <div className="flex flex-col" style={{ gap: `${layout.rowGapRem}rem` }}>
+        <div data-sn-table className="sn-table card overflow-hidden" style={tableStyle}>
+          <div className="sn-rows" style={{ gap: `${layout.rowGapRem}rem` }}>
             {DEMO_ROWS.map((row, rowIndex) => (
-              <div key={rowIndex} className="flex items-center gap-2">
-                <span className="w-6 text-center text-xs font-bold text-white/70">
-                  {rowIndex + 1}
-                </span>
-                <div className="flex" style={{ gap: `${layout.slotGapRem}rem` }}>
+              <div key={rowIndex} className="sn-row">
+                <span className="sn-row__label">{rowIndex + 1}</span>
+                <div className="sn-row__slots" style={{ gap: `${layout.slotGapRem}rem` }}>
                   {Array.from({ length: 5 }, (_, slot) => {
                     const card = row[slot];
                     return (
-                      <div
-                        key={slot}
-                        style={{ width: `${layout.cardWidthRem}rem` }}
-                        className={cn(
-                          'rounded border border-dashed border-white/20',
-                          card != null && 'border-transparent',
-                        )}
-                      >
+                      <div key={slot} className={cn('sn-slot', card != null && 'sn-slot--filled')}>
                         {card != null ? <SixNimmtCard value={card} /> : null}
                       </div>
                     );
                   })}
-                  <div
-                    className={cn(
-                      'rounded border border-dashed border-white/20',
-                      row.length >= 5 && 'border-[var(--sn-danger,#c23b2e)] bg-red-900/40',
-                    )}
-                    style={{ width: `${layout.cardWidthRem * 0.72}rem` }}
-                  />
+                  <div className={cn('sn-slot', row.length >= 5 && 'sn-slot--danger')} />
                 </div>
               </div>
             ))}

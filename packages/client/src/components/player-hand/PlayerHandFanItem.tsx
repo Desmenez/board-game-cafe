@@ -67,6 +67,7 @@ export type PlayerHandFanItemContentProps = {
   onDoubleClick: () => void;
   face: ReactNode;
   dragMode: PlayerHandDragMode;
+  dragRequiresSelection?: boolean;
   draggableIdPrefix: string;
   registerSlot: (cardId: string, el: HTMLLIElement | null) => void;
 };
@@ -206,6 +207,7 @@ export function PlayerHandFanItemDraggable(props: PlayerHandFanItemContentProps)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
     useDraggable({
       id: dndId,
+      disabled: props.isDisabled || (props.dragRequiresSelection === true && !props.isSelected),
     });
   const isLifted = (props.isHovered || props.isPinned) && !props.isDrawing && !isDragging;
   const style =

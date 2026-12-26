@@ -9,15 +9,16 @@ export type SixNimmtBoardLayout = {
 };
 
 export const DEFAULT_SIX_NIMMT_LAYOUT: SixNimmtBoardLayout = {
-  cardWidthRem: 3.4,
-  rowGapRem: 0.55,
-  slotGapRem: 0.28,
-  tablePadRem: 0.85,
+  /** Max card width; the table scales down from this to fit the viewport. */
+  cardWidthRem: 6.2,
+  rowGapRem: 0.6,
+  slotGapRem: 0.32,
+  tablePadRem: 0.9,
 };
 
 export const MOBILE_SIX_NIMMT_LAYOUT: SixNimmtBoardLayout = {
-  cardWidthRem: 2.55,
+  cardWidthRem: 4.4,
   rowGapRem: 0.4,
-  slotGapRem: 0.18,
-  tablePadRem: 0.55,
+  slotGapRem: 0.2,
+  tablePadRem: 0.6,
 };

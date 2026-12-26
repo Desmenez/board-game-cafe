@@ -71,6 +71,7 @@ export function PlayerHand<T>({
   drawAnimation,
   getPreview,
   dockPeek,
+  dragRequiresSelection = false,
   className,
   'aria-label': ariaLabel = 'การ์ดบนมือ',
 }: PlayerHandProps<T>) {
@@ -309,6 +310,7 @@ export function PlayerHand<T>({
             isDrawing={isDrawing}
             interactive={interactive}
             dragMode={dragMode}
+            dragRequiresSelection={dragRequiresSelection}
             draggableIdPrefix={draggableIdPrefix}
             registerSlot={registerSlot}
             face={face}

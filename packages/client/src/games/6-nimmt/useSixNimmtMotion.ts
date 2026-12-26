@@ -2,7 +2,7 @@ import type { SixNimmtMotionMove, SixNimmtPlayerView } from 'shared';
 import { useGameMotion } from '../../components/game-motion/useGameMotion';
 import { SIX_NIMMT_CARD_BACK, sixNimmtCardImage } from './art';
 
-export function useSixNimmtMotion(view: SixNimmtPlayerView, myId: string) {
+export function useSixNimmtMotion(view: SixNimmtPlayerView) {
   return useGameMotion<SixNimmtMotionMove>({
     event: view.motion ?? undefined,
     rootSelector: '.sn-page',
@@ -14,26 +14,13 @@ export function useSixNimmtMotion(view: SixNimmtPlayerView, myId: string) {
       return 'play';
     },
     resolve(root, m) {
-      const mine = m.playerId === myId;
+      if (m.kind === 'reveal' || m.kind === 'place') return null;
+
       const row =
         m.rowIndex != null
           ? root.querySelector(`[data-sn-row="${m.rowIndex}"]`)
           : root.querySelector('[data-sn-table]');
       const image = m.card != null ? sixNimmtCardImage(m.card) : SIX_NIMMT_CARD_BACK;
-
-      if (m.kind === 'reveal') {
-        const reveal = root.querySelector('[data-sn-reveal]');
-        if (!reveal) return null;
-        return {
-          playerId: m.playerId,
-          direction: 'from-player' as const,
-          target: reveal,
-          image,
-          label: m.card != null ? String(m.card) : 'เปิด',
-          fromHand: mine,
-          sizeFrom: reveal,
-        };
-      }
 
       if (m.kind === 'take_row') {
         if (!row) return null;
@@ -48,17 +35,7 @@ export function useSixNimmtMotion(view: SixNimmtPlayerView, myId: string) {
         };
       }
 
-      // place
-      if (!row) return null;
-      return {
-        playerId: m.playerId,
-        direction: 'from-player' as const,
-        target: row,
-        image,
-        label: m.card != null ? String(m.card) : 'วาง',
-        fromHand: mine,
-        sizeFrom: row.querySelector('.sn-card') ?? row,
-      };
+      return null;
     },
   });
 }

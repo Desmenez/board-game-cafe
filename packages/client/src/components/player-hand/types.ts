@@ -44,6 +44,8 @@ export type PlayerHandProps<T> = {
   getPreview?: (card: T) => PlayerHandPreviewContent;
   /** Half-card peek dock; defaults to true when dragMode is `play`. */
   dockPeek?: boolean;
+  /** In play mode, only a selected card can be dragged. */
+  dragRequiresSelection?: boolean;
   className?: string;
   'aria-label'?: string;
 };
