@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { LogOut, RotateCcw } from 'lucide-react';
 import {
   BREAK_THE_CODE_TITLE,
   btcQuestionById,
@@ -7,7 +8,7 @@ import {
 } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerIdentity } from '../../components/player-avatar';
+import { PlayerAvatar, PlayerIdentity } from '../../components/player-avatar';
 import { PlayerStatusRail } from '../../components/player-status';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -30,6 +31,7 @@ import { buildBtcRosterSeats } from './components/btcRosterSeats';
 import { BTC_QUESTION_BACK_DATA_URL, BTC_TILE_BACK_DATA_URL } from './placeholders';
 
 import { useBreakTheCodeMotion } from './useBreakTheCodeMotion';
+import './break-the-code.css';
 
 type Props = {
   gameState: BreakTheCodePlayerView;
@@ -126,83 +128,136 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
   );
 
   return (
-    <GameShell className="btc-page min-w-0 overflow-x-hidden pb-20 sm:pb-3">
-      <GamePlayHeader
-        className="!px-3 !py-2 sm:!px-5 sm:!py-4"
-        title={BREAK_THE_CODE_TITLE}
-        subtitle={
-          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            {activeSeat ? (
-              <PlayerIdentity
-                playerId={activeSeat.id}
-                name={activeSeat.name}
-                avatarSize={24}
-                secondary={awaitingMe ? 'ตาของคุณ' : undefined}
-              />
-            ) : null}
-            <span className="text-xs sm:text-sm">
-              <span className="sm:hidden">{subtitle}</span>
-              <span className="hidden sm:inline">
+    <GameShell className="btc-page min-w-0 overflow-x-hidden !max-w-[110rem] !gap-2 !px-2! !pb-20! !pt-2! sm:!gap-3 sm:!px-4! sm:!pb-3! md:!pt-6!">
+      {/* Mobile: one compact chrome row (title + controls), leave center clear for status pill. */}
+      <header className="flex items-center gap-1 rounded-lg border border-[var(--border-1)] bg-[var(--bg-secondary)] px-2 py-1 sm:hidden">
+        <h1 className="min-w-0 flex-1 truncate pr-10 text-left text-[0.95rem] font-extrabold leading-tight tracking-tight">
+          {BREAK_THE_CODE_TITLE}
+        </h1>
+        <GameSoundButton sound={motion.sound} mute={motion.mute} />
+        {onRestart ? (
+          <Button
+            type="button"
+            size="xs"
+            variant="secondary"
+            className="!min-h-8 !px-2"
+            onClick={onRestart}
+            aria-label="รีห้อง"
+          >
+            <RotateCcw size={14} aria-hidden />
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          size="xs"
+          variant="danger"
+          className="!min-h-8 !px-2"
+          onClick={onLeave}
+          aria-label="ออก"
+        >
+          <LogOut size={14} aria-hidden />
+        </Button>
+      </header>
+
+      {/* Mobile: single horizontal status strip */}
+      <div
+        className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5 sm:hidden"
+        role="group"
+        aria-label="สถานะผู้เล่น Break the Code"
+      >
+        {view.seats.map((seat) => {
+          const active = view.awaitingPlayerIds.includes(seat.id);
+          return (
+            <div
+              key={seat.id}
+              className={cn(
+                'flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5',
+                active
+                  ? 'border-[var(--accent)] bg-[var(--accent)]/15'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-secondary)]',
+              )}
+            >
+              <PlayerAvatar playerId={seat.id} name={seat.name} size={22} />
+              <span className="max-w-[4.5rem] truncate text-[0.7rem] font-medium">{seat.name}</span>
+              <span className="text-[0.65rem] tabular-nums text-[var(--text-muted)]">
+                {seat.tileCount} ใบ
+              </span>
+            </div>
+          );
+        })}
+        <span className="shrink-0 text-[0.65rem] text-[var(--text-muted)]">
+          กอง {view.drawPileCount}
+          {awaitingMe ? ' · ตาคุณ' : activeSeat ? ` · ${activeSeat.name}` : ''}
+        </span>
+      </div>
+
+      {/* Desktop chrome */}
+      <div className="hidden sm:contents">
+        <GamePlayHeader
+          className="!px-4 !py-3"
+          title={BREAK_THE_CODE_TITLE}
+          subtitle={
+            <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              {activeSeat ? (
+                <PlayerIdentity
+                  playerId={activeSeat.id}
+                  name={activeSeat.name}
+                  avatarSize={24}
+                  secondary={awaitingMe ? 'ตาของคุณ' : undefined}
+                />
+              ) : null}
+              <span className="text-sm">
                 {BTC_TITLE_TH} · {subtitle}
               </span>
             </span>
-          </span>
-        }
-        trailing={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <GameSoundButton sound={motion.sound} mute={motion.mute} />
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="hidden sm:inline-flex"
-              onClick={() => setNotepadOpen(true)}
-            >
-              สมุดจด
-            </Button>
-            <p className="hidden max-w-xs text-xs opacity-70 line-clamp-2 sm:block">
-              {view.lastEvent}
-            </p>
-          </span>
-        }
-        onLeave={onLeave}
-        onRestart={onRestart}
-      />
+          }
+          trailing={
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <GameSoundButton sound={motion.sound} mute={motion.mute} />
+              <Button type="button" size="sm" variant="ghost" onClick={() => setNotepadOpen(true)}>
+                สมุดจด
+              </Button>
+              <p className="max-w-md text-xs opacity-70 line-clamp-2">{view.lastEvent}</p>
+            </span>
+          }
+          onLeave={onLeave}
+          onRestart={onRestart}
+        />
 
-      <PlayerStatusRail
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น Break the Code"
-        seats={rosterSeats}
-        storageKey="break-the-code.player-status.compact"
-        className="!mt-2"
-        meta={
-          <span className="text-xs">
-            กอง {view.drawPileCount} · โต๊ะ {view.faceUpQuestions.length}
-          </span>
-        }
-      />
+        <PlayerStatusRail
+          myId={myId}
+          ariaLabel="สถานะผู้เล่น Break the Code"
+          seats={rosterSeats}
+          storageKey="break-the-code.player-status.compact"
+          meta={
+            <span className="text-xs">
+              กอง {view.drawPileCount} · โต๊ะ {view.faceUpQuestions.length}
+            </span>
+          }
+        />
+      </div>
 
       {view.phase === 'final_chance' && view.finalChancePlayerId === myId ? (
-        <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm">
+        <div className="mb-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs sm:mb-2 sm:px-3 sm:py-2 sm:text-sm">
           คู่แข่งเดาถูกแล้ว — คุณมีโอกาสเดาครั้งสุดท้าย หรือยอมแพ้
         </div>
       ) : null}
 
       {view.finalRound && !isGameOver ? (
-        <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm">
+        <div className="mb-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-xs sm:mb-2 sm:px-3 sm:py-2 sm:text-sm">
           รอบสุดท้าย — เล่นให้ครบจำนวนตาเท่ากันหลังมีผู้ถอดรหัสสำเร็จ
         </div>
       ) : null}
 
-      <div className="mb-2 min-w-0 sm:mb-3">
+      <div className="mb-1.5 min-w-0 sm:mb-3">
         <BtcPlayerScreen layout={layout} tiles={view.myTiles} columns={view.columns} />
       </div>
 
-      <p className="mb-2 line-clamp-2 px-0.5 text-[0.7rem] text-[var(--text-muted)] sm:hidden">
+      <p className="mb-1.5 line-clamp-1 px-0.5 text-[0.65rem] text-[var(--text-muted)] sm:hidden">
         {view.lastEvent}
       </p>
 
-      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(14rem,18rem)]">
         <section className="card min-w-0 space-y-2 p-2 sm:space-y-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">คำถามบนโต๊ะ</h2>
@@ -224,7 +279,7 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
             </span>
           </div>
           <div
-            className="grid min-w-0 grid-cols-2 justify-items-center md:grid-cols-3"
+            className="grid min-w-0 grid-cols-2 justify-items-stretch 2xl:grid-cols-3"
             style={{ gap: Math.max(8, layout.questionGap - 2) }}
           >
             {view.faceUpQuestions.map((qid) => (
@@ -232,6 +287,7 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
                 key={qid}
                 questionId={qid}
                 layout={layout}
+                className="!max-w-none w-full justify-self-stretch"
                 selected={selectedQuestionId === qid}
                 disabled={!view.canAsk}
                 onClick={
@@ -300,22 +356,12 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
                   ? view.centerTiles.map((t) => <BtcCipherTile key={t.id} tile={t} size="sm" />)
                   : Array.from({ length: view.tilesPerPlayer }, (_, i) => {
                       const col = view.columns[i]!;
-                      const letterSrc = btcGuideUrl(
-                        `letter-${col}` as
-                          | 'letter-a'
-                          | 'letter-b'
-                          | 'letter-c'
-                          | 'letter-d'
-                          | 'letter-e',
-                      );
                       const slotSrc = btcGuideUrl('slot-placeholder');
                       return (
                         <div key={col} className="flex flex-col items-center gap-0.5">
-                          {letterSrc ? (
-                            <img src={letterSrc} alt={col} className="h-4 w-auto" />
-                          ) : (
-                            <span className="text-[0.65rem] text-[var(--text-muted)]">{col}</span>
-                          )}
+                          <span className="text-xs font-bold lowercase tracking-wide text-[var(--text-1)]">
+                            {col}
+                          </span>
                           {slotSrc ? (
                             <img
                               src={slotSrc}

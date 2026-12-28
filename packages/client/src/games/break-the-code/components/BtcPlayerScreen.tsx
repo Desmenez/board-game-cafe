@@ -1,6 +1,6 @@
 import type { BtcTile } from 'shared';
 import { cn } from '../../../utils/cn';
-import { BTC_COLOR_LABEL_TH, btcGuideUrl, btcImgOnError, btcTileUrl } from '../art';
+import { BTC_COLOR_LABEL_TH, btcImgOnError, btcTileUrl } from '../art';
 import type { BreakTheCodeBoardLayout } from '../boardLayout';
 import { BTC_TILE_BACK_DATA_URL, btcTilePlaceholderDataUrl } from '../placeholders';
 
@@ -27,23 +27,9 @@ function TileFace({ tile, col, className }: { tile: BtcTile; col: string; classN
   );
 }
 
-function ColumnLetter({ col }: { col: string }) {
-  const src = btcGuideUrl(
-    `letter-${col}` as 'letter-a' | 'letter-b' | 'letter-c' | 'letter-d' | 'letter-e',
-  );
-  if (src) {
-    return (
-      <img src={src} alt={col} className="h-5 w-auto object-contain sm:h-6" draggable={false} />
-    );
-  }
-  return (
-    <span className="text-sm font-bold uppercase tracking-wide text-[var(--text-1)]">{col}</span>
-  );
-}
-
 /**
  * Own tiles as a single compact a–e (or a–d) labeled row.
- * No privacy-screen artwork — tile faces + column labels only.
+ * Plain HTML column letters — no guide letter images.
  */
 export function BtcPlayerScreen({ layout, tiles = [], columns, className, showEmptySlots }: Props) {
   return (
@@ -65,18 +51,20 @@ export function BtcPlayerScreen({ layout, tiles = [], columns, className, showEm
           if (!tile && !showGhost) return null;
           return (
             <div key={col} className="flex min-w-0 w-full flex-col items-center gap-0.5">
-              <ColumnLetter col={col} />
+              <span className="text-xs font-bold lowercase tracking-wide text-[var(--text-1)] sm:text-sm">
+                {col}
+              </span>
               {tile ? (
                 <TileFace
                   tile={tile}
                   col={col}
-                  className="h-[4.75rem] w-auto max-h-[18vw] max-w-full sm:h-[5.75rem] md:h-[6.5rem] md:max-h-none"
+                  className="h-[4.25rem] w-auto max-h-[16vw] max-w-full sm:h-[5.5rem] md:h-[6.25rem] md:max-h-none"
                 />
               ) : (
                 <img
                   src={BTC_TILE_BACK_DATA_URL}
                   alt={`${col}: ช่องว่าง`}
-                  className="h-[4.75rem] w-auto max-h-[18vw] max-w-full rounded-[0.2rem] object-contain opacity-40 sm:h-[5.75rem] md:h-[6.5rem] md:max-h-none"
+                  className="h-[4.25rem] w-auto max-h-[16vw] max-w-full rounded-[0.2rem] object-contain opacity-40 sm:h-[5.5rem] md:h-[6.25rem] md:max-h-none"
                   draggable={false}
                 />
               )}

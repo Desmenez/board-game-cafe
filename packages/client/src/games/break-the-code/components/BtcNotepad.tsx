@@ -191,12 +191,21 @@ export function BtcNotepad({ view, layout, open, onClose }: Props) {
                     key={id}
                     type="button"
                     className={cn(
-                      'min-h-9 min-w-9 rounded border px-1.5 py-1 text-xs tabular-nums',
-                      color === 'black' && 'bg-zinc-900 text-zinc-100',
-                      color === 'white' && 'bg-zinc-100 text-zinc-900',
-                      color === 'green' && 'bg-emerald-700 text-white',
+                      'min-h-9 min-w-9 rounded px-1.5 py-1 text-xs font-semibold tabular-nums',
+                      color === 'black' && 'text-white',
+                      color === 'white' && 'border border-zinc-300 bg-zinc-100 text-zinc-900',
+                      color === 'green' && 'border border-emerald-400 bg-emerald-700 text-white',
                       crossed && 'line-through opacity-40',
                     )}
+                    style={
+                      color === 'black'
+                        ? {
+                            backgroundColor: '#52525b',
+                            border: '2px solid #e4e4e7',
+                            boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.25)',
+                          }
+                        : undefined
+                    }
                     onClick={() =>
                       setPad((p) => ({ ...p, pool: { ...p.pool, [id]: !p.pool[id] } }))
                     }
@@ -311,7 +320,8 @@ export function BtcNotepad({ view, layout, open, onClose }: Props) {
                                 type="button"
                                 className={cn(
                                   'min-h-8 rounded border border-[var(--border-subtle)] text-[0.65rem] font-semibold uppercase',
-                                  cell.color === 'black' && 'bg-zinc-900 text-zinc-100',
+                                  cell.color === 'black' &&
+                                    'border border-zinc-300 bg-zinc-700 text-white',
                                   cell.color === 'white' && 'bg-zinc-100 text-zinc-900',
                                   cell.color === 'green' && 'bg-emerald-700 text-white',
                                   !cell.color && 'bg-[var(--bg-primary)] text-[var(--text-muted)]',
