@@ -550,3 +550,41 @@ describe('Break the Code — questions exhaust', () => {
     assert.deepEqual(state.result?.winners, []);
   });
 });
+
+describe('Break the Code — dealId + notepad helpers', () => {
+  it('assigns a unique dealId per dealt game and exposes it on the player view', () => {
+    const a = createBreakTheCodeState(mockPlayers(2), seqRandom(1));
+    const b = createBreakTheCodeState(mockPlayers(2), seqRandom(1));
+    assert.ok(a.dealId.length > 0);
+    assert.notEqual(a.dealId, b.dealId);
+    const v = view(a, a.playerOrder[0]!);
+    assert.equal(v.dealId, a.dealId);
+  });
+
+  it('scopes notepad storage keys per deal and never loads legacy local keys', async () => {
+    const {
+      BTC_NOTEPAD_STORAGE_PREFIX,
+      btcNotepadRowKeys,
+      btcNotepadRowLabel,
+      btcNotepadStorageKey,
+      isLegacyBtcNotepadKey,
+    } = await import('shared');
+    const key = btcNotepadStorageKey('deal-aaa', 'p0');
+    assert.equal(key, `${BTC_NOTEPAD_STORAGE_PREFIX}deal-aaa.p0`);
+    assert.equal(isLegacyBtcNotepadKey('break-the-code.notepad.local.p0'), true);
+    assert.equal(isLegacyBtcNotepadKey(key), false);
+
+    const seats = [
+      { id: 'p0', name: 'HostQA', tileCount: 5, guessStatus: null, takingTurns: true },
+      { id: 'p1', name: 'GuestQA', tileCount: 5, guessStatus: null, takingTurns: true },
+    ] as const;
+    const row2 = btcNotepadRowKeys({
+      seats: [...seats],
+      myPlayerId: 'p0',
+      playerCount: 2,
+    });
+    assert.deepEqual(row2, ['p1']);
+    assert.equal(btcNotepadRowLabel('p1', seats), 'GuestQA');
+    assert.equal(btcNotepadRowLabel('center', seats), 'ศูนย์กลาง');
+  });
+});

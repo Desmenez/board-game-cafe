@@ -1,11 +1,8 @@
 import type { BtcTile } from 'shared';
 import { cn } from '../../../utils/cn';
-import { BTC_COLOR_LABEL_TH, btcImgOnError, btcScreenUrl, btcTileUrl } from '../art';
+import { BTC_COLOR_LABEL_TH, btcGuideUrl, btcImgOnError, btcTileUrl } from '../art';
 import type { BreakTheCodeBoardLayout } from '../boardLayout';
 import { BTC_TILE_BACK_DATA_URL, btcTilePlaceholderDataUrl } from '../placeholders';
-
-/** Native art size — keep full image visible (do not crop with max-height). */
-export const BTC_SCREEN_ASPECT = '1812 / 444';
 
 type Props = {
   layout: BreakTheCodeBoardLayout;
@@ -30,97 +27,56 @@ function TileFace({ tile, col, className }: { tile: BtcTile; col: string; classN
   );
 }
 
+function ColumnLetter({ col }: { col: string }) {
+  const src = btcGuideUrl(
+    `letter-${col}` as 'letter-a' | 'letter-b' | 'letter-c' | 'letter-d' | 'letter-e',
+  );
+  if (src) {
+    return (
+      <img src={src} alt={col} className="h-5 w-auto object-contain sm:h-6" draggable={false} />
+    );
+  }
+  return (
+    <span className="text-sm font-bold uppercase tracking-wide text-[var(--text-1)]">{col}</span>
+  );
+}
+
 /**
- * Player privacy screen (1812×444).
- * Desktop: tiles sit in the lower a–e wells; printed letters are the column labels.
- * Mobile: screen only + a larger labeled tile row underneath.
+ * Own tiles as a single compact a–e (or a–d) labeled row.
+ * No privacy-screen artwork — tile faces + column labels only.
  */
 export function BtcPlayerScreen({ layout, tiles = [], columns, className, showEmptySlots }: Props) {
-  const src = btcScreenUrl();
-  if (!src) return null;
-
-  const slotCount = columns.length;
-  const centers = slotCount <= 4 ? layout.tileSlotCenters4 : layout.tileSlotCenters5;
-
   return (
-    <div className={cn('btc-player-screen-wrap w-full min-w-0 max-w-full', className)}>
+    <div
+      className={cn('btc-player-screen-wrap w-full min-w-0 max-w-full', className)}
+      role="group"
+      aria-label="กระเบื้องของคุณตามตำแหน่ง"
+    >
       <div
-        className="btc-player-screen relative w-full min-w-0 max-w-full"
-        style={{ aspectRatio: BTC_SCREEN_ASPECT }}
-        role="group"
-        aria-label="ฉากกั้นผู้เล่นและกระเบื้องของคุณ"
-      >
-        <img
-          src={src}
-          alt="ฉากกั้นผู้เล่น a–e"
-          className="pointer-events-none block h-full w-full object-contain object-center"
-          draggable={false}
-        />
-
-        {/* Desktop overlays: tiles centered on printed a–e (or a–d) columns. */}
-        <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden={false}>
-          {columns.map((col, i) => {
-            const tile = tiles[i];
-            const left = centers[i] ?? centers[centers.length - 1]!;
-            const showGhost = !tile && showEmptySlots;
-            if (!tile && !showGhost) return null;
-
-            return (
-              <div
-                key={col}
-                className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-                style={{
-                  left: `${left}%`,
-                  top: `${layout.tileSlotTopPct}%`,
-                  width: `${layout.tileSlotWidthPct}%`,
-                  height: `${layout.tileSlotHeightPct}%`,
-                }}
-              >
-                {tile ? (
-                  <TileFace tile={tile} col={col} className="h-full w-auto max-w-full" />
-                ) : (
-                  <img
-                    src={BTC_TILE_BACK_DATA_URL}
-                    alt={`${col}: ช่องว่าง`}
-                    className="h-full w-auto max-w-full rounded-[0.2rem] object-contain opacity-35"
-                    draggable={false}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Mobile: larger labeled tiles under the full screen art. */}
-      <div
-        className="mt-2 grid grid-cols-4 justify-items-center gap-2 px-1 md:hidden"
+        className="grid w-full min-w-0 justify-items-center px-0.5"
         style={{
           gap: layout.tileGap,
           gridTemplateColumns: `repeat(${Math.max(columns.length, 1)}, minmax(0, 1fr))`,
         }}
-        aria-label="กระเบื้องของคุณตามตำแหน่ง"
       >
         {columns.map((col, i) => {
           const tile = tiles[i];
           const showGhost = !tile && showEmptySlots;
           if (!tile && !showGhost) return null;
           return (
-            <div key={col} className="flex min-w-0 w-full flex-col items-center gap-1">
-              <span className="text-sm font-bold uppercase tracking-wide text-[var(--text-1)]">
-                {col}
-              </span>
+            <div key={col} className="flex min-w-0 w-full flex-col items-center gap-0.5">
+              <ColumnLetter col={col} />
               {tile ? (
                 <TileFace
                   tile={tile}
                   col={col}
-                  className="h-[6.5rem] w-auto max-h-[22vw] max-w-full"
+                  className="h-[4.75rem] w-auto max-h-[18vw] max-w-full sm:h-[5.75rem] md:h-[6.5rem] md:max-h-none"
                 />
               ) : (
                 <img
                   src={BTC_TILE_BACK_DATA_URL}
                   alt={`${col}: ช่องว่าง`}
-                  className="h-[6.5rem] w-auto max-h-[22vw] max-w-full rounded-[0.2rem] object-contain opacity-40"
+                  className="h-[4.75rem] w-auto max-h-[18vw] max-w-full rounded-[0.2rem] object-contain opacity-40 sm:h-[5.75rem] md:h-[6.5rem] md:max-h-none"
                   draggable={false}
                 />
               )}

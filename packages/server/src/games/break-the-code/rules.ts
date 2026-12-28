@@ -282,10 +282,16 @@ export function createBreakTheCodeState(
   const faceUpQuestions = questionIds.slice(0, Math.min(6, questionIds.length));
   const questionDrawPile = questionIds.slice(faceUpQuestions.length);
 
+  const dealId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `btc-${Date.now().toString(36)}-${Math.floor(random() * 1e9).toString(36)}`;
+
   return {
     phase: 'playing',
     playerCount,
     tilesPerPlayer,
+    dealId,
     playerOrder: order,
     firstPlayerId,
     currentPlayerId: firstPlayerId,
@@ -567,6 +573,7 @@ export function toBreakTheCodePlayerView(
     phase: state.phase,
     playerCount: state.playerCount,
     tilesPerPlayer: state.tilesPerPlayer,
+    dealId: state.dealId,
     columns: btcColumnsForPlayerCount(state.playerCount),
     playerOrder: state.playerOrder,
     firstPlayerId: state.firstPlayerId,

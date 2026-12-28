@@ -81,32 +81,88 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
     setChoice(null);
   };
 
+  const actionBar = (
+    <div className="flex flex-wrap gap-2">
+      {view.canAsk ? (
+        <Button
+          type="button"
+          className="min-h-11 flex-1 sm:flex-none"
+          disabled={selectedQuestionId == null || (needsChoice && choice == null)}
+          onClick={ask}
+        >
+          ถามคำถาม
+        </Button>
+      ) : null}
+      {view.canGuess ? (
+        <Button
+          type="button"
+          variant="secondary"
+          className="min-h-11 flex-1 sm:flex-none"
+          onClick={() => setGuessOpen(true)}
+        >
+          เดา
+        </Button>
+      ) : null}
+      {view.canDeclineFinalChance ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11"
+          onClick={() => send({ type: 'decline_final_chance' })}
+        >
+          ยอมแพ้โอกาสสุดท้าย
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        className="min-h-11 sm:hidden"
+        onClick={() => setNotepadOpen(true)}
+      >
+        สมุดจด
+      </Button>
+    </div>
+  );
+
   return (
-    <GameShell className="btc-page min-w-0 overflow-x-hidden">
+    <GameShell className="btc-page min-w-0 overflow-x-hidden pb-20 sm:pb-3">
       <GamePlayHeader
+        className="!px-3 !py-2 sm:!px-5 sm:!py-4"
         title={BREAK_THE_CODE_TITLE}
         subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
             {activeSeat ? (
               <PlayerIdentity
                 playerId={activeSeat.id}
                 name={activeSeat.name}
-                avatarSize={28}
+                avatarSize={24}
                 secondary={awaitingMe ? 'ตาของคุณ' : undefined}
               />
             ) : null}
-            <span>
-              {BTC_TITLE_TH} · {subtitle}
+            <span className="text-xs sm:text-sm">
+              <span className="sm:hidden">{subtitle}</span>
+              <span className="hidden sm:inline">
+                {BTC_TITLE_TH} · {subtitle}
+              </span>
             </span>
           </span>
         }
         trailing={
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex flex-wrap items-center gap-2">
             <GameSoundButton sound={motion.sound} mute={motion.mute} />
-            <Button type="button" size="sm" variant="ghost" onClick={() => setNotepadOpen(true)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="hidden sm:inline-flex"
+              onClick={() => setNotepadOpen(true)}
+            >
               สมุดจด
             </Button>
-            <p className="max-w-xs text-xs opacity-70 line-clamp-2">{view.lastEvent}</p>
+            <p className="hidden max-w-xs text-xs opacity-70 line-clamp-2 sm:block">
+              {view.lastEvent}
+            </p>
           </span>
         }
         onLeave={onLeave}
@@ -118,31 +174,36 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
         ariaLabel="สถานะผู้เล่น Break the Code"
         seats={rosterSeats}
         storageKey="break-the-code.player-status.compact"
+        className="!mt-2"
         meta={
-          <span>
-            การ์ดเหลือกอง {view.drawPileCount} · บนโต๊ะ {view.faceUpQuestions.length}
+          <span className="text-xs">
+            กอง {view.drawPileCount} · โต๊ะ {view.faceUpQuestions.length}
           </span>
         }
       />
 
       {view.phase === 'final_chance' && view.finalChancePlayerId === myId ? (
-        <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+        <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm">
           คู่แข่งเดาถูกแล้ว — คุณมีโอกาสเดาครั้งสุดท้าย หรือยอมแพ้
         </div>
       ) : null}
 
       {view.finalRound && !isGameOver ? (
-        <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+        <div className="mb-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-xs sm:px-3 sm:py-2 sm:text-sm">
           รอบสุดท้าย — เล่นให้ครบจำนวนตาเท่ากันหลังมีผู้ถอดรหัสสำเร็จ
         </div>
       ) : null}
 
-      <div className="mb-3 min-w-0 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-black/30 p-1 sm:p-2">
+      <div className="mb-2 min-w-0 sm:mb-3">
         <BtcPlayerScreen layout={layout} tiles={view.myTiles} columns={view.columns} />
       </div>
 
-      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_min(22rem,100%)]">
-        <section className="card min-w-0 space-y-3">
+      <p className="mb-2 line-clamp-2 px-0.5 text-[0.7rem] text-[var(--text-muted)] sm:hidden">
+        {view.lastEvent}
+      </p>
+
+      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+        <section className="card min-w-0 space-y-2 p-2 sm:space-y-3 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">คำถามบนโต๊ะ</h2>
             <span className="inline-flex items-center gap-2 text-xs text-[var(--text-muted)]">
@@ -150,7 +211,7 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
                 <img
                   src={btcQuestionBackUrl()}
                   alt={`กองจั่ว ${view.drawPileCount} ใบ`}
-                  className="h-10 w-auto rounded shadow-sm"
+                  className="h-8 w-auto rounded shadow-sm sm:h-10"
                   onError={(e) => btcImgOnError(e, BTC_QUESTION_BACK_DATA_URL)}
                   draggable={false}
                 />
@@ -163,8 +224,8 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
             </span>
           </div>
           <div
-            className="grid min-w-0 grid-cols-2 justify-items-center"
-            style={{ gap: layout.questionGap }}
+            className="grid min-w-0 grid-cols-2 justify-items-center md:grid-cols-3"
+            style={{ gap: Math.max(8, layout.questionGap - 2) }}
           >
             {view.faceUpQuestions.map((qid) => (
               <BtcQuestionCard
@@ -196,6 +257,7 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
                   key={c}
                   type="button"
                   size="sm"
+                  className="min-h-10 min-w-10"
                   variant={choice === c ? 'primary' : 'ghost'}
                   onClick={() => setChoice(c)}
                 >
@@ -205,64 +267,20 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-2">
-            {view.canAsk ? (
-              <Button
-                type="button"
-                disabled={selectedQuestionId == null || (needsChoice && choice == null)}
-                onClick={ask}
-              >
-                ถามคำถาม
-              </Button>
-            ) : null}
-            {view.canGuess ? (
-              <Button type="button" variant="secondary" onClick={() => setGuessOpen(true)}>
-                เดา
-              </Button>
-            ) : null}
-            {view.canDeclineFinalChance ? (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => send({ type: 'decline_final_chance' })}
-              >
-                ยอมแพ้โอกาสสุดท้าย
-              </Button>
-            ) : null}
-          </div>
+          <div className="hidden sm:block">{actionBar}</div>
         </section>
 
-        <aside className="card space-y-3">
-          <h2 className="text-sm font-semibold">ประวัติคำถาม</h2>
-          <ul className="max-h-64 space-y-2 overflow-auto text-sm">
-            {[...view.history].reverse().map((h) => {
-              const def = btcQuestionById(h.questionId);
-              return (
-                <li
-                  key={h.id}
-                  className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2 py-1.5"
-                >
-                  <div className="font-medium">
-                    {h.askerName} · #{h.questionId}
-                    {h.choice != null ? ` (${h.choice})` : ''}
-                  </div>
-                  <div className="text-xs text-[var(--text-muted)] line-clamp-2">
-                    {def?.textTh.split('\n')[0]}
-                  </div>
-                  <ul className="mt-1 space-y-0.5 text-xs">
-                    {h.answers.map((a) => (
-                      <li key={a.playerId}>
-                        <span className="text-[var(--text-muted)]">{a.playerName}:</span> {a.answer}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              );
-            })}
-            {view.history.length === 0 ? (
-              <li className="text-xs text-[var(--text-muted)]">ยังไม่มีการถาม</li>
-            ) : null}
-          </ul>
+        <aside className="card space-y-3 p-2 sm:p-4">
+          <details className="sm:hidden" open={view.history.length > 0}>
+            <summary className="cursor-pointer text-sm font-semibold">
+              ประวัติคำถาม ({view.history.length})
+            </summary>
+            <HistoryList view={view} />
+          </details>
+          <div className="hidden sm:block">
+            <h2 className="mb-1 text-sm font-semibold">ประวัติคำถาม</h2>
+            <HistoryList view={view} />
+          </div>
 
           {view.playerCount >= 3 ? (
             <div>
@@ -388,6 +406,11 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
         </section>
       ) : null}
 
+      {/* Mobile sticky one-hand actions */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]/95 p-2 backdrop-blur-sm sm:hidden">
+        {actionBar}
+      </div>
+
       <BtcGuessModal
         open={guessOpen}
         tileCount={view.tilesPerPlayer}
@@ -436,5 +459,39 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
         </GameOverModal>
       ) : null}
     </GameShell>
+  );
+}
+
+function HistoryList({ view }: { view: BreakTheCodePlayerView }) {
+  return (
+    <ul className="mt-1 max-h-48 space-y-2 overflow-auto text-sm sm:max-h-64">
+      {[...view.history].reverse().map((h) => {
+        const def = btcQuestionById(h.questionId);
+        return (
+          <li
+            key={h.id}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-2 py-1.5"
+          >
+            <div className="font-medium">
+              {h.askerName} · #{h.questionId}
+              {h.choice != null ? ` (${h.choice})` : ''}
+            </div>
+            <div className="whitespace-pre-line text-xs text-[var(--text-muted)]">
+              {def?.textTh ?? `คำถาม #${h.questionId}`}
+            </div>
+            <ul className="mt-1 space-y-0.5 text-xs">
+              {h.answers.map((a) => (
+                <li key={a.playerId}>
+                  <span className="text-[var(--text-muted)]">{a.playerName}:</span> {a.answer}
+                </li>
+              ))}
+            </ul>
+          </li>
+        );
+      })}
+      {view.history.length === 0 ? (
+        <li className="text-xs text-[var(--text-muted)]">ยังไม่มีการถาม</li>
+      ) : null}
+    </ul>
   );
 }

@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BTC_QUESTIONS,
+  btcNotepadRowKeys,
+  btcNotepadRowLabel,
+  btcNotepadStorageKey,
   type BreakTheCodePlayerView,
   type BtcColumn,
   type BtcTileColor,
@@ -23,6 +26,8 @@ type NotepadState = {
   draft: Array<{ value: BtcTileValue | null; color: BtcTileColor | null }>;
 };
 
+const COLOR_CYCLE: Array<BtcTileColor | null> = [null, 'black', 'white', 'green'];
+
 function emptyNotepad(view: BreakTheCodePlayerView): NotepadState {
   const pool: Record<string, boolean> = {};
   for (const color of ['black', 'white'] as const) {
@@ -34,29 +39,12 @@ function emptyNotepad(view: BreakTheCodePlayerView): NotepadState {
   pool['green-5-b'] = false;
 
   const rows: NotepadState['rows'] = {};
-  const opponents = view.seats.filter((s) => s.id !== view.myPlayerId);
-  const rowKeys =
-    view.playerCount === 2
-      ? opponents.map((s) => s.id)
-      : view.playerCount === 3
-        ? ['center', ...opponents.map((s) => s.id)].slice(0, 2)
-        : ['center', ...opponents.map((s) => s.id)];
-
-  // Spec notepad lines: 2p bottom only (opponent); 3p top 2; 4p all 3 without e
-  const lineKeys =
-    view.playerCount === 2
-      ? [opponents[0]?.id ?? 'opp']
-      : view.playerCount === 3
-        ? ['line1', 'line2']
-        : ['line1', 'line2', 'line3'];
-
-  for (const key of lineKeys) {
+  for (const key of btcNotepadRowKeys(view)) {
     rows[key] = {} as Record<BtcColumn, CellMark>;
     for (const col of view.columns) {
       rows[key]![col] = {};
     }
   }
-  void rowKeys;
 
   return {
     pool,
@@ -65,14 +53,20 @@ function emptyNotepad(view: BreakTheCodePlayerView): NotepadState {
   };
 }
 
-function storageKey(roomHint: string, playerId: string) {
-  return `break-the-code.notepad.${roomHint}.${playerId}`;
+function nextColor(current: BtcTileColor | null | undefined): BtcTileColor | null {
+  const idx = COLOR_CYCLE.indexOf(current ?? null);
+  return COLOR_CYCLE[(idx + 1) % COLOR_CYCLE.length]!;
+}
+
+function nextValue(current: BtcTileValue | null | undefined): BtcTileValue | null {
+  if (current == null) return 0;
+  if (current === 9) return null;
+  return (current + 1) as BtcTileValue;
 }
 
 type Props = {
   view: BreakTheCodePlayerView;
   layout: BreakTheCodeBoardLayout;
-  roomHint?: string;
   open: boolean;
   onClose: () => void;
 };
@@ -80,11 +74,14 @@ type Props = {
 const COLORS: BtcTileColor[] = ['black', 'white', 'green'];
 const VALUES: BtcTileValue[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-export function BtcNotepad({ view, layout, roomHint = 'local', open, onClose }: Props) {
-  const key = storageKey(roomHint, view.myPlayerId);
+export function BtcNotepad({ view, layout, open, onClose }: Props) {
+  const key = btcNotepadStorageKey(view.dealId, view.myPlayerId);
   const [pad, setPad] = useState<NotepadState>(() => emptyNotepad(view));
+  const [refOpen, setRefOpen] = useState(false);
+  const skipPersist = useRef(false);
 
   useEffect(() => {
+    skipPersist.current = true;
     try {
       const raw = localStorage.getItem(key);
       if (raw) {
@@ -95,11 +92,14 @@ export function BtcNotepad({ view, layout, roomHint = 'local', open, onClose }: 
       /* ignore */
     }
     setPad(emptyNotepad(view));
-    // Reset pad when seat / player-count shape changes; ignore ephemeral view churn.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional shape keys only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when deal/seat shape changes
   }, [key, view.playerCount, view.tilesPerPlayer, view.myPlayerId]);
 
   useEffect(() => {
+    if (skipPersist.current) {
+      skipPersist.current = false;
+      return;
+    }
     try {
       localStorage.setItem(key, JSON.stringify(pad));
     } catch {
@@ -111,199 +111,243 @@ export function BtcNotepad({ view, layout, roomHint = 'local', open, onClose }: 
 
   const lineEntries = Object.entries(pad.rows);
 
+  const clearPad = () => {
+    const next = emptyNotepad(view);
+    setPad(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const cycleCellValue = (rowKey: string, col: BtcColumn) => {
+    setPad((p) => {
+      const rows = { ...p.rows };
+      const row = { ...rows[rowKey]! };
+      const cur = { ...(row[col] ?? {}) };
+      const nextVal = nextValue(cur.value ?? null);
+      cur.value = nextVal;
+      if (nextVal === 5) cur.color = 'green';
+      row[col] = cur;
+      rows[rowKey] = row;
+      return { ...p, rows };
+    });
+  };
+
+  const cycleCellColor = (rowKey: string, col: BtcColumn) => {
+    setPad((p) => {
+      const rows = { ...p.rows };
+      const row = { ...rows[rowKey]! };
+      const cur = { ...(row[col] ?? {}) };
+      cur.color = nextColor(cur.color ?? null);
+      row[col] = cur;
+      rows[rowKey] = row;
+      return { ...p, rows };
+    });
+  };
+
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-3 sm:items-center">
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-auto rounded-xl border border-[var(--border-1)] bg-[var(--bg-elevated)] p-3 shadow-xl">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold">สมุดจดรหัส</h2>
-          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-            ปิด
-          </Button>
-        </div>
-        {btcNotepadUrl() ? (
-          <img
-            src={btcNotepadUrl()}
-            alt="สมุดจดอ้างอิง"
-            className="mb-3 w-full rounded-md border border-[var(--border-subtle)] object-contain"
-          />
-        ) : null}
-
-        <section className="mb-3">
-          <h3 className="mb-1 text-sm font-medium">กระเบื้องทั้งหมด (ขีดฆ่าได้)</h3>
-          <div className="flex flex-wrap gap-1">
-            {Object.keys(pad.pool).map((id) => {
-              const [color, value] = id.split('-') as [BtcTileColor, string];
-              const crossed = pad.pool[id];
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={cn(
-                    'rounded border px-1.5 py-0.5 text-xs tabular-nums',
-                    color === 'black' && 'bg-zinc-900 text-zinc-100',
-                    color === 'white' && 'bg-zinc-100 text-zinc-900',
-                    color === 'green' && 'bg-emerald-700 text-white',
-                    crossed && 'line-through opacity-40',
-                  )}
-                  onClick={() => setPad((p) => ({ ...p, pool: { ...p.pool, [id]: !p.pool[id] } }))}
-                >
-                  {value}
-                </button>
-              );
-            })}
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/55 p-2 sm:items-center sm:p-3">
+      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--border-1)] bg-[var(--bg-secondary)] shadow-xl">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-2">
+          <h2 className="font-display text-base font-semibold sm:text-lg">สมุดจดรหัส</h2>
+          <div className="flex items-center gap-1.5">
+            <Button type="button" size="sm" variant="ghost" onClick={clearPad}>
+              ล้าง
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+              ปิด
+            </Button>
           </div>
-        </section>
+        </div>
 
-        {view.playerCount >= 3 ? (
+        <div className="min-h-0 flex-1 overflow-auto p-3">
+          {btcNotepadUrl() ? (
+            <details
+              className="mb-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-primary)]/40"
+              open={refOpen}
+              onToggle={(e) => setRefOpen((e.target as HTMLDetailsElement).open)}
+            >
+              <summary className="cursor-pointer px-2 py-1.5 text-xs text-[var(--text-muted)]">
+                รูปสมุดจดอ้างอิง (แตะเพื่อขยาย)
+              </summary>
+              <img
+                src={btcNotepadUrl()}
+                alt="สมุดจดอ้างอิง"
+                className="w-full border-t border-[var(--border-subtle)] object-contain"
+              />
+            </details>
+          ) : null}
+
           <section className="mb-3">
-            <h3 className="mb-1 text-sm font-medium">ร่างคำตอบศูนย์กลาง</h3>
-            <div className="flex flex-wrap gap-2">
-              {pad.draft.map((cell, i) => (
-                <div key={i} className="flex flex-col gap-1">
-                  <span className="text-[0.65rem] text-[var(--text-muted)]">{view.columns[i]}</span>
-                  <select
-                    className="rounded border bg-[var(--bg-page)] px-1 py-0.5 text-xs"
-                    value={cell.value ?? ''}
-                    onChange={(e) => {
-                      const v =
-                        e.target.value === '' ? null : (Number(e.target.value) as BtcTileValue);
-                      setPad((p) => {
-                        const draft = [...p.draft];
-                        draft[i] = {
-                          ...draft[i]!,
-                          value: v,
-                          color: v === 5 ? 'green' : draft[i]!.color,
-                        };
-                        return { ...p, draft };
-                      });
-                    }}
+            <h3 className="mb-1 text-sm font-medium">กระเบื้องทั้งหมด (ขีดฆ่าได้)</h3>
+            <div className="flex flex-wrap gap-1">
+              {Object.keys(pad.pool).map((id) => {
+                const [color, value] = id.split('-') as [BtcTileColor, string];
+                const crossed = pad.pool[id];
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={cn(
+                      'min-h-9 min-w-9 rounded border px-1.5 py-1 text-xs tabular-nums',
+                      color === 'black' && 'bg-zinc-900 text-zinc-100',
+                      color === 'white' && 'bg-zinc-100 text-zinc-900',
+                      color === 'green' && 'bg-emerald-700 text-white',
+                      crossed && 'line-through opacity-40',
+                    )}
+                    onClick={() =>
+                      setPad((p) => ({ ...p, pool: { ...p.pool, [id]: !p.pool[id] } }))
+                    }
                   >
-                    <option value="">–</option>
-                    {VALUES.map((v) => (
-                      <option key={v} value={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="rounded border bg-[var(--bg-page)] px-1 py-0.5 text-xs"
-                    value={cell.color ?? ''}
-                    onChange={(e) => {
-                      const c = (e.target.value || null) as BtcTileColor | null;
-                      setPad((p) => {
-                        const draft = [...p.draft];
-                        draft[i] = { ...draft[i]!, color: c };
-                        return { ...p, draft };
-                      });
-                    }}
-                  >
-                    <option value="">–</option>
-                    {COLORS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+                    {value}
+                  </button>
+                );
+              })}
             </div>
           </section>
-        ) : null}
 
-        <section className="mb-3">
-          <h3 className="mb-1 text-sm font-medium">ตารางจด (คอลัมน์ a–{view.columns.at(-1)})</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-xs">
-              <thead>
-                <tr>
-                  <th className="p-1 text-left">แถว</th>
-                  {view.columns.map((col) => (
-                    <th key={col} className="p-1">
-                      {col}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {lineEntries.map(([rowKey, cells]) => (
-                  <tr key={rowKey}>
-                    <td className="p-1 text-[var(--text-muted)]">{rowKey}</td>
-                    {view.columns.map((col) => {
-                      const cell = cells[col] ?? {};
-                      return (
-                        <td key={col} className="p-0.5">
-                          <button
-                            type="button"
-                            className="flex h-9 w-9 flex-col items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-page)]"
-                            style={{ width: layout.notepadCell, height: layout.notepadCell }}
-                            onClick={() => {
-                              setPad((p) => {
-                                const rows = { ...p.rows };
-                                const row = { ...rows[rowKey]! };
-                                const cur = { ...(row[col] ?? {}) };
-                                const nextVal =
-                                  cur.value == null
-                                    ? 0
-                                    : cur.value === 9
-                                      ? null
-                                      : ((cur.value + 1) as BtcTileValue);
-                                cur.value = nextVal;
-                                if (nextVal === 5) cur.color = 'green';
-                                row[col] = cur;
-                                rows[rowKey] = row;
-                                return { ...p, rows };
-                              });
-                            }}
-                            onContextMenu={(e) => {
-                              e.preventDefault();
-                              setPad((p) => {
-                                const rows = { ...p.rows };
-                                const row = { ...rows[rowKey]! };
-                                const cur = { ...(row[col] ?? {}) };
-                                const order: Array<BtcTileColor | null> = [
-                                  null,
-                                  'black',
-                                  'white',
-                                  'green',
-                                ];
-                                const idx = order.indexOf(cur.color ?? null);
-                                cur.color = order[(idx + 1) % order.length]!;
-                                row[col] = cur;
-                                rows[rowKey] = row;
-                                return { ...p, rows };
-                              });
-                            }}
-                          >
-                            <span className="tabular-nums">{cell.value ?? '·'}</span>
-                            <span className="text-[0.55rem] opacity-70">
-                              {cell.color?.[0] ?? ''}
-                            </span>
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
+          {view.playerCount >= 3 ? (
+            <section className="mb-3">
+              <h3 className="mb-1 text-sm font-medium">ร่างคำตอบศูนย์กลาง</h3>
+              <div className="flex flex-wrap gap-2">
+                {pad.draft.map((cell, i) => (
+                  <div key={i} className="flex flex-col gap-1">
+                    <span className="text-[0.65rem] text-[var(--text-muted)]">
+                      {view.columns[i]}
+                    </span>
+                    <select
+                      className="min-h-9 rounded border bg-[var(--bg-primary)] px-1 py-1 text-xs"
+                      value={cell.value ?? ''}
+                      onChange={(e) => {
+                        const v =
+                          e.target.value === '' ? null : (Number(e.target.value) as BtcTileValue);
+                        setPad((p) => {
+                          const draft = [...p.draft];
+                          draft[i] = {
+                            ...draft[i]!,
+                            value: v,
+                            color: v === 5 ? 'green' : draft[i]!.color,
+                          };
+                          return { ...p, draft };
+                        });
+                      }}
+                    >
+                      <option value="">–</option>
+                      {VALUES.map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="min-h-9 rounded border bg-[var(--bg-primary)] px-1 py-1 text-xs"
+                      value={cell.color ?? ''}
+                      onChange={(e) => {
+                        const c = (e.target.value || null) as BtcTileColor | null;
+                        setPad((p) => {
+                          const draft = [...p.draft];
+                          draft[i] = { ...draft[i]!, color: c };
+                          return { ...p, draft };
+                        });
+                      }}
+                    >
+                      <option value="">–</option>
+                      {COLORS.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-1 text-[0.65rem] text-[var(--text-muted)]">
-            คลิกเปลี่ยนเลข · คลิกขวาเปลี่ยนสี · ส่วนตัวเฉพาะคุณ (ไม่ส่งเซิร์ฟเวอร์)
-          </p>
-        </section>
+              </div>
+            </section>
+          ) : null}
 
-        <section>
-          <h3 className="mb-1 text-sm font-medium">คำใบ้การ์ดคำถาม</h3>
-          <ul className="max-h-28 list-inside list-disc overflow-auto text-[0.7rem] text-[var(--text-muted)]">
-            {BTC_QUESTIONS.filter((q) => view.playerCount !== 4 || !q.requiresFiveTiles).map(
-              (q) => (
-                <li key={q.id}>
-                  #{q.id} {q.textTh.split('\n')[0]}
-                </li>
-              ),
-            )}
-          </ul>
-        </section>
+          <section className="mb-3">
+            <h3 className="mb-1 text-sm font-medium">ตารางจด (คอลัมน์ a–{view.columns.at(-1)})</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr>
+                    <th className="p-1 text-left">แถว</th>
+                    {view.columns.map((col) => (
+                      <th key={col} className="p-1">
+                        {col}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {lineEntries.map(([rowKey, cells]) => (
+                    <tr key={rowKey}>
+                      <td className="max-w-[5.5rem] truncate p-1 text-[var(--text-muted)]">
+                        {btcNotepadRowLabel(rowKey, view.seats)}
+                      </td>
+                      {view.columns.map((col) => {
+                        const cell = cells[col] ?? {};
+                        return (
+                          <td key={col} className="p-0.5">
+                            <div
+                              className="flex flex-col items-stretch gap-0.5"
+                              style={{ width: layout.notepadCell }}
+                            >
+                              <button
+                                type="button"
+                                className="flex min-h-10 flex-1 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] tabular-nums"
+                                style={{ height: Math.max(36, layout.notepadCell - 18) }}
+                                aria-label={`แถว ${btcNotepadRowLabel(rowKey, view.seats)} คอลัมน์ ${col} เลข ${cell.value ?? 'ว่าง'}`}
+                                onClick={() => cycleCellValue(rowKey, col)}
+                                onContextMenu={(e) => {
+                                  e.preventDefault();
+                                  cycleCellColor(rowKey, col);
+                                }}
+                              >
+                                {cell.value ?? '·'}
+                              </button>
+                              <button
+                                type="button"
+                                className={cn(
+                                  'min-h-8 rounded border border-[var(--border-subtle)] text-[0.65rem] font-semibold uppercase',
+                                  cell.color === 'black' && 'bg-zinc-900 text-zinc-100',
+                                  cell.color === 'white' && 'bg-zinc-100 text-zinc-900',
+                                  cell.color === 'green' && 'bg-emerald-700 text-white',
+                                  !cell.color && 'bg-[var(--bg-primary)] text-[var(--text-muted)]',
+                                )}
+                                aria-label={`เปลี่ยนสี คอลัมน์ ${col} (ปัจจุบัน ${cell.color ?? 'ไม่มี'})`}
+                                onClick={() => cycleCellColor(rowKey, col)}
+                              >
+                                {cell.color?.[0] ?? 'สี'}
+                              </button>
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-1 text-[0.65rem] text-[var(--text-muted)]">
+              แตะเลขเพื่อเปลี่ยนเลข · แตะปุ่มสี (หรือคลิกขวา) เพื่อเปลี่ยนสี · บันทึกเฉพาะเครื่องคุณ
+            </p>
+          </section>
+
+          <section>
+            <h3 className="mb-1 text-sm font-medium">คำใบ้การ์ดคำถาม</h3>
+            <ul className="max-h-24 list-inside list-disc overflow-auto text-[0.7rem] text-[var(--text-muted)] sm:max-h-32">
+              {BTC_QUESTIONS.filter((q) => view.playerCount !== 4 || !q.requiresFiveTiles).map(
+                (q) => (
+                  <li key={q.id} className="whitespace-pre-line">
+                    #{q.id} {q.textTh}
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
   );

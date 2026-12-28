@@ -79,8 +79,10 @@ export function BreakTheCodeLayoutDemoPage() {
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,280px)]">
         <div className="min-w-0 space-y-4">
-          <div className="overflow-hidden rounded-lg border border-[var(--border-1)] bg-black/40 p-1 sm:p-2">
-            <p className="mb-1 px-1 text-xs text-[var(--text-muted)]">5 tiles (a–e)</p>
+          <div className="rounded-lg border border-[var(--border-1)] bg-[var(--bg-secondary)] p-2 sm:p-3">
+            <p className="mb-2 text-xs text-[var(--text-muted)]">
+              5 tiles (a–e) — labeled row only
+            </p>
             <BtcPlayerScreen
               layout={layout}
               tiles={DEMO_TILES_5}
@@ -89,8 +91,10 @@ export function BreakTheCodeLayoutDemoPage() {
             />
           </div>
 
-          <div className="overflow-hidden rounded-lg border border-[var(--border-1)] bg-black/40 p-1 sm:p-2">
-            <p className="mb-1 px-1 text-xs text-[var(--text-muted)]">4 tiles (a–d)</p>
+          <div className="rounded-lg border border-[var(--border-1)] bg-[var(--bg-secondary)] p-2 sm:p-3">
+            <p className="mb-2 text-xs text-[var(--text-muted)]">
+              4 tiles (a–d) — labeled row only
+            </p>
             <BtcPlayerScreen
               layout={layout}
               tiles={DEMO_TILES_4}

@@ -58,6 +58,11 @@ export interface BtcState {
   phase: BtcPhase;
   playerCount: 2 | 3 | 4;
   tilesPerPlayer: 4 | 5;
+  /**
+   * Unique per dealt game (new on restart). Clients scope private notepad
+   * storage to this id so notes do not leak across matches.
+   */
+  dealId: string;
   playerOrder: string[];
   firstPlayerId: string;
   currentPlayerId: string | null;
@@ -109,6 +114,8 @@ export interface BreakTheCodePlayerView {
   phase: BtcPhase;
   playerCount: 2 | 3 | 4;
   tilesPerPlayer: 4 | 5;
+  /** Same as state.dealId — scopes client notepad localStorage. */
+  dealId: string;
   columns: readonly BtcColumn[];
   playerOrder: string[];
   firstPlayerId: string;

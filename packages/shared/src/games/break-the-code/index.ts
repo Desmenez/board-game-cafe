@@ -58,3 +58,11 @@ export type {
   BtcSeat,
   BtcState,
 } from './types.js';
+
+export {
+  BTC_NOTEPAD_STORAGE_PREFIX,
+  btcNotepadRowKeys,
+  btcNotepadRowLabel,
+  btcNotepadStorageKey,
+  isLegacyBtcNotepadKey,
+} from './notepad.js';
