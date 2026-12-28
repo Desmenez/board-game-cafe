@@ -1,7 +1,9 @@
 import {
   SOLSTIS_FIRE_ICONS,
+  SOLSTIS_LAND_ASPECT,
   SOLSTIS_ROW_COLOR,
   SOLSTIS_ROW_COLOR_LABEL_TH,
+  SOLSTIS_SPIRIT_ASPECT,
   SOLSTIS_SPIRIT_DEFS,
   parseLandTileId,
   solstisCoverUrl,
@@ -9,6 +11,8 @@ import {
   solstisLandBackUrl,
   solstisRainbowAssetUrl,
   solstisSpiritAssetUrl,
+  solstisSpiritBackUrl,
+  solstisSpiritsReferenceUrl,
   type SolstisLandTileId,
   type SolstisRowColor,
   type SolstisSpiritId,
@@ -17,6 +21,8 @@ import { imageMap } from '../../imageMap';
 
 export const SOLSTIS_UI_TITLE = 'Solstis';
 export const SOLSTIS_UI_TITLE_TH = 'ซอลสทิส';
+
+export { SOLSTIS_LAND_ASPECT, SOLSTIS_SPIRIT_ASPECT };
 
 export const SOLSTIS_ROW_BG: Record<SolstisRowColor, string> = {
   purple: '#7c5cbf',
@@ -47,6 +53,14 @@ export function solstisLandBack(): string {
   return imageMap.solstis.landBack || solstisLandBackUrl();
 }
 
+export function solstisSpiritBack(): string {
+  return imageMap.solstis.spiritBack || solstisSpiritBackUrl();
+}
+
+export function solstisSpiritsReference(): string {
+  return imageMap.solstis.spiritsReference || solstisSpiritsReferenceUrl();
+}
+
 export function solstisLandLabel(tileId: SolstisLandTileId | string): string {
   const p = parseLandTileId(tileId);
   if (!p) return tileId;
@@ -75,6 +89,7 @@ export function firesOnTile(tileId: string): { full: boolean; half: 'left' | 'ri
   return { full, half };
 }
 
+/** Hide broken img so CSS/SVG fallback behind it shows. */
 export function solstisImgOnError(e: { currentTarget: HTMLImageElement }): void {
-  e.currentTarget.style.display = 'none';
+  e.currentTarget.style.visibility = 'hidden';
 }

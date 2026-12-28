@@ -18,17 +18,26 @@ import {
 import { PlayerIdentity } from '../../components/player-avatar';
 import { PlayerStatusRail } from '../../components/player-status';
 import type { RosterSeat } from '../../components/player-roster';
-import { Badge, Button } from '../../components/ui';
+import { Badge, Button, Dialog } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import {
   SOLSTIS_UI_TITLE_TH,
+  solstisImgOnError,
+  solstisLandBack,
   solstisLandLabel,
+  solstisLandUrl,
+  solstisRainbowUrl,
+  solstisSpiritBack,
   solstisSpiritEffect,
   solstisSpiritLabel,
+  solstisSpiritUrl,
+  solstisSpiritsReference,
 } from './art';
 import { DEFAULT_SOLSTIS_LAYOUT } from './boardLayout';
 import { SolstisPanorama } from './components/SolstisPanorama';
+import { SolstisPile } from './components/SolstisPile';
+import { SolstisSpiritCard } from './components/SolstisSpiritCard';
 import { SolstisTile } from './components/SolstisTile';
 import { useSolstisMotion } from './useSolstisMotion';
 
@@ -39,6 +48,12 @@ type Props = {
   onLeave: () => void;
   onRestart?: () => void;
 };
+
+type ZoomTarget =
+  | { kind: 'land'; tileId: SolstisLandTileId; label: string }
+  | { kind: 'rainbow'; label: string }
+  | { kind: 'spirit'; spiritId: SolstisSpiritId; label: string }
+  | { kind: 'reference' };
 
 const PHASE_LABEL: Record<string, string> = {
   turn: 'เลือกกระเบื้องจากมือ',
@@ -62,8 +77,9 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
   const motion = useSolstisMotion(view);
 
   const [selectedHand, setSelectedHand] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<ZoomTarget | null>(null);
+  const [showReference, setShowReference] = useState(false);
 
-  // Clear stale selections when phase / event changes.
   useEffect(() => {
     setSelectedHand(null);
   }, [view.phase, view.eventSeq, view.pending?.kind]);
@@ -162,6 +178,16 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
   })();
 
   const iWon = Boolean(view.result?.winners.includes(myId));
+  const zoomSrc =
+    zoom?.kind === 'land'
+      ? solstisLandUrl(zoom.tileId)
+      : zoom?.kind === 'rainbow'
+        ? solstisRainbowUrl()
+        : zoom?.kind === 'spirit'
+          ? solstisSpiritUrl(zoom.spiritId)
+          : zoom?.kind === 'reference'
+            ? solstisSpiritsReference()
+            : '';
 
   return (
     <GameShell className="solstis-page" style={{ paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX }}>
@@ -184,6 +210,14 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
         }
         trailing={
           <span className="inline-flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowReference(true)}
+            >
+              คู่มือวิญญาณ
+            </Button>
             <GameSoundButton sound={motion.sound} mute={motion.mute} />
             <p className="max-w-xs text-xs opacity-70 line-clamp-2">{view.lastEvent}</p>
           </span>
@@ -235,15 +269,47 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
         </div>
       ) : null}
 
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
-        <span>กองทิวทัศน์ {view.landDrawCount}</span>
-        <span>สายรุ้งเหลือ {view.rainbowSupply}</span>
-        <span>กองวิญญาณ {view.spiritDrawCount}</span>
-        {view.deerDrawBonus ? <span>กวาง: จั่ว 2 ท้ายเทิร์น</span> : null}
-        {view.marmotExtraTurn ? <span>มาร์มอต: เทิร์นพิเศษรออยู่</span> : null}
+      <div className="mb-3 flex flex-wrap items-end gap-4">
+        <SolstisPile
+          kind="land"
+          count={view.landDrawCount}
+          backUrl={solstisLandBack()}
+          label="กองทิวทัศน์"
+        />
+        <SolstisPile
+          kind="spirit"
+          count={view.spiritDrawCount}
+          backUrl={solstisSpiritBack()}
+          label="กองวิญญาณ"
+          widthRem={2.4}
+        />
+        <div className="flex flex-col items-center gap-1 text-[0.65rem] text-[var(--text-muted)]">
+          <div
+            className="relative overflow-hidden rounded-[0.2rem] border border-[var(--border-subtle)]"
+            style={{ width: '2.4rem', aspectRatio: '763/1140' }}
+          >
+            {solstisRainbowUrl() ? (
+              <img
+                src={solstisRainbowUrl()}
+                alt=""
+                className="h-full w-full object-cover"
+                onError={solstisImgOnError}
+              />
+            ) : null}
+            <span className="absolute inset-x-0 bottom-0 bg-black/45 py-0.5 text-center text-white">
+              {view.rainbowSupply}
+            </span>
+          </div>
+          สายรุ้ง
+        </div>
+        {view.deerDrawBonus ? (
+          <span className="text-xs text-[var(--text-muted)]">กวาง: จั่ว 2 ท้ายเทิร์น</span>
+        ) : null}
+        {view.marmotExtraTurn ? (
+          <span className="text-xs text-[var(--text-muted)]">มาร์มอต: เทิร์นพิเศษรออยู่</span>
+        ) : null}
       </div>
 
-      {/* Display row */}
       <section className="card mb-3 space-y-2 p-3">
         <h3 className="text-sm font-semibold">แถวแสดง</h3>
         <div className="flex flex-wrap gap-2">
@@ -263,26 +329,44 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
                 className="relative"
                 style={{ width: `${layout.displayTileWidthRem}rem` }}
               >
-                <SolstisTile
-                  tileId={stack.faceUp}
-                  eligible={eligible}
-                  onClick={
-                    clickable
-                      ? () => {
-                          if (view.pending?.kind === 'spirit_effect') {
-                            send({ type: 'beetle_take', displayIndex: i });
-                          } else {
-                            send({ type: 'choose_capture', displayIndex: i });
-                          }
-                        }
-                      : undefined
-                  }
-                />
                 {stack.hasFaceDown ? (
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded bg-[var(--bg-elevated)] px-1 text-[0.6rem] text-[var(--text-muted)]">
-                    มีใต้
-                  </span>
+                  <div
+                    className="pointer-events-none absolute -bottom-1 left-1 right-1 z-0 overflow-hidden rounded-[0.2rem] opacity-80"
+                    style={{ aspectRatio: '763/1140' }}
+                    aria-hidden
+                  >
+                    <img
+                      src={solstisLandBack()}
+                      alt=""
+                      className="h-full w-full object-cover"
+                      onError={solstisImgOnError}
+                    />
+                  </div>
                 ) : null}
+                <div className="relative z-[1]">
+                  <SolstisTile
+                    tileId={stack.faceUp}
+                    eligible={eligible}
+                    onClick={
+                      clickable
+                        ? () => {
+                            if (view.pending?.kind === 'spirit_effect') {
+                              send({ type: 'beetle_take', displayIndex: i });
+                            } else {
+                              send({ type: 'choose_capture', displayIndex: i });
+                            }
+                          }
+                        : undefined
+                    }
+                    onZoom={() =>
+                      setZoom({
+                        kind: 'land',
+                        tileId: stack.faceUp,
+                        label: solstisLandLabel(stack.faceUp),
+                      })
+                    }
+                  />
+                </div>
               </div>
             );
           })}
@@ -292,60 +376,66 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
         </div>
       </section>
 
-      {/* Spirit face-up + encounter UI */}
       {(view.spiritFaceUp.length > 0 ||
         view.pending?.kind === 'spirit_encounter' ||
-        view.pending?.kind === 'spirit_choose') && (
+        view.pending?.kind === 'spirit_choose' ||
+        view.pending?.kind === 'place_spirit') && (
         <section className="card mb-3 space-y-2 p-3">
           <h3 className="text-sm font-semibold">วิญญาณ</h3>
           {view.pending?.kind === 'spirit_encounter' && view.pending.playerId === myId ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-start gap-2">
               {view.spiritDrawCount > 0 ? (
                 <Button type="button" size="sm" onClick={() => send({ type: 'spirit_draw_two' })}>
                   จั่ว 2 ตน
                 </Button>
               ) : null}
               {view.spiritFaceUp.map((id) => (
-                <Button
+                <SolstisSpiritCard
                   key={id}
-                  type="button"
-                  size="sm"
-                  variant="secondary"
+                  spiritId={id}
+                  showEffect
+                  widthRem={5}
                   onClick={() => send({ type: 'spirit_take_face_up', spiritId: id })}
-                >
-                  หยิบ {solstisSpiritLabel(id)}
-                </Button>
+                />
               ))}
             </div>
           ) : null}
           {view.pending?.kind === 'spirit_choose' && view.pending.playerId === myId ? (
             <div className="flex flex-wrap gap-2">
               {view.pending.drawn.map((id) => (
-                <button
+                <SolstisSpiritCard
                   key={id}
-                  type="button"
-                  className="card max-w-[12rem] space-y-1 p-2 text-left hover:brightness-110"
+                  spiritId={id}
+                  showEffect
+                  widthRem={5.5}
                   onClick={() => send({ type: 'spirit_keep', spiritId: id })}
-                >
-                  <div className="font-medium">{solstisSpiritLabel(id)}</div>
-                  <div className="text-xs text-[var(--text-muted)]">{solstisSpiritEffect(id)}</div>
-                </button>
+                />
               ))}
             </div>
           ) : null}
-          {view.spiritFaceUp.length > 0 ? (
-            <div className="flex flex-wrap gap-2 text-xs">
+          {view.pending?.kind === 'place_spirit' && view.pending.playerId === myId ? (
+            <div className="flex items-center gap-3">
+              <SolstisSpiritCard spiritId={view.pending.spiritId} showEffect widthRem={5} />
+              <p className="text-sm text-[var(--text-muted)]">เลือกสี่เหลี่ยม 2×2 บนพาโนรามา</p>
+            </div>
+          ) : null}
+          {view.spiritFaceUp.length > 0 && view.pending?.kind !== 'spirit_encounter' ? (
+            <div className="flex flex-wrap gap-2">
               {view.spiritFaceUp.map((id) => (
-                <Badge key={id} size="sm" variant="outline">
-                  {solstisSpiritLabel(id)}
-                </Badge>
+                <SolstisSpiritCard
+                  key={`fu-${id}`}
+                  spiritId={id}
+                  widthRem={3.6}
+                  onClick={() =>
+                    setZoom({ kind: 'spirit', spiritId: id, label: solstisSpiritLabel(id) })
+                  }
+                />
               ))}
             </div>
           ) : null}
         </section>
       )}
 
-      {/* Evil cover */}
       {view.pending?.kind === 'end_evil_cover' && view.pending.chooserId === myId ? (
         <section className="card mb-3 space-y-2 p-3">
           <h3 className="text-sm font-semibold">เลือกวิญญาณที่ถูกทับ</h3>
@@ -354,20 +444,18 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
               .find((s) => s.id === (view.pending as { holderId: string }).holderId)
               ?.placedSpirits.filter((p) => p.spiritId !== 'evil')
               .map((p) => (
-                <Button
+                <SolstisSpiritCard
                   key={p.squareKey}
-                  type="button"
-                  size="sm"
+                  spiritId={p.spiritId}
+                  showEffect
+                  widthRem={5}
                   onClick={() => send({ type: 'evil_cover', spiritId: p.spiritId })}
-                >
-                  {solstisSpiritLabel(p.spiritId)}
-                </Button>
+                />
               ))}
           </div>
         </section>
       ) : null}
 
-      {/* Panoramas */}
       <div className="grid gap-3 lg:grid-cols-2">
         {view.seats.map((s) => {
           const isMe = s.id === myId;
@@ -394,22 +482,50 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
                   ? (squareKey) => send({ type: 'place_spirit', squareKey })
                   : undefined
               }
+              onTileZoom={(payload) => {
+                if (payload.kind === 'rainbow') {
+                  setZoom({ kind: 'rainbow', label: 'สายรุ้ง' });
+                } else if (payload.tileId) {
+                  setZoom({
+                    kind: 'land',
+                    tileId: payload.tileId,
+                    label: solstisLandLabel(payload.tileId),
+                  });
+                }
+              }}
             />
           );
         })}
       </div>
 
-      {/* Spirit legend (compact) */}
       <details className="mt-3 text-xs text-[var(--text-muted)]">
         <summary className="cursor-pointer">คำอธิบายวิญญาณ</summary>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => setShowReference(true)}
+          >
+            เปิดภาพอ้างอิงวิญญาณ
+          </Button>
+        </div>
         <ul className="mt-2 grid gap-1 sm:grid-cols-2">
           {(Object.keys(SOLSTIS_SPIRIT_DEFS) as SolstisSpiritId[]).map((id) => (
             <li key={id}>
-              <span className="font-medium text-[var(--text-primary)]">
-                {solstisSpiritLabel(id)}
-              </span>
-              {' — '}
-              {solstisSpiritEffect(id)}
+              <button
+                type="button"
+                className="text-left hover:underline"
+                onClick={() =>
+                  setZoom({ kind: 'spirit', spiritId: id, label: solstisSpiritLabel(id) })
+                }
+              >
+                <span className="font-medium text-[var(--text-primary)]">
+                  {solstisSpiritLabel(id)}
+                </span>
+                {' — '}
+                {solstisSpiritEffect(id)}
+              </button>
             </li>
           ))}
         </ul>
@@ -432,7 +548,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
               : view.you.hand
           }
           getPreview={(c) => ({
-            src: '',
+            src: solstisLandUrl(c),
             alt: solstisLandLabel(c),
             caption: solstisLandLabel(c),
           })}
@@ -444,6 +560,60 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
           aria-label="มือของคุณ"
         />
       ) : null}
+
+      <Dialog
+        open={showReference || zoom?.kind === 'reference'}
+        onOpenChange={(open) => {
+          if (!open) {
+            setShowReference(false);
+            if (zoom?.kind === 'reference') setZoom(null);
+          }
+        }}
+        aria-labelledby="solstis-spirits-ref-title"
+        overlayClassName="room-night-dialog-overlay"
+        contentClassName="room-night-dialog max-w-3xl rounded-card border border-rule bg-paper-2 p-4"
+      >
+        <h2 id="solstis-spirits-ref-title" className="mb-2 text-lg font-semibold">
+          คู่มือวิญญาณ
+        </h2>
+        <img
+          src={solstisSpiritsReference()}
+          alt="ภาพอ้างอิงวิญญาณ Solstis"
+          className="max-h-[70vh] w-full rounded-md object-contain"
+          onError={solstisImgOnError}
+        />
+      </Dialog>
+
+      <Dialog
+        open={Boolean(zoom && zoom.kind !== 'reference')}
+        onOpenChange={(open) => {
+          if (!open) setZoom(null);
+        }}
+        aria-labelledby="solstis-zoom-title"
+        overlayClassName="room-night-dialog-overlay"
+        contentClassName="room-night-dialog max-w-md rounded-card border border-rule bg-paper-2 p-4"
+      >
+        {zoom && zoom.kind !== 'reference' ? (
+          <>
+            <h2 id="solstis-zoom-title" className="mb-2 text-lg font-semibold">
+              {zoom.label}
+            </h2>
+            {zoom.kind === 'spirit' ? (
+              <p className="mb-2 text-sm text-[var(--text-muted)]">
+                {solstisSpiritEffect(zoom.spiritId)}
+              </p>
+            ) : null}
+            {zoomSrc ? (
+              <img
+                src={zoomSrc}
+                alt={zoom.label}
+                className="mx-auto max-h-[60vh] w-auto rounded-md object-contain"
+                onError={solstisImgOnError}
+              />
+            ) : null}
+          </>
+        ) : null}
+      </Dialog>
 
       {isGameOver && view.scores ? (
         <GameOverModal

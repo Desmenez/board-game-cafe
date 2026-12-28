@@ -87,6 +87,14 @@ import {
   DIGGING_FOR_DINOS_CLOUD_FOLDER,
   DIGGING_FOR_DINOS_COVER_VERSION,
   dfdEraTilePrototypes,
+  SOLSTIS_COVER,
+  SOLSTIS_LAND_ASSETS,
+  SOLSTIS_LAND_BACK_ASSET,
+  SOLSTIS_RAINBOW_ASSET,
+  SOLSTIS_SPIRIT_ASSETS,
+  SOLSTIS_SPIRIT_BACK_ASSET,
+  SOLSTIS_SPIRITS_REFERENCE_ASSET,
+  solstisAssetPath,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1865,14 +1873,21 @@ export const imageMap = {
 
   solstis: (() => {
     const land: Record<string, string> = {};
+    for (const [id, ref] of Object.entries(SOLSTIS_LAND_ASSETS)) {
+      land[id] = cloudinaryImage(solstisAssetPath(ref));
+    }
     const spirit: Record<string, string> = {};
+    for (const [id, ref] of Object.entries(SOLSTIS_SPIRIT_ASSETS)) {
+      spirit[id] = cloudinaryImage(solstisAssetPath(ref));
+    }
     return {
-      cover: '',
+      cover: cloudinaryImage(solstisAssetPath(SOLSTIS_COVER)),
       land,
       spirit,
-      rainbow: '',
-      landBack: '',
-      spiritBack: '',
+      rainbow: cloudinaryImage(solstisAssetPath(SOLSTIS_RAINBOW_ASSET)),
+      landBack: cloudinaryImage(solstisAssetPath(SOLSTIS_LAND_BACK_ASSET)),
+      spiritBack: cloudinaryImage(solstisAssetPath(SOLSTIS_SPIRIT_BACK_ASSET)),
+      spiritsReference: cloudinaryImage(solstisAssetPath(SOLSTIS_SPIRITS_REFERENCE_ASSET)),
     };
   })(),
 } as const;
