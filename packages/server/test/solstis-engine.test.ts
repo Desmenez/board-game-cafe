@@ -610,12 +610,16 @@ describe('Solstis — evil spirit & end game', () => {
     const spots = solstisTestUtils.validRainbowPositions(next.seats[pid]!);
     assert.ok(spots.length > 0);
     const chosen = spots.find((p) => p.row === 5 && p.column === 5) ?? spots[0]!;
+    const squirrelLogs = next.history.filter((h) => h.includes('ใช้กระรอก'));
+    assert.equal(squirrelLogs.length, 1);
     next = act(next, pid, { type: 'place_rainbow', row: chosen.row, column: chosen.column });
     assert.equal(next.phase, 'game_over');
     assert.equal(
       next.seats[pid]!.panorama[positionKey(chosen.row, chosen.column)]?.kind,
       'rainbow',
     );
+    // Re-entry into startEndGame must not re-emit the squirrel message.
+    assert.equal(next.history.filter((h) => h.includes('ใช้กระรอก')).length, 1);
   });
 
   it('empty-pile unmatched hand prompt does not mention second chance', () => {

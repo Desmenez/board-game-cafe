@@ -403,6 +403,8 @@ function startEndGame(state: SolstisState): SolstisState {
     const hasSquirrel = s.placedSpirits.some((p) => p.spiritId === 'squirrel');
     if (!hasSquirrel) continue;
     const tiles = [...s.hand];
+    // Re-entry after place_rainbow: hand already cleared — skip to avoid duplicate log.
+    if (tiles.length === 0 && s.asideRainbows === 0) continue;
     s.hand = [];
     syncHandCount(s);
     let relocates = 0;
@@ -417,7 +419,9 @@ function startEndGame(state: SolstisState): SolstisState {
       if (!s.consumedSquares[key]) s.consumedSquares[key] = 'empty';
     }
     state.turnCompletedSquares = [];
-    emit(state, `${s.name} ใช้กระรอก — วางกระเบื้องที่เหลือในมือ`);
+    if (tiles.length > 0) {
+      emit(state, `${s.name} ใช้กระรอก — วางกระเบื้องที่เหลือในมือ`);
+    }
     if (relocates > 0 || s.asideRainbows > 0) {
       const count = relocates + s.asideRainbows;
       s.asideRainbows = 0;

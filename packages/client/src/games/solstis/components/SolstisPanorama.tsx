@@ -84,13 +84,10 @@ export function SolstisPanorama({
   const maxW = rowWidthRem(6, tile, gap);
 
   return (
-    <div className={cn('card space-y-2 p-3', className)}>
+    <div className={cn('card min-w-0 space-y-2 p-3', className)}>
       <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
-      <div className="-mx-1 overflow-x-auto overscroll-x-contain px-1">
-        <div
-          className="relative mx-auto w-fit min-w-0"
-          style={{ padding: `${layout.panoramaPadRem}rem` }}
-        >
+      <div className="-mx-1 max-w-full overflow-x-auto overscroll-x-contain px-1">
+        <div className="relative mx-auto w-fit" style={{ padding: `${layout.panoramaPadRem}rem` }}>
           <div className="flex flex-col items-center" style={{ gap: `${gap}rem` }}>
             {([1, 2, 3, 4, 5, 6] as const).map((row) => (
               <div key={row} className="flex justify-center" style={{ gap: `${gap}rem` }}>

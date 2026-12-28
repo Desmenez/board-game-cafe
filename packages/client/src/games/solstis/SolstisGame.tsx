@@ -196,7 +196,10 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
             : '';
 
   return (
-    <GameShell className="solstis-page" style={{ paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX }}>
+    <GameShell
+      className="solstis-page min-w-0 overflow-x-clip"
+      style={{ paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX }}
+    >
       <GamePlayHeader
         title={SOLSTIS_TITLE}
         subtitle={
@@ -464,7 +467,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
         </section>
       ) : null}
 
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         {view.seats.map((s) => {
           const isMe = s.id === myId;
           const rainbowTargets =
@@ -474,6 +477,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
           return (
             <SolstisPanorama
               key={s.id}
+              className="min-w-0"
               title={isMe ? `พาโนรามาของคุณ (${s.name})` : `พาโนรามาของ ${s.name}`}
               panorama={s.panorama}
               placedSpirits={s.placedSpirits}

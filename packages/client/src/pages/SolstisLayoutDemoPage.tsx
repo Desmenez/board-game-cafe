@@ -44,7 +44,7 @@ export function SolstisLayoutDemoPage() {
   };
 
   return (
-    <div className="app-night-page min-h-dvh p-4 text-[var(--text-primary)]">
+    <div className="app-night-page min-h-dvh min-w-0 overflow-x-clip p-4 text-[var(--text-primary)]">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <Link to="/" className="underline">
           ← หน้าแรก
@@ -56,7 +56,7 @@ export function SolstisLayoutDemoPage() {
         </Button>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-start gap-4">
+      <div className="mb-4 flex min-w-0 flex-wrap items-start gap-4">
         <img
           src={solstisCover()}
           alt="Solstis cover"
@@ -71,8 +71,8 @@ export function SolstisLayoutDemoPage() {
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-        <div className="card space-y-3 p-3">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[280px_1fr]">
+        <div className="card min-w-0 space-y-3 p-3">
           {TARGETS.map((t) => (
             <Slider
               key={t.id}
@@ -91,6 +91,7 @@ export function SolstisLayoutDemoPage() {
         </div>
 
         <SolstisPanorama
+          className="min-w-0"
           title="ตัวอย่างพาโนรามา (รวมไฟครึ่งซีกม่วง 5–6)"
           panorama={DEMO_PANORAMA}
           placedSpirits={[{ spiritId: 'butterfly', squareKey: 'sq-5-4' }]}
