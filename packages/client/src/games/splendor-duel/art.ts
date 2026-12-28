@@ -5,10 +5,13 @@ import {
   SD_TOKEN_LABEL_TH,
   SPLENDOR_DUEL_TITLE,
   SPLENDOR_DUEL_TITLE_TH,
+  sdBoardUrl,
+  sdCardBackUrl,
   sdCardUrl,
   sdCoverUrl,
   sdMiscUrl,
   sdTokenUrl,
+  sdVictoryTileUrl,
 } from 'shared';
 import { imageMap } from '../../imageMap';
 
@@ -21,10 +24,36 @@ export function sdCoverImageUrl(): string {
   return sd.cover || sdCoverUrl();
 }
 
+export function sdBoardImageUrl(side: 'front' | 'back' = 'front'): string {
+  if (side === 'back') return sd.boardBack || sdBoardUrl('back');
+  return sd.boardFront || sd.board || sdBoardUrl('front');
+}
+
 export function sdCardImageUrl(cardId: string): string {
   const fromMap = sd.cards[cardId];
   if (fromMap) return fromMap;
   return sdCardUrl(cardId);
+}
+
+export function sdCardBackImageUrl(level: 1 | 2 | 3 | 'royal'): string {
+  const key =
+    level === 'royal'
+      ? 'royal-back'
+      : level === 1
+        ? 'level-1-back'
+        : level === 2
+          ? 'level-2-back'
+          : 'level-3-back';
+  const fromMap = sd.cards[key];
+  if (fromMap) return fromMap;
+  return sdCardBackUrl(level);
+}
+
+export function sdVictoryTileImageUrl(side: 'front' | 'back' = 'front'): string {
+  const key = side === 'front' ? 'victory-tile' : 'victory-tile-back';
+  const fromMap = sd.cards[key];
+  if (fromMap) return fromMap;
+  return sdVictoryTileUrl(side);
 }
 
 export function sdTokenImageUrl(color: SdTokenColor): string {
@@ -64,7 +93,7 @@ export function sdPlaceholderCardSrc(label = 'SD'): string {
   )}`;
 }
 
-/** CSS chip fill for placeholders when Cloudinary version is 0. */
+/** CSS chip fill for placeholders when Cloudinary art fails. */
 export const SD_TOKEN_CHIP_CLASS: Record<SdTokenColor, string> = {
   white: 'bg-[#f4f4f5] text-zinc-900 ring-1 ring-zinc-300',
   blue: 'bg-[#2563eb] text-white',
@@ -76,7 +105,7 @@ export const SD_TOKEN_CHIP_CLASS: Record<SdTokenColor, string> = {
   gold: 'bg-[linear-gradient(135deg,#fde047_0%,#eab308_50%,#ca8a04_100%)] text-amber-950',
 };
 
-/** Card frame accent by bonus gem (or associate / gray). */
+/** Card frame accent by bonus gem (or associate / gray) — CSS fallback only. */
 export const SD_BONUS_FRAME_CLASS: Record<string, string> = {
   white: 'border-zinc-200 bg-gradient-to-br from-zinc-50 to-zinc-200',
   blue: 'border-blue-400 bg-gradient-to-br from-blue-100 to-blue-300',

@@ -3,7 +3,7 @@
 export const SPLENDOR_DUEL_ID = 'splendor-duel' as const;
 export const SPLENDOR_DUEL_TITLE = 'Splendor Duel';
 export const SPLENDOR_DUEL_TITLE_TH = 'สเพลนเดอร์ ดวล';
-export const SPLENDOR_DUEL_ACHIEVEMENT_TITLE = 'เจ้าแห่งอัญมณีคู่ต่อสู้';
+export const SPLENDOR_DUEL_ACHIEVEMENT_TITLE = 'ผู้พิชิตมงกุฎ';
 
 export const SPLENDOR_DUEL_MIN_PLAYERS = 2;
 export const SPLENDOR_DUEL_MAX_PLAYERS = 2;

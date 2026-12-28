@@ -50,6 +50,7 @@ import { SdBoard } from './components/SdBoard';
 import { SdCard } from './components/SdCard';
 import { SdPurchased } from './components/SdPurchased';
 import { SdPyramid } from './components/SdPyramid';
+import { SdVictoryTile } from './components/SdVictoryTile';
 import { buildSdRosterSeats } from './components/sdRosterSeats';
 import { SdToken } from './components/SdToken';
 import { useSplendorDuelMotion } from './useSplendorDuelMotion';
@@ -547,6 +548,8 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
             affordableCardIds={affordableIds}
           />
 
+          <SdVictoryTile />
+
           {view.royalsAvailable.length > 0 ? (
             <div className="card p-2">
               <p className="mb-2 text-xs font-semibold">การ์ดราชวงศ์ว่าง</p>
@@ -794,6 +797,7 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
           {view.victoryKind ? (
             <p className="mb-3 text-sm font-medium">{SD_VICTORY_LABEL[view.victoryKind]}</p>
           ) : null}
+          <SdVictoryTile className="mb-3" />
           <ol className="m-0 list-none space-y-2 p-0">
             {(view.scores ?? []).map((s, i) => (
               <li

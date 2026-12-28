@@ -48,11 +48,17 @@ export {
 } from './catalog.js';
 
 export {
+  SPLENDOR_DUEL_BOARD_BACK_VERSION,
+  SPLENDOR_DUEL_BOARD_FRONT_VERSION,
   SPLENDOR_DUEL_BOARD_VERSION,
   SPLENDOR_DUEL_COVER_VERSION,
+  SD_CARD_BACK_VERSIONS,
   SD_CARD_VERSIONS,
   SD_MISC_VERSIONS,
+  SD_TOKEN_FILE_BY_COLOR,
+  SD_TOKEN_FILE_VERSIONS,
   SD_TOKEN_VERSIONS,
+  assertSdAssetVersions,
   sdBoardUrl,
   sdCardBackUrl,
   sdCardUrl,
@@ -60,6 +66,7 @@ export {
   sdCoverUrl,
   sdMiscUrl,
   sdTokenUrl,
+  sdVictoryTileUrl,
 } from './assets.js';
 
 // ============================================================

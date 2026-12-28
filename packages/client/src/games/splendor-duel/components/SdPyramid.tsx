@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { SdCardDef, SdCardLevel } from 'shared';
 import { cn } from '../../../utils/cn';
+import { sdCardBackImageUrl } from '../art';
 import type { SplendorDuelBoardLayout } from '../boardLayout';
 import { SdCard } from './SdCard';
 
@@ -33,21 +35,49 @@ function DeckStack({
   selected?: boolean;
   onClick?: () => void;
 }) {
+  const backUrl = sdCardBackImageUrl(level);
+  const [artFailed, setArtFailed] = useState(false);
+  const showArt = Boolean(backUrl) && !artFailed;
+
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={!onClick || count === 0}
       className={cn(
-        'flex h-[4.5rem] w-8 flex-col items-center justify-center rounded-md border border-[var(--border-1)] bg-[var(--bg-elevated)] text-xs font-bold shadow-sm',
+        'relative flex h-[4.5rem] w-8 flex-col items-center justify-center overflow-hidden rounded-md border border-[var(--border-1)] text-xs font-bold shadow-sm',
+        !showArt && 'bg-[var(--bg-elevated)]',
         selected && 'ring-2 ring-[var(--accent)]',
         onClick && count > 0 && 'hover:scale-105',
         count === 0 && 'opacity-40',
       )}
       title={`กองระดับ ${level}`}
     >
-      <span className="tabular-nums">{count}</span>
-      <span className="text-[0.55rem] text-[var(--text-muted)]">L{level}</span>
+      {showArt ? (
+        <img
+          src={backUrl}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+          onError={() => setArtFailed(true)}
+          draggable={false}
+        />
+      ) : null}
+      <span
+        className={cn(
+          'relative z-[1] tabular-nums',
+          showArt && 'rounded bg-black/55 px-0.5 text-white',
+        )}
+      >
+        {count}
+      </span>
+      <span
+        className={cn(
+          'relative z-[1] text-[0.55rem]',
+          showArt ? 'rounded bg-black/55 px-0.5 text-white/90' : 'text-[var(--text-muted)]',
+        )}
+      >
+        L{level}
+      </span>
     </button>
   );
 }
@@ -99,7 +129,6 @@ export function SdPyramid({
                     key={`${level}-${index}`}
                     def={def}
                     widthRem={widthRem}
-                    disabled={!canInteract}
                     dimmed={purchaseMode && affordableCardIds != null && !afford}
                     selected={slotSelected}
                     onClick={canInteract ? () => onPyramidClick?.(level, index, def) : undefined}

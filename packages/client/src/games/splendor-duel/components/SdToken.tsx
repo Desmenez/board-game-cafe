@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import type { SdTokenColor } from 'shared';
 import { cn } from '../../../utils/cn';
-import { SD_TOKEN_CHIP_CLASS, sdImgOnError, sdTokenImageUrl, sdTokenLabel } from '../art';
+import { SD_TOKEN_CHIP_CLASS, sdTokenImageUrl, sdTokenLabel } from '../art';
 
 type Props = {
   color: SdTokenColor;
@@ -12,25 +13,27 @@ type Props = {
 
 export function SdToken({ color, sizeRem = 2, count, className, title }: Props) {
   const url = sdTokenImageUrl(color);
+  const [artFailed, setArtFailed] = useState(false);
+  const showArt = Boolean(url) && !artFailed;
   const label = title ?? sdTokenLabel(color);
 
   return (
     <span
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center rounded-full font-bold shadow-sm',
-        !url && SD_TOKEN_CHIP_CLASS[color],
+        !showArt && SD_TOKEN_CHIP_CLASS[color],
         className,
       )}
       style={{ width: `${sizeRem}rem`, height: `${sizeRem}rem`, fontSize: `${sizeRem * 0.42}rem` }}
       title={label}
       aria-label={count != null ? `${label} ${count}` : label}
     >
-      {url ? (
+      {showArt ? (
         <img
           src={url}
           alt=""
           className="h-full w-full rounded-full object-cover"
-          onError={sdImgOnError}
+          onError={() => setArtFailed(true)}
           draggable={false}
         />
       ) : color === 'pearl' ? (

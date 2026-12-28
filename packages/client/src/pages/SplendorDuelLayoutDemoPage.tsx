@@ -2,20 +2,29 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { sdCardDef, type SdBoardCell, type SdTokenColor } from 'shared';
 import { Button, Slider } from '../components/ui';
+import {
+  sdBoardImageUrl,
+  sdCardBackImageUrl,
+  sdVictoryTileImageUrl,
+} from '../games/splendor-duel/art';
 import { SdBoard } from '../games/splendor-duel/components/SdBoard';
 import { SdCard } from '../games/splendor-duel/components/SdCard';
 import { SdToken } from '../games/splendor-duel/components/SdToken';
+import { SdVictoryTile } from '../games/splendor-duel/components/SdVictoryTile';
 import {
   DEFAULT_SPLENDOR_DUEL_LAYOUT,
   type SplendorDuelBoardLayout,
 } from '../games/splendor-duel/boardLayout';
 
-type ScalarField = keyof SplendorDuelBoardLayout;
+type ScalarField = Exclude<keyof SplendorDuelBoardLayout, 'showBoardArt'>;
 
 const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> = [
-  { id: 'boardPadding', label: 'Board padding %', min: 0, max: 12 },
-  { id: 'cellGap', label: 'Cell gap', min: 0, max: 16 },
-  { id: 'tokenSize', label: 'Token size %', min: 30, max: 90 },
+  { id: 'gridLeft', label: 'Grid left %', min: 0, max: 20 },
+  { id: 'gridTop', label: 'Grid top %', min: 0, max: 20 },
+  { id: 'gridWidth', label: 'Grid width %', min: 50, max: 80 },
+  { id: 'gridHeight', label: 'Grid height %', min: 70, max: 100 },
+  { id: 'cellGap', label: 'Cell gap %', min: 0, max: 8 },
+  { id: 'tokenSize', label: 'Token size %', min: 30, max: 95 },
   { id: 'pyramidGap', label: 'Pyramid gap', min: 2, max: 20 },
   { id: 'royalSize', label: 'Royal size %', min: 40, max: 120 },
 ];
@@ -71,6 +80,7 @@ export function SplendorDuelLayoutDemoPage() {
   );
   const [target, setTarget] = useState<ScalarField>('tokenSize');
   const [copied, setCopied] = useState(false);
+  const [boardSide, setBoardSide] = useState<'front' | 'back'>('front');
   const activeTarget = useMemo(() => TARGETS.find((t) => t.id === target) ?? TARGETS[0]!, [target]);
 
   const updateScalar = useCallback(
@@ -98,7 +108,16 @@ export function SplendorDuelLayoutDemoPage() {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
         <div className="space-y-4">
-          <SdBoard board={SAMPLE_BOARD} layout={layout} selectedCells={new Set(['2,2'])} />
+          {boardSide === 'front' ? (
+            <SdBoard board={SAMPLE_BOARD} layout={layout} selectedCells={new Set(['2,2'])} />
+          ) : (
+            <img
+              src={sdBoardImageUrl('back')}
+              alt="board back"
+              className="mx-auto w-full max-w-xl rounded-xl shadow-inner"
+            />
+          )}
+          <SdVictoryTile side="front" />
           <div className="flex flex-wrap items-end gap-3" style={{ gap: `${layout.pyramidGap}px` }}>
             {(['l3-01', 'l2-04', 'l1-03', 'royal-prestige'] as const).map((id) => (
               <SdCard
@@ -112,10 +131,47 @@ export function SplendorDuelLayoutDemoPage() {
                 <SdToken key={c} color={c} sizeRem={(1.75 * layout.tokenSize) / 55} />
               ))}
             </div>
+            {([1, 2, 3, 'royal'] as const).map((level) => (
+              <img
+                key={String(level)}
+                src={sdCardBackImageUrl(level)}
+                alt={`back ${level}`}
+                className="h-20 w-auto rounded shadow"
+              />
+            ))}
+            <img
+              src={sdVictoryTileImageUrl('back')}
+              alt="victory tile back"
+              className="h-16 w-auto rounded shadow"
+            />
           </div>
         </div>
 
         <aside className="card space-y-3 p-4 text-sm">
+          <label className="flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={layout.showBoardArt}
+              onChange={(e) => setLayout((prev) => ({ ...prev, showBoardArt: e.target.checked }))}
+            />
+            Show board art
+          </label>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant={boardSide === 'front' ? 'primary' : 'secondary'}
+              onClick={() => setBoardSide('front')}
+            >
+              Front
+            </Button>
+            <Button
+              size="sm"
+              variant={boardSide === 'back' ? 'primary' : 'secondary'}
+              onClick={() => setBoardSide('back')}
+            >
+              Back
+            </Button>
+          </div>
           <label className="block space-y-1">
             <span className="text-xs text-[var(--text-muted)]">Target</span>
             <select
