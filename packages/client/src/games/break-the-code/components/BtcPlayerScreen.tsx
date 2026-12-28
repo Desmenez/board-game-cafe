@@ -32,7 +32,7 @@ function TileFace({ tile, col, className }: { tile: BtcTile; col: string; classN
 
 /**
  * Player privacy screen (1812×444).
- * Desktop: tiles sit in the lower a–e wells with letter badges kept visible.
+ * Desktop: tiles sit in the lower a–e wells; printed letters are the column labels.
  * Mobile: screen only + a larger labeled tile row underneath.
  */
 export function BtcPlayerScreen({ layout, tiles = [], columns, className, showEmptySlots }: Props) {
@@ -57,7 +57,7 @@ export function BtcPlayerScreen({ layout, tiles = [], columns, className, showEm
           draggable={false}
         />
 
-        {/* Desktop overlays: letter badge + tile seated below the printed letter. */}
+        {/* Desktop overlays: tiles centered on printed a–e (or a–d) columns. */}
         <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden={false}>
           {columns.map((col, i) => {
             const tile = tiles[i];
@@ -66,36 +66,26 @@ export function BtcPlayerScreen({ layout, tiles = [], columns, className, showEm
             if (!tile && !showGhost) return null;
 
             return (
-              <div key={col}>
-                <span
-                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded bg-black/55 px-1.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-wide text-white shadow"
-                  style={{
-                    left: `${left}%`,
-                    top: `${layout.letterLabelTopPct}%`,
-                  }}
-                >
-                  {col}
-                </span>
-                <div
-                  className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
-                  style={{
-                    left: `${left}%`,
-                    top: `${layout.tileSlotTopPct}%`,
-                    width: `${layout.tileSlotWidthPct}%`,
-                    height: `${layout.tileSlotHeightPct}%`,
-                  }}
-                >
-                  {tile ? (
-                    <TileFace tile={tile} col={col} className="h-full w-auto max-w-full" />
-                  ) : (
-                    <img
-                      src={BTC_TILE_BACK_DATA_URL}
-                      alt={`${col}: ช่องว่าง`}
-                      className="h-full w-auto max-w-full rounded-[0.2rem] object-contain opacity-35"
-                      draggable={false}
-                    />
-                  )}
-                </div>
+              <div
+                key={col}
+                className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+                style={{
+                  left: `${left}%`,
+                  top: `${layout.tileSlotTopPct}%`,
+                  width: `${layout.tileSlotWidthPct}%`,
+                  height: `${layout.tileSlotHeightPct}%`,
+                }}
+              >
+                {tile ? (
+                  <TileFace tile={tile} col={col} className="h-full w-auto max-w-full" />
+                ) : (
+                  <img
+                    src={BTC_TILE_BACK_DATA_URL}
+                    alt={`${col}: ช่องว่าง`}
+                    className="h-full w-auto max-w-full rounded-[0.2rem] object-contain opacity-35"
+                    draggable={false}
+                  />
+                )}
               </div>
             );
           })}

@@ -14,10 +14,10 @@ type ScalarField = Exclude<keyof BreakTheCodeBoardLayout, 'tileSlotCenters5' | '
 
 const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> = [
   { id: 'questionCardWidth', label: 'Question card width hint', min: 14, max: 36 },
-  { id: 'questionTextHeightPct', label: 'Text zone height %', min: 50, max: 70 },
+  { id: 'questionTextHeightPct', label: 'Text zone height %', min: 40, max: 55 },
   { id: 'questionTextPad', label: 'Question text pad %', min: 2, max: 10 },
   { id: 'questionTextMaxWidthPct', label: 'Text max width %', min: 70, max: 96 },
-  { id: 'questionFontCqi', label: 'Font cqi', min: 3.5, max: 7 },
+  { id: 'questionFontCqi', label: 'Font cqi', min: 4, max: 8 },
   { id: 'tileWidth', label: 'Tile width hint', min: 6, max: 18 },
   { id: 'questionGap', label: 'Question gap px', min: 2, max: 20 },
   { id: 'tileGap', label: 'Tile gap px', min: 2, max: 16 },
@@ -28,7 +28,7 @@ const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max:
   { id: 'letterLabelTopPct', label: 'Letter label top %', min: 30, max: 55 },
 ];
 
-const DEMO_TILES: readonly BtcTile[] = [
+const DEMO_TILES_5: readonly BtcTile[] = [
   { id: 'demo-a', color: 'black', value: 0 },
   { id: 'demo-b', color: 'white', value: 3 },
   { id: 'demo-c', color: 'green', value: 5 },
@@ -36,7 +36,10 @@ const DEMO_TILES: readonly BtcTile[] = [
   { id: 'demo-e', color: 'black', value: 7 },
 ];
 
-const DEMO_COLUMNS = ['a', 'b', 'c', 'd', 'e'] as const;
+const DEMO_TILES_4: readonly BtcTile[] = DEMO_TILES_5.slice(0, 4);
+
+const DEMO_COLUMNS_5 = ['a', 'b', 'c', 'd', 'e'] as const;
+const DEMO_COLUMNS_4 = ['a', 'b', 'c', 'd'] as const;
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
@@ -77,10 +80,21 @@ export function BreakTheCodeLayoutDemoPage() {
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,280px)]">
         <div className="min-w-0 space-y-4">
           <div className="overflow-hidden rounded-lg border border-[var(--border-1)] bg-black/40 p-1 sm:p-2">
+            <p className="mb-1 px-1 text-xs text-[var(--text-muted)]">5 tiles (a–e)</p>
             <BtcPlayerScreen
               layout={layout}
-              tiles={DEMO_TILES}
-              columns={DEMO_COLUMNS}
+              tiles={DEMO_TILES_5}
+              columns={DEMO_COLUMNS_5}
+              showEmptySlots
+            />
+          </div>
+
+          <div className="overflow-hidden rounded-lg border border-[var(--border-1)] bg-black/40 p-1 sm:p-2">
+            <p className="mb-1 px-1 text-xs text-[var(--text-muted)]">4 tiles (a–d)</p>
+            <BtcPlayerScreen
+              layout={layout}
+              tiles={DEMO_TILES_4}
+              columns={DEMO_COLUMNS_4}
               showEmptySlots
             />
           </div>
@@ -98,7 +112,7 @@ export function BreakTheCodeLayoutDemoPage() {
           </div>
 
           <div
-            className="grid min-w-0 grid-cols-2 justify-items-center rounded-xl border border-[var(--border-1)] bg-[linear-gradient(160deg,#1a2332_0%,#2c3e50_45%,#0f1720_100%)] p-3 sm:grid-cols-2 sm:p-4 md:grid-cols-3"
+            className="grid min-w-0 grid-cols-2 justify-items-center rounded-xl border border-[var(--border-1)] bg-[linear-gradient(160deg,#1a2332_0%,#2c3e50_45%,#0f1720_100%)] p-3 sm:p-4 md:grid-cols-2 lg:grid-cols-3"
             style={{ gap: layout.questionGap }}
           >
             {BTC_QUESTIONS.map((q) => (

@@ -32,7 +32,8 @@ export function BtcQuestionCard({
   const def = btcQuestionById(questionId);
   const text = def?.textTh ?? `คำถาม #${questionId}`;
   const interactive = Boolean(onClick) && !disabled;
-  const textHeight = Math.min(layout.questionTextHeightPct, 70);
+  // Keep text in the upper half (gear ≈75%); never let the zone reach the divider.
+  const textHeight = Math.min(layout.questionTextHeightPct, 55);
 
   return (
     <button
@@ -65,26 +66,26 @@ export function BtcQuestionCard({
         aria-hidden
         onError={(e) => btcImgOnError(e, BTC_QUESTION_BLANK_DATA_URL)}
       />
-      {/* Clip text so wrapped lines never spill into the gear (~75%+). */}
+      {/* Vertically center text in the upper half; clip well above the gear (~75%+). */}
       <div
-        className="absolute inset-x-0 top-0 flex items-start justify-center overflow-hidden"
+        className="absolute inset-x-0 top-0 flex items-center justify-center overflow-hidden"
         style={{
           height: `${textHeight}%`,
-          paddingTop: `${layout.questionTextPad}%`,
-          paddingBottom: '2%',
+          paddingTop: `${Math.max(2, layout.questionTextPad - 1)}%`,
+          paddingBottom: `${Math.max(2, layout.questionTextPad - 1)}%`,
           paddingLeft: `${Math.max(3, layout.questionTextPad - 1)}%`,
           paddingRight: `${Math.max(3, layout.questionTextPad - 1)}%`,
         }}
       >
         <p
           className={cn(
-            'm-0 max-h-full text-center font-bold leading-[1.2] whitespace-pre-line text-pretty',
-            compact && 'text-[0.58rem] sm:text-[0.62rem]',
+            'm-0 max-h-full text-center font-bold leading-[1.25] whitespace-pre-line text-pretty',
+            compact && 'text-[0.62rem] sm:text-[0.68rem]',
           )}
           style={{
             color: '#1C6E30',
             maxWidth: `${layout.questionTextMaxWidthPct}%`,
-            fontSize: compact ? undefined : `clamp(0.7rem, ${layout.questionFontCqi}cqi, 1.05rem)`,
+            fontSize: compact ? undefined : `clamp(0.9rem, ${layout.questionFontCqi}cqi, 1.28rem)`,
           }}
         >
           {text}
