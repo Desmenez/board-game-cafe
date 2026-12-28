@@ -332,11 +332,9 @@ function finishTurn(state: SolstisState, playerId: string): SolstisState {
 
   if (state.marmotExtraTurn) {
     state.marmotExtraTurn = false;
-    state.phase = 'turn';
-    state.consecutiveSkips = 0;
-    ensureHandOrSkip(state);
     emit(state, `${seat(state, playerId).name} ได้เทิร์นพิเศษจากมาร์มอต`);
-    return state;
+    // Same player keeps the turn — beginTurn ends the game if neither side can match.
+    return beginTurn(state);
   }
 
   // Advance to next player.
@@ -419,15 +417,15 @@ function startEndGame(state: SolstisState): SolstisState {
       if (!s.consumedSquares[key]) s.consumedSquares[key] = 'empty';
     }
     state.turnCompletedSquares = [];
-    if (relocates > 0 || s.asideRainbows > 0) {
-      // Player must place rainbows; then continue end-game for remaining seats.
-      // For simplicity in end-game: auto-place rainbows on first valid spots to avoid deadlock.
-      // Implementation choice: if multiple rainbows need placement at end, auto-place greedily
-      // after Squirrel to keep scoring deterministic in tests; interactive placement during play.
-      autoPlaceRainbows(state, id, relocates + s.asideRainbows);
-      s.asideRainbows = 0;
-    }
     emit(state, `${s.name} ใช้กระรอก — วางกระเบื้องที่เหลือในมือ`);
+    if (relocates > 0 || s.asideRainbows > 0) {
+      const count = relocates + s.asideRainbows;
+      s.asideRainbows = 0;
+      // Player chooses rainbow spots before scoring (scoring-critical).
+      if (queueRainbowPlacement(state, id, count, 'relocate', { type: 'end_game_scoring' })) {
+        return state;
+      }
+    }
   }
 
   if (state.evilHolderId) {
@@ -449,24 +447,6 @@ function startEndGame(state: SolstisState): SolstisState {
   }
 
   return finalizeScores(state);
-}
-
-/**
- * Implementation choice: during end-game Squirrel resolution, auto-place rainbows
- * on the first valid adjacent empty cells (sorted) to avoid interactive deadlock in scoring.
- */
-function autoPlaceRainbows(state: SolstisState, playerId: string, count: number): void {
-  const s = seat(state, playerId);
-  let left = count;
-  let guard = 0;
-  while (left > 0 && guard++ < 48) {
-    const spots = validRainbowPositions(s);
-    if (spots.length === 0) break;
-    spots.sort((a, b) => a.row - b.row || a.column - b.column);
-    const spot = spots[0]!;
-    s.panorama[positionKey(spot.row, spot.column)] = { kind: 'rainbow' };
-    left -= 1;
-  }
 }
 
 function finalizeScores(state: SolstisState): SolstisState {

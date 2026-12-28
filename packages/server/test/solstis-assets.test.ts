@@ -41,6 +41,17 @@ describe('Solstis assets', () => {
     assert.match(url, /\/v1798421215\/board-game-cafe\/solstis\/cover\.webp$/);
   });
 
+  it('pins land-5-3 to the uploaded Cloudinary version', () => {
+    const ref = SOLSTIS_LAND_ASSETS['land-5-3']!;
+    assert.equal(ref.version, 1798421227);
+    assert.equal(ref.publicId, 'board-game-cafe/solstis/land/land-5-3.webp');
+    assert.equal(solstisAssetPath(ref), 'v1798421227/board-game-cafe/solstis/land/land-5-3.webp');
+    assert.match(
+      solstisCloudinaryUrl(ref),
+      /\/v1798421227\/board-game-cafe\/solstis\/land\/land-5-3\.webp$/,
+    );
+  });
+
   it('has four achievement cosmetic refs', () => {
     assert.equal(Object.keys(SOLSTIS_ACHIEVEMENT_ASSETS).length, 4);
     assert.equal(SOLSTIS_ACHIEVEMENT_ASSETS.icon, 'v1798421243/solstis-icon.png');

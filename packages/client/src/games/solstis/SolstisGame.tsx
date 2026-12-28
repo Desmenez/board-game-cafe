@@ -3,6 +3,8 @@ import {
   SOLSTIS_SPIRIT_DEFS,
   SOLSTIS_TITLE,
   landMatchesDisplay,
+  solstisHandSelectMode,
+  solstisUnmatchedHandPrompt,
   type SolstisAction,
   type SolstisLandTileId,
   type SolstisPlayerView,
@@ -141,12 +143,16 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
     ),
   }));
 
+  const handMode = solstisHandSelectMode(view.phase, view.pending);
+  const deerHandActive = handMode === 'deer_play';
+
   const onHandSelect = (tileId: string) => {
-    if (!awaitingMe || view.phase !== 'turn') return;
-    if (view.pending?.kind === 'spirit_effect' && view.pending.effect.type === 'deer') {
+    if (!awaitingMe) return;
+    if (handMode === 'deer_play') {
       send({ type: 'deer_play', tileId: tileId as SolstisLandTileId });
       return;
     }
+    if (handMode !== 'select') return;
     setSelectedHand((cur) => (cur === tileId ? null : tileId));
   };
 
@@ -158,11 +164,11 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
   const prompt = (() => {
     if (!awaitingMe) return null;
     if (view.phase === 'turn') {
-      return selectedHand
-        ? eligibleForSelected.size > 0
-          ? 'มีกระเบื้องที่จับได้ — กด «เล่น» แล้วเลือกจากแถวแสดง'
-          : 'จับคู่ไม่ได้ — กด «เล่น» เพื่อใช้โอกาสที่สอง'
-        : 'เลือกกระเบื้องจากมือ';
+      if (!selectedHand) return 'เลือกกระเบื้องจากมือ';
+      if (eligibleForSelected.size > 0) {
+        return 'มีกระเบื้องที่จับได้ — กด «เล่น» แล้วเลือกจากแถวแสดง';
+      }
+      return solstisUnmatchedHandPrompt(view.landDrawCount);
     }
     if (view.pending?.kind === 'capture') return 'เลือกกระเบื้องหน้าขึ้นจากแถวแสดงเพื่อจับ';
     if (view.pending?.kind === 'place_rainbow') return 'คลิกช่องว่างที่ไฮไลต์เพื่อวางสายรุ้ง';
@@ -238,9 +244,11 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
           {prompt}
           {view.phase === 'turn' && awaitingMe && selectedHand ? (
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button type="button" size="sm" onClick={playSelected}>
-                เล่น {solstisLandLabel(selectedHand as SolstisLandTileId)}
-              </Button>
+              {eligibleForSelected.size > 0 || view.landDrawCount > 0 ? (
+                <Button type="button" size="sm" onClick={playSelected}>
+                  เล่น {solstisLandLabel(selectedHand as SolstisLandTileId)}
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 size="sm"
@@ -541,11 +549,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
           selectedIds={selectedHand ? [selectedHand] : []}
           onSelectToggle={(id) => onHandSelect(id)}
           disabledCardIds={
-            awaitingMe &&
-            (view.phase === 'turn' ||
-              (view.pending?.kind === 'spirit_effect' && view.pending.effect.type === 'deer'))
-              ? []
-              : view.you.hand
+            awaitingMe && (view.phase === 'turn' || deerHandActive) ? [] : view.you.hand
           }
           getPreview={(c) => ({
             src: solstisLandUrl(c),

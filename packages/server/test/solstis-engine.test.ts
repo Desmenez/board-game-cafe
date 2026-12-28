@@ -10,6 +10,8 @@ import {
   parseLandTileId,
   positionKey,
   scoreSolstisPlayer,
+  solstisHandSelectMode,
+  solstisUnmatchedHandPrompt,
   type Player,
   type SolstisAction,
   type SolstisLandTileId,
@@ -347,6 +349,11 @@ describe('Solstis — spirit effects', () => {
     const next = act(state, pid, { type: 'place_spirit', squareKey: openKey });
     assert.equal(next.phase, 'spirit_effect');
     assert.equal(next.deerDrawBonus, true);
+    // UI must treat hand clicks as deer_play while phase is spirit_effect (not only turn).
+    assert.equal(solstisHandSelectMode(next.phase, next.pending), 'deer_play');
+    const pv = view(next, pid);
+    assert.equal(pv.canAct, true);
+    assert.equal(solstisHandSelectMode(pv.phase, pv.pending), 'deer_play');
     const after = act(next, pid, { type: 'deer_play', tileId: 'land-4-5' });
     assert.ok(after.seats[pid]!.panorama[positionKey(4, 5)]);
   });
@@ -363,12 +370,15 @@ describe('Solstis — spirit effects', () => {
 
   it('eagle places a random land from the pile', () => {
     const { state, pid, openKey } = withSpiritReady('eagle');
+    // Seed a free tile (not already on the withSpiritReady panorama).
+    state.landDrawPile = ['land-4-5', 'land-4-6', ...state.landDrawPile];
     const pileBefore = state.landDrawPile.length;
     const panBefore = Object.keys(state.seats[pid]!.panorama).length;
     const next = act(state, pid, { type: 'place_spirit', squareKey: openKey });
     // Eagle places one from pile; end-of-turn also draws one into hand.
     assert.equal(next.landDrawPile.length, pileBefore - 2);
     assert.ok(Object.keys(next.seats[pid]!.panorama).length >= panBefore + 1);
+    assert.equal(next.seats[pid]!.panorama[positionKey(4, 5)]?.kind, 'land');
   });
 
   it('beetle takes any face-up display tile and flips underneath', () => {
@@ -401,6 +411,19 @@ describe('Solstis — spirit effects', () => {
     // After finishTurn with marmot, same player still active.
     assert.equal(next.playerOrder[next.currentPlayerIndex], pid);
     assert.equal(next.phase, 'turn');
+  });
+
+  it('marmot extra turn ends the game when neither player can match', () => {
+    const { state, pid, openKey } = withSpiritReady('marmot');
+    const opp = state.playerOrder.find((id) => id !== pid)!;
+    // Empty pile + no capturable hand tiles for either seat after the extra turn starts.
+    state.landDrawPile = [];
+    state.display = [{ faceDown: null, faceUp: 'land-6-10' }];
+    state.seats[pid]!.hand = ['land-1-4'];
+    state.seats[opp]!.hand = ['land-1-5'];
+    const next = act(state, pid, { type: 'place_spirit', squareKey: openKey });
+    assert.equal(next.phase, 'game_over');
+    assert.ok(next.scores);
   });
 
   it('blue spirits place without immediate effect', () => {
@@ -542,6 +565,62 @@ describe('Solstis — evil spirit & end game', () => {
     const bee = score.spiritBonuses.find((b) => b.spiritId === 'bumblebee');
     // Remaining brown: none if marmot covered and butterfly/bumblebee are blue.
     assert.equal(bee?.points ?? 0, 0);
+  });
+
+  it('squirrel end-game lets the player place displaced rainbows before scoring', () => {
+    const state = solstisGame.setup(mockPlayers()) as SolstisState;
+    const pid = state.playerOrder[0]!;
+    const opp = state.playerOrder[1]!;
+    const seat = state.seats[pid]!;
+    seat.placedSpirits = [{ spiritId: 'squirrel', squareKey: 'sq-5-1' }];
+    seat.panorama = {
+      [positionKey(5, 1)]: { kind: 'land', tileId: 'land-5-1' },
+      [positionKey(5, 2)]: { kind: 'land', tileId: 'land-5-2' },
+      [positionKey(6, 1)]: { kind: 'land', tileId: 'land-6-1' },
+      [positionKey(6, 2)]: { kind: 'land', tileId: 'land-6-2' },
+      // Free rainbow that squirrel hand tile will displace.
+      [positionKey(4, 5)]: { kind: 'rainbow' },
+      [positionKey(4, 4)]: { kind: 'land', tileId: 'land-4-4' },
+    };
+    seat.hand = ['land-4-5'];
+    state.seats[opp]!.hand = ['land-1-4'];
+    state.seats[opp]!.panorama = {
+      [positionKey(6, 5)]: { kind: 'land', tileId: 'land-6-5' },
+    };
+    state.landDrawPile = [];
+    state.display = [{ faceDown: null, faceUp: 'land-6-10' }];
+    state.phase = 'turn';
+    state.currentPlayerIndex = state.playerOrder.indexOf(pid);
+    state.consecutiveSkips = 0;
+    state.evilHolderId = null;
+
+    // Neither can capture → first skip triggers end-game (opponent also cannot).
+    let next = act(state, pid, { type: 'skip_turn' });
+    assert.equal(next.phase, 'place_rainbow');
+    assert.ok(next.pending?.kind === 'place_rainbow');
+    if (next.pending?.kind === 'place_rainbow') {
+      assert.equal(next.pending.playerId, pid);
+      assert.equal(next.pending.reason, 'relocate');
+      assert.equal(next.pending.resume.type, 'end_game_scoring');
+      assert.equal(next.pending.remaining, 1);
+    }
+    assert.equal(next.seats[pid]!.panorama[positionKey(4, 5)]?.kind, 'land');
+    assert.equal(next.seats[pid]!.hand.length, 0);
+
+    const spots = solstisTestUtils.validRainbowPositions(next.seats[pid]!);
+    assert.ok(spots.length > 0);
+    const chosen = spots.find((p) => p.row === 5 && p.column === 5) ?? spots[0]!;
+    next = act(next, pid, { type: 'place_rainbow', row: chosen.row, column: chosen.column });
+    assert.equal(next.phase, 'game_over');
+    assert.equal(
+      next.seats[pid]!.panorama[positionKey(chosen.row, chosen.column)]?.kind,
+      'rainbow',
+    );
+  });
+
+  it('empty-pile unmatched hand prompt does not mention second chance', () => {
+    assert.match(solstisUnmatchedHandPrompt(3), /โอกาสที่สอง/);
+    assert.doesNotMatch(solstisUnmatchedHandPrompt(0), /โอกาสที่สอง/);
   });
 });
 
