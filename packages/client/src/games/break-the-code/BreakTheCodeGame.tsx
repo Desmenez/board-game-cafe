@@ -4,38 +4,30 @@ import {
   btcQuestionById,
   type BreakTheCodeAction,
   type BreakTheCodePlayerView,
-  type BtcTile,
 } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
 import { PlayerIdentity } from '../../components/player-avatar';
-import { PLAYER_HAND_DOCK_RESERVE_PX, PlayerHand } from '../../components/player-hand';
 import { PlayerStatusRail } from '../../components/player-status';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import {
-  BTC_COLOR_LABEL_TH,
   BTC_PHASE_LABEL,
   BTC_TITLE_TH,
   btcGuideUrl,
   btcImgOnError,
   btcQuestionBackUrl,
-  btcScreenUrl,
   btcTileBackUrl,
-  btcTileUrl,
 } from './art';
 import { DEFAULT_BREAK_THE_CODE_LAYOUT } from './boardLayout';
 import { BtcCipherTile } from './components/BtcCipherTile';
 import { BtcGuessModal } from './components/BtcGuessModal';
 import { BtcNotepad } from './components/BtcNotepad';
+import { BtcPlayerScreen } from './components/BtcPlayerScreen';
 import { BtcQuestionCard } from './components/BtcQuestionCard';
 import { buildBtcRosterSeats } from './components/btcRosterSeats';
-import {
-  BTC_QUESTION_BACK_DATA_URL,
-  BTC_TILE_BACK_DATA_URL,
-  btcTilePlaceholderDataUrl,
-} from './placeholders';
+import { BTC_QUESTION_BACK_DATA_URL, BTC_TILE_BACK_DATA_URL } from './placeholders';
 
 import { useBreakTheCodeMotion } from './useBreakTheCodeMotion';
 
@@ -90,7 +82,7 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
   };
 
   return (
-    <GameShell className="btc-page" style={{ paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX }}>
+    <GameShell className="btc-page min-w-0 overflow-x-hidden">
       <GamePlayHeader
         title={BREAK_THE_CODE_TITLE}
         subtitle={
@@ -145,21 +137,13 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
         </div>
       ) : null}
 
-      {btcScreenUrl() ? (
-        <div className="mb-1 overflow-hidden rounded-lg border border-[var(--border-subtle)]">
-          <img
-            src={btcScreenUrl()}
-            alt="ฉากกั้นผู้เล่น a–e"
-            className="w-full object-contain"
-            style={{ maxHeight: layout.screenHeight }}
-            draggable={false}
-          />
-        </div>
-      ) : null}
+      <div className="mb-3 min-w-0 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-black/30 p-1 sm:p-2">
+        <BtcPlayerScreen layout={layout} tiles={view.myTiles} columns={view.columns} />
+      </div>
 
-      <div className="grid gap-3 lg:grid-cols-[1fr_min(22rem,100%)]">
-        <section className="card space-y-3">
-          <div className="flex items-center justify-between gap-2">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_min(22rem,100%)]">
+        <section className="card min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">คำถามบนโต๊ะ</h2>
             <span className="inline-flex items-center gap-2 text-xs text-[var(--text-muted)]">
               {view.drawPileCount > 0 ? (
@@ -178,7 +162,10 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
               )}
             </span>
           </div>
-          <div className="flex flex-wrap justify-center" style={{ gap: layout.questionGap }}>
+          <div
+            className="grid min-w-0 grid-cols-2 justify-items-center sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            style={{ gap: layout.questionGap }}
+          >
             {view.faceUpQuestions.map((qid) => (
               <BtcQuestionCard
                 key={qid}
@@ -400,29 +387,6 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
           </div>
         </section>
       ) : null}
-
-      <PlayerHand
-        cards={view.myTiles}
-        getCardId={(c: BtcTile) => c.id}
-        dragMode="none"
-        dockPeek
-        getPreview={(card) => ({
-          src: btcTileUrl(card),
-          alt: `${BTC_COLOR_LABEL_TH[card.color]} ${card.value}`,
-          caption: `${BTC_COLOR_LABEL_TH[card.color]} ${card.value}`,
-        })}
-        renderCard={({ card }) => (
-          <img
-            src={btcTileUrl(card)}
-            alt={`${BTC_COLOR_LABEL_TH[card.color]} ${card.value}`}
-            className="h-full w-auto rounded-md object-contain"
-            draggable={false}
-            onError={(e) => btcImgOnError(e, btcTilePlaceholderDataUrl(card.color, card.value))}
-          />
-        )}
-        aria-label={`กระเบื้องของคุณ (${view.myTiles.length} ใบ)`}
-        className="btc-player-hand-dock"
-      />
 
       <BtcGuessModal
         open={guessOpen}

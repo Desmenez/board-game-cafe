@@ -31,27 +31,30 @@ export function BtcQuestionCard({
 }: Props) {
   const def = btcQuestionById(questionId);
   const text = def?.textTh ?? `คำถาม #${questionId}`;
+  const interactive = Boolean(onClick) && !disabled;
 
   return (
     <button
       type="button"
-      disabled={disabled || !onClick}
-      onClick={onClick}
+      // Avoid native :disabled opacity — text must stay readable off-turn.
+      disabled={false}
+      onClick={interactive ? onClick : undefined}
       className={cn(
-        'btc-question-card relative shrink-0 overflow-hidden rounded-lg border text-left transition',
+        'btc-question-card relative min-w-0 w-full overflow-hidden rounded-lg border text-left transition',
+        'max-w-[17rem] justify-self-center',
+        compact && '!w-[7.5rem] max-w-[9rem]',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]',
+        'disabled:opacity-100',
         selected ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]/50' : 'border-[#7a9a5a]/70',
-        disabled ? 'opacity-60' : onClick ? 'hover:-translate-y-0.5 hover:shadow-md' : '',
+        interactive ? 'hover:-translate-y-0.5 hover:shadow-md cursor-pointer' : 'cursor-default',
         className,
       )}
       style={{
-        width: compact ? '7.5rem' : `${layout.questionCardWidth}%`,
-        minWidth: compact ? '7rem' : '8.5rem',
-        maxWidth: compact ? '9rem' : '14rem',
         aspectRatio: BREAK_THE_CODE_QUESTION_CARD_ASPECT,
         backgroundColor: '#E7F0D4',
       }}
       aria-label={`คำถาม ${questionId}${choice != null ? ` เลข ${choice}` : ''}`}
+      aria-disabled={!interactive}
     >
       <img
         src={btcQuestionFrontUrl()}
@@ -61,25 +64,25 @@ export function BtcQuestionCard({
         aria-hidden
         onError={(e) => btcImgOnError(e, BTC_QUESTION_BLANK_DATA_URL)}
       />
-      {/* Upper half only — keep clear of the gear divider near the bottom. */}
+      {/* Upper zone above gear — keep text readable even when the card is not actionable. */}
       <div
         className="absolute inset-x-0 top-0 flex items-start justify-center"
         style={{
           height: `${layout.questionTextHeightPct}%`,
           paddingTop: `${layout.questionTextPad}%`,
-          paddingLeft: `${layout.questionTextPad}%`,
-          paddingRight: `${layout.questionTextPad}%`,
+          paddingLeft: `${Math.max(3, layout.questionTextPad - 1)}%`,
+          paddingRight: `${Math.max(3, layout.questionTextPad - 1)}%`,
         }}
       >
         <p
           className={cn(
-            'm-0 text-center font-bold leading-[1.15]',
-            compact ? 'text-[0.58rem] sm:text-[0.62rem]' : 'text-[0.7rem] sm:text-[0.78rem]',
+            'm-0 text-center font-bold leading-[1.25] whitespace-pre-line text-pretty',
+            compact ? 'text-[0.58rem] sm:text-[0.62rem]' : 'text-[0.75rem] sm:text-[0.85rem]',
           )}
           style={{
             color: '#1C6E30',
             maxWidth: `${layout.questionTextMaxWidthPct}%`,
-            fontSize: compact ? undefined : `clamp(0.65rem, ${layout.questionFontVw}vw, 0.95rem)`,
+            fontSize: compact ? undefined : `clamp(0.72rem, ${layout.questionFontVw}vw, 1.08rem)`,
           }}
         >
           {text}

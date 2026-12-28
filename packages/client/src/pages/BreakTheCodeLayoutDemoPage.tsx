@@ -1,33 +1,41 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BTC_QUESTIONS, type BtcTile } from 'shared';
 import { Button, Slider } from '../components/ui';
-import {
-  btcGuideUrl,
-  btcQuestionBackUrl,
-  btcQuestionFrontUrl,
-  btcScreenUrl,
-  btcTileUrlByParts,
-} from '../games/break-the-code/art';
+import { btcQuestionBackUrl, btcQuestionFrontUrl } from '../games/break-the-code/art';
+import { BtcPlayerScreen } from '../games/break-the-code/components/BtcPlayerScreen';
 import { BtcQuestionCard } from '../games/break-the-code/components/BtcQuestionCard';
 import {
   DEFAULT_BREAK_THE_CODE_LAYOUT,
   type BreakTheCodeBoardLayout,
 } from '../games/break-the-code/boardLayout';
 
-type ScalarField = keyof BreakTheCodeBoardLayout;
+type ScalarField = Exclude<keyof BreakTheCodeBoardLayout, 'tileSlotCenters5' | 'tileSlotCenters4'>;
 
 const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> = [
-  { id: 'questionCardWidth', label: 'Question card width %', min: 12, max: 28 },
-  { id: 'questionTextHeightPct', label: 'Text zone height %', min: 35, max: 55 },
-  { id: 'questionTextPad', label: 'Question text pad %', min: 4, max: 14 },
-  { id: 'questionTextMaxWidthPct', label: 'Text max width %', min: 60, max: 90 },
-  { id: 'questionFontVw', label: 'Font vw', min: 0.7, max: 2 },
+  { id: 'questionCardWidth', label: 'Question card width %', min: 14, max: 32 },
+  { id: 'questionTextHeightPct', label: 'Text zone height %', min: 40, max: 62 },
+  { id: 'questionTextPad', label: 'Question text pad %', min: 3, max: 12 },
+  { id: 'questionTextMaxWidthPct', label: 'Text max width %', min: 70, max: 94 },
+  { id: 'questionFontVw', label: 'Font vw', min: 0.8, max: 2.2 },
   { id: 'tileWidth', label: 'Tile width hint', min: 6, max: 18 },
   { id: 'questionGap', label: 'Question gap px', min: 2, max: 20 },
   { id: 'tileGap', label: 'Tile gap px', min: 2, max: 16 },
   { id: 'notepadCell', label: 'Notepad cell px', min: 24, max: 48 },
-  { id: 'screenHeight', label: 'Screen max height px', min: 40, max: 120 },
+  { id: 'tileSlotTopPct', label: 'Tile slot top %', min: 35, max: 70 },
+  { id: 'tileSlotWidthPct', label: 'Tile slot width %', min: 3.5, max: 8 },
+  { id: 'tileSlotHeightPct', label: 'Tile slot height %', min: 40, max: 90 },
 ];
+
+const DEMO_TILES: readonly BtcTile[] = [
+  { id: 'demo-a', color: 'black', value: 0 },
+  { id: 'demo-b', color: 'white', value: 3 },
+  { id: 'demo-c', color: 'green', value: 5 },
+  { id: 'demo-d', color: 'white', value: 9 },
+  { id: 'demo-e', color: 'black', value: 7 },
+];
+
+const DEMO_COLUMNS = ['a', 'b', 'c', 'd', 'e'] as const;
 
 function round(value: number): number {
   return Math.round(value * 10) / 10;
@@ -39,6 +47,7 @@ export function BreakTheCodeLayoutDemoPage() {
   );
   const [target, setTarget] = useState<ScalarField>('questionTextHeightPct');
   const [copied, setCopied] = useState(false);
+  const [disabledPreview, setDisabledPreview] = useState(true);
   const activeTarget = useMemo(() => TARGETS.find((t) => t.id === target) ?? TARGETS[0]!, [target]);
 
   const updateScalar = useCallback(
@@ -55,69 +64,59 @@ export function BreakTheCodeLayoutDemoPage() {
   };
 
   return (
-    <div className="page app-night-page btc-demo min-h-dvh p-4 text-[var(--text-1)]">
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+    <div className="page app-night-page btc-demo min-h-dvh w-full max-w-[100vw] overflow-x-hidden p-3 sm:p-4 text-[var(--text-1)]">
+      <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
         <Link to="/" className="text-sm underline">
           ← Home
         </Link>
-        <h1 className="font-display text-xl font-bold">Break the Code layout lab</h1>
+        <h1 className="font-display text-lg font-bold sm:text-xl">Break the Code layout lab</h1>
         <span className="text-xs text-[var(--text-muted)]">/dev/break-the-code-layout</span>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-        <div className="space-y-4">
-          {btcScreenUrl() ? (
-            <img
-              src={btcScreenUrl()}
-              alt="screen"
-              className="w-full rounded-lg border border-[var(--border-1)] object-contain"
-              style={{ maxHeight: layout.screenHeight }}
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,280px)]">
+        <div className="min-w-0 space-y-4">
+          <div className="overflow-hidden rounded-lg border border-[var(--border-1)] bg-black/40 p-1 sm:p-2">
+            <BtcPlayerScreen
+              layout={layout}
+              tiles={DEMO_TILES}
+              columns={DEMO_COLUMNS}
+              showEmptySlots
             />
-          ) : null}
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">All 21 question cards</h2>
+            <label className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+              <input
+                type="checkbox"
+                checked={disabledPreview}
+                onChange={(e) => setDisabledPreview(e.target.checked)}
+              />
+              Preview disabled (not your turn)
+            </label>
+          </div>
 
           <div
-            className="flex flex-wrap justify-center rounded-xl border border-[var(--border-1)] bg-[linear-gradient(160deg,#1a2332_0%,#2c3e50_45%,#0f1720_100%)] p-4"
+            className="grid min-w-0 grid-cols-2 justify-items-center rounded-xl border border-[var(--border-1)] bg-[linear-gradient(160deg,#1a2332_0%,#2c3e50_45%,#0f1720_100%)] p-3 sm:grid-cols-3 sm:p-4 md:grid-cols-4"
             style={{ gap: layout.questionGap }}
           >
-            {[1, 7, 12, 17, 19, 21].map((id) => (
-              <BtcQuestionCard key={id} questionId={id} layout={layout} />
+            {BTC_QUESTIONS.map((q) => (
+              <BtcQuestionCard
+                key={q.id}
+                questionId={q.id}
+                layout={layout}
+                disabled={disabledPreview}
+                onClick={disabledPreview ? undefined : () => undefined}
+              />
             ))}
             <img
               src={btcQuestionBackUrl()}
               alt="question back"
-              className="rounded-lg shadow"
+              className="w-full max-w-[17rem] rounded-lg shadow"
               style={{
-                width: `${layout.questionCardWidth}%`,
-                minWidth: '8.5rem',
-                maxWidth: '14rem',
                 aspectRatio: '1039 / 744',
                 objectFit: 'cover',
               }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-end gap-2 rounded-xl border border-[var(--border-1)] bg-[var(--bg-elevated)] p-3">
-            {(
-              [
-                ['black', 0],
-                ['white', 3],
-                ['green', 5],
-                ['white', 9],
-              ] as const
-            ).map(([color, value], i) => (
-              <img
-                key={i}
-                src={btcTileUrlByParts(color, value)}
-                alt=""
-                className="rounded-md object-contain shadow"
-                style={{ width: `${layout.tileWidth}%`, maxWidth: '4rem', minWidth: '2.5rem' }}
-              />
-            ))}
-            <img
-              src={btcGuideUrl('slot-placeholder')}
-              alt="slot"
-              className="rounded-md object-contain opacity-90"
-              style={{ width: `${layout.tileWidth}%`, maxWidth: '4rem', minWidth: '2.5rem' }}
             />
           </div>
 
@@ -128,16 +127,16 @@ export function BreakTheCodeLayoutDemoPage() {
             <img
               src={btcQuestionFrontUrl()}
               alt="question front"
-              className="mx-auto h-36 w-auto rounded-lg border border-[#7a9a5a]/40"
+              className="mx-auto h-36 w-auto max-w-full rounded-lg border border-[#7a9a5a]/40"
             />
           </div>
         </div>
 
-        <aside className="space-y-3 rounded-xl border border-[var(--border-1)] bg-[var(--bg-elevated)] p-3">
+        <aside className="min-w-0 space-y-3 rounded-xl border border-[var(--border-1)] bg-[var(--bg-elevated)] p-3">
           <label className="block text-sm">
             Target
             <select
-              className="mt-1 w-full rounded border bg-[var(--bg-page)] px-2 py-1 text-sm"
+              className="mt-1 w-full max-w-full rounded border bg-[var(--bg-page)] px-2 py-1 text-sm"
               value={target}
               onChange={(e) => setTarget(e.target.value as ScalarField)}
             >
@@ -148,10 +147,10 @@ export function BreakTheCodeLayoutDemoPage() {
               ))}
             </select>
           </label>
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs">
-              <span>{activeTarget.label}</span>
-              <span className="tabular-nums">{layout[target]}</span>
+          <div className="min-w-0 space-y-1">
+            <div className="flex justify-between gap-2 text-xs">
+              <span className="min-w-0 truncate">{activeTarget.label}</span>
+              <span className="shrink-0 tabular-nums">{layout[target]}</span>
             </div>
             <Slider
               min={activeTarget.min}
