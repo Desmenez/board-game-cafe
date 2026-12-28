@@ -33,6 +33,8 @@ import { CastleComboLayoutDemoPage } from './pages/CastleComboLayoutDemoPage';
 import { DiggingForDinosLayoutDemoPage } from './pages/DiggingForDinosLayoutDemoPage';
 import { SolstisLayoutDemoPage } from './pages/SolstisLayoutDemoPage';
 import { SplendorDuelLayoutDemoPage } from './pages/SplendorDuelLayoutDemoPage';
+import { BreakTheCodeLayoutDemoPage } from './pages/BreakTheCodeLayoutDemoPage';
+
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -179,6 +181,10 @@ function App() {
                   <Route
                     path="/dev/splendor-duel-layout"
                     element={<SplendorDuelLayoutDemoPage />}
+                  />
+                  <Route
+                    path="/dev/break-the-code-layout"
+                    element={<BreakTheCodeLayoutDemoPage />}
                   />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>

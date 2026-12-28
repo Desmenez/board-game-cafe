@@ -127,6 +127,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   'digging-for-dinos': 'Digging for Dinos',
   solstis: 'Solstis',
   'splendor-duel': 'Splendor Duel',
+  'break-the-code': 'Break the Code',
 };
 
 export interface NameplateSection {

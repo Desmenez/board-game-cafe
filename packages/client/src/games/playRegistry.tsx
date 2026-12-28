@@ -51,12 +51,15 @@ import type {
   DiggingForDinosPlayerView,
   SolstisPlayerView,
   SplendorDuelPlayerView,
+  BreakTheCodePlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
+import { BreakTheCodeGame } from './break-the-code/BreakTheCodeGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { DiggingForDinosGame } from './digging-for-dinos/DiggingForDinosGame';
 import { SplendorDuelGame } from './splendor-duel/SplendorDuelGame';
+
 import { GoodCrittersGame } from './goodcritters/GoodCrittersGame';
 import { SolstisGame } from './solstis/SolstisGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
@@ -287,6 +290,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   solstis: (ctx) => <SolstisGame {...base(ctx)} gameState={ctx.gameState as SolstisPlayerView} />,
   'splendor-duel': (ctx) => (
     <SplendorDuelGame {...base(ctx)} gameState={ctx.gameState as SplendorDuelPlayerView} />
+  ),
+  'break-the-code': (ctx) => (
+    <BreakTheCodeGame {...base(ctx)} gameState={ctx.gameState as BreakTheCodePlayerView} />
   ),
 };
 

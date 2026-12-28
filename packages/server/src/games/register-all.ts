@@ -51,3 +51,4 @@ import './castle-combo/index.js';
 import './digging-for-dinos/index.js';
 import './solstis/index.js';
 import './splendor-duel/index.js';
+import './break-the-code/index.js';

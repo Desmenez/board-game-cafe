@@ -1,6 +1,7 @@
 import type { GameMeta } from 'shared';
 import { CARCASSONNE_COVER_DATA_URL } from './games/carcassonne/art/carcassonneCoverDataUrl';
 import { GOODCRITTERS_COVER_DATA_URL } from './games/goodcritters/art/goodCrittersCoverDataUrl';
+import { BTC_COVER_DATA_URL } from './games/break-the-code/placeholders';
 import { imageMap } from './imageMap';
 
 /** Local cover overrides — falls back to `game.thumbnail` from API */
@@ -44,11 +45,13 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   'digging-for-dinos': imageMap.diggingForDinos.cover,
   solstis: imageMap.solstis.cover,
   'splendor-duel': imageMap.splendorDuel.cover,
+  'break-the-code': imageMap.breakTheCode.cover || BTC_COVER_DATA_URL,
 };
 
 const COVER_FALLBACK_BY_ID: Record<string, string> = {
   carcassonne: CARCASSONNE_COVER_DATA_URL,
   goodcritters: GOODCRITTERS_COVER_DATA_URL,
+  'break-the-code': BTC_COVER_DATA_URL,
 };
 
 export function getCatalogThumb(game: GameMeta): string {

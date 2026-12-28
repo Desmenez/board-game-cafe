@@ -1,0 +1,28 @@
+/* Compact BTC play surface: leave room for the fixed connection pill (top-center). */
+.btc-page {
+  /* Title sits left; keep a clear band under the centered status-bar pill. */
+  --btc-status-clearance: 2.75rem;
+}
+
+@media (max-width: 639px) {
+  .btc-page.game-shell__content,
+  .game-shell__content.btc-page {
+    padding-top: 0.35rem !important;
+  }
+
+  /* Soften overlap: shrink title so the centered «เชื่อมต่อแล้ว» pill stays clear. */
+  .btc-play-column > header h1 {
+    max-width: calc(100% - var(--btc-status-clearance));
+  }
+}
+
+/*
+ * Wide desktop (≥1440): keep a moderate ~1280 shell. Right padding for the
+ * floating rail lives on `.btc-play-column` via `min-[1440px]:pr-[18.75rem]`
+ * (below 1440 the rail is a top sticky strip — no right gutter).
+ */
+@media (min-width: 1440px) {
+  .game-shell:has(.player-status-rail) .game-shell__content.btc-page {
+    max-width: min(80rem, calc(100vw - 2rem)) !important;
+  }
+}
