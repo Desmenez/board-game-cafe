@@ -2,16 +2,15 @@
 
 export type SplendorDuelBoardLayout = {
   /**
-   * 5×5 token grid region as % of the board-front image.
-   * Measured from board-front.webp (2363×1955) — left panel only; right strip is the privilege reference.
+   * Column / row centers of the printed 5×5 cells, as % of board-front.webp (2363×1955).
+   * Tuned to cream-recess centroids (pitch ≈16% × 19.33%).
    */
-  gridLeft: number;
-  gridTop: number;
-  gridWidth: number;
-  gridHeight: number;
-  /** Gap between cells (% of the grid box, CSS grid gap). */
-  cellGap: number;
-  /** Token chip diameter (% of cell). */
+  colCenters: [number, number, number, number, number];
+  rowCenters: [number, number, number, number, number];
+  /** Hit-target / highlight size as % of the board image (width / height). */
+  cellWidth: number;
+  cellHeight: number;
+  /** Token diameter as % of the cell box. */
   tokenSize: number;
   /** Vertical gap between pyramid levels (px). */
   pyramidGap: number;
@@ -22,11 +21,11 @@ export type SplendorDuelBoardLayout = {
 };
 
 export const DEFAULT_SPLENDOR_DUEL_LAYOUT: SplendorDuelBoardLayout = {
-  gridLeft: 3,
-  gridTop: 2.8,
-  gridWidth: 71.2,
-  gridHeight: 94.2,
-  cellGap: 1.5,
+  // Cream-recess centroids measured on board-front.webp (2363×1955); pitch ≈16×19.33.
+  colCenters: [9.9, 25.9, 42.0, 58.0, 73.9],
+  rowCenters: [11.5, 30.8, 50.0, 69.55, 88.8],
+  cellWidth: 14.2,
+  cellHeight: 17.2,
   tokenSize: 72,
   pyramidGap: 10,
   royalSize: 88,

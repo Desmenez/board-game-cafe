@@ -16,21 +16,34 @@ import {
   type SplendorDuelBoardLayout,
 } from '../games/splendor-duel/boardLayout';
 
-type ScalarField = Exclude<keyof SplendorDuelBoardLayout, 'showBoardArt'>;
+type ScalarField =
+  | 'cellWidth'
+  | 'cellHeight'
+  | 'tokenSize'
+  | 'pyramidGap'
+  | 'royalSize'
+  | 'colShift'
+  | 'rowShift';
 
 const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> = [
-  { id: 'gridLeft', label: 'Grid left %', min: 0, max: 20 },
-  { id: 'gridTop', label: 'Grid top %', min: 0, max: 20 },
-  { id: 'gridWidth', label: 'Grid width %', min: 50, max: 80 },
-  { id: 'gridHeight', label: 'Grid height %', min: 70, max: 100 },
-  { id: 'cellGap', label: 'Cell gap %', min: 0, max: 8 },
-  { id: 'tokenSize', label: 'Token size %', min: 30, max: 95 },
+  { id: 'colShift', label: 'Cols shift %', min: -4, max: 4 },
+  { id: 'rowShift', label: 'Rows shift %', min: -4, max: 4 },
+  { id: 'cellWidth', label: 'Cell width %', min: 10, max: 18 },
+  { id: 'cellHeight', label: 'Cell height %', min: 12, max: 22 },
+  { id: 'tokenSize', label: 'Token size %', min: 40, max: 95 },
   { id: 'pyramidGap', label: 'Pyramid gap', min: 2, max: 20 },
   { id: 'royalSize', label: 'Royal size %', min: 40, max: 120 },
 ];
 
 function round(value: number): number {
-  return Math.round(value * 10) / 10;
+  return Math.round(value * 100) / 100;
+}
+
+function shiftCenters(
+  centers: SplendorDuelBoardLayout['colCenters'],
+  delta: number,
+): SplendorDuelBoardLayout['colCenters'] {
+  return centers.map((v) => round(v + delta)) as SplendorDuelBoardLayout['colCenters'];
 }
 
 const SAMPLE_BOARD: SdBoardCell[][] = (() => {
@@ -78,26 +91,54 @@ export function SplendorDuelLayoutDemoPage() {
   const [layout, setLayout] = useState<SplendorDuelBoardLayout>(() =>
     structuredClone(DEFAULT_SPLENDOR_DUEL_LAYOUT),
   );
+  const [colShift, setColShift] = useState(0);
+  const [rowShift, setRowShift] = useState(0);
   const [target, setTarget] = useState<ScalarField>('tokenSize');
   const [copied, setCopied] = useState(false);
   const [boardSide, setBoardSide] = useState<'front' | 'back'>('front');
+  const [debugCells, setDebugCells] = useState(false);
   const activeTarget = useMemo(() => TARGETS.find((t) => t.id === target) ?? TARGETS[0]!, [target]);
+
+  const liveLayout = useMemo<SplendorDuelBoardLayout>(
+    () => ({
+      ...layout,
+      colCenters: shiftCenters(DEFAULT_SPLENDOR_DUEL_LAYOUT.colCenters, colShift),
+      rowCenters: shiftCenters(DEFAULT_SPLENDOR_DUEL_LAYOUT.rowCenters, rowShift),
+    }),
+    [layout, colShift, rowShift],
+  );
 
   const updateScalar = useCallback(
     (value: number) => {
-      setLayout((prev) => ({ ...prev, [target]: round(value) }));
+      const v = round(value);
+      if (target === 'colShift') {
+        setColShift(v);
+        return;
+      }
+      if (target === 'rowShift') {
+        setRowShift(v);
+        return;
+      }
+      setLayout((prev) => ({ ...prev, [target]: v }));
     },
     [target],
   );
 
+  const sliderValue =
+    target === 'colShift' ? colShift : target === 'rowShift' ? rowShift : layout[target];
+
   const copyJson = async () => {
-    await navigator.clipboard.writeText(JSON.stringify(layout, null, 2));
+    await navigator.clipboard.writeText(JSON.stringify(liveLayout, null, 2));
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   };
 
   return (
-    <div className="page app-night-page sd-demo min-h-dvh p-4 text-[var(--text-1)]">
+    // Inline paddingTop beats `.page { padding-top: 32px }` so the heading clears `.status-bar`.
+    <div
+      className="page app-night-page sd-demo min-h-dvh px-4 pb-8 text-[var(--text-1)]"
+      style={{ paddingTop: '4.25rem' }}
+    >
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <Link to="/" className="text-sm underline">
           ← Home
@@ -109,7 +150,12 @@ export function SplendorDuelLayoutDemoPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
         <div className="space-y-4">
           {boardSide === 'front' ? (
-            <SdBoard board={SAMPLE_BOARD} layout={layout} selectedCells={new Set(['2,2'])} />
+            <SdBoard
+              board={SAMPLE_BOARD}
+              layout={liveLayout}
+              selectedCells={new Set(['2,2'])}
+              debugCells={debugCells}
+            />
           ) : (
             <img
               src={sdBoardImageUrl('back')}
@@ -156,6 +202,14 @@ export function SplendorDuelLayoutDemoPage() {
             />
             Show board art
           </label>
+          <label className="flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={debugCells}
+              onChange={(e) => setDebugCells(e.target.checked)}
+            />
+            Debug cell outlines
+          </label>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -189,13 +243,13 @@ export function SplendorDuelLayoutDemoPage() {
           <div className="space-y-1">
             <div className="flex justify-between text-xs">
               <span>{activeTarget.label}</span>
-              <span className="tabular-nums">{layout[target]}</span>
+              <span className="tabular-nums">{sliderValue}</span>
             </div>
             <Slider
               min={activeTarget.min}
               max={activeTarget.max}
-              step={0.5}
-              value={layout[target]}
+              step={0.05}
+              value={sliderValue}
               onChange={(e) => updateScalar(Number(e.target.value))}
             />
           </div>
@@ -205,7 +259,11 @@ export function SplendorDuelLayoutDemoPage() {
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => setLayout(structuredClone(DEFAULT_SPLENDOR_DUEL_LAYOUT))}
+            onClick={() => {
+              setLayout(structuredClone(DEFAULT_SPLENDOR_DUEL_LAYOUT));
+              setColShift(0);
+              setRowShift(0);
+            }}
           >
             Reset
           </Button>

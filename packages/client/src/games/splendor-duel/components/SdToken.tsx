@@ -6,12 +6,14 @@ import { SD_TOKEN_CHIP_CLASS, sdTokenImageUrl, sdTokenLabel } from '../art';
 type Props = {
   color: SdTokenColor;
   sizeRem?: number;
+  /** Fill parent box (board cells) instead of fixed rem size. */
+  fill?: boolean;
   count?: number;
   className?: string;
   title?: string;
 };
 
-export function SdToken({ color, sizeRem = 2, count, className, title }: Props) {
+export function SdToken({ color, sizeRem = 2, fill = false, count, className, title }: Props) {
   const url = sdTokenImageUrl(color);
   const [artFailed, setArtFailed] = useState(false);
   const showArt = Boolean(url) && !artFailed;
@@ -21,10 +23,15 @@ export function SdToken({ color, sizeRem = 2, count, className, title }: Props) 
     <span
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center rounded-full font-bold shadow-sm',
+        fill && 'h-full w-full',
         !showArt && SD_TOKEN_CHIP_CLASS[color],
         className,
       )}
-      style={{ width: `${sizeRem}rem`, height: `${sizeRem}rem`, fontSize: `${sizeRem * 0.42}rem` }}
+      style={
+        fill
+          ? { fontSize: '0.55em' }
+          : { width: `${sizeRem}rem`, height: `${sizeRem}rem`, fontSize: `${sizeRem * 0.42}rem` }
+      }
       title={label}
       aria-label={count != null ? `${label} ${count}` : label}
     >

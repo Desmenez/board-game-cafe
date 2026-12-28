@@ -360,8 +360,12 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
 
   return (
     <GameShell
-      className="sd-page"
-      style={showHand ? { paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX } : undefined}
+      // Outer `.page` padding clears fixed `.status-bar`; keep content pt modest on mobile.
+      className="sd-page !pt-2 md:!pt-8"
+      style={{
+        paddingTop: '2.75rem',
+        ...(showHand ? { paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX } : {}),
+      }}
     >
       <GamePlayHeader
         title={SPLENDOR_DUEL_TITLE}
