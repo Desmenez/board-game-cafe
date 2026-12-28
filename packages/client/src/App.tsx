@@ -31,6 +31,8 @@ import { GoodCrittersLayoutDemoPage } from './pages/GoodCrittersLayoutDemoPage';
 import { SixNimmtLayoutDemoPage } from './pages/SixNimmtLayoutDemoPage';
 import { CastleComboLayoutDemoPage } from './pages/CastleComboLayoutDemoPage';
 import { DiggingForDinosLayoutDemoPage } from './pages/DiggingForDinosLayoutDemoPage';
+import { BreakTheCodeLayoutDemoPage } from './pages/BreakTheCodeLayoutDemoPage';
+
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -172,6 +174,10 @@ function App() {
                   <Route
                     path="/dev/digging-for-dinos-layout"
                     element={<DiggingForDinosLayoutDemoPage />}
+                  />
+                  <Route
+                    path="/dev/break-the-code-layout"
+                    element={<BreakTheCodeLayoutDemoPage />}
                   />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>

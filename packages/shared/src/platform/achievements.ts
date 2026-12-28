@@ -910,6 +910,14 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798249392/digging-for-dinos-chip.webp',
     plate2: 'v1798249397/digging-for-dinos-plate-2.mp4',
   }),
+  // Media Library folder: board-game-cafe-achievements/break-the-code/
+  // Public ids are top-level `break-the-code-*` (plate-2 is an mp4).
+  ...gameCosmeticTrack('break-the-code', 'Break the Code', 'ยอดนักถอดรหัส', {
+    icon: 'v1798423525/break-the-code-icon.png',
+    plate1: 'v1798423528/break-the-code-plate-1.webp',
+    chip: 'v1798423532/break-the-code-chip.webp',
+    plate2: 'v1798423536/break-the-code-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

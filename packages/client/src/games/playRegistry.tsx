@@ -49,11 +49,14 @@ import type {
   SixNimmtPlayerView,
   CastleComboPlayerView,
   DiggingForDinosPlayerView,
+  BreakTheCodePlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
+import { BreakTheCodeGame } from './break-the-code/BreakTheCodeGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { DiggingForDinosGame } from './digging-for-dinos/DiggingForDinosGame';
+
 import { GoodCrittersGame } from './goodcritters/GoodCrittersGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
@@ -279,6 +282,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   'digging-for-dinos': (ctx) => (
     <DiggingForDinosGame {...base(ctx)} gameState={ctx.gameState as DiggingForDinosPlayerView} />
+  ),
+  'break-the-code': (ctx) => (
+    <BreakTheCodeGame {...base(ctx)} gameState={ctx.gameState as BreakTheCodePlayerView} />
   ),
 };
 

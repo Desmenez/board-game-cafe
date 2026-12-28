@@ -87,7 +87,17 @@ import {
   DIGGING_FOR_DINOS_CLOUD_FOLDER,
   DIGGING_FOR_DINOS_COVER_VERSION,
   dfdEraTilePrototypes,
+  BREAK_THE_CODE_CLOUD_FOLDER,
+  BREAK_THE_CODE_COVER_VERSION,
+  BREAK_THE_CODE_GUIDE_VERSIONS,
+  BREAK_THE_CODE_NOTEPAD_VERSION,
+  BREAK_THE_CODE_QUESTION_BACK_VERSION,
+  BREAK_THE_CODE_QUESTION_FRONT_VERSION,
+  BREAK_THE_CODE_REFERENCE_GUIDE_VERSION,
+  BREAK_THE_CODE_SCREEN_VERSION,
+  BREAK_THE_CODE_TILE_VERSIONS,
 } from 'shared';
+
 import type { CamelUpColor } from 'shared';
 import {
   SPLENDOR_COVER_PUBLIC_ID,
@@ -1860,6 +1870,41 @@ export const imageMap = {
       tokens,
       badges,
       icons,
+    };
+  })(),
+
+  /**
+   * Break the Code — 40 game images from game-assets-for-dev.json.
+   * Achievement cosmetics are intentionally omitted (follow-up).
+   * CSS/SVG placeholders are onError fallbacks only (see art.ts).
+   */
+  breakTheCode: (() => {
+    const base = BREAK_THE_CODE_CLOUD_FOLDER;
+    const path = (version: number, relative: string) =>
+      cloudinaryImage(`v${version}/${base}/${relative}`);
+    const tiles: Record<string, string> = {};
+    for (const [key, version] of Object.entries(BREAK_THE_CODE_TILE_VERSIONS)) {
+      if (key === 'tile-back') continue;
+      tiles[key] = path(version, `tiles/${key}`);
+    }
+    // Both physical green 5s share the same art key / URL.
+    tiles['green-5'] = path(BREAK_THE_CODE_TILE_VERSIONS['green-5'], 'tiles/green-5');
+
+    const guide: Record<string, string> = {};
+    for (const [key, version] of Object.entries(BREAK_THE_CODE_GUIDE_VERSIONS)) {
+      guide[key] = path(version, `guide/${key}`);
+    }
+
+    return {
+      cover: path(BREAK_THE_CODE_COVER_VERSION, 'cover'),
+      questionFront: path(BREAK_THE_CODE_QUESTION_FRONT_VERSION, 'questions/question-card-front'),
+      questionBack: path(BREAK_THE_CODE_QUESTION_BACK_VERSION, 'questions/question-card-back'),
+      tileBack: path(BREAK_THE_CODE_TILE_VERSIONS['tile-back'], 'tiles/tile-back'),
+      screen: path(BREAK_THE_CODE_SCREEN_VERSION, 'screens/screen'),
+      notepad: path(BREAK_THE_CODE_NOTEPAD_VERSION, 'notepad/notepad'),
+      referenceGuide: path(BREAK_THE_CODE_REFERENCE_GUIDE_VERSION, 'reference/screen-layout-guide'),
+      tiles,
+      guide,
     };
   })(),
 } as const;
