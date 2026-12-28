@@ -46,9 +46,12 @@ export function buildBtcRosterSeats(view: BreakTheCodePlayerView, myId: string):
         </span>
       ),
       compact: (
-        <span className="tabular-nums">
-          {seat.guessStatus === 'correct' ? '✓' : seat.guessStatus === 'incorrect' ? '✗' : '·'}
-          {seat.tileCount}
+        <span className="tabular-nums whitespace-nowrap">
+          {seat.guessStatus === 'correct'
+            ? `✓ ${seat.tileCount} ใบ`
+            : seat.guessStatus === 'incorrect'
+              ? `✗ ${seat.tileCount} ใบ`
+              : `${seat.tileCount} ใบ`}
         </span>
       ),
     };

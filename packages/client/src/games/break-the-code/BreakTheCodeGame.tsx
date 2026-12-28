@@ -163,7 +163,7 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
             </span>
           </div>
           <div
-            className="grid min-w-0 grid-cols-2 justify-items-center sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            className="grid min-w-0 grid-cols-2 justify-items-center sm:grid-cols-2 lg:grid-cols-3"
             style={{ gap: layout.questionGap }}
           >
             {view.faceUpQuestions.map((qid) => (

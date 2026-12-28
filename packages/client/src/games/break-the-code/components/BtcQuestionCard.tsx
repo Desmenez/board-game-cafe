@@ -16,8 +16,8 @@ type Props = {
 };
 
 /**
- * Face-up question: blank light-green front + HTML Thai text in the upper half
- * (above the gear divider). Choice number is a separate UI control, not on-card.
+ * Face-up question: blank light-green front + HTML Thai text in the upper zone
+ * (clipped above the gear divider ~75% down the card).
  */
 export function BtcQuestionCard({
   questionId,
@@ -32,6 +32,7 @@ export function BtcQuestionCard({
   const def = btcQuestionById(questionId);
   const text = def?.textTh ?? `คำถาม #${questionId}`;
   const interactive = Boolean(onClick) && !disabled;
+  const textHeight = Math.min(layout.questionTextHeightPct, 70);
 
   return (
     <button
@@ -41,7 +42,7 @@ export function BtcQuestionCard({
       onClick={interactive ? onClick : undefined}
       className={cn(
         'btc-question-card relative min-w-0 w-full overflow-hidden rounded-lg border text-left transition',
-        'max-w-[17rem] justify-self-center',
+        '[container-type:inline-size] max-w-[22rem] justify-self-center',
         compact && '!w-[7.5rem] max-w-[9rem]',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]',
         'disabled:opacity-100',
@@ -64,25 +65,26 @@ export function BtcQuestionCard({
         aria-hidden
         onError={(e) => btcImgOnError(e, BTC_QUESTION_BLANK_DATA_URL)}
       />
-      {/* Upper zone above gear — keep text readable even when the card is not actionable. */}
+      {/* Clip text so wrapped lines never spill into the gear (~75%+). */}
       <div
-        className="absolute inset-x-0 top-0 flex items-start justify-center"
+        className="absolute inset-x-0 top-0 flex items-start justify-center overflow-hidden"
         style={{
-          height: `${layout.questionTextHeightPct}%`,
+          height: `${textHeight}%`,
           paddingTop: `${layout.questionTextPad}%`,
+          paddingBottom: '2%',
           paddingLeft: `${Math.max(3, layout.questionTextPad - 1)}%`,
           paddingRight: `${Math.max(3, layout.questionTextPad - 1)}%`,
         }}
       >
         <p
           className={cn(
-            'm-0 text-center font-bold leading-[1.25] whitespace-pre-line text-pretty',
-            compact ? 'text-[0.58rem] sm:text-[0.62rem]' : 'text-[0.75rem] sm:text-[0.85rem]',
+            'm-0 max-h-full text-center font-bold leading-[1.2] whitespace-pre-line text-pretty',
+            compact && 'text-[0.58rem] sm:text-[0.62rem]',
           )}
           style={{
             color: '#1C6E30',
             maxWidth: `${layout.questionTextMaxWidthPct}%`,
-            fontSize: compact ? undefined : `clamp(0.72rem, ${layout.questionFontVw}vw, 1.08rem)`,
+            fontSize: compact ? undefined : `clamp(0.7rem, ${layout.questionFontCqi}cqi, 1.05rem)`,
           }}
         >
           {text}

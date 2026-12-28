@@ -1,14 +1,17 @@
 export type BreakTheCodeBoardLayout = {
-  /** Question card width as % of market row (desktop). */
+  /** Question card width hint (lab / Copy JSON). Grid cells own layout width. */
   questionCardWidth: number;
-  /** How tall the HTML text zone is (% of card height) — upper half above gear. */
+  /**
+   * How tall the HTML text zone is (% of card height).
+   * Gear divider starts ~75% down the blank front — keep this below that.
+   */
   questionTextHeightPct: number;
   /** Horizontal / top padding for question text (% of card). */
   questionTextPad: number;
   /** Max width of question text block (% of card). */
   questionTextMaxWidthPct: number;
-  /** Font size hint via vw for responsive Thai text. */
-  questionFontVw: number;
+  /** Font size via container-query inline size (cqi). */
+  questionFontCqi: number;
   /** Cipher tile width hint (%). */
   tileWidth: number;
   /** Gap between face-up questions (px). */
@@ -24,28 +27,31 @@ export type BreakTheCodeBoardLayout = {
   tileSlotCenters5: readonly [number, number, number, number, number];
   /** a–d wells when the seat has four tiles. */
   tileSlotCenters4: readonly [number, number, number, number];
-  /** Vertical center of tile overlays (% of screen box). */
+  /** Vertical center of desktop overlay tiles (% of screen) — below printed letters. */
   tileSlotTopPct: number;
-  /** Tile overlay width (% of screen box width). */
+  /** Desktop overlay tile width (% of screen box width). */
   tileSlotWidthPct: number;
-  /** Tile overlay height (% of screen box height). */
+  /** Desktop overlay tile height (% of screen box height). */
   tileSlotHeightPct: number;
+  /** Printed letter badge top (% of screen) — kept clear of overlay tiles. */
+  letterLabelTopPct: number;
 };
 
 export const DEFAULT_BREAK_THE_CODE_LAYOUT: BreakTheCodeBoardLayout = {
-  questionCardWidth: 24,
-  questionTextHeightPct: 56,
-  questionTextPad: 4.5,
-  questionTextMaxWidthPct: 90,
-  questionFontVw: 1.45,
+  questionCardWidth: 28,
+  questionTextHeightPct: 68,
+  questionTextPad: 4,
+  questionTextMaxWidthPct: 92,
+  questionFontCqi: 5.2,
   tileWidth: 11,
-  questionGap: 10,
-  tileGap: 6,
+  questionGap: 12,
+  tileGap: 8,
   notepadCell: 36,
-  // Tuned so overlays sit on printed a–e wells (screen.webp 1812×444).
   tileSlotCenters5: [34.0, 40.5, 47.0, 53.5, 60.0],
   tileSlotCenters4: [34.0, 40.5, 47.0, 53.5],
-  tileSlotTopPct: 50,
-  tileSlotWidthPct: 5.6,
-  tileSlotHeightPct: 38,
+  // Letters sit mid-column (~50%); seat tiles lower so printed a–e stay clear.
+  tileSlotTopPct: 80,
+  tileSlotWidthPct: 5.2,
+  tileSlotHeightPct: 24,
+  letterLabelTopPct: 40,
 };

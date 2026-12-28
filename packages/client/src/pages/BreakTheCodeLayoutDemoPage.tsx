@@ -13,18 +13,19 @@ import {
 type ScalarField = Exclude<keyof BreakTheCodeBoardLayout, 'tileSlotCenters5' | 'tileSlotCenters4'>;
 
 const TARGETS: ReadonlyArray<{ id: ScalarField; label: string; min: number; max: number }> = [
-  { id: 'questionCardWidth', label: 'Question card width %', min: 14, max: 32 },
-  { id: 'questionTextHeightPct', label: 'Text zone height %', min: 40, max: 62 },
-  { id: 'questionTextPad', label: 'Question text pad %', min: 3, max: 12 },
-  { id: 'questionTextMaxWidthPct', label: 'Text max width %', min: 70, max: 94 },
-  { id: 'questionFontVw', label: 'Font vw', min: 0.8, max: 2.2 },
+  { id: 'questionCardWidth', label: 'Question card width hint', min: 14, max: 36 },
+  { id: 'questionTextHeightPct', label: 'Text zone height %', min: 50, max: 70 },
+  { id: 'questionTextPad', label: 'Question text pad %', min: 2, max: 10 },
+  { id: 'questionTextMaxWidthPct', label: 'Text max width %', min: 70, max: 96 },
+  { id: 'questionFontCqi', label: 'Font cqi', min: 3.5, max: 7 },
   { id: 'tileWidth', label: 'Tile width hint', min: 6, max: 18 },
   { id: 'questionGap', label: 'Question gap px', min: 2, max: 20 },
   { id: 'tileGap', label: 'Tile gap px', min: 2, max: 16 },
   { id: 'notepadCell', label: 'Notepad cell px', min: 24, max: 48 },
-  { id: 'tileSlotTopPct', label: 'Tile slot top %', min: 35, max: 70 },
+  { id: 'tileSlotTopPct', label: 'Tile slot top %', min: 55, max: 85 },
   { id: 'tileSlotWidthPct', label: 'Tile slot width %', min: 3.5, max: 8 },
-  { id: 'tileSlotHeightPct', label: 'Tile slot height %', min: 40, max: 90 },
+  { id: 'tileSlotHeightPct', label: 'Tile slot height %', min: 20, max: 45 },
+  { id: 'letterLabelTopPct', label: 'Letter label top %', min: 30, max: 55 },
 ];
 
 const DEMO_TILES: readonly BtcTile[] = [
@@ -84,7 +85,7 @@ export function BreakTheCodeLayoutDemoPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">All 21 question cards</h2>
             <label className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
               <input
@@ -97,7 +98,7 @@ export function BreakTheCodeLayoutDemoPage() {
           </div>
 
           <div
-            className="grid min-w-0 grid-cols-2 justify-items-center rounded-xl border border-[var(--border-1)] bg-[linear-gradient(160deg,#1a2332_0%,#2c3e50_45%,#0f1720_100%)] p-3 sm:grid-cols-3 sm:p-4 md:grid-cols-4"
+            className="grid min-w-0 grid-cols-2 justify-items-center rounded-xl border border-[var(--border-1)] bg-[linear-gradient(160deg,#1a2332_0%,#2c3e50_45%,#0f1720_100%)] p-3 sm:grid-cols-2 sm:p-4 md:grid-cols-3"
             style={{ gap: layout.questionGap }}
           >
             {BTC_QUESTIONS.map((q) => (
@@ -112,7 +113,7 @@ export function BreakTheCodeLayoutDemoPage() {
             <img
               src={btcQuestionBackUrl()}
               alt="question back"
-              className="w-full max-w-[17rem] rounded-lg shadow"
+              className="w-full max-w-[22rem] rounded-lg shadow"
               style={{
                 aspectRatio: '1039 / 744',
                 objectFit: 'cover',
@@ -122,7 +123,7 @@ export function BreakTheCodeLayoutDemoPage() {
 
           <div className="rounded-xl border border-[var(--border-1)] bg-[var(--bg-elevated)] p-3">
             <p className="mb-2 text-xs text-[var(--text-muted)]">
-              Blank question front (HTML text overlays upper half; keep clear of bottom gear)
+              Blank question front (HTML text clipped above gear ≈75%)
             </p>
             <img
               src={btcQuestionFrontUrl()}
