@@ -87,6 +87,14 @@ import {
   DIGGING_FOR_DINOS_CLOUD_FOLDER,
   DIGGING_FOR_DINOS_COVER_VERSION,
   dfdEraTilePrototypes,
+  SD_CARD_DEFS,
+  SD_CARD_VERSIONS,
+  SD_MISC_VERSIONS,
+  SD_TOKEN_COLORS,
+  SD_TOKEN_VERSIONS,
+  SPLENDOR_DUEL_BOARD_VERSION,
+  SPLENDOR_DUEL_CLOUD_FOLDER,
+  SPLENDOR_DUEL_COVER_VERSION,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1860,6 +1868,40 @@ export const imageMap = {
       tokens,
       badges,
       icons,
+    };
+  })(),
+
+  /** Splendor Duel — versions may be 0 until Cloudinary uploads land. */
+  splendorDuel: (() => {
+    const base = SPLENDOR_DUEL_CLOUD_FOLDER;
+    const cards: Record<string, string> = {};
+    for (const def of SD_CARD_DEFS) {
+      const version = SD_CARD_VERSIONS[def.id] ?? 0;
+      cards[def.id] = version ? cloudinaryImage(`v${version}/${base}/cards/${def.id}`) : '';
+    }
+    for (const back of ['back-1', 'back-2', 'back-3', 'back-royal'] as const) {
+      const version = SD_CARD_VERSIONS[back] ?? 0;
+      cards[back] = version ? cloudinaryImage(`v${version}/${base}/cards/${back}`) : '';
+    }
+    const tokens: Record<string, string> = {};
+    for (const color of SD_TOKEN_COLORS) {
+      const version = SD_TOKEN_VERSIONS[color] ?? 0;
+      tokens[color] = version ? cloudinaryImage(`v${version}/${base}/tokens/${color}`) : '';
+    }
+    const misc: Record<string, string> = {};
+    for (const [id, version] of Object.entries(SD_MISC_VERSIONS)) {
+      misc[id] = version ? cloudinaryImage(`v${version}/${base}/tokens/${id}`) : '';
+    }
+    return {
+      cover: SPLENDOR_DUEL_COVER_VERSION
+        ? cloudinaryImage(`v${SPLENDOR_DUEL_COVER_VERSION}/${base}/cover`)
+        : '',
+      board: SPLENDOR_DUEL_BOARD_VERSION
+        ? cloudinaryImage(`v${SPLENDOR_DUEL_BOARD_VERSION}/${base}/board`)
+        : '',
+      cards,
+      tokens,
+      misc,
     };
   })(),
 } as const;

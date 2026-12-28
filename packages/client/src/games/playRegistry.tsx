@@ -49,11 +49,13 @@ import type {
   SixNimmtPlayerView,
   CastleComboPlayerView,
   DiggingForDinosPlayerView,
+  SplendorDuelPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { DiggingForDinosGame } from './digging-for-dinos/DiggingForDinosGame';
+import { SplendorDuelGame } from './splendor-duel/SplendorDuelGame';
 import { GoodCrittersGame } from './goodcritters/GoodCrittersGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
@@ -279,6 +281,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   'digging-for-dinos': (ctx) => (
     <DiggingForDinosGame {...base(ctx)} gameState={ctx.gameState as DiggingForDinosPlayerView} />
+  ),
+  'splendor-duel': (ctx) => (
+    <SplendorDuelGame {...base(ctx)} gameState={ctx.gameState as SplendorDuelPlayerView} />
   ),
 };
 

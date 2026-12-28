@@ -95,6 +95,8 @@ export const GAME_THUMBNAIL_BY_ID: Partial<Record<string, string>> = {
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798212052/board-game-cafe/castle-combo/cover',
   'digging-for-dinos':
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798248838/board-game-cafe/digging-for-dinos/cover',
+  /** Assets still uploading — empty falls back to engine thumbnail. */
+  'splendor-duel': '',
 };
 
 /** URL ที่จะโชว์ในแคตตาล็อก / ห้อง — ค่าใน GAME_THUMBNAIL_BY_ID ชนะถ้ามีและไม่ว่าง */
