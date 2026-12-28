@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   BTC_QUESTIONS,
+  btcNotepadAlignRows,
   btcNotepadRowKeys,
   btcNotepadRowLabel,
   btcNotepadStorageKey,
@@ -38,19 +39,33 @@ function emptyNotepad(view: BreakTheCodePlayerView): NotepadState {
   pool['green-5-a'] = false;
   pool['green-5-b'] = false;
 
-  const rows: NotepadState['rows'] = {};
-  for (const key of btcNotepadRowKeys(view)) {
-    rows[key] = {} as Record<BtcColumn, CellMark>;
-    for (const col of view.columns) {
-      rows[key]![col] = {};
-    }
-  }
-
   return {
     pool,
-    rows,
+    rows: btcNotepadAlignRows(view, undefined, () => ({})),
     draft: Array.from({ length: view.tilesPerPlayer }, () => ({ value: null, color: null })),
   };
+}
+
+/** Load saved notepad without remapping a legacy `center` table row onto an opponent. */
+function hydrateNotepad(view: BreakTheCodePlayerView, raw: string | null): NotepadState {
+  const base = emptyNotepad(view);
+  if (!raw) return base;
+  try {
+    const parsed = JSON.parse(raw) as Partial<NotepadState>;
+    if (parsed.pool && typeof parsed.pool === 'object') {
+      base.pool = { ...base.pool, ...parsed.pool };
+    }
+    if (Array.isArray(parsed.draft) && parsed.draft.length === base.draft.length) {
+      base.draft = parsed.draft.map((cell) => ({
+        value: cell?.value ?? null,
+        color: cell?.color ?? null,
+      }));
+    }
+    base.rows = btcNotepadAlignRows(view, parsed.rows, () => ({}));
+  } catch {
+    /* ignore corrupt storage */
+  }
+  return base;
 }
 
 function nextColor(current: BtcTileColor | null | undefined): BtcTileColor | null {
@@ -83,15 +98,10 @@ export function BtcNotepad({ view, layout, open, onClose }: Props) {
   useEffect(() => {
     skipPersist.current = true;
     try {
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        setPad(JSON.parse(raw) as NotepadState);
-        return;
-      }
+      setPad(hydrateNotepad(view, localStorage.getItem(key)));
     } catch {
-      /* ignore */
+      setPad(emptyNotepad(view));
     }
-    setPad(emptyNotepad(view));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when deal/seat shape changes
   }, [key, view.playerCount, view.tilesPerPlayer, view.myPlayerId]);
 
@@ -109,7 +119,7 @@ export function BtcNotepad({ view, layout, open, onClose }: Props) {
 
   if (!open) return null;
 
-  const lineEntries = Object.entries(pad.rows);
+  const rowKeys = btcNotepadRowKeys(view);
 
   const clearPad = () => {
     const next = emptyNotepad(view);
@@ -290,53 +300,57 @@ export function BtcNotepad({ view, layout, open, onClose }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {lineEntries.map(([rowKey, cells]) => (
-                    <tr key={rowKey}>
-                      <td className="max-w-[5.5rem] truncate p-1 text-[var(--text-muted)]">
-                        {btcNotepadRowLabel(rowKey, view.seats)}
-                      </td>
-                      {view.columns.map((col) => {
-                        const cell = cells[col] ?? {};
-                        return (
-                          <td key={col} className="p-0.5">
-                            <div
-                              className="flex flex-col items-stretch gap-0.5"
-                              style={{ width: layout.notepadCell }}
-                            >
-                              <button
-                                type="button"
-                                className="flex min-h-10 flex-1 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] tabular-nums"
-                                style={{ height: Math.max(36, layout.notepadCell - 18) }}
-                                aria-label={`แถว ${btcNotepadRowLabel(rowKey, view.seats)} คอลัมน์ ${col} เลข ${cell.value ?? 'ว่าง'}`}
-                                onClick={() => cycleCellValue(rowKey, col)}
-                                onContextMenu={(e) => {
-                                  e.preventDefault();
-                                  cycleCellColor(rowKey, col);
-                                }}
+                  {rowKeys.map((rowKey) => {
+                    const cells = pad.rows[rowKey] ?? {};
+                    return (
+                      <tr key={rowKey}>
+                        <td className="max-w-[5.5rem] truncate p-1 text-[var(--text-muted)]">
+                          {btcNotepadRowLabel(rowKey, view.seats)}
+                        </td>
+                        {view.columns.map((col) => {
+                          const cell = cells[col] ?? {};
+                          return (
+                            <td key={col} className="p-0.5">
+                              <div
+                                className="flex flex-col items-stretch gap-0.5"
+                                style={{ width: layout.notepadCell }}
                               >
-                                {cell.value ?? '·'}
-                              </button>
-                              <button
-                                type="button"
-                                className={cn(
-                                  'min-h-8 rounded border border-[var(--border-subtle)] text-[0.65rem] font-semibold uppercase',
-                                  cell.color === 'black' &&
-                                    'border border-zinc-300 bg-zinc-700 text-white',
-                                  cell.color === 'white' && 'bg-zinc-100 text-zinc-900',
-                                  cell.color === 'green' && 'bg-emerald-700 text-white',
-                                  !cell.color && 'bg-[var(--bg-primary)] text-[var(--text-muted)]',
-                                )}
-                                aria-label={`เปลี่ยนสี คอลัมน์ ${col} (ปัจจุบัน ${cell.color ?? 'ไม่มี'})`}
-                                onClick={() => cycleCellColor(rowKey, col)}
-                              >
-                                {cell.color?.[0] ?? 'สี'}
-                              </button>
-                            </div>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                                <button
+                                  type="button"
+                                  className="flex min-h-10 flex-1 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-primary)] tabular-nums"
+                                  style={{ height: Math.max(36, layout.notepadCell - 18) }}
+                                  aria-label={`แถว ${btcNotepadRowLabel(rowKey, view.seats)} คอลัมน์ ${col} เลข ${cell.value ?? 'ว่าง'}`}
+                                  onClick={() => cycleCellValue(rowKey, col)}
+                                  onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    cycleCellColor(rowKey, col);
+                                  }}
+                                >
+                                  {cell.value ?? '·'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className={cn(
+                                    'min-h-8 rounded border border-[var(--border-subtle)] text-[0.65rem] font-semibold uppercase',
+                                    cell.color === 'black' &&
+                                      'border border-zinc-300 bg-zinc-700 text-white',
+                                    cell.color === 'white' && 'bg-zinc-100 text-zinc-900',
+                                    cell.color === 'green' && 'bg-emerald-700 text-white',
+                                    !cell.color &&
+                                      'bg-[var(--bg-primary)] text-[var(--text-muted)]',
+                                  )}
+                                  aria-label={`เปลี่ยนสี คอลัมน์ ${col} (ปัจจุบัน ${cell.color ?? 'ไม่มี'})`}
+                                  onClick={() => cycleCellColor(rowKey, col)}
+                                >
+                                  {cell.color?.[0] ?? 'สี'}
+                                </button>
+                              </div>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

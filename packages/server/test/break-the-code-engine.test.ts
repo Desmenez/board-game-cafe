@@ -562,29 +562,57 @@ describe('Break the Code — dealId + notepad helpers', () => {
   });
 
   it('scopes notepad storage keys per deal and never loads legacy local keys', async () => {
-    const {
-      BTC_NOTEPAD_STORAGE_PREFIX,
-      btcNotepadRowKeys,
-      btcNotepadRowLabel,
-      btcNotepadStorageKey,
-      isLegacyBtcNotepadKey,
-    } = await import('shared');
+    const { BTC_NOTEPAD_STORAGE_PREFIX, btcNotepadStorageKey, isLegacyBtcNotepadKey } =
+      await import('shared');
     const key = btcNotepadStorageKey('deal-aaa', 'p0');
     assert.equal(key, `${BTC_NOTEPAD_STORAGE_PREFIX}deal-aaa.p0`);
     assert.equal(isLegacyBtcNotepadKey('break-the-code.notepad.local.p0'), true);
     assert.equal(isLegacyBtcNotepadKey(key), false);
+  });
 
-    const seats = [
-      { id: 'p0', name: 'HostQA', tileCount: 5, guessStatus: null, takingTurns: true },
-      { id: 'p1', name: 'GuestQA', tileCount: 5, guessStatus: null, takingTurns: true },
-    ] as const;
-    const row2 = btcNotepadRowKeys({
-      seats: [...seats],
-      myPlayerId: 'p0',
-      playerCount: 2,
-    });
-    assert.deepEqual(row2, ['p1']);
-    assert.equal(btcNotepadRowLabel('p1', seats), 'GuestQA');
-    assert.equal(btcNotepadRowLabel('center', seats), 'ศูนย์กลาง');
+  it('notepad table rows: one named opponent row in 2/3/4p (no center table row)', async () => {
+    const { btcNotepadAlignRows, btcNotepadRowKeys, btcNotepadRowLabel } = await import('shared');
+
+    const seat = (id: string, name: string) =>
+      ({ id, name, tileCount: 5, guessStatus: null, takingTurns: true }) as const;
+
+    const two = [seat('p0', 'Host'), seat('p1', 'Guest')];
+    const three = [...two, seat('p2', 'Pat')];
+    const four = [...three, seat('p3', 'Sam')];
+
+    const rows2 = btcNotepadRowKeys({ seats: [...two], myPlayerId: 'p0', playerCount: 2 });
+    assert.deepEqual(rows2, ['p1']);
+    assert.equal(btcNotepadRowLabel(rows2[0]!, two), 'Guest');
+
+    const rows3 = btcNotepadRowKeys({ seats: [...three], myPlayerId: 'p0', playerCount: 3 });
+    assert.deepEqual(rows3, ['p1', 'p2']);
+    assert.deepEqual(
+      rows3.map((k) => btcNotepadRowLabel(k, three)),
+      ['Guest', 'Pat'],
+    );
+    assert.ok(!rows3.includes('center'));
+
+    const rows4 = btcNotepadRowKeys({ seats: [...four], myPlayerId: 'p0', playerCount: 4 });
+    assert.deepEqual(rows4, ['p1', 'p2', 'p3']);
+    assert.deepEqual(
+      rows4.map((k) => btcNotepadRowLabel(k, four)),
+      ['Guest', 'Pat', 'Sam'],
+    );
+    assert.ok(!rows4.includes('center'));
+    assert.equal(btcNotepadRowLabel('center', four), 'ศูนย์กลาง');
+
+    // Align keeps matching opponent marks; never remaps legacy `center` onto an opponent.
+    const aligned = btcNotepadAlignRows(
+      { seats: [...three], myPlayerId: 'p0', playerCount: 3, columns: ['a', 'b', 'c', 'd'] },
+      {
+        center: { a: { value: 9 }, b: {}, c: {}, d: {} },
+        p1: { a: { value: 1 }, b: {}, c: {}, d: {} },
+      },
+      () => ({}),
+    );
+    assert.deepEqual(Object.keys(aligned).sort(), ['p1', 'p2']);
+    assert.deepEqual(aligned.p1?.a, { value: 1 });
+    assert.deepEqual(aligned.p2?.a, {});
+    assert.equal((aligned as Record<string, unknown>).center, undefined);
   });
 });

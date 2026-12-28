@@ -61,6 +61,7 @@ export type {
 
 export {
   BTC_NOTEPAD_STORAGE_PREFIX,
+  btcNotepadAlignRows,
   btcNotepadRowKeys,
   btcNotepadRowLabel,
   btcNotepadStorageKey,

@@ -145,7 +145,7 @@ export function BreakTheCodeGame({ gameState, myId, sendAction, onLeave, onResta
       </div>
 
       {/* Play column: desktop pr clears the floating rail (~266+14+16). Mobile unchanged. */}
-      <div className="btc-play-column flex min-w-0 w-full flex-col gap-2 sm:gap-3 sm:pr-[18.75rem]">
+      <div className="btc-play-column flex min-w-0 w-full flex-col gap-2 sm:gap-3 min-[1440px]:pr-[18.75rem]">
         {/* Mobile: one compact chrome row (title + controls), leave center clear for status pill. */}
         <header className="flex items-center gap-1 rounded-lg border border-[var(--border-1)] bg-[var(--bg-secondary)] px-2 py-1 sm:hidden">
           <h1 className="min-w-0 flex-1 truncate pr-10 text-left text-[0.95rem] font-extrabold leading-tight tracking-tight">

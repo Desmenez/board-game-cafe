@@ -17,8 +17,9 @@
 }
 
 /*
- * Desktop: keep a moderate ~1280 shell. Rail clearance is padding on
- * `.btc-play-column` (not the platform 2× gutter), so 3×2 cards still fit at 1440.
+ * Wide desktop (≥1440): keep a moderate ~1280 shell. Right padding for the
+ * floating rail lives on `.btc-play-column` via `min-[1440px]:pr-[18.75rem]`
+ * (below 1440 the rail is a top sticky strip — no right gutter).
  */
 @media (min-width: 1440px) {
   .game-shell:has(.player-status-rail) .game-shell__content.btc-page {

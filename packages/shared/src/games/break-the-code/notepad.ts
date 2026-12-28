@@ -17,19 +17,14 @@ export function isLegacyBtcNotepadKey(key: string): boolean {
 }
 
 /**
- * Notepad row keys: 2p → opponent id; 3p → center + one opponent; 4p → center + two opponents.
+ * Notepad table row keys: one row per opponent (keyed by seat id).
+ * Center / final-answer drafting is a separate UI — never a table row.
+ * 2p → 1 opponent; 3p → 2 opponents; 4p → 3 opponents.
  */
 export function btcNotepadRowKeys(
   view: Pick<BreakTheCodePlayerView, 'seats' | 'myPlayerId' | 'playerCount'>,
 ): string[] {
-  const opponents = view.seats.filter((s) => s.id !== view.myPlayerId);
-  if (view.playerCount === 2) {
-    return [opponents[0]?.id ?? 'opp'];
-  }
-  if (view.playerCount === 3) {
-    return ['center', opponents[0]?.id ?? 'opp'].slice(0, 2);
-  }
-  return ['center', ...opponents.map((s) => s.id)].slice(0, 3);
+  return view.seats.filter((s) => s.id !== view.myPlayerId).map((s) => s.id);
 }
 
 export function btcNotepadRowLabel(
@@ -39,4 +34,27 @@ export function btcNotepadRowLabel(
 ): string {
   if (rowKey === 'center') return centerLabel;
   return seats.find((s) => s.id === rowKey)?.name ?? rowKey;
+}
+
+/**
+ * Align saved table rows to the current opponent seats.
+ * Keeps marks only for matching opponent ids — never remaps a legacy
+ * `center` table row onto an opponent (avoids mixing notes between rows).
+ */
+export function btcNotepadAlignRows<TCell>(
+  view: Pick<BreakTheCodePlayerView, 'seats' | 'myPlayerId' | 'playerCount' | 'columns'>,
+  savedRows: Record<string, Record<string, TCell>> | null | undefined,
+  emptyCell: () => TCell,
+): Record<string, Record<string, TCell>> {
+  const next: Record<string, Record<string, TCell>> = {};
+  for (const key of btcNotepadRowKeys(view)) {
+    const saved = savedRows?.[key];
+    const row: Record<string, TCell> = {};
+    for (const col of view.columns) {
+      row[col] =
+        saved && Object.prototype.hasOwnProperty.call(saved, col) ? saved[col]! : emptyCell();
+    }
+    next[key] = row;
+  }
+  return next;
 }
