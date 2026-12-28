@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
+  SD_CARD_DEFS,
   SD_JEWEL_DEFS,
   SD_MAX_RESERVED,
   SD_MAX_TOKENS_IN_HAND,
@@ -16,6 +20,7 @@ import {
   sdCardDef,
   sdCheckVictory,
   sdEffectiveCost,
+  sdEmptyCost,
   sdEmptyTokens,
   sdIsValidLineTake,
   sdLineGivesPrivilege,
@@ -24,6 +29,7 @@ import {
   sdTokenTotal,
   type Player,
   type SdBoardCell,
+  type SdCost,
   type SdSeat,
   type SdTokenColor,
   type SplendorDuelAction,
@@ -158,6 +164,9 @@ function emptyBoard(): SdBoardCell[][] {
   return Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => null));
 }
 
+const sharedRoot = join(dirname(fileURLToPath(import.meta.url)), '../../shared');
+const sdCardsJsonPath = join(sharedRoot, 'src/games/splendor-duel/data/cards.json');
+
 describe('Splendor Duel — catalog', () => {
   it('67 jewels (30/24/13) + 4 royals + spiral + token supply', () => {
     assert.doesNotThrow(() => assertSdCatalogIntegrity());
@@ -182,6 +191,78 @@ describe('Splendor Duel — catalog', () => {
     assert.equal(sdCardDef('l3-13').points, 6);
     assert.equal(sdCardDef('royal-prestige').points, 3);
     assert.deepEqual([...sdCardDef('l1-03').abilities], ['extra_turn']);
+  });
+
+  it('matches official cards.json (incl. l1-26 / l2-11 / l2-19 fixes)', () => {
+    const fixture = JSON.parse(readFileSync(sdCardsJsonPath, 'utf8')) as {
+      jewels: Array<{
+        id: string;
+        level: number;
+        cost: Partial<SdCost>;
+        points: number;
+        crowns: number;
+        bonus: string | null;
+        bonusCount: number;
+        abilities: string[];
+      }>;
+      royals: Array<{
+        id: string;
+        points: number;
+        crowns?: number;
+        abilities: string[];
+      }>;
+      spiral: Array<[number, number]>;
+    };
+
+    assert.equal(sdCardDef('l1-26').points, 1);
+    assert.deepEqual(sdCardDef('l2-11').cost, {
+      white: 0,
+      blue: 2,
+      green: 4,
+      red: 0,
+      black: 0,
+      pearl: 1,
+    });
+    assert.deepEqual(sdCardDef('l2-19').cost, {
+      white: 0,
+      blue: 0,
+      green: 2,
+      red: 4,
+      black: 0,
+      pearl: 1,
+    });
+
+    const byId = Object.fromEntries(SD_CARD_DEFS.map((c) => [c.id, c]));
+    assert.equal(fixture.jewels.length + fixture.royals.length, SD_CARD_DEFS.length);
+
+    for (const j of fixture.jewels) {
+      const def = byId[j.id];
+      assert.ok(def, `missing ${j.id}`);
+      const cost = sdEmptyCost();
+      for (const [k, v] of Object.entries(j.cost)) {
+        cost[k as keyof SdCost] = v ?? 0;
+      }
+      assert.equal(def.level, j.level, j.id);
+      assert.equal(def.points, j.points, j.id);
+      assert.equal(def.crowns, j.crowns, j.id);
+      assert.equal(def.bonus, j.bonus, j.id);
+      assert.equal(def.bonusCount, j.bonusCount, j.id);
+      assert.deepEqual(def.cost, cost, j.id);
+      assert.deepEqual([...def.abilities], j.abilities, j.id);
+    }
+
+    for (const r of fixture.royals) {
+      const def = byId[r.id];
+      assert.ok(def, `missing ${r.id}`);
+      assert.equal(def.level, 0, r.id);
+      assert.equal(def.points, r.points, r.id);
+      assert.deepEqual([...def.abilities], r.abilities, r.id);
+    }
+
+    assert.deepEqual(
+      SD_SPIRAL_ORDER.map(({ row, col }) => [row, col]),
+      fixture.spiral,
+    );
   });
 });
 
@@ -602,10 +683,11 @@ describe('Splendor Duel — abilities', () => {
     }
   });
 
-  it('associate chooses overlay + color', () => {
+  it('associate copies the covered card bonus color (no free choice)', () => {
     const state = createSplendorDuelState(mockPlayers(2), seqRandom(41));
     const cur = state.currentPlayerId;
     const s = state.seats[cur]!;
+    // l1-01 is white bonus — Associate must become white when covering it.
     s.purchased = [{ cardId: 'l1-01', associateColor: null, overlayOnCardId: null }];
     s.tokens.black = 4;
     s.tokens.pearl = 1;
@@ -617,14 +699,44 @@ describe('Splendor Duel — abilities', () => {
       index: 0,
     });
     assert.equal(mid.phase, 'choose_associate');
+    expectReject(
+      () =>
+        act(mid, cur, {
+          type: 'choose_associate',
+          overlayOnCardId: 'l1-01',
+          color: 'black',
+        } as unknown as SplendorDuelAction),
+      'สี Associate',
+    );
     const done = act(mid, cur, {
       type: 'choose_associate',
       overlayOnCardId: 'l1-01',
-      color: 'red',
     });
     const assoc = done.seats[cur]!.purchased.find((c) => c.cardId === 'l1-26')!;
-    assert.equal(assoc.associateColor, 'red');
+    assert.equal(assoc.associateColor, 'white');
     assert.equal(assoc.overlayOnCardId, 'l1-01');
+  });
+
+  it('take_gem pending resolves via choose_board_token on a matching cell', () => {
+    const state = createSplendorDuelState(mockPlayers(2), seqRandom(42));
+    const cur = state.currentPlayerId;
+    const s = state.seats[cur]!;
+    s.tokens.red = 2;
+    s.tokens.black = 2;
+    state.pyramid[1][0] = 'l1-04'; // white + take_matching_gem
+    state.board[0]![0] = 'white';
+    state.board[0]![1] = 'blue';
+    const mid = act(state, cur, {
+      type: 'purchase',
+      source: 'pyramid',
+      level: 1,
+      index: 0,
+    });
+    assert.equal(mid.phase, 'choose_take_gem');
+    expectReject(() => act(mid, cur, { type: 'choose_board_token', row: 0, col: 1 }), 'สี');
+    const done = act(mid, cur, { type: 'choose_board_token', row: 0, col: 0 });
+    assert.ok(done.seats[cur]!.tokens.white >= 1);
+    assert.notEqual(done.phase, 'choose_take_gem');
   });
 });
 
@@ -780,7 +892,7 @@ describe('Splendor Duel — randomized simulations', () => {
           state = act(state, pid, { type: 'discard_tokens', tokens }, random);
           continue;
         }
-        if (state.pending?.kind === 'choose_associate' || state.phase === 'choose_associate') {
+        if (state.pending?.kind === 'associate' || state.phase === 'choose_associate') {
           const overlay = s.purchased.find((c) => {
             const d = sdCardDef(c.cardId);
             return d.bonus && d.bonus !== 'associate';
@@ -789,7 +901,7 @@ describe('Splendor Duel — randomized simulations', () => {
           state = act(
             state,
             pid,
-            { type: 'choose_associate', overlayOnCardId: overlay.cardId, color: 'white' },
+            { type: 'choose_associate', overlayOnCardId: overlay.cardId },
             random,
           );
           continue;

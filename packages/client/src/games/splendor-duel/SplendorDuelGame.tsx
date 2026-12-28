@@ -163,7 +163,6 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
     index?: number;
     cardId?: string;
   } | null>(null);
-  const [associateOverlayId, setAssociateOverlayId] = useState<string | null>(null);
   const [discardDraft, setDiscardDraft] = useState<Partial<Record<SdTokenColor, number>>>({});
 
   useEffect(() => {
@@ -171,7 +170,6 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
     setSelectedCells([]);
     setReservePick(null);
     setPurchasePick(null);
-    setAssociateOverlayId(null);
     setDiscardDraft({});
   }, [view.eventSeq, view.phase, view.turnStep]);
 
@@ -402,6 +400,12 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
 
       <div className="grid gap-4 lg:grid-cols-[1fr_minmax(0,22rem)]">
         <div className="space-y-4">
+          {view.phase === 'choose_take_gem' && awaitingMe ? (
+            <p className="text-center text-sm text-[var(--accent)]">
+              แตะช่องที่ไฮไลต์บนกระดานเพื่อหยิบอัญมณี
+            </p>
+          ) : null}
+
           <SdBoard
             board={view.board}
             layout={layout}
@@ -616,7 +620,7 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
           open
           titleId="sd-associate-title"
           title="กำหนด Associate"
-          description="เลือกการ์ดที่จะทับ แล้วเลือกสีโบนัสถาวร"
+          description="เลือกการ์ดที่จะทับ — สีโบนัสจะตามการ์ดนั้น"
           cardSrc={sdCardImageUrl(associateCardId) || sdPlaceholderCardSrc('A')}
           cardAlt={associateCardId}
           dismissible={false}
@@ -630,31 +634,15 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
                   key={t.cardId}
                   def={sdCardDef(t.cardId)}
                   widthRem={4}
-                  selected={associateOverlayId === t.cardId}
-                  onClick={() => setAssociateOverlayId(t.cardId)}
+                  onClick={() =>
+                    send({
+                      type: 'choose_associate',
+                      overlayOnCardId: t.cardId,
+                    })
+                  }
                 />
               ))}
             </div>
-            {associateOverlayId ? (
-              <div className="flex flex-wrap gap-2 justify-center">
-                {SD_GEM_COLORS.map((color) => (
-                  <Button
-                    key={color}
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      send({
-                        type: 'choose_associate',
-                        overlayOnCardId: associateOverlayId,
-                        color,
-                      })
-                    }
-                  >
-                    {sdGemLabel(color)}
-                  </Button>
-                ))}
-              </div>
-            ) : null}
           </div>
         </GameCardActionModal>
       ) : null}
@@ -683,19 +671,6 @@ export function SplendorDuelGame({ gameState, myId, sendAction, onLeave, onResta
             ))}
           </div>
         </GameCardActionModal>
-      ) : null}
-
-      {view.phase === 'choose_take_gem' && awaitingMe ? (
-        <GameCardActionModal
-          open
-          titleId="sd-take-gem-title"
-          title="หยิบอัญมณี"
-          description="แตะช่องบนกระดานที่ไฮไลต์"
-          cardSrc={sdPlaceholderCardSrc('Gem')}
-          cardAlt="gem"
-          dismissible={false}
-          onOpenChange={() => {}}
-        />
       ) : null}
 
       {view.phase === 'choose_royal' && awaitingMe ? (

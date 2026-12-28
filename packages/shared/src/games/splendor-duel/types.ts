@@ -272,8 +272,8 @@ export type SplendorDuelAction =
     }
   | {
       type: 'choose_associate';
+      /** Card the Associate overlays; color is taken from that card's bonus. */
       overlayOnCardId: string;
-      color: SdGemColor;
     }
   | { type: 'choose_steal'; color: Exclude<SdTokenColor, 'gold'> }
   | { type: 'choose_board_token'; row: number; col: number }

@@ -389,7 +389,7 @@ export const SD_CARD_DEFS: readonly SdCardDef[] = [
     id: 'l1-26',
     level: 1,
     cost: { white: 0, blue: 0, green: 0, red: 0, black: 4, pearl: 1 },
-    points: 0,
+    points: 1,
     crowns: 0,
     bonus: 'associate',
     bonusCount: 1,
@@ -538,7 +538,7 @@ export const SD_CARD_DEFS: readonly SdCardDef[] = [
   {
     id: 'l2-11',
     level: 2,
-    cost: { white: 0, blue: 2, green: 0, red: 4, black: 0, pearl: 1 },
+    cost: { white: 0, blue: 2, green: 4, red: 0, black: 0, pearl: 1 },
     points: 2,
     crowns: 0,
     bonus: 'green',
@@ -618,7 +618,7 @@ export const SD_CARD_DEFS: readonly SdCardDef[] = [
   {
     id: 'l2-19',
     level: 2,
-    cost: { white: 2, blue: 2, green: 0, red: 0, black: 2, pearl: 1 },
+    cost: { white: 0, blue: 0, green: 2, red: 4, black: 0, pearl: 1 },
     points: 2,
     crowns: 0,
     bonus: 'red',

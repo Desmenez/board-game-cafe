@@ -23,7 +23,7 @@ export function buildSdRosterSeats(view: SplendorDuelPlayerView, myId: string): 
       active: seat.id === activeId && view.phase !== 'game_over',
       leading: (
         <span className="inline-flex flex-wrap items-center gap-0.5">
-          {tokenSummary.slice(0, 6).map((c) => (
+          {tokenSummary.map((c) => (
             <SdToken key={c} color={c} sizeRem={1.35} count={seat.tokens[c]} />
           ))}
         </span>

@@ -29,6 +29,7 @@ import {
   type Player,
   type SdBoardCell,
   type SdCardLevel,
+  type SdGemColor,
   type SdMotionMove,
   type SdPending,
   type SdSeat,
@@ -688,7 +689,7 @@ function handlePending(state: SplendorDuelState, playerId: string, action: Splen
   assertCond(pending.playerId === playerId, 'ยังไม่ถึงตาคุณ');
 
   if (pending.kind === 'associate') {
-    assertCond(action.type === 'choose_associate', 'ต้องเลือกสี Associate');
+    assertCond(action.type === 'choose_associate', 'ต้องเลือกการ์ดสำหรับ Associate');
     const s = seat(state, playerId);
     const card = s.purchased.find((c) => c.cardId === pending.cardId);
     assertCond(card, 'ไม่พบการ์ด Associate');
@@ -699,10 +700,17 @@ function handlePending(state: SplendorDuelState, playerId: string, action: Splen
       targetDef.bonus !== null && targetDef.bonus !== 'associate',
       'ต้องทับการ์ดที่มีโบนัสสี',
     );
-    card!.associateColor = action.color;
+    // Official rules: Associate copies the color of the card it covers (no free choice).
+    const color = targetDef.bonus;
+    // Reject stale clients that still send a color field mismatched with the cover.
+    const legacyColor = (action as { color?: SdGemColor }).color;
+    if (legacyColor != null) {
+      assertCond(legacyColor === color, 'สี Associate ต้องตรงกับโบนัสของการ์ดที่ทับ');
+    }
+    card!.associateColor = color;
     card!.overlayOnCardId = action.overlayOnCardId;
     state.pending = null;
-    emit(state, `${s.name} กำหนดสี Associate เป็น ${action.color}`, [
+    emit(state, `${s.name} กำหนดสี Associate เป็น ${color}`, [
       { kind: 'ability', playerId, cardId: pending.cardId },
     ]);
     advancePending(state);
