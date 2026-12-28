@@ -28,6 +28,7 @@ import { ThirteenCluesLobbyOptions } from './13-clues/ThirteenCluesLobbyOptions'
 import { SeaSaltAndPaperLobbyOptions } from './sea-salt-and-paper/SeaSaltAndPaperLobbyOptions';
 import { GoodCrittersLobbyOptions } from './goodcritters/GoodCrittersLobbyOptions';
 import { SixNimmtLobbyOptions } from './6-nimmt/SixNimmtLobbyOptions';
+import { SolstisLobbyOptions } from './solstis/SolstisLobbyOptions';
 import type { LobbyOptionsProps } from './types';
 
 const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | undefined> = {
@@ -59,6 +60,7 @@ const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | un
   'sea-salt-and-paper': SeaSaltAndPaperLobbyOptions,
   goodcritters: GoodCrittersLobbyOptions,
   '6-nimmt': SixNimmtLobbyOptions,
+  solstis: SolstisLobbyOptions,
 };
 
 export function getLobbyOptionsComponent(gameId: string): ComponentType<LobbyOptionsProps> {

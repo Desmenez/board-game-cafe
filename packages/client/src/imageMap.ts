@@ -1862,6 +1862,19 @@ export const imageMap = {
       icons,
     };
   })(),
+
+  solstis: (() => {
+    const land: Record<string, string> = {};
+    const spirit: Record<string, string> = {};
+    return {
+      cover: '',
+      land,
+      spirit,
+      rainbow: '',
+      landBack: '',
+      spiritBack: '',
+    };
+  })(),
 } as const;
 
 export function csFilesRoleCardUrl(

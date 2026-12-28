@@ -42,6 +42,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   '6-nimmt': imageMap.sixNimmt.cover,
   'castle-combo': imageMap.castleCombo.cover,
   'digging-for-dinos': imageMap.diggingForDinos.cover,
+  solstis: imageMap.solstis.cover,
 };
 
 const COVER_FALLBACK_BY_ID: Record<string, string> = {

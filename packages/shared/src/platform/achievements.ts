@@ -910,6 +910,13 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798249392/digging-for-dinos-chip.webp',
     plate2: 'v1798249397/digging-for-dinos-plate-2.mp4',
   }),
+  // Art may land later under board-game-cafe-achievements/solstis/
+  ...gameCosmeticTrack('solstis', 'Solstis', 'จุดไฟบนยอดเขา!', {
+    icon: 'solstis-icon',
+    plate1: 'solstis-plate-1',
+    chip: 'solstis-chip',
+    plate2: 'solstis-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

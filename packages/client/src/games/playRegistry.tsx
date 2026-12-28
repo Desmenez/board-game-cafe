@@ -49,12 +49,14 @@ import type {
   SixNimmtPlayerView,
   CastleComboPlayerView,
   DiggingForDinosPlayerView,
+  SolstisPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { DiggingForDinosGame } from './digging-for-dinos/DiggingForDinosGame';
 import { GoodCrittersGame } from './goodcritters/GoodCrittersGame';
+import { SolstisGame } from './solstis/SolstisGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
 import { SpotsGame } from './spots/SpotsGame';
 import { CantStopGame } from './cant-stop/CantStopGame';
@@ -280,6 +282,7 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   'digging-for-dinos': (ctx) => (
     <DiggingForDinosGame {...base(ctx)} gameState={ctx.gameState as DiggingForDinosPlayerView} />
   ),
+  solstis: (ctx) => <SolstisGame {...base(ctx)} gameState={ctx.gameState as SolstisPlayerView} />,
 };
 
 export function renderActiveGame(gameId: string, ctx: GamePlayContext): ReactNode {
