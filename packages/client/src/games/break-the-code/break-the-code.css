@@ -11,7 +11,17 @@
   }
 
   /* Soften overlap: shrink title so the centered «เชื่อมต่อแล้ว» pill stays clear. */
-  .btc-page > header h1 {
+  .btc-play-column > header h1 {
     max-width: calc(100% - var(--btc-status-clearance));
+  }
+}
+
+/*
+ * Desktop: keep a moderate ~1280 shell. Rail clearance is padding on
+ * `.btc-play-column` (not the platform 2× gutter), so 3×2 cards still fit at 1440.
+ */
+@media (min-width: 1440px) {
+  .game-shell:has(.player-status-rail) .game-shell__content.btc-page {
+    max-width: min(80rem, calc(100vw - 2rem)) !important;
   }
 }

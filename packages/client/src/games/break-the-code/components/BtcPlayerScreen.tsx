@@ -39,10 +39,10 @@ export function BtcPlayerScreen({ layout, tiles = [], columns, className, showEm
       aria-label="กระเบื้องของคุณตามตำแหน่ง"
     >
       <div
-        className="grid w-full min-w-0 justify-items-center px-0.5"
+        className="mx-auto grid w-max max-w-full min-w-0 justify-items-center px-0.5"
         style={{
           gap: layout.tileGap,
-          gridTemplateColumns: `repeat(${Math.max(columns.length, 1)}, minmax(0, 1fr))`,
+          gridTemplateColumns: `repeat(${Math.max(columns.length, 1)}, auto)`,
         }}
       >
         {columns.map((col, i) => {
@@ -50,7 +50,7 @@ export function BtcPlayerScreen({ layout, tiles = [], columns, className, showEm
           const showGhost = !tile && showEmptySlots;
           if (!tile && !showGhost) return null;
           return (
-            <div key={col} className="flex min-w-0 w-full flex-col items-center gap-0.5">
+            <div key={col} className="flex min-w-0 flex-col items-center gap-0.5">
               <span className="text-xs font-bold lowercase tracking-wide text-[var(--text-1)] sm:text-sm">
                 {col}
               </span>
