@@ -50,11 +50,13 @@ import type {
   CastleComboPlayerView,
   DiggingForDinosPlayerView,
   SolstisPlayerView,
+  SplendorDuelPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { DiggingForDinosGame } from './digging-for-dinos/DiggingForDinosGame';
+import { SplendorDuelGame } from './splendor-duel/SplendorDuelGame';
 import { GoodCrittersGame } from './goodcritters/GoodCrittersGame';
 import { SolstisGame } from './solstis/SolstisGame';
 import { SevenWondersDuelGame } from './7-wonders-duel/SevenWondersDuelGame';
@@ -283,6 +285,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
     <DiggingForDinosGame {...base(ctx)} gameState={ctx.gameState as DiggingForDinosPlayerView} />
   ),
   solstis: (ctx) => <SolstisGame {...base(ctx)} gameState={ctx.gameState as SolstisPlayerView} />,
+  'splendor-duel': (ctx) => (
+    <SplendorDuelGame {...base(ctx)} gameState={ctx.gameState as SplendorDuelPlayerView} />
+  ),
 };
 
 export function renderActiveGame(gameId: string, ctx: GamePlayContext): ReactNode {

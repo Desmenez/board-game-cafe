@@ -95,6 +95,17 @@ import {
   SOLSTIS_SPIRIT_BACK_ASSET,
   SOLSTIS_SPIRITS_REFERENCE_ASSET,
   solstisAssetPath,
+  SD_CARD_BACK_VERSIONS,
+  SD_CARD_DEFS,
+  SD_CARD_VERSIONS,
+  SD_MISC_VERSIONS,
+  SD_TOKEN_COLORS,
+  SD_TOKEN_FILE_BY_COLOR,
+  SD_TOKEN_FILE_VERSIONS,
+  SPLENDOR_DUEL_BOARD_BACK_VERSION,
+  SPLENDOR_DUEL_BOARD_FRONT_VERSION,
+  SPLENDOR_DUEL_CLOUD_FOLDER,
+  SPLENDOR_DUEL_COVER_VERSION,
 } from 'shared';
 import type { CamelUpColor } from 'shared';
 import {
@@ -1888,6 +1899,47 @@ export const imageMap = {
       landBack: cloudinaryImage(solstisAssetPath(SOLSTIS_LAND_BACK_ASSET)),
       spiritBack: cloudinaryImage(solstisAssetPath(SOLSTIS_SPIRIT_BACK_ASSET)),
       spiritsReference: cloudinaryImage(solstisAssetPath(SOLSTIS_SPIRITS_REFERENCE_ASSET)),
+    };
+  })(),
+
+  /** Splendor Duel — versioned Cloudinary assets (cards, backs, tokens, board, cover). */
+  splendorDuel: (() => {
+    const base = SPLENDOR_DUEL_CLOUD_FOLDER;
+    const cards: Record<string, string> = {};
+    for (const def of SD_CARD_DEFS) {
+      const version = SD_CARD_VERSIONS[def.id] ?? 0;
+      cards[def.id] = version ? cloudinaryImage(`v${version}/${base}/cards/${def.id}.webp`) : '';
+    }
+    for (const [key, version] of Object.entries(SD_CARD_BACK_VERSIONS)) {
+      cards[key] = version ? cloudinaryImage(`v${version}/${base}/cards/${key}.webp`) : '';
+    }
+    const tokens: Record<string, string> = {};
+    for (const color of SD_TOKEN_COLORS) {
+      const file = SD_TOKEN_FILE_BY_COLOR[color];
+      const version = SD_TOKEN_FILE_VERSIONS[file] ?? 0;
+      tokens[color] = version ? cloudinaryImage(`v${version}/${base}/tokens/${file}.webp`) : '';
+    }
+    const misc: Record<string, string> = {};
+    for (const [id, version] of Object.entries(SD_MISC_VERSIONS)) {
+      misc[id] = version ? cloudinaryImage(`v${version}/${base}/tokens/${id}.webp`) : '';
+    }
+    return {
+      cover: SPLENDOR_DUEL_COVER_VERSION
+        ? cloudinaryImage(`v${SPLENDOR_DUEL_COVER_VERSION}/${base}/cover.webp`)
+        : '',
+      boardFront: SPLENDOR_DUEL_BOARD_FRONT_VERSION
+        ? cloudinaryImage(`v${SPLENDOR_DUEL_BOARD_FRONT_VERSION}/${base}/board/board-front.webp`)
+        : '',
+      boardBack: SPLENDOR_DUEL_BOARD_BACK_VERSION
+        ? cloudinaryImage(`v${SPLENDOR_DUEL_BOARD_BACK_VERSION}/${base}/board/board-back.webp`)
+        : '',
+      /** Alias for layout consumers that still read `.board`. */
+      board: SPLENDOR_DUEL_BOARD_FRONT_VERSION
+        ? cloudinaryImage(`v${SPLENDOR_DUEL_BOARD_FRONT_VERSION}/${base}/board/board-front.webp`)
+        : '',
+      cards,
+      tokens,
+      misc,
     };
   })(),
 } as const;

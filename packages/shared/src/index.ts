@@ -92,6 +92,7 @@ export * from './games/goodcritters/types.js';
 export * from './games/6-nimmt/index.js';
 export * from './games/digging-for-dinos/index.js';
 export * from './games/solstis/index.js';
+export * from './games/splendor-duel/index.js';
 export * from './games/skull/types.js';
 export * from './games/spicy/types.js';
 export * from './games/spicy/deck.js';

@@ -97,6 +97,8 @@ export const GAME_THUMBNAIL_BY_ID: Partial<Record<string, string>> = {
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798248838/board-game-cafe/digging-for-dinos/cover',
   solstis:
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798421215/board-game-cafe/solstis/cover.webp',
+  'splendor-duel':
+    'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798420863/board-game-cafe/splendor-duel/cover.webp',
 };
 
 /** URL ที่จะโชว์ในแคตตาล็อก / ห้อง — ค่าใน GAME_THUMBNAIL_BY_ID ชนะถ้ามีและไม่ว่าง */

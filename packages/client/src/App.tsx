@@ -32,6 +32,7 @@ import { SixNimmtLayoutDemoPage } from './pages/SixNimmtLayoutDemoPage';
 import { CastleComboLayoutDemoPage } from './pages/CastleComboLayoutDemoPage';
 import { DiggingForDinosLayoutDemoPage } from './pages/DiggingForDinosLayoutDemoPage';
 import { SolstisLayoutDemoPage } from './pages/SolstisLayoutDemoPage';
+import { SplendorDuelLayoutDemoPage } from './pages/SplendorDuelLayoutDemoPage';
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
 import { PlayerAvatarProvider } from './components/player-avatar';
@@ -175,6 +176,10 @@ function App() {
                     element={<DiggingForDinosLayoutDemoPage />}
                   />
                   <Route path="/dev/solstis-layout" element={<SolstisLayoutDemoPage />} />
+                  <Route
+                    path="/dev/splendor-duel-layout"
+                    element={<SplendorDuelLayoutDemoPage />}
+                  />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
               ) : null}

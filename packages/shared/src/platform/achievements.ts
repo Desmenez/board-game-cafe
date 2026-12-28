@@ -916,6 +916,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798421243/solstis-chip.webp',
     plate2: 'v1798421246/solstis-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('splendor-duel', 'Splendor Duel', 'ผู้พิชิตมงกุฎ', {
+    icon: 'v1798420906/splendor-duel-icon.png',
+    plate1: 'v1798420906/splendor-duel-plate-1.webp',
+    chip: 'v1798420906/splendor-duel-chip.webp',
+    plate2: 'v1798420910/splendor-duel-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
