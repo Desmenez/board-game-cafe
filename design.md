@@ -39,6 +39,8 @@ All production pages use a maximum shell of `76rem`, fluid inline gutters, and a
 
 `tokens.css` is the source of truth. Use role tokens in page CSS; do not add raw color values to route styles.
 
+Older role names used across game CSS (`--accent`, `--bg-card`, `--text-primary`, `--border-subtle`, `--bg-elevated`, …) are aliases of these tokens, declared once at `:root` in `packages/client/src/index.css`. They exist so existing game CSS keeps working; new code uses the tokens below or their Tailwind names. Stacking uses the named `--z-*` scale in `tokens.css`.
+
 - `paper` is the deepest page background.
 - `paper-2` is the primary working surface.
 - `paper-3` is a raised or interactive surface.

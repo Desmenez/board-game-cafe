@@ -70,4 +70,16 @@
   --rule-hairline: 1px;
   --shadow-card: 0 0.75rem 2rem var(--color-shadow-soft);
   --shadow-raised: 0 1rem 2.5rem var(--color-shadow);
+
+  /* Layers, lowest to highest. Game CSS stays below --z-dock; anything that must
+   * cover the game uses one of these names instead of a new number. */
+  --z-rail: 40;
+  --z-dock: 90;
+  --z-dialog: 100;
+  --z-flight: 120;
+  --z-drag: 300;
+  --z-toast: 9999;
+  --z-game-over: 10200;
+  --z-effects: 10500;
+  --z-preview: 11050;
 }

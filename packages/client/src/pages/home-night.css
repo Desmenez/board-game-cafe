@@ -1172,38 +1172,8 @@ body.home-fixed-join .home-page--hallmark.page {
  * active game boards retain game-owned visual systems
  */
 
-.app-night-page,
-.room-night-dialog,
-.lobby-game-picker-dialog,
-.game-session-confirm-overlay {
-  --bg-primary: var(--color-paper);
-  --bg-secondary: var(--color-paper-2);
-  --bg-card: var(--color-paper-2);
-  --bg-card-hover: var(--color-paper-4);
-  --bg-glass: var(--color-paper-3);
-  --surface: var(--color-paper-2);
-  --surface-elevated: var(--color-paper-3);
-  --text-primary: var(--color-ink);
-  --text-secondary: var(--color-ink-2);
-  --text-muted: var(--color-ink-2);
-  --border: var(--color-rule);
-  --border-subtle: var(--color-rule);
-  --border-accent: var(--color-pear);
-  --accent: var(--color-pear);
-  --accent-hover: var(--color-focus);
-  --accent-glow: var(--color-bloom);
-  --danger: var(--color-error);
-  --danger-bg: color-mix(in oklch, var(--color-error) 14%, var(--color-paper-3));
-  --success: var(--color-success);
-  --success-bg: color-mix(in oklch, var(--color-success) 13%, var(--color-paper-3));
-  --warning: var(--color-pear);
-  --warning-bg: color-mix(in oklch, var(--color-pear) 12%, var(--color-paper-3));
-  --radius-sm: var(--radius-input);
-  --radius-md: var(--radius-input);
-  --radius-lg: var(--radius-card);
-  --shadow-md: var(--shadow-card);
-  --shadow-lg: var(--shadow-raised);
-}
+/* The legacy role names (--accent, --bg-card, --text-primary, ...) are mapped onto Midnight
+ * tokens at :root in index.css, so no per-container remap is needed here. */
 
 .app-night-page.page {
   min-height: 100svh;
