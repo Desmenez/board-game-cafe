@@ -1,0 +1,576 @@
+/* Exploding Kittens — the table: piles, seats, log. Modals and lobby options live in
+ * exploding-kittens.css. Chrome uses tokens; card art keeps its own colours. */
+
+.ek-page--dragging {
+  user-select: none;
+}
+
+/* Holds the modals only; it must not add a box of its own. */
+.ek-overlays {
+  display: contents;
+}
+
+.ek-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+}
+
+.ek-meta__deck {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-label);
+}
+
+/* ── Stage ─────────────────────────────────────────────────────────────── */
+
+.ek-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 100%;
+  min-height: 15rem;
+  container-type: size;
+}
+
+.ek-felt {
+  /* One card: as large as the stage allows, never larger than a real one feels. */
+  --ek-card: min(30cqw, 52cqh * 63 / 88, 11.5rem);
+  display: grid;
+  grid-template-columns: auto minmax(3.25rem, 7.5rem) auto;
+  align-items: center;
+  gap: clamp(0.5rem, 3cqw, 1.5rem);
+  padding: clamp(0.75rem, 4cqw, 2rem) clamp(0.75rem, 5cqw, 2.5rem);
+  border: 1px solid var(--color-rule);
+  border-radius: calc(var(--radius-card) * 2);
+  background:
+    radial-gradient(
+      ellipse at 50% 40%,
+      color-mix(in srgb, var(--color-pear) 7%, transparent),
+      transparent 70%
+    ),
+    var(--color-paper-2);
+}
+
+.ek-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.ek-pile__slot {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--ek-card) * 0.07);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.ek-pile__card {
+  position: relative;
+  display: block;
+  width: var(--ek-card);
+  aspect-ratio: 63 / 88;
+}
+
+.ek-pile__label {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.ek-pile__label strong {
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+
+.ek-pile__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--color-rule-2);
+  border-radius: calc(var(--ek-card) * 0.07);
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+/* The draw pile invites a tap when drawing is the move. */
+.ek-pile__slot[data-ready]::after {
+  content: '';
+  position: absolute;
+  inset: -0.375rem;
+  border: 2px solid var(--color-pear);
+  border-radius: calc(var(--ek-card) * 0.07 + 0.375rem);
+  pointer-events: none;
+  animation: ek-ready 1.8s var(--ease-in-out) infinite;
+}
+
+.ek-deck-stack {
+  width: 100%;
+  height: 100%;
+}
+
+.ek-deck-layer {
+  border-radius: calc(var(--ek-card) * 0.07);
+  box-shadow: 0 0.125rem 0.5rem var(--color-shadow);
+}
+
+.ek-draw-face-up {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--ek-card) * 0.07);
+  box-shadow:
+    0 0 0 2px var(--color-ink),
+    0 0.5rem 1.25rem var(--color-shadow);
+}
+
+.ek-draw-face-up__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ek-draw-face-up__badge {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.625rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Discard: the last few plays stay visible under the top card. */
+.ek-pile__slot--discard {
+  cursor: pointer;
+}
+
+.ek-pile__slot--discard:disabled {
+  cursor: default;
+}
+
+.ek-pile__slot--discard:focus-visible {
+  outline: 2px solid var(--color-pear);
+  outline-offset: 0.375rem;
+}
+
+.ek-discard__under,
+.ek-discard__top {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: calc(var(--ek-card) * 0.07);
+  box-shadow: 0 0.125rem 0.5rem var(--color-shadow);
+}
+
+.ek-discard__under[data-slot='2'] {
+  rotate: -7deg;
+  translate: -6% 2%;
+  filter: brightness(0.6);
+}
+
+.ek-discard__under[data-slot='1'] {
+  rotate: 5deg;
+  translate: 5% 1%;
+  filter: brightness(0.78);
+}
+
+.ek-pile--discard[data-drop] .ek-pile__slot::after {
+  content: '';
+  position: absolute;
+  inset: -0.375rem;
+  border: 2px dashed var(--color-pear);
+  border-radius: calc(var(--ek-card) * 0.07 + 0.375rem);
+  pointer-events: none;
+}
+
+.ek-pile--discard[data-drop='over'] .ek-pile__slot::after {
+  border-style: solid;
+  background: color-mix(in srgb, var(--color-pear) 22%, transparent);
+}
+
+/* Between the piles: which way play runs and who is up next. */
+.ek-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.ek-flow p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ek-flow strong {
+  display: block;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+}
+
+.ek-flow__arrow {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+
+.ek-felt[data-reverse] .ek-flow__arrow {
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+.ek-flow__note {
+  color: var(--color-pear);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ek-last {
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0.5rem;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+  animation: ek-last var(--dur-long) var(--ease-out);
+}
+
+.ek-hand-space {
+  flex: none;
+}
+
+/* A card in the air. The travelling box takes the size of the pile it leaves or lands on. */
+.ek-fly {
+  display: block;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  object-fit: cover;
+  border-radius: 7% / 5%;
+  box-shadow: 0 0.5rem 1.25rem var(--color-shadow);
+}
+
+/* Passed between two players: the box is a seat, so the card keeps a size of its own. */
+.ek-fly--pass {
+  width: 3rem;
+  margin-inline: auto;
+}
+
+/* ── Seats ─────────────────────────────────────────────────────────────── */
+
+.ek-seats__rail {
+  display: none;
+}
+
+.ek-seats__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition:
+    box-shadow var(--dur-short) var(--ease-out),
+    opacity var(--dur-long) var(--ease-out);
+}
+
+.ek-seat[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.ek-seat[data-out] {
+  opacity: 0.55;
+}
+
+.ek-seat[data-out] .ek-seat__avatar {
+  filter: grayscale(1);
+}
+
+.ek-seat__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* An equipped nameplate paints the header band; content sits above its art. */
+.ek-seat__head--framed {
+  position: relative;
+  overflow: hidden;
+  margin: -0.25rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
+}
+
+.ek-seat__head--framed > :not(video) {
+  position: relative;
+  z-index: 2;
+}
+
+.ek-seat__order {
+  flex: none;
+  width: 1rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ek-seat__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.ek-seat__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.ek-seat__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ek-seat__you {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.ek-seat__status {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ek-seat[data-active='true'] .ek-seat__status {
+  color: var(--color-pear);
+}
+
+.ek-seat[data-out] .ek-seat__status,
+.ek-seat__dead {
+  color: var(--color-error);
+}
+
+.ek-seat__hand,
+.ek-seat__dead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ek-seat__hand svg {
+  color: var(--color-ink-2);
+}
+
+.ek-seat__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-seat__badges li {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ek-seat__badges li[data-tone='turns'] {
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+.ek-seat__badges li[data-tone='tower'] {
+  box-shadow: inset 0 0 0 1px var(--color-pear);
+}
+
+.ek-seat__badges li[data-tone='barking'] {
+  box-shadow: inset 0 0 0 1px var(--color-error);
+}
+
+.ek-seat__badges li[data-tone='mark'] {
+  box-shadow: inset 0 0 0 1px var(--color-success);
+}
+
+.ek-bump {
+  display: inline-block;
+  animation: ek-bump var(--dur-long) var(--ease-out);
+}
+
+.ek-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ek-chip svg {
+  color: var(--color-ink-2);
+}
+
+.ek-chip__turns {
+  color: var(--color-pear);
+}
+
+.ek-chip--out svg {
+  color: var(--color-error);
+}
+
+.ek-log {
+  margin-top: 0.75rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.ek-log__title {
+  margin: 0 0 0.375rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ── Discard list ──────────────────────────────────────────────────────── */
+
+.ek-discard-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ek-discard-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+.ek-discard-list img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  object-fit: cover;
+  border-radius: 7% / 5%;
+}
+
+/* ── Desktop ───────────────────────────────────────────────────────────── */
+
+@media (min-width: 64rem) {
+  .ek-seats__strip {
+    display: none;
+  }
+
+  .ek-seats__rail {
+    display: block;
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes ek-ready {
+  50% {
+    opacity: 0.35;
+    scale: 1.03;
+  }
+}
+
+@keyframes ek-bump {
+  40% {
+    scale: 1.35;
+    color: var(--color-pear);
+  }
+}
+
+@keyframes ek-last {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ek-seat {
+    transition: none;
+  }
+
+  .ek-pile__slot[data-ready]::after,
+  .ek-bump,
+  .ek-last {
+    animation: none;
+  }
+}

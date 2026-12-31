@@ -13,23 +13,23 @@
 
 .ek-mode-option {
   text-align: left;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-glass);
-  color: var(--text-primary);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  border-radius: var(--radius-input);
   padding: 12px;
   cursor: pointer;
   transition: 0.2s ease;
 }
 
 .ek-mode-option:hover {
-  border-color: var(--border-accent);
-  background: var(--bg-card-hover);
+  border-color: var(--color-pear);
+  background: var(--color-paper-4);
 }
 
 .ek-mode-option.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
+  border-color: var(--color-pear);
+  box-shadow: 0 0 0 2px var(--color-bloom);
 }
 
 .ek-mode-option--readonly {
@@ -48,7 +48,7 @@
 
 .ek-mode-option-subtitle {
   margin-top: 4px;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   font-size: 0.88rem;
 }
 
@@ -80,10 +80,10 @@
 }
 
 .ek-deck-copies-chip {
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-glass);
-  color: var(--text-primary);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  border-radius: var(--radius-input);
   padding: 4px 10px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -92,12 +92,12 @@
 }
 
 .ek-deck-copies-chip:hover {
-  border-color: var(--border-accent);
+  border-color: var(--color-pear);
 }
 
 .ek-deck-copies-chip.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
+  border-color: var(--color-pear);
+  box-shadow: 0 0 0 2px var(--color-bloom);
 }
 
 .ek-deck-copies-readonly {
@@ -108,18 +108,18 @@
 .ek-mode-deck-preview {
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--color-rule);
   text-align: left;
 }
 
 .ek-mode-cards-label {
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   margin-bottom: 4px;
   font-size: 0.9rem;
 }
 
 .ek-mode-cards-meta {
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   font-size: 0.8rem;
   margin: 0 0 10px;
   opacity: 0.9;
@@ -156,8 +156,8 @@
   aspect-ratio: 432 / 599;
   border-radius: 6px;
   overflow: hidden;
-  background: var(--bg-glass);
-  border: 1px solid var(--border-subtle);
+  background: var(--color-paper-3);
+  border: 1px solid var(--color-rule);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
@@ -186,7 +186,7 @@
 .ek-mode-card-name {
   font-size: 0.68rem;
   line-height: 1.25;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   text-align: center;
   max-width: 100%;
   display: -webkit-box;
@@ -199,7 +199,7 @@
 .ek-expansion-block {
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--color-rule);
   text-align: left;
 }
 
@@ -211,7 +211,7 @@
 
 .ek-expansion-lead {
   font-size: 0.88rem;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   line-height: 1.45;
   margin-bottom: 12px;
 }
@@ -230,14 +230,14 @@
   align-items: flex-start;
   gap: 10px;
   cursor: pointer;
-  color: var(--text-primary);
+  color: var(--color-ink);
 }
 
 .ek-expansion-row input[type='checkbox'] {
   margin-top: 3px;
   width: 1.05rem;
   height: 1.05rem;
-  accent-color: var(--accent);
+  accent-color: var(--color-pear);
   flex-shrink: 0;
 }
 
@@ -255,7 +255,7 @@
 
 .ek-expansion-row-sub {
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
 }
 
 .ek-expansion-row--readonly {
@@ -275,21 +275,21 @@
   letter-spacing: 0.06em;
   padding: 3px 8px;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
+  border: 1px solid var(--color-rule);
+  color: var(--color-ink-2);
   margin-top: 2px;
 }
 
 .ek-expansion-row--readonly.is-on .ek-expansion-pill {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-glow);
+  border-color: var(--color-pear);
+  color: var(--color-pear);
+  background: var(--color-bloom);
 }
 
 .ek-expansion-warn {
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-input);
   font-size: 0.86rem;
   line-height: 1.45;
 }
@@ -301,13 +301,13 @@
 .ek-expansion-warn--info {
   background: var(--info-bg);
   border: 1px solid rgba(59, 130, 246, 0.35);
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-expansion-warn--strong {
   background: var(--warning-bg);
   border: 1px solid rgba(245, 158, 11, 0.4);
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 /* In-game: expansion flags (cards not yet in deck) */
@@ -315,13 +315,13 @@
   max-width: 720px;
   margin: 0 auto 16px;
   padding: 10px 14px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-input);
   font-size: 0.86rem;
   line-height: 1.45;
   text-align: center;
   background: var(--info-bg);
   border: 1px solid rgba(59, 130, 246, 0.35);
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 /* Exploding Kittens card visuals */
@@ -345,15 +345,15 @@
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-secondary);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper-2);
 }
 
 .ek-card-caption {
   margin-top: 6px;
   font-size: 0.75rem;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   line-height: 1.25;
   transition:
     color 0.15s ease,
@@ -363,8 +363,8 @@
 
 .ek-hand-card-button {
   width: 110px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-input);
   background: transparent;
   padding: 0;
   cursor: pointer;
@@ -376,12 +376,12 @@
 
 .ek-hand-card-button:hover:not(:disabled) {
   transform: translateY(-3px) scale(1.06);
-  border-color: var(--border-accent);
+  border-color: var(--color-pear);
   box-shadow: var(--shadow-sm);
 }
 
 .ek-hand-card-button:hover:not(:disabled) .ek-card-caption {
-  color: var(--text-primary);
+  color: var(--color-ink);
   transform: scale(1.06);
   font-weight: 700;
 }
@@ -414,7 +414,7 @@
 .ek-hand-card-button--large .ek-card-img {
   width: 100%;
   flex-shrink: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-input);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
@@ -423,19 +423,19 @@
   margin-bottom: 0;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-ink);
   line-height: 1.35;
   text-align: center;
 }
 
 .ek-hand-card-button--large:hover:not(:disabled) .ek-hand-card-caption {
-  color: var(--accent-hover);
+  color: var(--color-focus);
   transform: none;
   font-weight: 700;
 }
 .ek-hovered-card-name {
   margin-bottom: 10px;
-  color: var(--accent-hover);
+  color: var(--color-focus);
   font-weight: 700;
 }
 
@@ -499,25 +499,6 @@
   /* width: min(220px, 70vw); */
   margin: 10px auto 14px;
   box-sizing: border-box;
-}
-
-/* ExplodingKittensSingleCardModal — รูปการ์ดไม่เต็มความกว้าง modal */
-.modal .ek-modal-card-preview--single-card-modal {
-  max-width: min(200px, 52vw);
-}
-.modal.ek-hand-zoom-modal {
-  max-width: min(440px, 96vw);
-}
-
-.modal.ek-hand-zoom-modal .ek-modal-card-preview--single-card-modal {
-  max-width: min(360px, 90vw);
-}
-
-.modal.ek-hand-zoom-modal .ek-card-img {
-  width: 100%;
-  height: auto;
-  max-height: min(72vh, 560px);
-  object-fit: contain;
 }
 /* Modal กว้าง — เลือกการ์ดหลายใบในที่เดียว */
 .modal.ek-multi-card-modal {
@@ -642,7 +623,7 @@
 .ek-see-future-modal-hint {
   margin: -4px 0 12px;
   font-size: 0.85rem;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   line-height: 1.4;
 }
 
@@ -721,23 +702,6 @@
   font-size: 0.72rem;
   margin-top: 4px;
 }
-/* ปุ่มเปิดใหม่เมื่อปิด modal แต่ยังจำกองได้ (peek ยังไม่ถูกล้าง) */
-.ek-see-future-reopen {
-  position: fixed;
-  z-index: 400;
-  bottom: max(16px, env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 10px 18px;
-  border-radius: 999px;
-  border: 1px solid var(--border-accent);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: var(--shadow-md);
-}
 
 /* เลือกตำแหน่งฝังการ์ด / ระเบิดกลับกอง — คล้ายกัน */
 .modal.ek-deck-reinsert-modal {
@@ -761,7 +725,7 @@
 
 .ek-deck-reinsert-controls__label {
   font-size: 0.9rem;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-deck-reinsert-controls__input {
@@ -772,7 +736,7 @@
   margin: 10px 0 4px;
   padding: 0.65rem 0.7rem;
   border-radius: 12px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--color-rule);
   background: color-mix(in srgb, var(--surface-2, #1c2434) 88%, transparent);
   min-height: 0;
 }
@@ -783,14 +747,14 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
 }
 
 .ek-draw-order-hint__sub {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-draw-order-hint__list {
@@ -814,13 +778,13 @@
   padding: 0.35rem 0.45rem;
   border-radius: 10px;
   border: 1px solid transparent;
-  background: color-mix(in srgb, var(--bg-secondary) 70%, transparent);
+  background: color-mix(in srgb, var(--color-paper-2) 70%, transparent);
   flex-shrink: 0;
 }
 
 .ek-draw-order-hint__seat--slot {
-  border-color: color-mix(in srgb, var(--warning, #f0c75e) 50%, var(--border-subtle));
-  background: color-mix(in srgb, var(--warning, #f0c75e) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-pear, #f0c75e) 50%, var(--color-rule));
+  background: color-mix(in srgb, var(--color-pear, #f0c75e) 12%, transparent);
 }
 
 .ek-draw-order-hint__idx {
@@ -828,7 +792,7 @@
   font-size: 0.78rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
   text-align: center;
 }
 
@@ -842,7 +806,7 @@
 .ek-draw-order-hint__name {
   font-size: 0.88rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -851,18 +815,18 @@
 .ek-draw-order-hint__tag {
   font-size: 0.68rem;
   font-weight: 800;
-  color: var(--accent);
+  color: var(--color-pear);
 }
 
 .ek-draw-order-hint__tag--slot {
-  color: color-mix(in srgb, var(--warning, #f0c75e) 85%, var(--text-primary));
+  color: color-mix(in srgb, var(--color-pear, #f0c75e) 85%, var(--color-ink));
 }
 
 .ek-draw-order-hint__note {
   margin: 8px 0 0;
   font-size: 0.72rem;
   line-height: 1.35;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-deck-reinsert-card-preview {
@@ -876,7 +840,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
 }
 
 .ek-deck-reinsert-card-preview__card {
@@ -890,16 +854,6 @@
   aspect-ratio: 3 / 4;
   object-fit: contain;
   object-position: center;
-}
-
-.ek-hand-hint--ill-take-bury {
-  margin: 0 0 6px;
-  font-size: 0.75rem;
-  line-height: 1.35;
-}
-.ek-see-future-reopen:hover {
-  border-color: var(--accent);
-  background: var(--bg-card-hover);
 }
 
 /* Alter the Future — ลากจัดลำดับ (แทนปุ่มหมุน/สลับ) */
@@ -926,128 +880,12 @@
   box-shadow: var(--shadow-lg);
 }
 
-/* Player roster — GameHistoryDisclosure + PlayerRosterStrip (sticky like Marrakech) */
-.ek-roster .player-roster__seats {
-  gap: 0.85rem;
-  padding: 0.25rem 0.15rem 0.4rem;
-}
-
-.ek-roster .player-roster__slide {
-  width: min(17rem, 82vw);
-}
-
-/* Draw pile + discard pile (one row) */
-.ek-piles-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  align-items: stretch;
-}
-
-@media (max-width: 540px) {
-  .ek-piles-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.ek-pile-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 14px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-glass);
-  text-align: center;
-  gap: 12px;
-}
-
-.ek-pile-title {
-  margin: 0 0 10px;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.ek-deck-stack {
-  position: relative;
-  width: 120px;
-  height: 168px;
-  margin: 0 auto 10px;
-}
-
-.ek-deck-layer {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-}
-
-.ek-pile-count {
-  margin: 0 0 10px;
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-}
-
-.ek-pile-discard--play-zone-over {
-  outline: 2px dashed var(--accent);
-  outline-offset: 4px;
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
-.ek-pile-play-hint {
-  margin: 0 0 6px;
-  font-size: 0.75rem;
-  color: var(--accent);
-  line-height: 1.35;
-}
-
-.ek-pile-play-hint.ek-hand-hint--ill-take-bury {
-  color: #7dd3fc;
-}
-
 .ek-player-hand-card-img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   border-radius: inherit;
-}
-
-.ek-draw-face-up {
-  position: relative;
-  width: min(120px, 28vw);
-  margin: 0 auto 10px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 2px solid #f8fafc;
-  box-shadow:
-    0 0 0 2px rgba(248, 250, 252, 0.35),
-    0 8px 20px rgba(0, 0, 0, 0.45);
-}
-
-.ek-draw-face-up__img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 63 / 88;
-  object-fit: cover;
-}
-
-.ek-draw-face-up__badge {
-  position: absolute;
-  left: 50%;
-  bottom: 6px;
-  transform: translateX(-50%);
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.85);
-  color: #f8fafc;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
 }
 
 /* Mark ring must be inset — face uses overflow:hidden; peek dock only shows bottom half */
@@ -1086,100 +924,6 @@
   line-height: 1.3;
   pointer-events: none;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-}
-
-.ek-pile-action {
-  min-width: 148px;
-}
-
-.ek-pile-action + .ek-pile-action {
-  margin-top: 8px;
-}
-
-.ek-discard-face {
-  width: 120px;
-  height: 168px;
-  margin: 0 auto 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--border-subtle);
-  background: rgba(0, 0, 0, 0.18);
-}
-
-.ek-discard-top-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-}
-
-.ek-discard-empty {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.ek-discard-modal {
-  max-width: min(96vw, 920px);
-  width: 100%;
-}
-
-.ek-discard-modal-empty {
-  margin: 0 0 12px;
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  line-height: 1.4;
-}
-
-/* กองทิ้งทั้งหมด — โครงเดียวกับ multi-card modal (See the Future / เลือกการ์ด) */
-.modal.ek-discard-modal.ek-multi-card-modal .ek-modal-card-grid.ek-discard-modal-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: 10px 12px;
-  align-items: start;
-  justify-items: stretch;
-  max-height: min(58vh, 540px);
-  overflow-y: auto;
-  padding-right: 8px;
-}
-
-.modal.ek-discard-modal.ek-multi-card-modal .ek-discard-modal-grid .ek-modal-card-preview {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  min-width: 0;
-}
-
-.modal.ek-discard-modal.ek-multi-card-modal .ek-discard-modal-grid .ek-card-img {
-  width: 100%;
-  height: auto;
-  max-height: 96px;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-}
-
-.modal.ek-discard-modal.ek-multi-card-modal .ek-discard-modal-grid .ek-card-caption {
-  font-size: 0.62rem;
-  font-weight: 600;
-  margin-top: 4px;
-  line-height: 1.2;
-  text-align: center;
-  word-break: break-word;
-  color: var(--text-secondary);
-}
-
-@media (min-width: 600px) {
-  .modal.ek-discard-modal.ek-multi-card-modal .ek-modal-card-grid.ek-discard-modal-grid {
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  }
-}
-
-@media (min-width: 900px) {
-  .modal.ek-discard-modal.ek-multi-card-modal .ek-modal-card-grid.ek-discard-modal-grid {
-    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  }
 }
 
 /* Reaction + play flow modals */
@@ -1221,7 +965,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
   flex-shrink: 0;
 }
 
@@ -1230,7 +974,7 @@
   font-size: 1.15rem;
   font-weight: 800;
   line-height: 1.25;
-  color: var(--text-primary);
+  color: var(--color-ink);
   flex-shrink: 0;
 }
 
@@ -1256,7 +1000,7 @@
   font-size: 0.88rem;
   line-height: 1.35;
   text-align: center;
-  color: var(--text-primary);
+  color: var(--color-ink);
   flex-shrink: 0;
 }
 
@@ -1267,13 +1011,13 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
 }
 
 .ek-modal-shell__action-line-value {
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-ink);
 }
 
 .ek-modal-shell__body {
@@ -1316,7 +1060,7 @@
   margin: 0 0 8px;
   font-size: 0.82rem;
   line-height: 1.4;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-modal-shell__targets {
@@ -1377,10 +1121,10 @@
 
 button.ek-modal-card {
   cursor: pointer;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-input);
   padding: 6px;
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--bg-elevated, #2a3140) 70%, transparent);
+  border: 1px solid var(--color-rule);
+  background: color-mix(in srgb, var(--color-paper-3, #2a3140) 70%, transparent);
   transition:
     border-color 0.15s ease,
     background 0.15s ease;
@@ -1393,7 +1137,7 @@ button.ek-modal-card.ek-modal-card--grid {
   align-items: stretch;
   flex-shrink: 0;
   height: auto;
-  background: color-mix(in srgb, var(--bg-elevated, #2a3140) 55%, transparent);
+  background: color-mix(in srgb, var(--color-paper-3, #2a3140) 55%, transparent);
 }
 
 button.ek-modal-card.ek-modal-card--grid .ek-card-img {
@@ -1408,14 +1152,14 @@ button.ek-modal-card.ek-modal-card--grid .ek-modal-card__caption {
 }
 
 button.ek-modal-card:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle));
-  background: color-mix(in srgb, var(--bg-card-hover) 80%, transparent);
+  border-color: color-mix(in srgb, var(--color-pear) 45%, var(--color-rule));
+  background: color-mix(in srgb, var(--color-paper-4) 80%, transparent);
 }
 
 button.ek-modal-card.ek-modal-card--selected {
-  border-color: color-mix(in srgb, var(--accent) 65%, var(--border-subtle));
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+  border-color: color-mix(in srgb, var(--color-pear) 65%, var(--color-rule));
+  background: color-mix(in srgb, var(--color-pear) 18%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-pear) 25%, transparent);
 }
 
 button.ek-modal-card:disabled {
@@ -1465,7 +1209,7 @@ button.ek-modal-card:disabled {
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1513,7 +1257,7 @@ button.ek-modal-card:disabled {
   padding: 0.75rem 0.85rem;
   border-radius: 12px;
   background: color-mix(in srgb, var(--surface-2, #1c2434) 88%, transparent);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--color-rule);
 }
 
 .ek-modal-actors__actor,
@@ -1531,7 +1275,7 @@ button.ek-modal-card:disabled {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-modal-actors__arrow,
@@ -1539,7 +1283,7 @@ button.ek-modal-card:disabled {
   flex: 0 0 auto;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--color-pear);
   line-height: 1;
   padding-top: 1rem;
 }
@@ -1551,9 +1295,9 @@ button.ek-modal-card:disabled {
   min-height: 2.75rem;
   padding: 0.35rem 0.85rem 0.35rem 0.4rem;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--bg-elevated, #2a3140) 80%, transparent);
-  color: var(--text-primary);
+  border: 1px solid var(--color-rule);
+  background: color-mix(in srgb, var(--color-paper-3, #2a3140) 80%, transparent);
+  color: var(--color-ink);
   font: inherit;
   font-weight: 700;
   font-size: 0.9rem;
@@ -1564,8 +1308,8 @@ button.ek-modal-card:disabled {
 }
 
 .ek-target-player-btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle));
-  background: color-mix(in srgb, var(--bg-card-hover) 85%, transparent);
+  border-color: color-mix(in srgb, var(--color-pear) 45%, var(--color-rule));
+  background: color-mix(in srgb, var(--color-paper-4) 85%, transparent);
 }
 
 .ek-target-player-btn:disabled {
@@ -1585,7 +1329,7 @@ button.ek-modal-card:disabled {
   font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: 0.03em;
-  color: var(--text-primary);
+  color: var(--color-ink);
   line-height: 1.25;
   text-align: center;
 }
@@ -1595,7 +1339,7 @@ button.ek-modal-card:disabled {
   font-size: 0.82rem;
   line-height: 1.4;
   text-align: center;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-reaction-deadline-hint {
@@ -1603,11 +1347,11 @@ button.ek-modal-card:disabled {
   font-size: 0.76rem;
   line-height: 1.35;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
 }
 
 .ek-reaction-deadline-hint strong {
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   font-weight: 700;
 }
 .ek-modal-card-preview--reaction-hero {
@@ -1672,13 +1416,13 @@ button.ek-modal-card:disabled {
   font-weight: 650;
   line-height: 1.3;
   text-align: center;
-  color: var(--text-primary);
+  color: var(--color-ink);
 }
 
 .ek-reaction-progress {
   margin: 6px 0 0;
   font-size: 0.75rem;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   line-height: 1.25;
   text-align: center;
 }
@@ -1687,7 +1431,7 @@ button.ek-modal-card:disabled {
   margin: 6px 0 0;
   font-size: 0.7rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
   text-align: center;
   line-height: 1.3;
 }
@@ -1710,8 +1454,8 @@ button.ek-modal-card:disabled {
   font-size: 1rem;
   letter-spacing: 0.02em;
   color: #fff !important;
-  background: var(--danger) !important;
-  border: 1px solid color-mix(in srgb, var(--danger) 70%, #000) !important;
+  background: var(--color-error) !important;
+  border: 1px solid color-mix(in srgb, var(--color-error) 70%, #000) !important;
   box-shadow: none;
 }
 
@@ -1724,17 +1468,17 @@ button.ek-modal-card:disabled {
   position: relative;
   min-width: 0;
   width: 100%;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-input);
   overflow: hidden;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
 }
 
 .ek-reaction-pass-countdown-fill {
   position: absolute;
   inset: 0;
   transform-origin: left center;
-  background: color-mix(in srgb, var(--success) 55%, var(--bg-secondary));
+  background: color-mix(in srgb, var(--color-success) 55%, var(--color-paper-2));
   pointer-events: none;
   z-index: 0;
 }
@@ -1746,7 +1490,7 @@ button.ek-modal-card:disabled {
   min-height: 2.75rem;
   font-weight: 700;
   font-size: 0.95rem;
-  color: var(--text-primary) !important;
+  color: var(--color-ink) !important;
   /* โปร่งใส — ให้แถบ countdown ที่ wrap โชว์ผ่าน */
   background: transparent !important;
   border: none !important;
@@ -1754,7 +1498,7 @@ button.ek-modal-card:disabled {
 }
 
 .ek-reaction-pass-btn.btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--bg-card-hover) 55%, transparent) !important;
+  background: color-mix(in srgb, var(--color-paper-4) 55%, transparent) !important;
 }
 
 .ek-reaction-card-cell {
@@ -1767,7 +1511,7 @@ button.ek-modal-card:disabled {
 .ek-reaction-card-caption {
   font-size: 0.68rem;
   font-weight: 700;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
   text-align: center;
   line-height: 1.2;
   max-width: 100%;
@@ -1787,9 +1531,9 @@ button.ek-modal-card:disabled {
   min-width: 132px;
   padding: 10px 10px 8px;
   margin: 0;
-  border: 2px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-glass);
+  border: 2px solid var(--color-rule);
+  border-radius: var(--radius-input);
+  background: var(--color-paper-3);
   cursor: default;
   font: inherit;
   text-align: center;
@@ -1800,16 +1544,16 @@ button.ek-modal-card:disabled {
 }
 
 .ek-hand-sort-card--selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
+  border-color: var(--color-pear);
+  box-shadow: 0 0 0 2px var(--color-bloom);
 }
 .ek-hand-sort-card--dragging {
-  border-color: var(--border-accent);
+  border-color: var(--color-pear);
   box-shadow: var(--shadow-lg);
 }
 
 .ek-hand-sort-card:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-pear);
   outline-offset: 2px;
 }
 
@@ -1835,7 +1579,7 @@ button.ek-modal-card:disabled {
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-input);
   background: transparent;
   font: inherit;
   text-align: center;
@@ -1870,7 +1614,7 @@ button.ek-modal-card:disabled {
   margin: 8px 0 0;
   padding: 6px 4px;
   border: 1px dashed rgba(148, 163, 184, 0.45);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-input);
   background: rgba(15, 23, 42, 0.35);
   cursor: grab;
   touch-action: none;
@@ -1878,12 +1622,12 @@ button.ek-modal-card:disabled {
   font: inherit;
   font-size: 0.68rem;
   font-weight: 700;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-hand-sort-card__grip:hover {
   border-color: rgba(139, 92, 246, 0.45);
-  color: var(--text-primary);
+  color: var(--color-ink);
 }
 
 .ek-hand-sort-card__grip:active {
@@ -1930,10 +1674,10 @@ button.ek-modal-card:disabled {
   height: 28px;
   margin: 0;
   padding: 0;
-  border: 2px solid var(--border-subtle);
+  border: 2px solid var(--color-rule);
   border-radius: 50%;
   background: rgba(15, 23, 42, 0.72);
-  color: var(--text-primary);
+  color: var(--color-ink);
   font: inherit;
   font-weight: 700;
   font-size: 14px;
@@ -1944,12 +1688,12 @@ button.ek-modal-card:disabled {
 }
 
 .ek-hand-card-zoom-btn:hover {
-  border-color: var(--border-accent);
+  border-color: var(--color-pear);
   background: rgba(15, 23, 42, 0.88);
 }
 
 .ek-hand-card-zoom-btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-pear);
   outline-offset: 2px;
 }
 .ek-hand-select-card {
@@ -1960,9 +1704,9 @@ button.ek-modal-card:disabled {
   min-width: 132px;
   padding: 10px 10px 12px;
   margin: 0;
-  border: 2px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-glass);
+  border: 2px solid var(--color-rule);
+  border-radius: var(--radius-input);
+  background: var(--color-paper-3);
   cursor: pointer;
   font: inherit;
   text-align: center;
@@ -1973,8 +1717,8 @@ button.ek-modal-card:disabled {
 }
 
 .ek-hand-select-card--selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-glow);
+  border-color: var(--color-pear);
+  box-shadow: 0 0 0 2px var(--color-bloom);
 }
 
 .ek-hand-select-card--disabled {
@@ -1985,7 +1729,7 @@ button.ek-modal-card:disabled {
 .ek-hand-select-card:not(:disabled):not(.ek-hand-select-card--disabled):not(
     .ek-hand-select-card--selected
   ):hover {
-  border-color: var(--border-accent);
+  border-color: var(--color-pear);
 }
 
 /* มือการ์ด: จอแคบให้ 2 คอลัมน์ (เดิม min(168px) ทำให้เหลือ 1 คอลัมน์ต้องเลื่อนแนวตั้งไกล) */
@@ -2069,7 +1813,7 @@ button.ek-modal-card:disabled {
 .ek-defuse-danger-modal {
   max-width: min(400px, 94vw);
   border: 2px solid rgba(248, 113, 113, 0.9);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background:
     linear-gradient(155deg, rgba(48, 12, 12, 0.98), rgba(18, 6, 6, 0.99)),
     repeating-linear-gradient(
@@ -2114,7 +1858,7 @@ button.ek-modal-card:disabled {
   font-size: 0.92rem;
   line-height: 1.5;
   text-align: center;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 /* จั่วแล้วโชว์มุมล่างขวา (แทน modal) */
@@ -2152,17 +1896,17 @@ button.ek-modal-card:disabled {
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-rule);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
 }
 
 .ek-draw-reveal-peek__label {
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-ink);
   text-align: center;
-  text-shadow: 0 1px 2px var(--bg-primary);
+  text-shadow: 0 1px 2px var(--color-paper);
   max-width: 100%;
 }
 
@@ -2199,7 +1943,7 @@ button.ek-modal-card:disabled {
   height: 3rem;
   border-radius: 999px;
   color: color-mix(in srgb, var(--fg, #f5f0e8) 70%, transparent);
-  background: color-mix(in srgb, var(--bg-elevated, #2a3140) 80%, transparent);
+  background: color-mix(in srgb, var(--color-paper-3, #2a3140) 80%, transparent);
   border: 1px solid color-mix(in srgb, var(--fg, #f5f0e8) 12%, transparent);
 }
 
@@ -2223,7 +1967,7 @@ button.ek-modal-card:disabled {
   font-size: clamp(1.25rem, 3.5vw, 1.55rem);
   font-weight: 800;
   line-height: 1.25;
-  color: var(--text-primary);
+  color: var(--color-ink);
 }
 
 .ek-game-over__hero--win .ek-game-over__title {
@@ -2234,7 +1978,7 @@ button.ek-modal-card:disabled {
   margin: 0.15rem 0 0;
   font-size: 0.9rem;
   line-height: 1.4;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-game-over__winners strong {
@@ -2246,13 +1990,13 @@ button.ek-modal-card:disabled {
   margin: 0;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
   letter-spacing: 0.02em;
 }
 
 .ek-game-over__board-sub {
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--color-ink-2);
 }
 
 .ek-game-over__list {
@@ -2270,21 +2014,21 @@ button.ek-modal-card:disabled {
   gap: 0.65rem;
   padding: 0.55rem 0.7rem;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg-elevated, #2a3140) 72%, transparent);
-  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--color-paper-3, #2a3140) 72%, transparent);
+  border: 1px solid var(--color-rule);
 }
 
 .ek-game-over__row--me:not(.ek-game-over__row--winner) {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border-subtle));
+  border-color: color-mix(in srgb, var(--color-pear) 35%, var(--color-rule));
 }
 
 .ek-game-over__row--winner {
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, #f0c75e 18%, var(--bg-secondary)) 0%,
-    color-mix(in srgb, var(--bg-elevated, #2a3140) 85%, transparent) 100%
+    color-mix(in srgb, #f0c75e 18%, var(--color-paper-2)) 0%,
+    color-mix(in srgb, var(--color-paper-3, #2a3140) 85%, transparent) 100%
   );
-  border-color: color-mix(in srgb, #f0c75e 48%, var(--border-subtle));
+  border-color: color-mix(in srgb, #f0c75e 48%, var(--color-rule));
   box-shadow: 0 0 0 1px color-mix(in srgb, #f0c75e 12%, transparent);
 }
 
@@ -2293,7 +2037,7 @@ button.ek-modal-card:disabled {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--color-ink-2);
 }
 
 .ek-game-over__place--gold {
@@ -2331,7 +2075,7 @@ button.ek-modal-card:disabled {
 .ek-game-over__name {
   min-width: 0;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2347,8 +2091,8 @@ button.ek-modal-card:disabled {
   font-size: 0.68rem;
   font-weight: 800;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
-  color: var(--text-primary);
+  background: color-mix(in srgb, var(--color-pear) 28%, transparent);
+  color: var(--color-ink);
 }
 
 .ek-game-over__winner-tag {
@@ -2365,6 +2109,6 @@ button.ek-modal-card:disabled {
   font-size: 0.72rem;
   font-weight: 800;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--danger) 35%, transparent);
-  color: color-mix(in srgb, #fecaca 90%, var(--text-primary));
+  background: color-mix(in srgb, var(--color-error) 35%, transparent);
+  color: color-mix(in srgb, #fecaca 90%, var(--color-ink));
 }

@@ -17,19 +17,13 @@ export function EkDiscardPlayDropzone({
     disabled,
   });
   return (
-    <div
+    <section
       ref={setNodeRef}
-      className={[
-        'ek-pile-box',
-        'ek-pile-discard',
-        'ek-pile-discard--play-zone',
-        active && !disabled ? 'ek-pile-discard--play-zone-active' : '',
-        isOver && !disabled ? 'ek-pile-discard--play-zone-over' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      className="ek-pile ek-pile--discard"
+      aria-label="กองทิ้ง"
+      data-drop={active && !disabled ? (isOver ? 'over' : 'ready') : undefined}
     >
       {children}
-    </div>
+    </section>
   );
 }

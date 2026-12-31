@@ -26,7 +26,21 @@ import {
   validateSameTitlePair,
   validateSameTitleTriple,
 } from 'shared';
+import { Layers, Redo2, Undo2 } from 'lucide-react';
 import { Button } from '../../components/ui';
+import {
+  ActionBar,
+  EventFeed,
+  GameDialog,
+  GameTable,
+  GameTopBar,
+  TurnBanner,
+  fly,
+  flyAnchor,
+  seatAnchor,
+  useFlightsOnChange,
+} from '../../components/game-kit';
+import { cn } from '../../utils/cn';
 import {
   DrawToHand,
   withHandSorting,
@@ -39,13 +53,11 @@ import {
 } from '../../components/player-hand';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { fireDefuseDrawConfetti } from '../../utils/winCelebration';
-import { GamePlayHeader, GameShell } from '../../components/game-shell';
-import { ExplodingKittensSingleCardModal } from './components/ExplodingKittensSingleCardModal';
 import { EkTopThreeModal } from './components/EkTopThreeModal';
 import { EkDiscardPlayDropzone } from './components/EkDiscardPlayDropzone';
 import { EkNoticeModals } from './components/EkNoticeModals';
 import { EkExplosionReveal } from './components/EkExplosionReveal';
-import { EkStatusSummary } from './components/EkStatusSummary';
+import { EkSeats } from './components/EkSeats';
 import { EkGameOverModal } from './components/EkGameOverModal';
 import { EkReactionModal } from './components/EkReactionModal';
 import { EkBarkingShowModal } from './components/EkBarkingShowModal';
@@ -55,6 +67,10 @@ import { EkPhasePromptModals } from './components/EkPhasePromptModals';
 import { DeckStack } from '../../components/deck-stack';
 import { CARD_BACK_URL, CARD_IMAGE, CARD_LABEL } from './lib/cardMeta';
 import { getReactionOneLiner } from './lib/reactionOneLiner';
+import { EK_ANCHOR } from './lib/ekAnchors';
+import { buildEkSeats } from './lib/ekSeats';
+import { useEkLog } from './lib/useEkLog';
+import './ek-table.css';
 import './exploding-kittens.css';
 
 interface Props {
@@ -184,6 +200,90 @@ function selectionIsValidPrefix(
   return false;
 }
 
+const PLAY_FLY_MS = 1100;
+const DRAW_FLY_MS = 1100;
+const PASS_FLY_MS = 1200;
+
+function cardBack() {
+  return <img className="ek-fly" src={CARD_BACK_URL} alt="" />;
+}
+
+/** Cards that changed hands or piles since the last state: send each one through the air. */
+function ekFlights(
+  prev: ExplodingKittensPlayerView,
+  next: ExplodingKittensPlayerView,
+  myId: string,
+  skipMyPlay: boolean,
+) {
+  const spot = (id: string) => (id === myId ? [EK_ANCHOR.hand, seatAnchor(id)] : seatAnchor(id));
+  const losers: string[] = [];
+  const gainers: string[] = [];
+  for (const player of next.players) {
+    const before = prev.players.find((item) => item.id === player.id);
+    if (!before) continue;
+    if (player.handCount < before.handCount) losers.push(player.id);
+    if (player.handCount > before.handCount) gainers.push(player.id);
+  }
+  const played = next.discardCount - prev.discardCount;
+  const drawn = prev.drawPileCount - next.drawPileCount;
+
+  if (played > 0) {
+    const actor = losers[0] ?? prev.currentPlayerId;
+    if (!(actor === myId && skipMyPlay)) {
+      const types = next.discardHistory.slice(0, Math.min(played, 3)).reverse();
+      types.forEach((type, index) => {
+        const last = index === types.length - 1;
+        fly({
+          node: <img className="ek-fly" src={CARD_IMAGE[type]} alt="" />,
+          from: spot(actor),
+          to: EK_ANCHOR.discard,
+          size: 'to',
+          duration: PLAY_FLY_MS,
+          delay: index * 160,
+          fade: false,
+          pulse: last,
+          reveal: last ? 'place' : false,
+        });
+      });
+    }
+    return;
+  }
+
+  if (drawn > 0) {
+    // My own draw is animated by the hand itself.
+    for (const id of gainers) {
+      if (id === myId) continue;
+      fly({ node: cardBack(), from: EK_ANCHOR.deck, to: seatAnchor(id), duration: DRAW_FLY_MS });
+    }
+    return;
+  }
+
+  if (drawn < 0) {
+    // A card went back into the deck (a defused kitten, a buried card).
+    const actor = losers[0] ?? prev.currentPlayerId;
+    fly({
+      node: cardBack(),
+      from: spot(actor),
+      to: EK_ANCHOR.deck,
+      size: 'to',
+      duration: PASS_FLY_MS,
+    });
+    return;
+  }
+
+  // Cards handed from one player to another: a steal, a favour.
+  losers.forEach((from, index) => {
+    const to = gainers[index] ?? gainers[0];
+    if (!to) return;
+    fly({
+      node: <img className="ek-fly ek-fly--pass" src={CARD_BACK_URL} alt="" />,
+      from: spot(from),
+      to: spot(to),
+      duration: PASS_FLY_MS,
+    });
+  });
+}
+
 export function ExplodingKittensGame({
   gameState: gs,
   myId,
@@ -206,7 +306,6 @@ export function ExplodingKittensGame({
   const [handOrganizeMode, setHandOrganizeMode] = useState(false);
   const [handDragCardId, setHandDragCardId] = useState<string | null>(null);
   const [deckShuffleTick, setDeckShuffleTick] = useState(0);
-  const [handZoomCardType, setHandZoomCardType] = useState<ExplodingKittensCardType | null>(null);
   const [reactionPassEndsAt, setReactionPassEndsAt] = useState<number | null>(null);
   const [, setReactionCountdownTick] = useState(0);
   const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
@@ -233,6 +332,14 @@ export function ExplodingKittensGame({
   useYourTurnToast(ekMainTurn, gs.phase !== 'game_over');
   const pa = gs.pendingAction;
   const reactionOneLiner = pa ? getReactionOneLiner(gs) : '';
+  const log = useEkLog(gs);
+  /** A card I dragged onto the discard pile is already there: no second flight for it. */
+  const droppedPlay = useRef(false);
+  useFlightsOnChange(gs, (prev, next) => {
+    const skip = droppedPlay.current;
+    droppedPlay.current = false;
+    ekFlights(prev, next, myId, skip);
+  });
 
   const barkingShow = gs.barkingKittenShow;
   const hasAckedBarkingShow = Boolean(barkingShow?.acknowledgedBy.includes(myId));
@@ -457,6 +564,7 @@ export function ExplodingKittensGame({
       const card = gs.myHand.find((c) => c.id === cardId);
       if (!card) return;
       if (!selectionIsPlayable([card], gs)) return;
+      droppedPlay.current = true;
       playCardsFromHand([card]);
     },
     [gs, handSelectActive, handSelectNowOnly, isMyTurn, playCardsFromHand, selectedPlayIds],
@@ -784,422 +892,494 @@ export function ExplodingKittensGame({
     setAlterOrder(Array.from({ length: n }, (_, i) => i));
   }, [gs.alterFuturePrompt?.playerId, gs.alterFuturePrompt?.topCards.length]);
 
+  const modeLabel =
+    gs.mode === 'zombie_kittens'
+      ? gs.mixBase === 'none'
+        ? 'Zombie Kittens'
+        : `Zombie Apocalypse · ${gs.mixBase === 'party_pack' ? 'Party' : 'Original'}`
+      : gs.mode === 'party_pack'
+        ? 'Party Pack'
+        : 'Original';
+
+  const over = gs.phase === 'game_over';
+  const myBuryDraw = gs.phase === 'bury_draw' && gs.buryDrawPlayerId === myId;
+  const pendingMine = gs.pendingTurnsForCurrent > 1 ? ` · อีก ${gs.pendingTurnsForCurrent} ตา` : '';
+
+  let turnTone: 'you' | 'other' | 'waiting' = 'other';
+  let turnText = `ตาของ ${gs.currentPlayerName}${pendingMine}`;
+  if (over) {
+    turnTone = 'waiting';
+    turnText = gs.winnerName ? `${gs.winnerName} ชนะ` : 'เกมจบแล้ว';
+  } else if (gs.phase === 'reaction') {
+    turnTone = 'waiting';
+    turnText = 'รอทุกคนตอบ — Nope หรือผ่าน';
+  } else if (ekMainTurn) {
+    turnTone = 'you';
+    turnText = `ตาคุณ — เล่นการ์ดหรือจั่วเพื่อจบตา${pendingMine}`;
+  } else if (myBuryDraw) {
+    turnTone = 'you';
+    turnText = 'ตาคุณ — จั่วการ์ดเพื่อฝัง';
+  } else if (gs.phase !== 'turn') {
+    turnText = `${gs.currentPlayerName} กำลังตัดสินใจ`;
+  }
+
+  const hasNowCard = gs.myHand.some((card) => isNowCardType(card.type));
+  let hint: string;
+  if (over) hint = 'เกมจบแล้ว';
+  else if (isBlind && isMyTurn) hint = 'Curse — มองไม่เห็นมือ เล่นได้แค่สุ่มจนกว่าจะจั่วสำเร็จ';
+  else if (handOrganizeMode) hint = 'ลากการ์ดบนมือเพื่อจัดเรียง';
+  else if (myBuryDraw) hint = 'แตะกองจั่วเพื่อจั่วการ์ดที่จะฝัง';
+  else if (ekMainTurn) {
+    if (selectedPlayCards.length === 0)
+      hint = 'แตะการ์ดในมือเพื่อเลือก ลากไปกองทิ้งเพื่อเล่น หรือจั่วเพื่อจบตา';
+    else if (canPlaySelected)
+      hint =
+        selectedPlayCards.length === 1
+          ? `เล่น ${CARD_LABEL[selectedPlayCards[0]!.type]}`
+          : `เล่นคอมโบ ${selectedPlayCards.length} ใบ`;
+    else hint = `เลือกแล้ว ${selectedPlayCards.length} ใบ — เลือกแมวให้ครบคู่ สามใบ หรือห้าแบบ`;
+    if (illTakeBlocksBury && gs.myHand.some((card) => card.type === 'bury'))
+      hint += " · I'll Take That ค้าง เล่น Bury ไม่ได้";
+  } else if (me && !me.alive)
+    hint = hasNowCard ? 'คุณระเบิดแล้ว — ยังเล่นการ์ด NOW ได้' : 'คุณระเบิดแล้ว — ดูเกมต่อได้';
+  else if (canPlayNowInterrupt) hint = `เล่น ${CARD_LABEL[selectedPlayCards[0]!.type]} แทรกได้เลย`;
+  else if (gs.phase === 'turn')
+    hint = hasNowCard
+      ? `รอ ${gs.currentPlayerName} — การ์ด NOW เล่นแทรกได้`
+      : `รอ ${gs.currentPlayerName}`;
+  else hint = gs.lastEvent ?? `รอ ${gs.currentPlayerName}`;
+
+  const showPlayButton =
+    (isMyTurn && handSelectActive && !handOrganizeMode && !isBlind) ||
+    (canPlayNowInterrupt && !handOrganizeMode);
+  const showOrganize = canReorderHand && !(handSelectActive && isMyTurn) && !over;
+  const showBlindPlay = isMyTurn && isBlind && gs.phase === 'turn' && orderedHand.length > 0;
+
+  // Whose turn comes after this one, following the direction of play.
+  const nextPlayer = (() => {
+    const count = gs.players.length;
+    const start = gs.players.findIndex((player) => player.id === gs.currentPlayerId);
+    if (start < 0) return null;
+    for (let step = 1; step < count; step += 1) {
+      const candidate = gs.players[(start + gs.playDirection * step + count * step) % count];
+      if (candidate?.alive) return candidate;
+    }
+    return null;
+  })();
+
+  const seats = buildEkSeats(gs, myId);
+  const handReserve = showHandDock
+    ? handDockPeek
+      ? PLAYER_HAND_DOCK_PEEK_RESERVE_PX
+      : PLAYER_HAND_DOCK_RESERVE_PX
+    : 0;
+  const underCards = gs.discardHistory.slice(1, 3).reverse();
+
   return (
-    <GameShell
-      className={['ek-page', isHandDragging ? 'ek-page--dragging' : ''].filter(Boolean).join(' ')}
-      style={{
-        paddingBottom: showHandDock
-          ? handDockPeek
-            ? PLAYER_HAND_DOCK_PEEK_RESERVE_PX
-            : PLAYER_HAND_DOCK_RESERVE_PX
-          : undefined,
-      }}
-    >
-      <EkNoticeModals
-        gs={gs}
-        showStealPopup={showStealPopup}
-        showThreeClaimPopup={showThreeClaimPopup}
-        showFiveCatsDiscardPickPopup={showFiveCatsDiscardPickPopup}
-        onDismissSteal={() => setShowStealPopup(false)}
-        onDismissThreeClaim={() => setShowThreeClaimPopup(false)}
-        onDismissFiveCats={() => setShowFiveCatsDiscardPickPopup(false)}
-      />
-
-      {gs.phase === 'explosion_reveal' && gs.explosionReveal && (
-        <EkExplosionReveal reveal={gs.explosionReveal} />
-      )}
-
-      <GamePlayHeader
-        title="Exploding Kittens"
-        subtitle={
-          gs.mode === 'zombie_kittens'
-            ? gs.mixBase === 'none'
-              ? 'Zombie Kittens'
-              : `Zombie Apocalypse · ${gs.mixBase === 'party_pack' ? 'Party' : 'Original'}`
-            : gs.mode === 'party_pack'
-              ? 'Party Pack'
-              : 'Original'
+    <>
+      <GameTable
+        className={cn('ek-page', isHandDragging && 'ek-page--dragging')}
+        topBar={
+          <GameTopBar
+            title="Exploding Kittens"
+            meta={
+              <span className="ek-meta">
+                <span>{modeLabel}</span>
+                <span className="ek-meta__deck">
+                  <Layers size={14} aria-hidden />
+                  กองจั่ว {gs.drawPileCount} ใบ
+                </span>
+              </span>
+            }
+            turn={<TurnBanner tone={turnTone}>{turnText}</TurnBanner>}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
         }
-        onLeave={onLeave}
-        onRestart={onRestart}
-      />
-
-      <EkStatusSummary gs={gs} myId={myId} />
-
-      <EkGameOverModal
-        gs={gs}
-        myId={myId}
-        gameOverRanking={gameOverRanking}
-        onLeave={onLeave}
-        onRestart={onRestart}
-      />
-
-      {gs.seenTopCards && gs.seenTopCards.length > 0 && seeFutureModalOpen && (
-        <EkTopThreeModal
-          mode="see-the-future"
-          cards={gs.seenTopCards}
-          cardVisuals={{ label: CARD_LABEL, image: CARD_IMAGE }}
-          onAck={() => setSeeFutureModalOpen(false)}
-          actor={{
-            id: myId,
-            name: gs.players.find((p) => p.id === myId)?.name ?? 'คุณ',
-            role: 'ผู้ดูกอง',
-          }}
-        />
-      )}
-
-      {gs.seenTopCards && gs.seenTopCards.length > 0 && !seeFutureModalOpen && (
-        <button
-          type="button"
-          className="ek-see-future-reopen"
-          onClick={() => setSeeFutureModalOpen(true)}
-        >
-          ดูการ์ดบนกอง ({gs.seenTopCards.length} ใบ)
-        </button>
-      )}
-
-      {gs.shareFuturePeek && gs.shareFuturePeek.top3.length > 0 && shareFutureModalOpen && (
-        <EkTopThreeModal
-          mode="share-the-future"
-          cards={gs.shareFuturePeek.top3}
-          cardVisuals={{ label: CARD_LABEL, image: CARD_IMAGE }}
-          onAck={() => {
-            sendAction({ type: 'acknowledge_share_future_peek' });
-            setShareFutureModalOpen(false);
-          }}
-          actor={{
-            id: myId,
-            name: gs.players.find((p) => p.id === myId)?.name ?? 'คุณ',
-            role: 'ผู้รับ Share',
-          }}
-        />
-      )}
-
-      {gs.shareFuturePeek && gs.shareFuturePeek.top3.length > 0 && !shareFutureModalOpen && (
-        <button
-          type="button"
-          className="ek-see-future-reopen"
-          onClick={() => setShareFutureModalOpen(true)}
-        >
-          ดู Share the Future (3 ใบ)
-        </button>
-      )}
-
-      {gs.phase === 'reaction' && pa && (
-        <EkReactionModal
-          gs={gs}
-          myId={myId}
-          pa={pa}
-          reactionOneLiner={reactionOneLiner}
-          aliveCount={aliveCount}
-          canReactNope={canReactNope}
-          hasPassedReaction={hasPassedReaction}
-          needsReactionAutoPass={Boolean(needsReactionAutoPass)}
-          reactionCountdownFrac={reactionCountdownFrac}
-          reactionRemainingMs={reactionRemainingMs}
-          hasNope={hasNope}
-          me={me}
-          blockedNopeSelfAction={blockedNopeSelfAction}
-          blockedNopeOwnChain={blockedNopeOwnChain}
-          onNope={reactNope}
-          onPass={() => sendAction({ type: 'react_pass' })}
-        />
-      )}
-
-      {gs.phase === 'barking_kitten_show' && barkingShow && (
-        <EkBarkingShowModal
-          barkingShow={barkingShow}
-          aliveCount={aliveCount}
-          hasAcked={hasAckedBarkingShow}
-          onAck={() => sendAction({ type: 'acknowledge_barking_kitten_show' })}
-        />
-      )}
-
-      <EkTargetPickModals
-        gs={gs}
-        myId={myId}
-        sendAction={sendAction}
-        playTargetModal={playTargetModal}
-        stealPairTargets={stealPairTargets}
-        aliveOpponents={aliveOpponents}
-        illTakeTargetOptions={illTakeTargetOptions}
-        favorTargetOptions={favorTargetOptions}
-        onConfirmPair={confirmPairTarget}
-        onConfirmBarkingPair={confirmBarkingPairTarget}
-        onConfirmBarkingLoner={confirmBarkingLonerPairTarget}
-        onConfirmThreeClaim={confirmThreeClaim}
-        onSetPlayTargetModal={setPlayTargetModal}
-      />
-
-      <EkFavorGiveModal gs={gs} myId={myId} sendAction={sendAction} />
-
-      <EkPhasePromptModals
-        gs={gs}
-        myId={myId}
-        sendAction={sendAction}
-        alterOrder={alterOrder}
-        alterFutureDndSensors={alterFutureDndSensors}
-        onAlterFutureDragEnd={onAlterFutureDragEnd}
-      />
-
-      <DndContext
-        sensors={tablePlaySensors}
-        collisionDetection={withHandSorting(pointerWithin)}
-        autoScroll={{ threshold: { x: 0.12, y: 0.18 } }}
-        onDragStart={onTableDragStart}
-        onDragCancel={() => setHandDragCardId(null)}
-        onDragEnd={onTableDragEnd}
-      >
-        <div className="card ek-piles-row mb-4 md:mb-28">
-          <div className="ek-piles-grid">
-            <div className="ek-pile-box ek-pile-draw">
-              <h4 className="ek-pile-title">กองจั่ว</h4>
-              <DrawToHand
-                label="จั่วการ์ด"
-                src={
-                  gs.drawPileTopFaceUp === 'imploding_kitten'
-                    ? CARD_IMAGE.imploding_kitten
-                    : CARD_BACK_URL
-                }
-                onDraw={
-                  canDrawCard
-                    ? (origin) => {
-                        setDrawFromRect(origin);
-                        startDraw();
-                      }
-                    : undefined
-                }
+        seats={
+          <EkSeats
+            seats={seats}
+            myId={myId}
+            log={<EventFeed events={log} emptyText="ยังไม่มีอะไรเกิดขึ้น" />}
+          />
+        }
+        actions={
+          <ActionBar steady hint={hint}>
+            {gs.seenTopCards && gs.seenTopCards.length > 0 && !seeFutureModalOpen ? (
+              <Button variant="secondary" onClick={() => setSeeFutureModalOpen(true)}>
+                ดูการ์ดบนกอง ({gs.seenTopCards.length})
+              </Button>
+            ) : null}
+            {gs.shareFuturePeek && gs.shareFuturePeek.top3.length > 0 && !shareFutureModalOpen ? (
+              <Button variant="secondary" onClick={() => setShareFutureModalOpen(true)}>
+                ดู Share the Future
+              </Button>
+            ) : null}
+            {showOrganize ? (
+              <Button variant="secondary" onClick={() => setHandOrganizeMode((value) => !value)}>
+                {handOrganizeMode ? 'เสร็จจัดเรียง' : 'จัดเรียงมือ'}
+              </Button>
+            ) : null}
+            {showBlindPlay ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const any = orderedHand[0];
+                  if (any) sendAction({ type: 'play_card', cardId: any.id });
+                }}
               >
-                {gs.drawPileTopFaceUp === 'imploding_kitten' ? (
-                  <div
-                    ref={drawPileRef}
-                    className="ek-draw-face-up"
-                    title="Imploding Kitten คว่ำหน้า"
+                เล่นสุ่ม
+              </Button>
+            ) : null}
+            {showPlayButton ? (
+              <Button
+                variant={canPlaySelected ? 'primary' : 'secondary'}
+                disabled={!canPlaySelected}
+                onClick={confirmPlaySelected}
+              >
+                {canPlayNowInterrupt ? 'เล่น NOW' : 'เล่นการ์ด'}
+                {!canPlayNowInterrupt && selectedPlayIds.length > 1
+                  ? ` (${selectedPlayIds.length})`
+                  : ''}
+              </Button>
+            ) : null}
+            {(ekMainTurn || myBuryDraw) && !over ? (
+              <Button
+                variant={canPlaySelected ? 'secondary' : 'primary'}
+                disabled={!canDrawCard}
+                onClick={() => {
+                  setDrawFromRect(null);
+                  startDraw();
+                }}
+              >
+                จั่วการ์ด
+              </Button>
+            ) : null}
+          </ActionBar>
+        }
+        dock={
+          showHandDock ? (
+            <div
+              className="ek-hand-space"
+              style={{ height: handReserve }}
+              aria-hidden
+              {...flyAnchor(EK_ANCHOR.hand)}
+            />
+          ) : null
+        }
+      >
+        <DndContext
+          sensors={tablePlaySensors}
+          collisionDetection={withHandSorting(pointerWithin)}
+          autoScroll={{ threshold: { x: 0.12, y: 0.18 } }}
+          onDragStart={onTableDragStart}
+          onDragCancel={() => setHandDragCardId(null)}
+          onDragEnd={onTableDragEnd}
+        >
+          <div className="ek-stage">
+            <div className="ek-felt" data-reverse={gs.playDirection === -1 || undefined}>
+              <section className="ek-pile ek-pile--draw" aria-label="กองจั่ว">
+                <div className="ek-pile__slot" data-ready={canDrawCard || undefined}>
+                  <DrawToHand
+                    label="จั่วการ์ด"
+                    src={
+                      gs.drawPileTopFaceUp === 'imploding_kitten'
+                        ? CARD_IMAGE.imploding_kitten
+                        : CARD_BACK_URL
+                    }
+                    onDraw={
+                      canDrawCard
+                        ? (origin) => {
+                            setDrawFromRect(origin);
+                            startDraw();
+                          }
+                        : undefined
+                    }
                   >
-                    <img
-                      src={CARD_IMAGE.imploding_kitten}
-                      alt={CARD_LABEL.imploding_kitten}
-                      className="ek-draw-face-up__img"
-                    />
-                    <span className="ek-draw-face-up__badge">คว่ำหน้า</span>
-                  </div>
-                ) : (
-                  <DeckStack
-                    ref={drawPileRef}
-                    backSrc={CARD_BACK_URL}
-                    className="ek-deck-stack"
-                    motionClassName="ek-deck-stack-motion"
-                    layerClassName="ek-deck-layer"
-                    shuffleTick={deckShuffleTick}
-                  />
-                )}
-              </DrawToHand>
-              <div>
-                <p className="ek-pile-count">{gs.drawPileCount} ใบ</p>
-                {gs.playDirection === -1 ? (
-                  <p className="ek-pile-play-hint">ทิศทาง: ย้อนกลับ</p>
-                ) : null}
-                <Button
-                  className="ek-pile-action"
-                  disabled={!canDrawCard}
-                  onClick={() => {
-                    setDrawFromRect(null);
-                    startDraw();
-                  }}
-                >
-                  จั่วการ์ด
-                </Button>
-              </div>
-            </div>
-            <EkDiscardPlayDropzone
-              disabled={handDragMode !== 'play'}
-              active={discardPlayZoneActive}
-            >
-              <h4 className="ek-pile-title">กองทิ้ง</h4>
-              <div className="ek-discard-face">
-                {gs.discardTop ? (
-                  <img
-                    src={CARD_IMAGE[gs.discardTop]}
-                    alt={CARD_LABEL[gs.discardTop]}
-                    className="ek-discard-top-img"
-                  />
-                ) : (
-                  <div className="ek-discard-empty">ยังว่าง</div>
-                )}
-              </div>
-              <div>
-                <p className="ek-pile-count">{gs.discardCount} ใบ</p>
-                {handDragMode === 'play' && isMyTurn ? (
-                  <p className="ek-pile-play-hint">ลาก Effect มาวาง หรือเลือกแล้วกดเล่น</p>
-                ) : null}
-                {handOrganizeMode ? (
-                  <p className="ek-pile-play-hint">ลากการ์ดบนมือเพื่อจัดเรียง</p>
-                ) : null}
-                {handSelectActive &&
-                illTakeBlocksBury &&
-                gs.myHand.some((c) => c.type === 'bury') ? (
-                  <p className="ek-pile-play-hint ek-hand-hint--ill-take-bury">
-                    I&apos;ll Take That ค้าง — เล่น Bury ไม่ได้จนกว่าจะจั่วจบเทิร์น
+                    <div className="ek-pile__card" {...flyAnchor(EK_ANCHOR.deck)}>
+                      {gs.drawPileCount === 0 ? (
+                        <div className="ek-pile__empty">หมดกอง</div>
+                      ) : gs.drawPileTopFaceUp === 'imploding_kitten' ? (
+                        <div
+                          ref={drawPileRef}
+                          className="ek-draw-face-up"
+                          title="Imploding Kitten หงายหน้า"
+                        >
+                          <img
+                            src={CARD_IMAGE.imploding_kitten}
+                            alt={CARD_LABEL.imploding_kitten}
+                            className="ek-draw-face-up__img"
+                          />
+                          <span className="ek-draw-face-up__badge">หงายหน้า</span>
+                        </div>
+                      ) : (
+                        <DeckStack
+                          ref={drawPileRef}
+                          backSrc={CARD_BACK_URL}
+                          className="ek-deck-stack"
+                          motionClassName="ek-deck-stack-motion"
+                          layerClassName="ek-deck-layer"
+                          shuffleTick={deckShuffleTick}
+                        />
+                      )}
+                    </div>
+                  </DrawToHand>
+                </div>
+                <p className="ek-pile__label">
+                  กองจั่ว <strong>{gs.drawPileCount}</strong>
+                </p>
+              </section>
+
+              <div className="ek-flow" aria-live="polite">
+                <span className="ek-flow__arrow" aria-hidden>
+                  {gs.playDirection === -1 ? <Undo2 size={18} /> : <Redo2 size={18} />}
+                </span>
+                {over ? null : gs.pendingTurnsForCurrent > 1 ? (
+                  <p>
+                    <strong>{gs.currentPlayerName}</strong> เล่นอีก {gs.pendingTurnsForCurrent} ตา
+                  </p>
+                ) : nextPlayer ? (
+                  <p>
+                    ถัดไป <strong>{nextPlayer.id === myId ? 'คุณ' : nextPlayer.name}</strong>
                   </p>
                 ) : null}
-                {(isMyTurn && handSelectActive && !handOrganizeMode && !isBlind) ||
-                (canPlayNowInterrupt && !handOrganizeMode) ? (
-                  <Button
-                    className="ek-pile-action"
-                    disabled={!canPlaySelected}
-                    onClick={confirmPlaySelected}
-                  >
-                    {canPlayNowInterrupt ? 'เล่น NOW' : 'เล่นการ์ด'}
-                    {!canPlayNowInterrupt && selectedPlayIds.length > 1
-                      ? ` (${selectedPlayIds.length})`
-                      : ''}
-                  </Button>
-                ) : null}
-                {isMyTurn && isBlind && gs.phase === 'turn' && orderedHand.length > 0 ? (
-                  <Button
-                    className="ek-pile-action"
-                    onClick={() => {
-                      const any = orderedHand[0];
-                      if (any) sendAction({ type: 'play_card', cardId: any.id });
-                    }}
-                  >
-                    เล่นสุ่ม (มือบอด)
-                  </Button>
-                ) : null}
-                {isBlind ? (
-                  <p className="ek-pile-play-hint">
-                    Curse — มองไม่เห็นมือ เล่นได้แค่สุ่มจนกว่าจะจั่วสำเร็จ
-                  </p>
-                ) : null}
-                {canReorderHand && !(handSelectActive && isMyTurn) ? (
-                  <Button
-                    variant="secondary"
-                    className="ek-pile-action"
-                    onClick={() => setHandOrganizeMode((v) => !v)}
-                  >
-                    {handOrganizeMode ? 'เสร็จจัดเรียง' : 'จัดเรียงมือ'}
-                  </Button>
-                ) : null}
-                <Button
-                  variant="secondary"
-                  className="ek-pile-action"
+                {gs.playDirection === -1 ? <p className="ek-flow__note">เล่นย้อนทิศ</p> : null}
+              </div>
+
+              <EkDiscardPlayDropzone
+                disabled={handDragMode !== 'play'}
+                active={discardPlayZoneActive}
+              >
+                <button
+                  type="button"
+                  className="ek-pile__slot ek-pile__slot--discard"
                   disabled={gs.discardHistory.length === 0}
                   onClick={() => setShowDiscardModal(true)}
+                  aria-label={`กองทิ้ง ${gs.discardCount} ใบ — แตะเพื่อดูทั้งหมด`}
                 >
-                  ดูรายละเอียด
-                </Button>
-              </div>
-            </EkDiscardPlayDropzone>
+                  <span className="ek-pile__card">
+                    {underCards.map((type, index) => (
+                      <img
+                        key={`${gs.discardCount}-${index}`}
+                        className="ek-discard__under"
+                        data-slot={underCards.length - index}
+                        src={CARD_IMAGE[type]}
+                        alt=""
+                        draggable={false}
+                      />
+                    ))}
+                    {gs.discardTop ? (
+                      <img
+                        key={gs.discardCount}
+                        className="ek-discard__top"
+                        src={CARD_IMAGE[gs.discardTop]}
+                        alt={CARD_LABEL[gs.discardTop]}
+                        draggable={false}
+                        {...flyAnchor(EK_ANCHOR.discard)}
+                      />
+                    ) : (
+                      <span className="ek-pile__empty" {...flyAnchor(EK_ANCHOR.discard)}>
+                        ยังว่าง
+                      </span>
+                    )}
+                  </span>
+                </button>
+                <p className="ek-pile__label">
+                  กองทิ้ง <strong>{gs.discardCount}</strong>
+                </p>
+              </EkDiscardPlayDropzone>
+            </div>
+            {gs.lastEvent && !over ? (
+              <p key={log[0]?.id} className="ek-last">
+                {gs.lastEvent}
+              </p>
+            ) : null}
           </div>
-        </div>
 
-        {showHandDock ? (
-          <PlayerHand
-            cards={orderedHand}
-            getCardId={(c) => c.id}
-            dragMode={handDragMode}
-            dockPeek={handDockPeek}
-            draggableIdPrefix="hand"
-            selectedIds={handSelectActive && !handOrganizeMode ? selectedPlayIds : []}
-            onSelectToggle={handSelectActive && !handOrganizeMode ? toggleHandSelect : undefined}
-            disabledCardIds={disabledHandCardIds}
-            onReorder={onHandReorder}
-            drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: drawPileRef }}
-            getPreview={(card) => ({
-              src: isBlind ? CARD_BACK_URL : CARD_IMAGE[card.type],
-              alt: isBlind ? 'การ์ดคว่ำ' : CARD_LABEL[card.type],
-              caption: isBlind
-                ? '???'
-                : gs.myMarkedCardId === card.id
-                  ? `${CARD_LABEL[card.type]} · Marked`
-                  : CARD_LABEL[card.type],
-            })}
-            renderCard={({ card }) => {
-              const marked = !isBlind && gs.myMarkedCardId === card.id;
-              return (
-                <span className={marked ? 'ek-hand-marked' : undefined}>
-                  <img
-                    src={isBlind ? CARD_BACK_URL : CARD_IMAGE[card.type]}
-                    alt=""
-                    className="ek-player-hand-card-img"
-                    loading="lazy"
-                  />
-                  {marked ? <span className="ek-hand-marked__chip">Mark</span> : null}
-                </span>
-              );
-            }}
-            aria-label={`มือของคุณ (${orderedHand.length} ใบ)`}
-            className="ek-player-hand-dock"
-          />
-        ) : null}
-
-        <DragOverlay dropAnimation={null}>
-          {handDragCard ? (
-            <img
-              src={isBlind ? CARD_BACK_URL : CARD_IMAGE[handDragCard.type]}
-              alt=""
-              className="player-hand-drag-overlay"
-            />
-          ) : null}
-        </DragOverlay>
-      </DndContext>
-
-      <ExplodingKittensSingleCardModal
-        open={handZoomCardType !== null}
-        title="ดูการ์ดแบบเต็ม"
-        card={
-          handZoomCardType
-            ? {
-                imageSrc: CARD_IMAGE[handZoomCardType],
-                imageAlt: CARD_LABEL[handZoomCardType],
-                caption: CARD_LABEL[handZoomCardType],
-              }
-            : undefined
-        }
-        primaryAction={{ label: 'ปิด', onClick: () => setHandZoomCardType(null) }}
-        overlayClassName="ek-reaction-overlay"
-        modalClassName="ek-hand-zoom-modal"
-      />
-
-      {showDiscardModal && (
-        <div
-          className="modal-overlay ek-reaction-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ek-discard-modal-title"
-          onClick={() => setShowDiscardModal(false)}
-        >
-          <div
-            className="modal ek-discard-modal ek-multi-card-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="ek-discard-modal-title">กองทิ้งทั้งหมด</h2>
-            <p className="ek-see-future-modal-hint">เรียงจากใหม่ → เก่า (ซ้ายไปขวา)</p>
-            {gs.discardHistory.length === 0 ? (
-              <p className="ek-discard-modal-empty">ยังไม่มีการ์ดในกองทิ้ง</p>
-            ) : (
-              <div className="ek-modal-card-grid ek-discard-modal-grid ek-see-future-modal-cards">
-                {gs.discardHistory.map((t, i) => (
-                  <div key={`discard-${i}`} className="ek-modal-card-preview">
+          {showHandDock ? (
+            <PlayerHand
+              cards={orderedHand}
+              getCardId={(c) => c.id}
+              dragMode={handDragMode}
+              dockPeek={handDockPeek}
+              draggableIdPrefix="hand"
+              selectedIds={handSelectActive && !handOrganizeMode ? selectedPlayIds : []}
+              onSelectToggle={handSelectActive && !handOrganizeMode ? toggleHandSelect : undefined}
+              disabledCardIds={disabledHandCardIds}
+              onReorder={onHandReorder}
+              drawAnimation={{ newlyDrawnIds, drawFromRect, drawFromRef: drawPileRef }}
+              getPreview={(card) => ({
+                src: isBlind ? CARD_BACK_URL : CARD_IMAGE[card.type],
+                alt: isBlind ? 'การ์ดคว่ำ' : CARD_LABEL[card.type],
+                caption: isBlind
+                  ? '???'
+                  : gs.myMarkedCardId === card.id
+                    ? `${CARD_LABEL[card.type]} · Marked`
+                    : CARD_LABEL[card.type],
+              })}
+              renderCard={({ card }) => {
+                const marked = !isBlind && gs.myMarkedCardId === card.id;
+                return (
+                  <span className={marked ? 'ek-hand-marked' : undefined}>
                     <img
-                      src={CARD_IMAGE[t]}
-                      alt={CARD_LABEL[t]}
-                      className="ek-card-img"
+                      src={isBlind ? CARD_BACK_URL : CARD_IMAGE[card.type]}
+                      alt=""
+                      className="ek-player-hand-card-img"
                       loading="lazy"
                     />
-                    <div className="ek-card-caption">
-                      {i + 1}. {CARD_LABEL[t]}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <Button block onClick={() => setShowDiscardModal(false)}>
-              ปิด
-            </Button>
-          </div>
-        </div>
-      )}
+                    {marked ? <span className="ek-hand-marked__chip">Mark</span> : null}
+                  </span>
+                );
+              }}
+              aria-label={`มือของคุณ (${orderedHand.length} ใบ)`}
+              className="ek-player-hand-dock"
+            />
+          ) : null}
+
+          <DragOverlay dropAnimation={null}>
+            {handDragCard ? (
+              <img
+                src={isBlind ? CARD_BACK_URL : CARD_IMAGE[handDragCard.type]}
+                alt=""
+                className="player-hand-drag-overlay"
+              />
+            ) : null}
+          </DragOverlay>
+        </DndContext>
+      </GameTable>
+
+      {/* The game's own modals are styled under the night-page scope, like the table. */}
+      <div className="app-night-page ek-overlays">
+        <EkNoticeModals
+          gs={gs}
+          showStealPopup={showStealPopup}
+          showThreeClaimPopup={showThreeClaimPopup}
+          showFiveCatsDiscardPickPopup={showFiveCatsDiscardPickPopup}
+          onDismissSteal={() => setShowStealPopup(false)}
+          onDismissThreeClaim={() => setShowThreeClaimPopup(false)}
+          onDismissFiveCats={() => setShowFiveCatsDiscardPickPopup(false)}
+        />
+
+        {gs.phase === 'explosion_reveal' && gs.explosionReveal && (
+          <EkExplosionReveal reveal={gs.explosionReveal} />
+        )}
+
+        <EkGameOverModal
+          gs={gs}
+          myId={myId}
+          gameOverRanking={gameOverRanking}
+          onLeave={onLeave}
+          onRestart={onRestart}
+        />
+
+        {gs.seenTopCards && gs.seenTopCards.length > 0 && seeFutureModalOpen && (
+          <EkTopThreeModal
+            mode="see-the-future"
+            cards={gs.seenTopCards}
+            cardVisuals={{ label: CARD_LABEL, image: CARD_IMAGE }}
+            onAck={() => setSeeFutureModalOpen(false)}
+            actor={{
+              id: myId,
+              name: gs.players.find((p) => p.id === myId)?.name ?? 'คุณ',
+              role: 'ผู้ดูกอง',
+            }}
+          />
+        )}
+
+        {gs.shareFuturePeek && gs.shareFuturePeek.top3.length > 0 && shareFutureModalOpen && (
+          <EkTopThreeModal
+            mode="share-the-future"
+            cards={gs.shareFuturePeek.top3}
+            cardVisuals={{ label: CARD_LABEL, image: CARD_IMAGE }}
+            onAck={() => {
+              sendAction({ type: 'acknowledge_share_future_peek' });
+              setShareFutureModalOpen(false);
+            }}
+            actor={{
+              id: myId,
+              name: gs.players.find((p) => p.id === myId)?.name ?? 'คุณ',
+              role: 'ผู้รับ Share',
+            }}
+          />
+        )}
+
+        {gs.phase === 'reaction' && pa && (
+          <EkReactionModal
+            gs={gs}
+            myId={myId}
+            pa={pa}
+            reactionOneLiner={reactionOneLiner}
+            aliveCount={aliveCount}
+            canReactNope={canReactNope}
+            hasPassedReaction={hasPassedReaction}
+            needsReactionAutoPass={Boolean(needsReactionAutoPass)}
+            reactionCountdownFrac={reactionCountdownFrac}
+            reactionRemainingMs={reactionRemainingMs}
+            hasNope={hasNope}
+            me={me}
+            blockedNopeSelfAction={blockedNopeSelfAction}
+            blockedNopeOwnChain={blockedNopeOwnChain}
+            onNope={reactNope}
+            onPass={() => sendAction({ type: 'react_pass' })}
+          />
+        )}
+
+        {gs.phase === 'barking_kitten_show' && barkingShow && (
+          <EkBarkingShowModal
+            barkingShow={barkingShow}
+            aliveCount={aliveCount}
+            hasAcked={hasAckedBarkingShow}
+            onAck={() => sendAction({ type: 'acknowledge_barking_kitten_show' })}
+          />
+        )}
+
+        <EkTargetPickModals
+          gs={gs}
+          myId={myId}
+          sendAction={sendAction}
+          playTargetModal={playTargetModal}
+          stealPairTargets={stealPairTargets}
+          aliveOpponents={aliveOpponents}
+          illTakeTargetOptions={illTakeTargetOptions}
+          favorTargetOptions={favorTargetOptions}
+          onConfirmPair={confirmPairTarget}
+          onConfirmBarkingPair={confirmBarkingPairTarget}
+          onConfirmBarkingLoner={confirmBarkingLonerPairTarget}
+          onConfirmThreeClaim={confirmThreeClaim}
+          onSetPlayTargetModal={setPlayTargetModal}
+        />
+
+        <EkFavorGiveModal gs={gs} myId={myId} sendAction={sendAction} />
+
+        <EkPhasePromptModals
+          gs={gs}
+          myId={myId}
+          sendAction={sendAction}
+          alterOrder={alterOrder}
+          alterFutureDndSensors={alterFutureDndSensors}
+          onAlterFutureDragEnd={onAlterFutureDragEnd}
+        />
+      </div>
+
+      <GameDialog
+        open={showDiscardModal}
+        onClose={() => setShowDiscardModal(false)}
+        title="กองทิ้งทั้งหมด"
+        description="เรียงจากใหม่ไปเก่า"
+        size="lg"
+        actions={<Button onClick={() => setShowDiscardModal(false)}>ปิด</Button>}
+      >
+        <ol className="ek-discard-list">
+          {gs.discardHistory.map((type, index) => (
+            <li key={`discard-${gs.discardHistory.length - index}`}>
+              <img src={CARD_IMAGE[type]} alt="" loading="lazy" draggable={false} />
+              <span>
+                {index + 1}. {CARD_LABEL[type]}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </GameDialog>
 
       {gs.drawReveal && drawRevealAnim !== 'off' && (
         <div
@@ -1218,6 +1398,6 @@ export function ExplodingKittensGame({
           <div className="ek-draw-reveal-peek__label">{CARD_LABEL[gs.drawReveal.type]}</div>
         </div>
       )}
-    </GameShell>
+    </>
   );
 }
