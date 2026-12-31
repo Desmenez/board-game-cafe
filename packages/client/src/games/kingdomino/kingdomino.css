@@ -1,99 +1,180 @@
-.kd-page {
-  --kd-ink: var(--text-primary);
+/* Kingdomino — the kingdom, the domino market and the seats. Chrome comes from the
+ * game kit and tokens; the art keeps its own palette. */
+
+.kd-art,
+.kd-kingdom,
+.kd-line {
+  --kd-mat: oklch(26% 0.03 150);
+  --kd-mat-deep: oklch(19% 0.025 150);
+  --kd-shadow: oklch(8% 0.02 150 / 0.55);
 }
 
-.kd-color-dot {
+/* A player's castle colour. Set as `--kd-color` on the element. */
+.kd-dot {
   display: inline-block;
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 999px;
-  flex-shrink: 0;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 20%);
+  flex: none;
+  width: 0.625rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--kd-color, var(--color-ink-2));
 }
 
-.kd-roster-seat-index {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.7rem;
-  opacity: 0.7;
+/* ── Table fit ─────────────────────────────────────────────────────────── */
+
+.kd-page .gk-table__surface {
+  overflow: hidden;
+  padding: 0.5rem;
 }
 
-.kd-roster-seat-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.kd-kingdoms-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.kd-kingdom--mine {
-  outline: 2px solid color-mix(in oklab, var(--color-focus, #f5d76e) 70%, transparent);
-  outline-offset: 2px;
-}
-
-.kd-kingdom__head {
+.kd-stage {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  place-self: stretch;
+  min-width: 0;
+  min-height: 0;
 }
+
+.kd-realm {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  order: 2;
+  min-width: 0;
+  min-height: 0;
+}
+
+.kd-fit {
+  container: kdfit / size;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+}
+
+.kd-fit > .kd-kingdom {
+  width: min(100cqw, 100cqh);
+}
+
+/* ── Whose kingdom is shown ────────────────────────────────────────────── */
+
+.kd-tabs {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.kd-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 9rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink-2);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8125rem;
+  transition:
+    background var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
+.kd-tab:hover:not(:disabled) {
+  color: var(--color-ink);
+}
+
+.kd-tab:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.kd-tab[aria-pressed='true'] {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.kd-tab[data-turn] .kd-dot {
+  box-shadow: 0 0 0 2px var(--color-pear);
+}
+
+.kd-tab__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Kingdom ───────────────────────────────────────────────────────────── */
 
 .kd-kingdom__grid {
   display: grid;
-  aspect-ratio: 1;
   width: 100%;
-  margin-inline: auto;
-  background: color-mix(in oklab, var(--bg-paper-3, #2a2a32) 80%, transparent);
-  border-radius: 0.5rem;
+  aspect-ratio: 1;
+  border-radius: var(--radius-card);
+  background: radial-gradient(ellipse at 50% 40%, var(--kd-mat), var(--kd-mat-deep));
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+}
+
+.kd-kingdom__grid--place {
+  touch-action: none;
 }
 
 .kd-cell {
   position: relative;
+  display: block;
+  overflow: hidden;
   aspect-ratio: 1;
   padding: 0;
-  border: 1px dashed color-mix(in oklab, var(--text-muted) 35%, transparent);
-  border-radius: 0.25rem;
-  background: color-mix(in oklab, var(--bg-paper-2, #1e1e24) 90%, transparent);
-  overflow: hidden;
+  border: 0;
+  border-radius: 0.1875rem;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.06);
   cursor: default;
+}
+
+.kd-cell[data-filled='true'] {
+  box-shadow: 0 0.0625rem 0.1875rem var(--kd-shadow);
 }
 
 .kd-cell--static {
   pointer-events: none;
 }
 
+/* Squares the domino in hand could cover. */
 .kd-cell--legal {
+  background: color-mix(in oklch, var(--color-pear) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-pear) 55%, transparent);
   cursor: pointer;
-  border-style: solid;
-  border-color: color-mix(in oklab, #f5d76e 80%, transparent);
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, #f5d76e 55%, transparent);
 }
 
 .kd-cell--preview {
-  border-color: #7dd3fc;
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, #7dd3fc 75%, transparent);
+  z-index: 1;
+  box-shadow:
+    0 0 0 2px var(--color-pear),
+    0 0.25rem 0.75rem var(--kd-shadow);
   cursor: grab;
 }
 
 .kd-cell--preview-invalid {
-  border-color: #f87171;
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, #f87171 80%, transparent);
+  box-shadow:
+    0 0 0 2px var(--color-error),
+    0 0.25rem 0.75rem var(--kd-shadow);
 }
 
 .kd-cell--overlap::after {
-  content: '';
   position: absolute;
   inset: 0;
-  background: rgb(248 113 113 / 38%);
+  background: color-mix(in oklch, var(--color-error) 45%, transparent);
+  content: '';
   pointer-events: none;
-}
-
-.kd-kingdom__grid--place {
-  touch-action: none;
 }
 
 .kd-kingdom__grid--dragging .kd-cell--preview {
@@ -110,8 +191,22 @@
   pointer-events: none;
 }
 
+.kd-cell__img {
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+
+/* Its domino is still in the air. */
+.kd-cell__img--held {
+  opacity: 0;
+  transition: none;
+}
+
 .kd-cell__img--preview {
-  opacity: 0.88;
+  opacity: 0.9;
+}
+
+.kd-cell--preview-invalid .kd-cell__img--preview {
+  opacity: 0.6;
 }
 
 .kd-cell__stack {
@@ -126,150 +221,639 @@
   object-fit: contain;
 }
 
-.kd-draft__row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
+.kd-kingdom--mini .kd-kingdom__grid {
+  border-radius: 0.375rem;
 }
 
-.kd-draft__slot {
-  position: relative;
+.kd-kingdom--mini .kd-cell {
+  border-radius: 1px;
+  box-shadow: none;
+}
+
+.kd-kingdom--mini .kd-cell[data-filled='false'] {
+  background: oklch(100% 0 0 / 0.04);
+}
+
+/* ── Market ────────────────────────────────────────────────────────────── */
+
+.kd-market {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.5rem;
+  order: 1;
+  min-width: 0;
+}
+
+.kd-market__lines {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0.2rem;
-  padding: 0.25rem;
-  border-radius: 0.4rem;
-  border: 1px solid var(--border-rule, rgb(255 255 255 / 12%));
-  background: color-mix(in oklab, var(--bg-paper-3, #2a2a32) 70%, transparent);
-  cursor: default;
+  gap: 0.375rem;
 }
 
-.kd-draft__slot--pickable {
-  cursor: pointer;
-  border-color: color-mix(in oklab, #f5d76e 70%, transparent);
-}
-
-.kd-draft__slot--taken {
-  border-color: var(--kd-king, #f5d76e);
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--kd-king, #f5d76e) 55%, transparent);
-}
-
-.kd-draft__slot--mine {
-  background: color-mix(in oklab, var(--kd-king, #f5d76e) 22%, var(--bg-paper-3, #2a2a32));
-  outline: 2px solid var(--kd-king, #f5d76e);
-  outline-offset: 1px;
-}
-
-.kd-draft__slot--discarded {
-  opacity: 0.45;
-  filter: grayscale(0.4);
-}
-
-.kd-draft__slot--placed {
-  filter: grayscale(1);
-  opacity: 0.55;
-}
-
-.kd-draft__placed {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  opacity: 0.85;
-  white-space: nowrap;
-}
-
-.kd-draft__slot--active {
-  box-shadow: 0 0 0 2px color-mix(in oklab, #7dd3fc 60%, transparent);
-}
-
-.kd-draft__domino {
-  width: 100%;
-  aspect-ratio: 2 / 1;
-  object-fit: cover;
-  border-radius: 0.25rem;
-}
-
-.kd-draft__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem;
-  min-width: 0;
-  padding-inline: 0.1rem;
-}
-
-.kd-draft__num {
-  font-size: 0.65rem;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
-}
-
-.kd-draft__reserve {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: 0.72rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-
-.kd-draft__reserve::before {
-  content: '';
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: var(--kd-king, #f5d76e);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--kd-king, #f5d76e) 40%, transparent);
-}
-
-.kd-draft__slot--mine .kd-draft__reserve {
-  color: var(--kd-king, #f5d76e);
-  background: rgb(12 12 16 / 88%);
-  border: 1px solid var(--kd-king, #f5d76e);
-  border-radius: 999px;
-  padding: 0.12rem 0.4rem;
-}
-
-.kd-draft__slot--mine .kd-draft__reserve::before {
+.kd-market__score {
   display: none;
 }
 
-.kd-draft__king {
-  position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
-  width: 2rem;
-  height: 2rem;
-  box-sizing: border-box;
-  padding: 0.12rem;
-  border-radius: 999px;
-  object-fit: contain;
-  background: rgb(12 12 16 / 82%);
-  border: 2px solid var(--kd-king, #fff);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 50%);
-  opacity: 0.5;
+/* Phone: each line is a row, its name on the left. */
+.kd-line {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.375rem;
 }
 
-.kd-draft__discard-tag {
-  position: absolute;
-  inset: auto 0.2rem 1.1rem;
-  font-size: 0.65rem;
+.kd-line__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.kd-line__title {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
   font-weight: 700;
-  text-align: center;
-  color: #fecaca;
 }
 
-.kd-pending-domino {
-  width: 100%;
-  max-width: 16rem;
+.kd-line__empty {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.375rem;
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.kd-line__slots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kd-pile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.kd-pile > img {
+  width: 1.5rem;
   aspect-ratio: 2 / 1;
+  border-radius: 0.125rem;
   object-fit: cover;
-  border-radius: 0.4rem;
 }
 
-.kd-domino-img {
+.kd-slot {
+  position: relative;
   display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.3125rem;
+  background: none;
+  box-shadow: 0 0.125rem 0.375rem var(--kd-shadow);
+  cursor: default;
+  font: inherit;
+  transition:
+    translate var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+
+.kd-slot__domino {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.kd-slot__num {
+  position: absolute;
+  bottom: 0.125rem;
+  left: 0.125rem;
+  min-width: 1.125rem;
+  padding: 0 0.1875rem;
+  border-radius: 0.1875rem;
+  background: var(--color-paper-overlay);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* The king that claimed this domino. */
+.kd-slot__king,
+.kd-fly-slot__king {
+  position: absolute;
+  top: -18%;
+  right: 6%;
+  width: 34%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 0.125rem 0.125rem var(--kd-shadow));
+  pointer-events: none;
+}
+
+.kd-slot__tag {
+  position: absolute;
+  right: 0.125rem;
+  bottom: 0.125rem;
+  padding: 0 0.3125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-overlay);
+  color: var(--color-ink);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.kd-slot__tag--you {
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+.kd-slot[data-mine] {
+  box-shadow:
+    0 0 0 2px var(--kd-king),
+    0 0.125rem 0.375rem var(--kd-shadow);
+}
+
+/* The domino whose king acts now. */
+.kd-slot[data-active] {
+  box-shadow:
+    0 0 0 2px var(--color-pear),
+    0 0 0.75rem color-mix(in oklch, var(--color-pear) 55%, transparent);
+}
+
+.kd-slot[data-pickable] {
+  cursor: pointer;
+  box-shadow:
+    0 0 0 2px color-mix(in oklch, var(--color-pear) 70%, transparent),
+    0 0.125rem 0.375rem var(--kd-shadow);
+  animation: kd-offer 1.6s var(--ease-in-out) infinite;
+}
+
+.kd-slot[data-pickable]:hover,
+.kd-slot[data-pickable]:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--color-pear),
+    0 0.375rem 0.75rem var(--kd-shadow);
+  translate: 0 -0.125rem;
+  animation: none;
+}
+
+/* Its domino has gone to a kingdom: only the place it lay is left. */
+.kd-slot[data-placed] {
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+}
+
+.kd-slot[data-placed] > * {
+  visibility: hidden;
+}
+
+.kd-slot[data-discarded] {
+  opacity: 0.45;
+}
+
+.kd-slot[data-discarded] .kd-slot__domino {
+  filter: grayscale(0.8);
+}
+
+/* ── Score breakdown ───────────────────────────────────────────────────── */
+
+.kd-score__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.375rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.kd-score__total {
+  color: var(--color-ink);
+  font-size: 1.125rem;
+}
+
+.kd-score__none {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.kd-score__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.kd-score__list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 2rem;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.kd-score__list > li[data-bonus] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  color: var(--color-pear);
+}
+
+.kd-score__math {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  color: var(--color-ink-2);
+}
+
+.kd-score__pts {
+  font-family: var(--font-label);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* ── Seats ─────────────────────────────────────────────────────────────── */
+
+.kd-seats__rail {
+  display: none;
+}
+
+.kd-seats__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kd-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+
+.kd-seat[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.kd-seat__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* An equipped nameplate paints the header band; content sits above its art. */
+.kd-seat__head--framed {
+  position: relative;
+  overflow: hidden;
+  margin: -0.25rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
+}
+
+.kd-seat__head--framed > :not(video) {
+  position: relative;
+  z-index: 2;
+}
+
+.kd-seat__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.kd-seat__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.kd-seat__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.kd-seat__you {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.kd-seat__status {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.kd-seat[data-active='true'] .kd-seat__status {
+  color: var(--color-pear);
+}
+
+.kd-seat__row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.kd-seat__mini {
+  display: block;
+  flex: none;
+  width: 4.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  cursor: pointer;
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+
+.kd-seat__mini:hover,
+.kd-seat__mini:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-rule-2);
+}
+
+/* This kingdom is the one on the table. */
+.kd-seat__mini[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--kd-color);
+}
+
+.kd-seat__tally {
+  min-width: 0;
+  text-align: right;
+}
+
+.kd-seat__score {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kd-seat__gain {
+  color: var(--color-pear);
+  font-size: 0.875rem;
+  animation: kd-gain 2.6s var(--ease-out) both;
+}
+
+.kd-seat__unit,
+.kd-seat__lost {
+  margin: 0.125rem 0 0;
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+}
+
+.kd-bump {
+  display: inline-block;
+  animation: kd-bump var(--dur-long) var(--ease-out);
+}
+
+.kd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  font-family: var(--font-label);
+  font-weight: 700;
+}
+
+/* ── Action bar ────────────────────────────────────────────────────────── */
+
+.kd-tray-domino {
+  width: 4.5rem;
+  aspect-ratio: 2 / 1;
+  border-radius: 0.25rem;
+  object-fit: cover;
+}
+
+.kd-hint-bad {
+  color: var(--color-error);
+}
+
+/* ── In the air ────────────────────────────────────────────────────────── */
+
+.kd-fly-domino,
+.kd-fly-slot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kd-fly-domino > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 0.25rem;
+  box-shadow: 0 0.5rem 1rem var(--color-shadow);
+  object-fit: cover;
+  translate: -50% -50%;
+}
+
+/* Standing on end, the long side follows the box's height. */
+.kd-fly-domino[data-upright] > img {
+  width: 200%;
+}
+
+.kd-fly-slot > img:first-child,
+.kd-fly-back {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 0.3125rem;
+  box-shadow: 0 0.5rem 1rem var(--color-shadow);
+  object-fit: cover;
+}
+
+.kd-fly-king {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 0.25rem 0.25rem var(--color-shadow));
+}
+
+/* ── Game over ─────────────────────────────────────────────────────────── */
+
+.kd-end__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.kd-end__reason {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.kd-end .gk-standings {
+  margin-top: 1rem;
+  text-align: left;
+}
+
+/* ── Desktop ───────────────────────────────────────────────────────────── */
+
+@media (min-width: 64rem) {
+  .kd-seats__strip {
+    display: none;
+  }
+
+  .kd-seats__rail {
+    display: block;
+  }
+
+  .kd-page .gk-table__surface {
+    padding: 0.75rem;
+  }
+
+  .kd-stage {
+    flex-direction: row;
+    gap: 0.75rem;
+  }
+
+  .kd-realm {
+    order: 1;
+  }
+
+  .kd-market {
+    order: 2;
+    width: 15rem;
+    overflow-y: auto;
+  }
+
+  .kd-market__lines {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 0.625rem;
+  }
+
+  /* Each line is a column: top plays first. */
+  .kd-market .kd-line {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kd-market .kd-line__head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 1.25rem;
+  }
+
+  .kd-market .kd-line__slots {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .kd-market__score {
+    display: block;
+    padding: 0.625rem;
+    border-radius: var(--radius-card);
+    background: var(--color-paper-2);
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes kd-offer {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--color-pear),
+      0 0 0.75rem color-mix(in oklch, var(--color-pear) 50%, transparent);
+  }
+}
+
+@keyframes kd-bump {
+  from {
+    scale: 1.45;
+    color: var(--color-pear);
+  }
+}
+
+@keyframes kd-gain {
+  0% {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+
+  12%,
+  80% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kd-tab,
+  .kd-slot,
+  .kd-seat,
+  .kd-seat__mini,
+  .kd-cell__img {
+    transition: none;
+  }
+
+  .kd-slot[data-pickable],
+  .kd-bump {
+    animation: none;
+  }
+
+  .kd-seat__gain {
+    animation-name: none;
+  }
 }

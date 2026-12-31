@@ -1,47 +1,52 @@
+import { Crown } from 'lucide-react';
 import type { KingdominoScoreBreakdown } from 'shared';
 import { KINGDOMINO_TERRAIN_LABEL_TH } from '../labels';
 
 type Props = {
   score: KingdominoScoreBreakdown;
-  compact?: boolean;
+  /** Heading above the list; omit inside a panel that already names the player. */
+  title?: string;
 };
 
-export function KingdominoScorePanel({ score, compact }: Props) {
+/** Where a kingdom's points come from: each territory is squares × crowns. */
+export function KingdominoScorePanel({ score, title }: Props) {
+  const scoring = score.territories.filter((t) => t.points > 0);
   return (
-    <div className="kd-score space-y-1.5">
-      {!compact ? (
-        <div className="flex items-baseline justify-between gap-2">
-          <h4 className="m-0 text-sm font-semibold">คะแนนสด</h4>
-          <span className="text-base font-bold tabular-nums">{score.total}</span>
-        </div>
+    <div className="kd-score">
+      {title ? (
+        <p className="kd-score__head">
+          <span>{title}</span>
+          <span className="kd-score__total">{score.total}</span>
+        </p>
       ) : null}
-      <ul className="m-0 list-none space-y-1 p-0 text-xs">
-        {score.territories
-          .filter((t) => t.points > 0 || t.crowns > 0)
-          .map((t, i) => (
-            <li key={`${t.terrain}-${i}`} className="flex justify-between gap-2">
-              <span>
-                {KINGDOMINO_TERRAIN_LABEL_TH[t.terrain]} {t.squares}×{t.crowns}
+      {scoring.length === 0 && score.middleKingdomBonus === 0 && score.harmonyBonus === 0 ? (
+        <p className="kd-score__none">ยังไม่มีอาณาเขตที่มีมงกุฎ</p>
+      ) : (
+        <ul className="kd-score__list">
+          {scoring.map((t, i) => (
+            <li key={`${t.terrain}-${i}`}>
+              <span>{KINGDOMINO_TERRAIN_LABEL_TH[t.terrain]}</span>
+              <span className="kd-score__math">
+                {t.squares} × {t.crowns}
+                <Crown size={11} aria-label="มงกุฎ" />
               </span>
-              <span className="tabular-nums">{t.points}</span>
+              <span className="kd-score__pts">{t.points}</span>
             </li>
           ))}
-        {score.middleKingdomBonus > 0 ? (
-          <li className="flex justify-between gap-2 text-[var(--color-success)]">
-            <span>Middle Kingdom</span>
-            <span className="tabular-nums">+{score.middleKingdomBonus}</span>
-          </li>
-        ) : null}
-        {score.harmonyBonus > 0 ? (
-          <li className="flex justify-between gap-2 text-[var(--color-success)]">
-            <span>Harmony</span>
-            <span className="tabular-nums">+{score.harmonyBonus}</span>
-          </li>
-        ) : null}
-      </ul>
-      {compact ? (
-        <p className="m-0 text-right text-sm font-semibold tabular-nums">{score.total} แต้ม</p>
-      ) : null}
+          {score.middleKingdomBonus > 0 ? (
+            <li data-bonus>
+              <span>Middle Kingdom</span>
+              <span className="kd-score__pts">+{score.middleKingdomBonus}</span>
+            </li>
+          ) : null}
+          {score.harmonyBonus > 0 ? (
+            <li data-bonus>
+              <span>Harmony</span>
+              <span className="kd-score__pts">+{score.harmonyBonus}</span>
+            </li>
+          ) : null}
+        </ul>
+      )}
     </div>
   );
 }

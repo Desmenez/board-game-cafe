@@ -22,3 +22,15 @@ export const KINGDOMINO_COLOR_HEX: Record<KingdominoColor, string> = {
   green: '#5aad6a',
   blue: '#4a8fd4',
 };
+
+/** Flight anchor keys for the market and the kingdoms. */
+export const kdAnchor = {
+  /** A domino in one of the two lines. */
+  slot: (dominoNumber: number) => `kd-slot:${dominoNumber}`,
+  /** The king standing on a domino. */
+  king: (dominoNumber: number) => `kd-king:${dominoNumber}`,
+  /** The face-down draw pile. */
+  pile: 'kd-pile',
+  /** A player's small kingdom on their seat. */
+  mini: (playerId: string) => `kd-mini:${playerId}`,
+};

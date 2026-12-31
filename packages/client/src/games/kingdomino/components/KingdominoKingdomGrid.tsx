@@ -50,6 +50,10 @@ type Props = {
   onPreviewChange?: (placement: KingdominoPreview) => void;
   onRotatePreview?: (x: number, y: number) => void;
   highlightMine?: boolean;
+  /** `mini`: a small, read-only picture of the kingdom for a seat. */
+  variant?: 'main' | 'mini';
+  /** Dominoes still on their way here: their squares stay empty until they land. */
+  hiddenDominoes?: ReadonlySet<number>;
   className?: string;
 };
 
@@ -118,8 +122,11 @@ export function KingdominoKingdomGrid({
   onPreviewChange,
   onRotatePreview,
   highlightMine,
+  variant = 'main',
+  hiddenDominoes,
   className,
 }: Props) {
+  const mini = variant === 'mini';
   const livePreview = asPreview(preview);
   const bounds = kingdomBounds(kingdom.cells);
   let minX = bounds.minX;
@@ -283,13 +290,16 @@ export function KingdominoKingdomGrid({
 
   return (
     <section
-      className={cn('kd-kingdom card', highlightMine && 'kd-kingdom--mine', className)}
+      className={cn(
+        'kd-kingdom',
+        mini && 'kd-kingdom--mini',
+        highlightMine && 'kd-kingdom--mine',
+        className,
+      )}
       data-kd-kingdom={playerId}
+      data-kd-board={variant}
+      aria-label={`อาณาจักรของ ${name} (สี${KINGDOMINO_COLOR_LABEL_TH[color]})`}
     >
-      <header className="kd-kingdom__head">
-        <h3 className="m-0 text-sm font-semibold truncate">{name}</h3>
-        <span className="text-xs opacity-70">{KINGDOMINO_COLOR_LABEL_TH[color]}</span>
-      </header>
       <div
         className={cn(
           'kd-kingdom__grid',
@@ -301,10 +311,10 @@ export function KingdominoKingdomGrid({
           gap: `${layout.gap}%`,
           padding: `${layout.pad}%`,
         }}
-        onPointerDown={onGridPointerDown}
-        onPointerMove={onGridPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        onPointerDown={mini ? undefined : onGridPointerDown}
+        onPointerMove={mini ? undefined : onGridPointerMove}
+        onPointerUp={mini ? undefined : endDrag}
+        onPointerCancel={mini ? undefined : endDrag}
       >
         {cells.map(({ x, y }) => {
           const key = coordKey(x, y);
@@ -312,6 +322,8 @@ export function KingdominoKingdomGrid({
           const previewHere = previewCells?.find((p) => p.x === x && p.y === y);
           const legal = interactive && legalAnchors.has(key);
           const overlap = Boolean(previewHere && cell);
+          const held =
+            cell?.dominoNumber != null && Boolean(hiddenDominoes?.has(cell.dominoNumber));
           let content: ReactNode = null;
           if (cell?.kind === 'castle') {
             content = (
@@ -319,7 +331,7 @@ export function KingdominoKingdomGrid({
                 <Img
                   src={kingdominoStartUrl(color)}
                   stub={KINGDOMINO_STUBS.start}
-                  alt="ช่องเริ่ม"
+                  alt=""
                   className="kd-cell__img"
                 />
                 <Img
@@ -339,8 +351,8 @@ export function KingdominoKingdomGrid({
               <Img
                 src={halfUrl}
                 stub={KINGDOMINO_STUBS.terrain}
-                alt={cell.kind}
-                className="kd-cell__img"
+                alt={mini ? '' : cell.kind}
+                className={cn('kd-cell__img', held && 'kd-cell__img--held')}
               />
             );
           } else if (previewHere && previewHere.cell.kind !== 'castle') {
@@ -360,12 +372,22 @@ export function KingdominoKingdomGrid({
             );
           }
 
+          if (mini) {
+            return (
+              <span key={key} className="kd-cell kd-cell--static" data-filled={cell != null}>
+                {content}
+              </span>
+            );
+          }
+
           return (
             <button
               key={key}
               type="button"
               data-kd-x={x}
               data-kd-y={y}
+              data-kd-domino={cell?.dominoNumber}
+              data-filled={cell != null}
               className={cn(
                 'kd-cell',
                 legal && 'kd-cell--legal',
