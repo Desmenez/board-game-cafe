@@ -1,97 +1,84 @@
 import {
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
+  useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import type { WavelengthTarget, WavelengthTeam } from 'shared';
-import { wavelengthNeedleDegrees } from 'shared';
+import type { WavelengthLeftRight, WavelengthTarget, WavelengthTeam } from 'shared';
+import { clampWavelengthPosition, wavelengthNeedleDegrees } from 'shared';
+import { flyAnchor } from '../../../components/game-kit';
 import { cn } from '../../../utils/cn';
 import { DEFAULT_WAVELENGTH_LAYOUT, type WavelengthBoardLayout } from '../boardLayout';
+import { WL_NEEDLE_RED, wlAnchor } from '../wavelengthView';
 import '../wavelength.css';
+
+export type WavelengthDeviceNeedle = { id: string; position: number; color: string };
 
 type Props = {
   layout?: WavelengthBoardLayout;
+  /** Layout lab only: a picture to trace the anchors over. */
   deviceUrl?: string;
   leftLabel?: string | null;
   rightLabel?: string | null;
   dial?: number | null;
+  /** Colour of the main needle. */
+  dialColor?: string;
   target?: WavelengthTarget | null;
+  /** The screen is swung away and the 2 / 3 / 4 wedges show. */
   screenOpen?: boolean;
   scores?: Record<WavelengthTeam, number>;
-  /** Hide the orange/purple pegs. Pairs mode scores live on the roster. */
+  /** Hide the orange/purple pegs. Pairs mode scores live on the seats. */
   showTeamScores?: boolean;
+  /** Shown in the track's place when there are no team pegs: rounds played so far. */
+  rounds?: { current: number; total: number } | null;
   /** Extra needles drawn with the main dial. Used when every guesser reveals. */
-  needles?: { id: string; position: number }[];
+  needles?: WavelengthDeviceNeedle[];
+  /** Extra needles swing out from the middle when they first appear. */
+  needlesEnter?: boolean;
+  /** Ring the wedge the main needle stopped in. */
+  markHit?: boolean;
+  /** The opposing team's call, drawn beside the needle. */
+  sideGuess?: {
+    side: WavelengthLeftRight;
+    team: WavelengthTeam;
+    /** Null until the result is on show. */
+    correct: boolean | null;
+  } | null;
   interactive?: boolean;
   showGuides?: boolean;
   onDialChange?: (position: number) => void;
 };
 
-const PAIR_NEEDLE_COLORS = ['#e23b3b', '#3b82f6', '#16a34a', '#d97706', '#7c3aed', '#0891b2'];
-
-function WavelengthNeedle({
-  dial,
-  layout,
-  needleWidth,
-  fillId,
-  color,
-}: {
-  dial: number;
-  layout: WavelengthBoardLayout;
-  needleWidth: number;
-  fillId: string;
-  color: string;
-}) {
-  return (
-    <div
-      className="wl-overlay wl-needle"
-      style={
-        {
-          left: `${layout.dialOrigin.left}%`,
-          top: `${layout.dialOrigin.top}%`,
-          width: `${needleWidth}%`,
-          height: `${layout.needleSize}%`,
-          '--wl-deg': `${wavelengthNeedleDegrees(dial)}deg`,
-        } as CSSProperties
-      }
-    >
-      <svg className="wl-needle__shaft" viewBox="0 0 24 104" aria-hidden>
-        <defs>
-          <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} />
-            <stop offset="100%" stopColor={color} />
-          </linearGradient>
-        </defs>
-        <polygon className="wl-needle__outline" points="12,3 23,102 1,102" />
-        <polygon className="wl-needle__body" fill={`url(#${fillId})`} points="12,3 23,102 1,102" />
-      </svg>
-    </div>
-  );
-}
-
 const FACE_R = 41.2;
 const WEDGE_R = 40.4;
-const LABEL_R = 31.8;
+const LABEL_R = 37.1;
 const SCALLOP_R = 45.2;
-const SCALLOP_TEETH = 30;
+const SCALLOP_TEETH = 15;
 const SCALLOP_DEPTH = 3.8;
+const BASE_BOTTOM = 68;
+/** The wheel is drawn in a 100-wide box this tall; its hub sits at (50, 50). */
+const WHEEL_BOX_H = 70;
+const BASE_CORNER = 4;
+const GUESS_R = 45.4;
+/** How long a needle takes to cross the whole dial. */
+const FULL_SWEEP_MS = 2600;
+const SEND_EVERY_MS = 50;
 
-const BOWL_STARS: ReadonlyArray<{ x: number; y: number; r: number }> = [
-  { x: 28, y: 64, r: 0.55 },
-  { x: 36, y: 72, r: 0.4 },
-  { x: 44, y: 66, r: 0.7 },
-  { x: 52, y: 78, r: 0.45 },
-  { x: 58, y: 69, r: 0.35 },
-  { x: 66, y: 74, r: 0.6 },
-  { x: 73, y: 63, r: 0.4 },
-  { x: 33, y: 81, r: 0.3 },
-  { x: 48, y: 86, r: 0.5 },
-  { x: 61, y: 83, r: 0.32 },
-  { x: 70, y: 80, r: 0.38 },
-  { x: 40, y: 60, r: 0.28 },
+const SCREEN_STARS: ReadonlyArray<{ x: number; y: number; r: number }> = [
+  { x: 22, y: 41, r: 0.5 },
+  { x: 30, y: 27, r: 0.7 },
+  { x: 38, y: 38, r: 0.4 },
+  { x: 44, y: 18, r: 0.55 },
+  { x: 55, y: 30, r: 0.45 },
+  { x: 62, y: 16, r: 0.6 },
+  { x: 68, y: 38, r: 0.4 },
+  { x: 76, y: 28, r: 0.7 },
+  { x: 81, y: 43, r: 0.45 },
 ];
 
 function overlayBox(box: {
@@ -119,43 +106,40 @@ function pieSlice(from: number, to: number, radius: number): string {
   if (end <= start) return '';
   const a = polar(start, radius);
   const b = polar(end, radius);
-  const large = end - start > 0.5 ? 1 : 0;
-  return `M 50 50 L ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)} Z`;
+  return `M 50 50 L ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${radius} ${radius} 0 0 1 ${b.x.toFixed(2)} ${b.y.toFixed(2)} Z`;
 }
 
-function scallopPath(cx: number, cy: number, radius: number, teeth: number, depth: number): string {
-  const parts: string[] = [];
-  for (let i = 0; i < teeth; i += 1) {
-    const a0 = (i / teeth) * Math.PI * 2 - Math.PI / 2;
-    const a1 = ((i + 1) / teeth) * Math.PI * 2 - Math.PI / 2;
+/** The half dial with its scalloped rim, standing on the base that holds the card. */
+function bodyPath(): string {
+  const parts: string[] = [`M ${(50 - SCALLOP_R).toFixed(2)} 50`];
+  for (let i = 0; i < SCALLOP_TEETH; i += 1) {
+    const a0 = Math.PI * (1 + i / SCALLOP_TEETH);
+    const a1 = Math.PI * (1 + (i + 1) / SCALLOP_TEETH);
     const mid = (a0 + a1) / 2;
-    const x0 = cx + radius * Math.cos(a0);
-    const y0 = cy + radius * Math.sin(a0);
-    const xm = cx + (radius + depth) * Math.cos(mid);
-    const ym = cy + (radius + depth) * Math.sin(mid);
-    const x1 = cx + radius * Math.cos(a1);
-    const y1 = cy + radius * Math.sin(a1);
-    if (i === 0) parts.push(`M ${x0.toFixed(2)} ${y0.toFixed(2)}`);
+    const xm = 50 + (SCALLOP_R + SCALLOP_DEPTH) * Math.cos(mid);
+    const ym = 50 + (SCALLOP_R + SCALLOP_DEPTH) * Math.sin(mid);
+    const x1 = 50 + SCALLOP_R * Math.cos(a1);
+    const y1 = 50 + SCALLOP_R * Math.sin(a1);
     parts.push(`Q ${xm.toFixed(2)} ${ym.toFixed(2)} ${x1.toFixed(2)} ${y1.toFixed(2)}`);
   }
-  parts.push('Z');
+  const right = 50 + SCALLOP_R;
+  const left = 50 - SCALLOP_R;
+  parts.push(
+    `L ${right} ${BASE_BOTTOM - BASE_CORNER}`,
+    `Q ${right} ${BASE_BOTTOM} ${right - BASE_CORNER} ${BASE_BOTTOM}`,
+    `L ${left + BASE_CORNER} ${BASE_BOTTOM}`,
+    `Q ${left} ${BASE_BOTTOM} ${left} ${BASE_BOTTOM - BASE_CORNER}`,
+    'Z',
+  );
   return parts.join(' ');
 }
 
-function lowerBowlPath(radius: number): string {
-  const left = polar(0, radius);
-  const right = polar(1, radius);
-  return `M ${left.x.toFixed(2)} ${left.y.toFixed(2)} A ${radius} ${radius} 0 0 0 ${right.x.toFixed(2)} ${right.y.toFixed(2)} Z`;
+function arcPath(radius: number): string {
+  return `M ${50 - radius} 50 A ${radius} ${radius} 0 0 1 ${50 + radius} 50`;
 }
 
-function upperRimPath(radius: number): string {
-  const left = polar(0, radius);
-  const right = polar(1, radius);
-  return `M ${left.x.toFixed(2)} ${left.y.toFixed(2)} A ${radius} ${radius} 0 0 1 ${right.x.toFixed(2)} ${right.y.toFixed(2)}`;
-}
-
-function upperFacePath(radius: number): string {
-  return `${upperRimPath(radius)} L 50 50 Z`;
+function halfDiscPath(radius: number): string {
+  return `${arcPath(radius)} Z`;
 }
 
 function pointerToDial(
@@ -172,83 +156,176 @@ function pointerToDial(
   return (clamped + 90) / 180;
 }
 
+function WavelengthNeedle({
+  dial,
+  layout,
+  color,
+  anchor,
+  instant = false,
+  enter = false,
+}: {
+  dial: number;
+  layout: WavelengthBoardLayout;
+  color: string;
+  anchor: string;
+  /** Follows the pointer: no easing. */
+  instant?: boolean;
+  /** Swings out from the middle on its first frame. */
+  enter?: boolean;
+}) {
+  // A far jump (another player's move arriving) turns slowly enough to follow; a
+  // stream of small steps keeps up with the hand that is dragging.
+  const [shown, setShown] = useState(dial);
+  const [turnMs, setTurnMs] = useState(0);
+  if (dial !== shown) {
+    setShown(dial);
+    setTurnMs(instant ? 0 : Math.min(1300, Math.max(140, Math.abs(dial - shown) * FULL_SWEEP_MS)));
+  }
+
+  return (
+    <div
+      className={cn('wl-overlay wl-needle', enter && 'wl-needle--enter')}
+      style={
+        {
+          left: `${layout.dialOrigin.left}%`,
+          top: `${layout.dialOrigin.top}%`,
+          width: `${layout.needleSize * 0.075}%`,
+          height: `${layout.needleSize}%`,
+          '--wl-deg': `${wavelengthNeedleDegrees(dial)}deg`,
+          '--wl-turn-ms': `${turnMs}ms`,
+        } as CSSProperties
+      }
+    >
+      <svg className="wl-needle__shaft" viewBox="0 0 24 104" preserveAspectRatio="none" aria-hidden>
+        <polygon className="wl-needle__outline" points="12,3 23,102 1,102" />
+        <polygon className="wl-needle__body" fill={color} points="12,3 23,102 1,102" />
+      </svg>
+      <span className="wl-needle__tip" {...flyAnchor(anchor)} />
+    </div>
+  );
+}
+
 export function WavelengthDevice({
   layout = DEFAULT_WAVELENGTH_LAYOUT,
   deviceUrl = '',
   leftLabel,
   rightLabel,
   dial,
+  dialColor = WL_NEEDLE_RED,
   target,
   screenOpen = false,
   scores = { orange: 0, purple: 1 },
   showTeamScores = true,
+  rounds = null,
   needles = [],
+  needlesEnter = false,
+  markHit = false,
+  sideGuess = null,
   interactive = false,
   showGuides = false,
   onDialChange,
 }: Props) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  const lastSent = useRef(0);
+  const releaseTimer = useRef<number | null>(null);
   const uid = useId().replace(/:/g, '');
   const clipId = `wl-face-${uid}`;
-  const needleFillId = `wl-needle-${uid}`;
 
-  const emitDial = useCallback(
-    (clientX: number, clientY: number) => {
-      if (!onDialChange || !fieldRef.current) return;
-      onDialChange(pointerToDial(clientX, clientY, fieldRef.current, layout));
+  // My own drag is drawn at once; the server's echo would lag a frame or two behind.
+  const [held, setHeld] = useState<number | null>(null);
+  const [grabbing, setGrabbing] = useState(false);
+  const canTurn = interactive && onDialChange != null;
+  const shownDial = canTurn && held != null ? held : dial;
+
+  // The wedges stay under the screen while it closes on the round just played.
+  const [lastTarget, setLastTarget] = useState<WavelengthTarget | null>(target ?? null);
+  if (target != null && target !== lastTarget) setLastTarget(target);
+  const drawnTarget = target ?? lastTarget;
+
+  useEffect(
+    () => () => {
+      if (releaseTimer.current != null) window.clearTimeout(releaseTimer.current);
     },
-    [layout, onDialChange],
+    [],
   );
 
+  const turnTo = useCallback(
+    (position: number, force: boolean) => {
+      if (!onDialChange) return;
+      const next = clampWavelengthPosition(position);
+      setHeld(next);
+      const now = performance.now();
+      if (!force && now - lastSent.current < SEND_EVERY_MS) return;
+      lastSent.current = now;
+      onDialChange(next);
+    },
+    [onDialChange],
+  );
+
+  const turnToPointer = (event: ReactPointerEvent<HTMLDivElement>, force: boolean) => {
+    if (!fieldRef.current) return;
+    turnTo(pointerToDial(event.clientX, event.clientY, fieldRef.current, layout), force);
+  };
+
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!interactive || !onDialChange) return;
+    if (!canTurn) return;
+    if (releaseTimer.current != null) window.clearTimeout(releaseTimer.current);
     dragging.current = true;
+    setGrabbing(true);
     event.currentTarget.setPointerCapture(event.pointerId);
-    emitDial(event.clientX, event.clientY);
+    turnToPointer(event, true);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragging.current) return;
-    emitDial(event.clientX, event.clientY);
+    turnToPointer(event, false);
   };
 
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragging.current) return;
     dragging.current = false;
-    event.currentTarget.releasePointerCapture(event.pointerId);
+    setGrabbing(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    turnToPointer(event, true);
+    // Hand back to the server's value once its echo of the last position is in.
+    releaseTimer.current = window.setTimeout(() => setHeld(null), 600);
   };
 
-  const frame = useMemo(
-    () => ({
-      scallop: scallopPath(50, 50, SCALLOP_R, SCALLOP_TEETH, SCALLOP_DEPTH),
-      bowl: lowerBowlPath(FACE_R),
-      rim: upperRimPath(FACE_R),
-      upperFace: upperFacePath(FACE_R),
-    }),
-    [],
-  );
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!canTurn) return;
+    const step = event.shiftKey ? 0.05 : 0.01;
+    const from = shownDial ?? 0.5;
+    let next: number | null = null;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next = from - step;
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next = from + step;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = 1;
+    if (next == null) return;
+    event.preventDefault();
+    if (releaseTimer.current != null) window.clearTimeout(releaseTimer.current);
+    turnTo(next, true);
+    releaseTimer.current = window.setTimeout(() => setHeld(null), 600);
+  };
+
+  const frame = useMemo(() => ({ body: bodyPath(), face: halfDiscPath(FACE_R) }), []);
 
   const wedges = useMemo(() => {
-    if (!target || !screenOpen) return null;
-    const { center, halfWidth2, halfWidth3, halfWidth4 } = target;
+    if (!drawnTarget) return null;
+    const { center, halfWidth2, halfWidth3, halfWidth4 } = drawnTarget;
     const slices = [
-      {
-        id: '2',
-        d: pieSlice(center - halfWidth2, center + halfWidth2, WEDGE_R),
-        fill: 'var(--wl-band-2)',
-      },
-      {
-        id: '3',
-        d: pieSlice(center - halfWidth3, center + halfWidth3, WEDGE_R),
-        fill: 'var(--wl-band-3)',
-      },
-      {
-        id: '4',
-        d: pieSlice(center - halfWidth4, center + halfWidth4, WEDGE_R),
-        fill: 'var(--wl-band-4)',
-      },
-    ].filter((slice) => slice.d);
+      { id: '2', half: halfWidth2, fill: 'var(--wl-band-2)' },
+      { id: '3', half: halfWidth3, fill: 'var(--wl-band-3)' },
+      { id: '4', half: halfWidth4, fill: 'var(--wl-band-4)' },
+    ]
+      .map((band) => ({
+        id: band.id,
+        fill: band.fill,
+        d: pieSlice(center - band.half, center + band.half, WEDGE_R),
+      }))
+      .filter((slice) => slice.d);
     const labels = [
       { id: '2l', score: 2, from: center - halfWidth2, to: center - halfWidth3 },
       { id: '3l', score: 3, from: center - halfWidth3, to: center - halfWidth4 },
@@ -259,30 +336,54 @@ export function WavelengthDevice({
       const from = Math.min(1, Math.max(0, band.from));
       const to = Math.min(1, Math.max(0, band.to));
       if (to - from < 0.012) return [];
-      return [{ id: band.id, score: band.score, ...polar((from + to) / 2, LABEL_R) }];
+      return [{ id: band.id, score: band.score, from, to, ...polar((from + to) / 2, LABEL_R) }];
     });
     return { slices, labels };
-  }, [target, screenOpen]);
+  }, [drawnTarget]);
 
-  const needleVisible = dial != null;
+  const needleVisible = shownDial != null;
   const wheelSize = layout.dialRadius * 2;
-  const needleWidth = layout.needleSize * 0.13;
   const orangeSlot = Math.min(10, scores.orange);
   const purpleSlot = Math.min(10, scores.purple);
   const tiedOnTrack = orangeSlot === purpleSlot;
+  const hitDial = markHit && shownDial != null ? shownDial : null;
+  const guessAt =
+    sideGuess && shownDial != null
+      ? polar(
+          Math.min(
+            0.985,
+            Math.max(0.015, shownDial + (sideGuess.side === 'left' ? -0.075 : 0.075)),
+          ),
+          GUESS_R,
+        )
+      : null;
 
   return (
     <div
-      className={cn('wl-device', interactive && 'cursor-crosshair')}
+      className="wl-device wl-art"
+      data-screen={screenOpen ? 'open' : 'closed'}
       style={deviceUrl.trim() ? { backgroundImage: `url("${deviceUrl.trim()}")` } : undefined}
     >
       <div
         ref={fieldRef}
-        className="wl-device__field"
+        className={cn('wl-device__field', canTurn && 'wl-device__field--turn')}
+        data-grabbing={grabbing || undefined}
+        role={canTurn ? 'slider' : undefined}
+        tabIndex={canTurn ? 0 : undefined}
+        aria-label={canTurn ? 'ตำแหน่งเข็มบนสเปกตรัม' : undefined}
+        aria-valuemin={canTurn ? 0 : undefined}
+        aria-valuemax={canTurn ? 100 : undefined}
+        aria-valuenow={canTurn ? Math.round((shownDial ?? 0.5) * 100) : undefined}
+        aria-valuetext={
+          canTurn
+            ? `${Math.round((shownDial ?? 0.5) * 100)}% จาก ${leftLabel ?? 'ซ้าย'} ไป ${rightLabel ?? 'ขวา'}`
+            : undefined
+        }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onKeyDown={onKeyDown}
       >
         <div
           className="wl-overlay wl-wheel"
@@ -292,69 +393,92 @@ export function WavelengthDevice({
             width: `${wheelSize}%`,
           }}
         >
-          <svg viewBox="0 0 100 100" aria-hidden>
+          <svg viewBox={`0 0 100 ${WHEEL_BOX_H}`} aria-hidden>
             <defs>
               <clipPath id={clipId}>
-                <path d={frame.upperFace} />
+                <path d={frame.face} />
               </clipPath>
             </defs>
-            <path d={frame.scallop} fill="var(--wl-navy)" />
-            <circle cx="50" cy="50" r={FACE_R} fill="var(--wl-cream)" />
+            <path className="wl-wheel__body" d={frame.body} />
+            <path className="wl-wheel__face" d={frame.face} />
             <g clipPath={`url(#${clipId})`}>
               {wedges?.slices.map((slice) => (
                 <path key={slice.id} d={slice.d} fill={slice.fill} />
               ))}
+              {wedges?.labels.map((label) => (
+                <text
+                  key={label.id}
+                  className="wl-wedge-label"
+                  data-hit={
+                    hitDial != null && hitDial >= label.from && hitDial <= label.to
+                      ? 'true'
+                      : undefined
+                  }
+                  x={label.x}
+                  y={label.y}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize="5.6"
+                >
+                  {label.score}
+                </text>
+              ))}
+              {/* The screen: a half disc that turns about the hub, down into the base. */}
+              <g className="wl-screen">
+                <path className="wl-screen__panel" d={frame.face} />
+                <path className="wl-screen__arc" d={arcPath(30)} />
+                <path className="wl-screen__arc" d={arcPath(19)} />
+                {SCREEN_STARS.map((star) => (
+                  <circle
+                    key={`${star.x}-${star.y}`}
+                    className="wl-screen__star"
+                    cx={star.x}
+                    cy={star.y}
+                    r={star.r}
+                  />
+                ))}
+              </g>
             </g>
-            <path d={frame.bowl} fill="var(--wl-navy)" />
-            {BOWL_STARS.map((star) => (
-              <circle
-                key={`${star.x}-${star.y}`}
-                cx={star.x}
-                cy={star.y}
-                r={star.r}
-                fill="var(--wl-star)"
-              />
-            ))}
-            <path
-              d={frame.rim}
-              fill="none"
-              stroke="var(--wl-navy)"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-            />
-            {wedges?.labels.map((label) => (
-              <text
-                key={label.id}
-                className="wl-wedge-label"
-                x={label.x}
-                y={label.y}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize="6.2"
+            <path className="wl-wheel__rim" d={arcPath(FACE_R)} />
+            {guessAt && sideGuess ? (
+              <g
+                className="wl-guess"
+                data-team={sideGuess.team}
+                data-correct={sideGuess.correct ?? undefined}
+                transform={`translate(${guessAt.x.toFixed(2)} ${guessAt.y.toFixed(2)})`}
+                {...flyAnchor(wlAnchor.guess)}
               >
-                {label.score}
-              </text>
-            ))}
+                <circle className="wl-guess__disc" r="3.5" />
+                <path
+                  className="wl-guess__arrow"
+                  d={
+                    sideGuess.side === 'left'
+                      ? 'M 1 -1.7 L -1.1 0 L 1 1.7'
+                      : 'M -1 -1.7 L 1.1 0 L -1 1.7'
+                  }
+                />
+              </g>
+            ) : null}
           </svg>
         </div>
 
         {needleVisible ? (
           <WavelengthNeedle
-            dial={dial ?? 0.5}
+            dial={shownDial ?? 0.5}
             layout={layout}
-            needleWidth={needleWidth}
-            fillId={needleFillId}
-            color="#e23b3b"
+            color={dialColor}
+            anchor={wlAnchor.tip('main')}
+            instant={held != null}
           />
         ) : null}
-        {needles.map((needle, index) => (
+        {needles.map((needle) => (
           <WavelengthNeedle
             key={needle.id}
             dial={needle.position}
             layout={layout}
-            needleWidth={needleWidth}
-            fillId={`${needleFillId}-${index}`}
-            color={PAIR_NEEDLE_COLORS[index % PAIR_NEEDLE_COLORS.length]!}
+            color={needle.color}
+            anchor={wlAnchor.tip(needle.id)}
+            enter={needlesEnter}
           />
         ))}
 
@@ -365,18 +489,31 @@ export function WavelengthDevice({
             top: `${layout.dialOrigin.top}%`,
           }}
           aria-hidden
+          {...flyAnchor(wlAnchor.hub)}
         />
 
         <div className="wl-overlay wl-card" style={overlayBox(layout.cardSlot)}>
-          <span className="wl-card__end">{leftLabel ?? '—'}</span>
-          <span className="wl-card__vs" aria-hidden>
-            ↔
+          <span className="wl-card__end wl-card__end--left">
+            <span className="wl-card__arrow" aria-hidden>
+              ◀
+            </span>
+            <span className="wl-card__text">{leftLabel ?? '—'}</span>
           </span>
-          <span className="wl-card__end">{rightLabel ?? '—'}</span>
+          <span className="wl-card__end wl-card__end--right">
+            <span className="wl-card__text">{rightLabel ?? '—'}</span>
+            <span className="wl-card__arrow" aria-hidden>
+              ▶
+            </span>
+          </span>
         </div>
 
         {showTeamScores ? (
-          <div className="wl-overlay wl-score" style={overlayBox(layout.scoreTrack)}>
+          <div
+            className="wl-overlay wl-score"
+            style={overlayBox(layout.scoreTrack)}
+            role="img"
+            aria-label={`ทีมส้ม ${scores.orange} แต้ม ทีมม่วง ${scores.purple} แต้ม`}
+          >
             <div className="wl-score__plate" />
             <div className="wl-score__rail" />
             <div className="wl-score__marks">
@@ -396,7 +533,7 @@ export function WavelengthDevice({
                   tiedOnTrack && 'wl-score__pawn--shift-left',
                 )}
                 style={{ left: `${(orangeSlot / 10) * 100}%` }}
-                title={`ส้ม ${scores.orange}`}
+                {...flyAnchor(wlAnchor.pawn('orange'))}
               />
               <span
                 className={cn(
@@ -405,9 +542,36 @@ export function WavelengthDevice({
                   tiedOnTrack && 'wl-score__pawn--shift-right',
                 )}
                 style={{ left: `${(purpleSlot / 10) * 100}%` }}
-                title={`ม่วง ${scores.purple}`}
+                {...flyAnchor(wlAnchor.pawn('purple'))}
               />
             </div>
+          </div>
+        ) : rounds ? (
+          <div
+            className="wl-overlay wl-rounds"
+            style={overlayBox(layout.scoreTrack)}
+            role="img"
+            aria-label={`รอบ ${rounds.current} จาก ${rounds.total}`}
+          >
+            <span className="wl-rounds__label">รอบ</span>
+            <span className="wl-rounds__pips">
+              {Array.from({ length: rounds.total }, (_, index) => (
+                <span
+                  key={index}
+                  className="wl-rounds__pip"
+                  data-state={
+                    index + 1 < rounds.current
+                      ? 'done'
+                      : index + 1 === rounds.current
+                        ? 'now'
+                        : 'next'
+                  }
+                />
+              ))}
+            </span>
+            <span className="wl-rounds__count">
+              {rounds.current}/{rounds.total}
+            </span>
           </div>
         ) : null}
 

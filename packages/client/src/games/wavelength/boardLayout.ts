@@ -9,16 +9,17 @@ export interface WavelengthBoardLayout {
   dialOrigin: PercentPos;
   /** Radius of the continuum wheel (% of board width). */
   dialRadius: number;
-  /** Needle length (% of board width). */
+  /** Needle length (% of board height). */
   needleSize: number;
   cardSlot: PercentBox;
   scoreTrack: PercentBox;
 }
 
+/** The half dial fills the board; the card sits in its base and the track under it. */
 export const DEFAULT_WAVELENGTH_LAYOUT: WavelengthBoardLayout = {
-  dialOrigin: { left: 50, top: 51 },
-  dialRadius: 30,
-  needleSize: 23.5,
-  cardSlot: { left: 50, top: 9, width: 50, height: 13 },
-  scoreTrack: { left: 50, top: 93.5, width: 78, height: 15 },
+  dialOrigin: { left: 50, top: 63.5 },
+  dialRadius: 46,
+  needleSize: 43,
+  cardSlot: { left: 50, top: 76.4, width: 80, height: 15 },
+  scoreTrack: { left: 50, top: 93.4, width: 80, height: 11.6 },
 };

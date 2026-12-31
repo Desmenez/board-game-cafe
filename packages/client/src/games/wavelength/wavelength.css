@@ -1,64 +1,155 @@
-/* Wavelength device — CSS stub matching the illustrated gauge. */
+/*
+ * Wavelength — Charcoal chrome on the game kit. The dial, its screen, the card, the
+ * score track and the team / needle colours are game art and keep their own palette;
+ * everything else uses tokens.
+ */
 
-.wl-device,
-.wl-side-pick {
+/* The palette travels with the art, so it also works in a sheet, a dialog or a flight. */
+.wl-art {
   --wl-navy: #1a2748;
   --wl-navy-deep: #121a33;
   --wl-cream: #f4eee3;
-  --wl-star: #f7f1e4;
+  --wl-screen: #2f9c8c;
+  --wl-screen-deep: #257f72;
   --wl-mint: #2db887;
   --wl-coral: #ef5840;
-  --wl-pink: #f3b7c6;
   --wl-gold: #f5c63d;
   --wl-red: #e23b3b;
+  --wl-orange: #f08a4a;
+  --wl-purple: #9a7be0;
   --wl-band-2: var(--wl-gold);
   --wl-band-3: var(--wl-mint);
   --wl-band-4: var(--wl-coral);
 }
 
-.wl-device {
-  aspect-ratio: 4 / 3;
-  isolation: isolate;
+.wl-art [data-team='orange'],
+.wl-art[data-team='orange'] {
+  --wl-team: var(--wl-orange);
+}
+
+.wl-art [data-team='purple'],
+.wl-art[data-team='purple'] {
+  --wl-team: var(--wl-purple);
+}
+
+/* ── Table: clue above, dial below, fitted to the surface ──────────────── */
+
+.wl-page .gk-table__surface {
+  padding: 0.5rem;
+}
+
+.wl-fit {
+  container: wlfit / size;
+  display: grid;
+  place-self: stretch;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.wl-stage {
+  --wl-clue-h: 4.25rem;
+  --wl-gap: 0.625rem;
+  /* The device is 100 wide by 74 tall. */
+  --wl-w: clamp(15rem, min(100cqw, (100cqh - var(--wl-clue-h) - var(--wl-gap)) / 0.74), 48rem);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--wl-gap);
+  width: var(--wl-w);
+}
+
+.wl-clue {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  height: var(--wl-clue-h);
+  min-width: 0;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  text-align: center;
+}
+
+.wl-clue__by {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.wl-clue__label {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wl-clue__text {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: var(--text-base);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wl-clue[data-has-clue='true'] .wl-clue__text {
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.125rem, calc(var(--wl-w) * 0.055), 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  animation: wl-clue-in var(--dur-long) var(--ease-out);
+}
+
+.wl-board {
+  position: relative;
+}
+
+.wl-board[data-choosing] .wl-device {
+  opacity: 0.25;
+}
+
+/* ── The device ────────────────────────────────────────────────────────── */
+
+.wl-device {
+  container-type: inline-size;
   position: relative;
   width: 100%;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
-  border-radius: 1.25rem;
-  background-color: #8fd4c4;
-  background-image:
-    radial-gradient(1.2px 1.2px at 8% 18%, rgb(255 255 255 / 80%) 50%, transparent 51%),
-    radial-gradient(1px 1px at 22% 8%, rgb(255 255 255 / 70%) 50%, transparent 51%),
-    radial-gradient(1.4px 1.4px at 41% 14%, rgb(255 255 255 / 60%) 50%, transparent 51%),
-    radial-gradient(1px 1px at 63% 6%, rgb(255 255 255 / 75%) 50%, transparent 51%),
-    radial-gradient(1.3px 1.3px at 78% 16%, rgb(255 255 255 / 75%) 50%, transparent 51%),
-    radial-gradient(1px 1px at 91% 28%, rgb(255 255 255 / 65%) 50%, transparent 51%),
-    radial-gradient(1.2px 1.2px at 14% 42%, rgb(255 255 255 / 55%) 50%, transparent 51%),
-    radial-gradient(1px 1px at 86% 48%, rgb(255 255 255 / 60%) 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 6% 72%, rgb(255 255 255 / 50%) 50%, transparent 51%),
-    radial-gradient(1px 1px at 94% 78%, rgb(255 255 255 / 55%) 50%, transparent 51%),
-    radial-gradient(1.1px 1.1px at 33% 88%, rgb(255 255 255 / 45%) 50%, transparent 51%),
-    radial-gradient(1.3px 1.3px at 71% 92%, rgb(255 255 255 / 50%) 50%, transparent 51%),
-    radial-gradient(ellipse 70% 60% at 50% 48%, rgb(255 255 255 / 16%), transparent 62%),
-    conic-gradient(
-      from 198deg at 50% 55%,
-      #8ecfc2 0deg,
-      #b7ddd4 48deg,
-      #f3c4b0 95deg,
-      #f0c6d0 140deg,
-      #d7c6e4 190deg,
-      #a9d6e4 240deg,
-      #8ecfc2 360deg
-    );
-  background-position: center;
-  background-size:
-    auto, auto, auto, auto, auto, auto, auto, auto, auto, auto, auto, auto, auto, cover;
-  background-repeat: no-repeat;
-  box-shadow: 0 18px 45px rgb(18 26 51 / 22%);
+  aspect-ratio: 100 / 74;
+  isolation: isolate;
+  background: center / cover no-repeat;
+  transition: opacity var(--dur-short) var(--ease-out);
 }
 
 .wl-device__field {
   position: absolute;
   inset: 0;
+  border-radius: var(--radius-card);
+}
+
+.wl-device__field--turn {
+  cursor: grab;
+  touch-action: none;
+}
+
+.wl-device__field--turn[data-grabbing] {
+  cursor: grabbing;
+}
+
+.wl-device__field:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .wl-overlay {
@@ -66,242 +157,326 @@
   translate: -50% -50%;
 }
 
+/* A 100 x 70 box around the half dial and its base; the hub is at (50, 50) of it. */
 .wl-wheel {
-  aspect-ratio: 1;
-  height: auto;
-  pointer-events: none;
   z-index: 1;
+  height: auto;
+  aspect-ratio: 100 / 70;
+  pointer-events: none;
+  translate: -50% calc(-100% * 50 / 70);
 }
 
 .wl-wheel svg {
   display: block;
-  filter: drop-shadow(0 10px 18px rgb(18 26 51 / 28%));
-  height: 100%;
-  overflow: visible;
   width: 100%;
+  height: 100%;
+  /* The open screen turns below the box; it must not add to the table's scroll area. */
+  overflow: hidden;
+  filter: drop-shadow(0 0.5rem 1rem var(--color-shadow));
+}
+
+.wl-wheel__body {
+  fill: var(--wl-navy);
+}
+
+.wl-wheel__face {
+  fill: var(--wl-cream);
+}
+
+.wl-wheel__rim {
+  fill: none;
+  stroke: var(--wl-navy);
+  stroke-linecap: round;
+  stroke-width: 1.7;
 }
 
 .wl-wedge-label {
   fill: var(--wl-navy);
-  font-family: inherit;
-  font-weight: 800;
+  font-family: var(--font-label);
+  font-weight: 700;
   paint-order: stroke fill;
-  pointer-events: none;
-  stroke: rgb(244 238 227 / 72%);
+  stroke: rgb(244 238 227 / 0.72);
   stroke-width: 0.7px;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wl-wedge-label[data-hit] {
+  animation: wl-hit 1300ms var(--ease-in-out) 2;
+}
+
+/* Closed, the screen covers the face; open, it has turned half a circle into the base. */
+.wl-screen {
+  /* The hub, in the wheel's own units. */
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  transition: transform 1300ms var(--ease-in-out);
+}
+
+.wl-device[data-screen='open'] .wl-screen {
+  transform: rotate(180deg);
+}
+
+.wl-screen__panel {
+  fill: var(--wl-screen);
+}
+
+.wl-screen__arc {
+  fill: none;
+  stroke: var(--wl-screen-deep);
+  stroke-width: 1.1;
+}
+
+.wl-screen__star {
+  fill: var(--wl-cream);
+  opacity: 0.7;
+}
+
+.wl-guess {
+  animation: wl-fade-in var(--dur-long) var(--ease-out) backwards;
+  transition: opacity var(--dur-long) var(--ease-out);
+}
+
+.wl-guess__disc {
+  fill: var(--wl-team);
+  stroke: var(--wl-cream);
+  stroke-width: 0.7;
+}
+
+.wl-guess__arrow {
+  fill: none;
+  stroke: var(--wl-navy-deep);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.1;
+}
+
+.wl-guess[data-correct='false'] {
+  opacity: 0.4;
 }
 
 .wl-needle {
+  z-index: 4;
   overflow: visible;
   pointer-events: none;
   transform: rotate(var(--wl-deg, 0deg));
   transform-origin: 50% 100%;
   translate: -50% -100%;
-  z-index: 4;
+  transition: transform var(--wl-turn-ms, 0ms) var(--ease-in-out);
+}
+
+/* Every guesser's needle leaves the middle together. */
+.wl-needle--enter {
+  animation: wl-needle-in 1200ms var(--ease-in-out) backwards;
 }
 
 .wl-needle__shaft {
   display: block;
+  width: 100%;
   height: 100%;
   overflow: visible;
-  width: 100%;
 }
 
+/* The shaft is stretched to the needle's box, so its strokes are sized on screen. */
 .wl-needle__outline {
   fill: none;
   stroke: var(--wl-navy);
   stroke-linejoin: round;
-  stroke-width: 5.5;
+  stroke-width: 1cqw;
+  vector-effect: non-scaling-stroke;
 }
 
 .wl-needle__body {
   stroke: var(--wl-cream);
   stroke-linejoin: round;
-  stroke-width: 2.6;
+  stroke-width: 0.45cqw;
+  vector-effect: non-scaling-stroke;
+}
+
+.wl-needle__tip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 2px;
+  translate: -50% 0;
 }
 
 .wl-hub {
-  aspect-ratio: 1;
-  background: radial-gradient(circle at 35% 32%, #ff6b74, var(--wl-red) 58%, #c81f32);
-  border-radius: 50%;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 35%),
-    0 2px 6px rgb(18 26 51 / 28%);
-  width: 7.2%;
   z-index: 5;
+  width: 6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #ff6b74, var(--wl-red) 58%, #c81f32);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 2px 6px rgb(18 26 51 / 0.4);
+  pointer-events: none;
 }
 
+/* The spectrum card: each end sits under its own end of the dial. */
 .wl-card {
-  align-items: center;
-  background: var(--wl-cream);
-  border: 1.5px solid var(--wl-navy);
-  border-radius: 0.7rem;
-  box-shadow: 0 10px 22px rgb(18 26 51 / 18%);
-  color: var(--wl-navy);
-  display: grid;
-  font-weight: 700;
-  gap: 0.4rem;
-  grid-template-columns: 1fr auto 1fr;
-  padding: 0.45rem 0.7rem;
-  text-align: center;
   z-index: 6;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  overflow: hidden;
+  border: 0.4cqw solid var(--wl-navy-deep);
+  border-radius: 1.6cqw;
+  background: var(--wl-cream);
+  color: var(--wl-navy);
+  font-weight: 800;
+  pointer-events: none;
 }
 
 .wl-card__end {
-  font-size: clamp(0.7rem, 2.1vw, 1rem);
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  min-width: 0;
+  padding: 0 2.2cqw;
+}
+
+.wl-card__end--left {
+  background: color-mix(in srgb, var(--wl-gold) 26%, var(--wl-cream));
+}
+
+.wl-card__end--right {
+  justify-content: flex-end;
+  background: color-mix(in srgb, var(--wl-mint) 24%, var(--wl-cream));
+  text-align: right;
+}
+
+.wl-card__arrow {
+  flex: none;
+  font-size: 2.2cqw;
+  opacity: 0.55;
+}
+
+.wl-card__text {
+  min-width: 0;
+  font-size: clamp(0.6875rem, 3.5cqw, 1.5rem);
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-.wl-card__vs {
-  color: var(--wl-coral);
-  font-size: 1.1rem;
-}
-
-.wl-side-pick {
-  display: grid;
-  gap: 0.7rem;
-}
-
-.wl-side-pick__card {
-  appearance: none;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-  width: 100%;
-  min-width: 0;
-  padding: 0.8rem 0.85rem 0.85rem;
-  cursor: pointer;
-  font: inherit;
-  text-align: center;
-  color: var(--wl-navy);
-  background: var(--wl-cream);
-  border: 1.5px solid var(--wl-navy);
-  border-radius: 0.85rem;
-  box-shadow: 0 8px 18px rgb(18 26 51 / 16%);
-  transition:
-    background-color 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.wl-side-pick__card:hover {
-  background: color-mix(in srgb, var(--wl-cream) 82%, white);
-  box-shadow: 0 10px 22px rgb(18 26 51 / 22%);
-}
-
-.wl-side-pick__card:focus-visible {
-  outline: 2px solid var(--wl-coral);
-  outline-offset: 3px;
-}
-
-.wl-side-pick__card:active {
-  background: color-mix(in srgb, var(--wl-cream) 78%, var(--wl-pink));
-}
-
-.wl-side-pick__pole {
-  font-size: clamp(0.82rem, 2.2vw, 0.98rem);
-  font-weight: 800;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.wl-side-pick__bar {
-  height: 0.42rem;
-  margin-inline: 0.35rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--wl-gold), var(--wl-mint), var(--wl-coral));
-  box-shadow: inset 0 0 0 1px rgb(26 39 72 / 18%);
-}
-
-.wl-side-pick__skeleton {
-  height: 5.6rem;
-  border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--wl-cream) 18%, transparent);
-  border: 1px dashed color-mix(in srgb, var(--color-ink) 22%, transparent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wl-side-pick__card,
-  .wl-score__pawn {
-    transition: none;
-  }
-}
-
 .wl-score {
   z-index: 6;
+  pointer-events: none;
 }
 
 .wl-score__plate {
-  background: color-mix(in srgb, var(--wl-cream) 94%, white);
-  border: 1.5px solid var(--wl-navy);
-  border-radius: 999px;
-  box-shadow: 0 8px 16px rgb(18 26 51 / 14%);
-  inset: 6% 0 4%;
   position: absolute;
+  inset: 4% 0;
+  border: 0.4cqw solid var(--wl-navy-deep);
+  border-radius: var(--radius-pill);
+  background: var(--wl-cream);
 }
 
 .wl-score__rail {
-  background: var(--wl-navy);
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px rgb(244 234 214 / 22%);
-  inset: 46% 8% 20%;
   position: absolute;
+  inset: 52% 7% 20%;
+  border-radius: var(--radius-pill);
+  background: var(--wl-navy);
 }
 
 .wl-score__marks {
-  inset: 0 8%;
   position: absolute;
+  inset: 0 8%;
 }
 
 .wl-score__tick {
-  color: var(--wl-navy);
-  font-size: clamp(0.55rem, 1.5vw, 0.75rem);
-  font-weight: 700;
   position: absolute;
-  top: 16%;
+  top: 14%;
+  color: var(--wl-navy);
+  font-family: var(--font-label);
+  font-size: clamp(0.5625rem, 2.3cqw, 0.9375rem);
+  font-weight: 700;
+  line-height: 1.2;
   translate: -50% 0;
 }
 
 .wl-score__pawn {
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgb(18 26 51 / 45%);
-  height: 1.15rem;
   position: absolute;
-  top: 63%;
+  top: 66%;
+  width: clamp(0.75rem, 3.6cqw, 1.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 2px solid var(--wl-cream);
+  box-shadow: 0 1px 3px rgb(18 26 51 / 0.45);
   translate: -50% -50%;
-  width: 1.15rem;
   transition:
-    left 0.62s cubic-bezier(0.2, 0.92, 0.22, 1),
-    translate 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    left 900ms var(--ease-in-out),
+    translate var(--dur-long) var(--ease-out);
 }
 
 .wl-score__pawn--orange {
-  background: #f08a4a;
-  outline: 2px solid var(--wl-cream);
   z-index: 2;
+  background: var(--wl-orange);
 }
 
 .wl-score__pawn--purple {
-  background: #6b4ea1;
-  outline: 2px solid var(--wl-cream);
   z-index: 1;
+  background: var(--wl-purple);
 }
 
 .wl-score__pawn--shift-left {
-  translate: calc(-50% - 0.38rem) -50%;
+  translate: calc(-50% - 1.5cqw) -50%;
 }
 
 .wl-score__pawn--shift-right {
-  translate: calc(-50% + 0.38rem) -50%;
+  translate: calc(-50% + 1.5cqw) -50%;
+}
+
+/* No teams: the same slot counts the rounds. */
+.wl-rounds {
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.wl-rounds__pips {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.wl-rounds__pip {
+  flex: 1;
+  max-width: 2rem;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+}
+
+.wl-rounds__pip[data-state='done'] {
+  background: var(--color-ink-2);
+}
+
+.wl-rounds__pip[data-state='now'] {
+  background: var(--color-pear);
+}
+
+.wl-rounds__count {
+  color: var(--color-ink);
 }
 
 .wl-guide {
-  border: 1px dashed rgb(26 39 72 / 55%);
+  z-index: 8;
+  border: 1px dashed var(--color-pear);
   border-radius: 0.4rem;
   pointer-events: none;
-  z-index: 8;
 }
 
 .wl-guide--circle {
@@ -310,34 +485,466 @@
 }
 
 .wl-guide--origin {
-  background: var(--wl-gold);
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--wl-navy);
-  height: 0.7rem;
-  width: 0.7rem;
   z-index: 9;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--color-pear);
+  box-shadow: 0 0 0 2px var(--color-paper);
 }
 
-.wl-roster .player-roster__leading > .wl-roster-team {
+/* ── The clue-giver picks one of two spectra ───────────────────────────── */
+
+.wl-pick {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+}
+
+.wl-pick__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 600;
+  text-align: center;
+}
+
+.wl-pick__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+
+.wl-pick__card {
+  display: grid;
+  grid-template-columns: 1fr 2.5rem 1fr;
+  align-items: center;
+  gap: 0.625rem;
   min-width: 0;
-  padding: 0.38rem 0.65rem;
-  font-size: 0.72rem;
+  min-height: 4.5rem;
+  padding: 0.75rem;
+  border: 2px solid var(--wl-navy-deep);
+  border-radius: var(--radius-card);
+  background: var(--wl-cream);
+  box-shadow: var(--shadow-card);
+  color: var(--wl-navy);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
+}
+
+.wl-pick__card:hover {
+  box-shadow: var(--shadow-raised);
+  transform: translateY(-2px);
+}
+
+.wl-pick__card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.wl-pick__pole {
+  min-width: 0;
+  font-size: var(--text-base);
   font-weight: 800;
-  letter-spacing: 0.02em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
-.wl-roster .player-roster__leading > .wl-roster-team--orange,
-.wl-roster .player-roster__seat--active .player-roster__leading > .wl-roster-team--orange {
-  color: #fff7ed;
-  background: color-mix(in srgb, #f08a4a 78%, var(--bg-secondary));
-  border-block-end-color: color-mix(in srgb, #f08a4a 85%, white);
-  border-inline-start-color: color-mix(in srgb, #f08a4a 85%, white);
+.wl-pick__pole:last-child {
+  text-align: left;
 }
 
-.wl-roster .player-roster__leading > .wl-roster-team--purple,
-.wl-roster .player-roster__seat--active .player-roster__leading > .wl-roster-team--purple {
-  color: #f5f0ff;
-  background: color-mix(in srgb, #6b4ea1 82%, var(--bg-secondary));
-  border-block-end-color: color-mix(in srgb, #8b6cc4 80%, white);
-  border-inline-start-color: color-mix(in srgb, #8b6cc4 80%, white);
+.wl-pick__bar {
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--wl-gold), var(--wl-mint), var(--wl-coral));
+}
+
+.wl-pick__skeleton {
+  height: 4.5rem;
+  border: 1px dashed var(--color-rule-2);
+  border-radius: var(--radius-card);
+}
+
+/* ── Seats ─────────────────────────────────────────────────────────────── */
+
+.wl-seats__rail {
+  display: none;
+}
+
+.wl-seats__groups,
+.wl-seats__list,
+.wl-team__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wl-team {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  box-shadow: inset 3px 0 0 var(--wl-team);
+}
+
+.wl-team__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.wl-team__pawn,
+.wl-seat-chip__pawn,
+.wl-end__pawn {
+  flex: none;
+  width: 0.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--wl-team);
+}
+
+.wl-team__name {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.wl-team__tag {
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-pear);
+  color: var(--color-pear);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wl-team__score {
+  margin: 0 0 0 auto;
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wl-team__score span {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+
+.wl-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+
+.wl-team .wl-seat {
+  background: var(--color-paper-3);
+}
+
+.wl-seat[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.wl-seat__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* An equipped nameplate paints the header band; content sits above its art. */
+.wl-seat__head--framed {
+  position: relative;
+  overflow: hidden;
+  margin: -0.25rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
+}
+
+.wl-seat__head--framed > :not(video) {
+  position: relative;
+  z-index: 2;
+}
+
+.wl-seat__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.wl-seat__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.wl-seat__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.wl-seat__you {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.wl-seat__score {
+  flex: none;
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.wl-seat__role {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.wl-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.wl-role > svg {
+  flex: none;
+}
+
+.wl-role[data-active='true'] {
+  color: var(--color-pear);
+  font-weight: 600;
+}
+
+/* The clue-giver is the one seat everybody needs to find at a glance. */
+.wl-role[data-icon='psychic'] {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+  font-weight: 700;
+}
+
+.wl-seat__gain {
+  margin-left: auto;
+  color: var(--color-pear);
+  font-family: var(--font-label);
+  font-weight: 700;
+  animation: wl-pop var(--dur-long) var(--ease-out);
+}
+
+.wl-seat__gain[data-zero='true'] {
+  color: var(--color-ink-2);
+}
+
+.wl-needle-dot {
+  flex: none;
+  width: 0.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--wl-cream);
+}
+
+.wl-seat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-label);
+  font-weight: 700;
+}
+
+/* The strip has no room for the role in words: its glyph rides with the score. */
+.wl-seat-chip__role {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--color-ink-2);
+}
+
+.wl-seat-chip__role[data-icon='psychic'] {
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+.wl-seat-chip__role[data-active='true']:not([data-icon='psychic']) {
+  color: var(--color-pear);
+}
+
+@media (min-width: 64rem) {
+  .wl-seats__strip {
+    display: none;
+  }
+
+  .wl-seats__rail {
+    display: block;
+  }
+
+  .wl-page .gk-table__surface {
+    padding: 0.75rem;
+  }
+}
+
+/* ── Actions, top bar ──────────────────────────────────────────────────── */
+
+.wl-actions {
+  padding-inline: 0.25rem;
+}
+
+.wl-clue-input {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .wl-clue-input {
+    width: 18rem;
+  }
+}
+
+.wl-meta-tag {
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--color-pear);
+  color: var(--color-pear);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Points on their way to a score ────────────────────────────────────── */
+
+.wl-chip {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--wl-cream);
+  border-radius: 50%;
+  background: var(--wl-chip, var(--wl-team, var(--color-pear)));
+  box-shadow: var(--shadow-card);
+  color: var(--wl-cream);
+  font-family: var(--font-label);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(18 26 51 / 0.6);
+}
+
+/* ── Game over ─────────────────────────────────────────────────────────── */
+
+.wl-end__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.wl-end__reason {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.wl-end .gk-standings {
+  margin-top: 1rem;
+  text-align: left;
+}
+
+.wl-end__team {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes wl-needle-in {
+  from {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes wl-hit {
+  50% {
+    transform: scale(1.7);
+  }
+}
+
+@keyframes wl-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes wl-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes wl-clue-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-screen,
+  .wl-needle,
+  .wl-score__pawn,
+  .wl-pick__card,
+  .wl-device,
+  .wl-guess,
+  .wl-seat {
+    transition: none;
+  }
+
+  .wl-needle--enter,
+  .wl-wedge-label[data-hit],
+  .wl-guess,
+  .wl-seat__gain,
+  .wl-clue[data-has-clue='true'] .wl-clue__text {
+    animation: none;
+  }
 }
