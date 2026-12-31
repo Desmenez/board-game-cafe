@@ -1,21 +1,23 @@
 import { useState } from 'react';
-import type { SurviveTheIslandPendingRaftBoarding, SurviveTheIslandPlayerView } from 'shared';
-import { GameCardActionModal } from '../../../components/game-shell';
+import type { SurviveTheIslandPendingRaftBoarding } from 'shared';
+import { GameDialog } from '../../../components/game-kit';
 import { PlayerIdentity } from '../../../components/player-avatar';
 import { Button } from '../../../components/ui';
-import { stiArt, stiAdventurerSrc } from '../art';
+import { stiAdventurerSrc } from '../art';
+import type { StiView } from '../stiBoard';
 
 type Props = {
-  view: SurviveTheIslandPlayerView;
+  view: StiView;
   myId: string;
   onConfirm: (adventurerIds: string[]) => void;
 };
 
+/** More swimmers than seats on a raft: the active player picks who climbs aboard. */
 export function SurviveTheIslandRaftBoardingModal({ view, myId, onConfirm }: Props) {
   const pending = view.pendingRaftBoarding;
   if (!pending) return null;
   return (
-    <SurviveTheIslandRaftBoardingModalBody
+    <BoardingDialog
       key={`${pending.raftId}:${pending.seats}:${pending.candidateAdventurerIds.join(',')}`}
       view={view}
       myId={myId}
@@ -25,7 +27,7 @@ export function SurviveTheIslandRaftBoardingModal({ view, myId, onConfirm }: Pro
   );
 }
 
-function SurviveTheIslandRaftBoardingModalBody({
+function BoardingDialog({
   view,
   myId,
   pending,
@@ -46,57 +48,13 @@ function SurviveTheIslandRaftBoardingModalBody({
   };
 
   return (
-    <GameCardActionModal
+    <GameDialog
       open
-      onOpenChange={() => {}}
+      onClose={() => {}}
       dismissible={false}
-      titleId="sti-raft-boarding-title"
-      descriptionId="sti-raft-boarding-desc"
       title="เลือกผู้โดยสารขึ้นแพ"
-      description={`แพมีที่นั่งว่าง ${pending.seats} ที่ แต่มีคนว่ายน้ำมากกว่า — เลือกให้ครบ ${pending.seats} คน`}
-      cardSrc={stiArt.tokens.raft}
-      cardAlt="แพ"
-      cardAspectRatio="1.2"
-      meta={`${selectedIds.length}/${pending.seats} คน`}
-      actors={
-        <div className="flex flex-col gap-2">
-          {pending.candidateAdventurerIds.map((adventurerId) => {
-            const adventurer = view.adventurers.find((item) => item.id === adventurerId);
-            const owner = view.players.find((player) => player.id === adventurer?.playerId);
-            const selected = selectedIds.includes(adventurerId);
-            return (
-              <button
-                key={adventurerId}
-                type="button"
-                disabled={!canDecide}
-                onClick={() => toggle(adventurerId)}
-                className={[
-                  'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition',
-                  selected
-                    ? 'border-[var(--accent)] bg-[var(--paper-3)]'
-                    : 'border-rule bg-transparent',
-                  canDecide
-                    ? 'cursor-pointer hover:border-[var(--accent)]'
-                    : 'cursor-default opacity-80',
-                ].join(' ')}
-              >
-                <img
-                  src={stiAdventurerSrc(adventurer?.color ?? 'blue')}
-                  alt=""
-                  className="h-9 w-9 object-contain"
-                />
-                <PlayerIdentity
-                  playerId={adventurer?.playerId ?? adventurerId}
-                  name={owner?.name ?? adventurerId}
-                  avatarSize={32}
-                  secondary={selected ? 'ขึ้นแพ' : 'ว่ายน้ำ'}
-                />
-              </button>
-            );
-          })}
-        </div>
-      }
-      footer={
+      description={`แพมีที่นั่งว่าง ${pending.seats} ที่ แต่มีคนว่ายน้ำมากกว่า — คนที่ไม่ได้ขึ้นจะว่ายน้ำอยู่ในช่องเดิม`}
+      actions={
         canDecide ? (
           <Button
             disabled={selectedIds.length !== pending.seats}
@@ -105,18 +63,42 @@ function SurviveTheIslandRaftBoardingModalBody({
             ขึ้นแพ {selectedIds.length}/{pending.seats}
           </Button>
         ) : (
-          <p id="sti-raft-boarding-wait" className="m-0 text-sm text-[var(--text-secondary)]">
-            รอ {decidingName} เลือกผู้โดยสารขึ้นแพ
-          </p>
+          <p className="sti-boarding__wait">รอ {decidingName} เลือกผู้โดยสาร</p>
         )
       }
     >
-      <p
-        id="sti-raft-boarding-desc"
-        className="m-0 text-sm leading-relaxed text-[var(--text-secondary)]"
-      >
-        ผู้ที่ไม่ได้ขึ้นแพยังว่ายน้ำอยู่ในช่องเดิม
-      </p>
-    </GameCardActionModal>
+      <ul className="sti-boarding">
+        {pending.candidateAdventurerIds.map((adventurerId) => {
+          const adventurer = view.adventurers.find((item) => item.id === adventurerId);
+          const owner = view.players.find((player) => player.id === adventurer?.playerId);
+          const selected = selectedIds.includes(adventurerId);
+          const treasure = view.myAdventurerTreasures[adventurerId];
+          return (
+            <li key={adventurerId}>
+              <button
+                type="button"
+                className="sti-boarding__pick"
+                disabled={!canDecide}
+                aria-pressed={selected}
+                onClick={() => toggle(adventurerId)}
+              >
+                <span className="sti-hand__token">
+                  <img src={stiAdventurerSrc(adventurer?.color ?? 'blue')} alt="" />
+                  {treasure != null ? (
+                    <span className="sti-token__treasure">{treasure}</span>
+                  ) : null}
+                </span>
+                <PlayerIdentity
+                  playerId={adventurer?.playerId ?? adventurerId}
+                  name={owner?.name ?? adventurerId}
+                  avatarSize={32}
+                  secondary={selected ? 'ขึ้นแพ' : 'ว่ายน้ำ'}
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </GameDialog>
   );
 }

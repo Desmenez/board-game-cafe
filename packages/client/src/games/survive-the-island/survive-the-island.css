@@ -1,0 +1,1049 @@
+/* Survive the Island — table layout and pieces.
+ * The sea board itself (tiles, water hexes) is drawn by survive-the-island-layout-demo.css,
+ * shared with the layout lab; this file fits it to the table and styles everything around it.
+ * Sea and warning colours on the board are game art; the chrome uses the site tokens. */
+
+.sti-page {
+  --sti-sea-glow: #7dd3fc;
+  --sti-danger-glow: #f97316;
+}
+
+/* ── Stage ─────────────────────────────────────────────────────────────── */
+
+.sti-page .gk-table__surface {
+  padding: 0.5rem;
+  overflow: hidden;
+}
+
+.sti-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.sti-fit {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+}
+
+.sti-fit > .sti-board {
+  width: min(100cqw, 100cqh);
+  border-color: var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: 0 0.75rem 2rem var(--color-shadow);
+}
+
+/* ── Turn track ────────────────────────────────────────────────────────── */
+
+.sti-track {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sti-track li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.25rem 0.625rem 0.25rem 0.3125rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+
+.sti-track li[data-on] {
+  border-color: var(--color-pear);
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+.sti-track img {
+  width: 1.375rem;
+  height: 1.375rem;
+  object-fit: contain;
+}
+
+.sti-track__n {
+  display: grid;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-paper-4);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+}
+
+.sti-track li[data-on] .sti-track__n {
+  background: var(--color-accent-ink);
+  color: var(--color-pear);
+}
+
+.sti-pips {
+  display: inline-flex;
+  gap: 0.1875rem;
+}
+
+.sti-pips span {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentcolor;
+  opacity: 0.28;
+}
+
+.sti-pips span[data-on] {
+  opacity: 1;
+}
+
+/* ── Top bar meta ──────────────────────────────────────────────────────── */
+
+.sti-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sti-meta__volcanoes {
+  display: inline-flex;
+  gap: 0.125rem;
+}
+
+.sti-meta__volcanoes img {
+  width: 1.125rem;
+  height: 1.125rem;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.35;
+  transition:
+    filter var(--dur-long) var(--ease-out),
+    opacity var(--dur-long) var(--ease-out);
+}
+
+.sti-meta__volcanoes img[data-on] {
+  filter: none;
+  opacity: 1;
+}
+
+/* ── Board: targets ────────────────────────────────────────────────────── */
+
+/* While island tiles are being chosen, the ones that cannot be chosen step back. */
+.sti-board[data-dim] .sti-tile:not(.sti-tile--action-target, .sti-tile--sink-target) {
+  filter: brightness(0.5) saturate(0.6);
+}
+
+/* Anything a click will act on glows pear; the lab keeps its own dark overlay. */
+.sti-board .sti-tile--action-target::after,
+.sti-board .sti-tile--sink-target::after {
+  background: color-mix(in srgb, var(--color-pear) 34%, transparent);
+  animation: sti-target 1.6s var(--ease-in-out) infinite;
+}
+
+.sti-board .sti-tile--sink-target,
+.sti-board .sti-tile--action-target {
+  filter: drop-shadow(0 0 0.375rem var(--color-pear)) drop-shadow(0 2px 1px var(--color-shadow));
+}
+
+.sti-board .sti-tile--sink-target:hover,
+.sti-board .sti-tile--sink-target:focus-visible,
+.sti-board .sti-tile--action-target:hover,
+.sti-board .sti-tile--action-target:focus-visible {
+  scale: 1.07;
+}
+
+.sti-board .sti-water--target {
+  /* Pear over sea blue turns grey; the cream ink reads as lit water. */
+  background-color: color-mix(in srgb, var(--color-ink) 42%, transparent);
+  animation: sti-target 1.6s var(--ease-in-out) infinite;
+}
+
+.sti-board .sti-water--target:hover,
+.sti-board .sti-water--target:focus-visible {
+  background-color: color-mix(in srgb, var(--color-pear) 80%, transparent);
+  animation: none;
+}
+
+.sti-board .sti-water:not(.sti-water--target) {
+  cursor: default;
+}
+
+/* ── Board: pieces ─────────────────────────────────────────────────────── */
+
+.sti-token {
+  position: absolute;
+  z-index: 30;
+  display: grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  translate: -50% -50%;
+  cursor: pointer;
+  transition: filter var(--dur-short) var(--ease-out);
+}
+
+.sti-token > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.sti-token--adventurer {
+  width: 4.8%;
+  aspect-ratio: 0.7;
+}
+
+.sti-token--raft {
+  z-index: 20;
+  width: 7.2%;
+  aspect-ratio: 1.2;
+}
+
+.sti-token--creature {
+  z-index: 25;
+  width: 7.4%;
+  aspect-ratio: 1;
+}
+
+.sti-token[data-inert] {
+  pointer-events: none;
+}
+
+.sti-token:disabled {
+  cursor: default;
+}
+
+.sti-token[data-swimming] {
+  filter: drop-shadow(0 0 0.375rem var(--sti-sea-glow));
+  opacity: 0.86;
+}
+
+.sti-token[data-actionable] {
+  opacity: 1;
+  filter: drop-shadow(0 0 0.3125rem var(--color-pear));
+  animation: sti-ready 1.8s var(--ease-in-out) infinite;
+}
+
+.sti-token[data-actionable]:hover,
+.sti-token[data-actionable]:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 0.625rem var(--color-pear)) brightness(1.15);
+  animation: none;
+}
+
+.sti-token[data-selected] {
+  z-index: 40;
+  opacity: 1;
+  filter: drop-shadow(0 0 0.125rem var(--color-ink)) drop-shadow(0 0 0.625rem var(--color-ink));
+  animation: none;
+}
+
+.sti-token[data-threat] {
+  z-index: 40;
+  opacity: 1;
+  filter: drop-shadow(0 0 0.5rem var(--color-ink)) drop-shadow(0 0 1rem var(--sti-danger-glow));
+  animation: sti-threat 1s var(--ease-in-out) infinite;
+}
+
+.sti-token[data-threat='victim'] {
+  filter: drop-shadow(0 0 0.5rem var(--color-pear)) drop-shadow(0 0 0.875rem var(--color-error));
+}
+
+/* My adventurers show their treasure; nobody else can see it. */
+.sti-token__treasure {
+  position: absolute;
+  top: 76%;
+  left: 74%;
+  display: grid;
+  min-width: 1.1em;
+  height: 1.1em;
+  padding: 0 0.12em;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-pear);
+  font-family: var(--font-label);
+  font-size: clamp(0.5rem, 1.8cqw, 0.75rem);
+  font-weight: 700;
+  line-height: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* ── Board: a tile turning over and going under ────────────────────────── */
+
+.sti-sink {
+  position: absolute;
+  z-index: 50;
+  translate: -50% -50%;
+  pointer-events: none;
+  perspective: 30rem;
+  animation: sti-sink 1.9s var(--ease-in-out) both;
+}
+
+/* An ability tile is not lost: it stays up, then flies to its new owner. */
+.sti-sink[data-keep] {
+  animation-name: sti-sink-keep;
+  animation-duration: 1.5s;
+}
+
+.sti-sink__face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  animation: sti-flip 1.9s var(--ease-in-out) both;
+}
+
+.sti-sink__face--front {
+  clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
+}
+
+.sti-sink__face--back {
+  animation-name: sti-flip-back;
+}
+
+.sti-sink[data-keep] .sti-sink__face {
+  animation-duration: 1.5s;
+}
+
+.sti-sink__face--back img {
+  width: 112%;
+  max-width: none;
+  object-fit: contain;
+  filter: drop-shadow(0 0.25rem 0.5rem var(--color-shadow));
+}
+
+/* ── Board: pieces leaving, pieces arriving ────────────────────────────── */
+
+.sti-ghost {
+  position: absolute;
+  z-index: 45;
+  display: block;
+  translate: -50% -50%;
+  scale: var(--sti-scale, 1);
+  pointer-events: none;
+  animation: sti-lost 1.2s var(--ease-in-out) both;
+}
+
+/* Lost to whatever a sinking tile hid: stay put until the tile has turned over. */
+.sti-ghost[data-late] {
+  animation-delay: 1.3s;
+}
+
+.sti-ghost[data-style='whirl'] {
+  animation-name: sti-whirl;
+  animation-duration: 1.3s;
+}
+
+.sti-ghost img {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+}
+
+.sti-placed {
+  position: absolute;
+  z-index: 55;
+  display: grid;
+  width: 9%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: sti-placed 1.5s var(--ease-out) both;
+}
+
+.sti-placed__ring {
+  grid-area: 1 / 1;
+  border: 2px solid var(--color-pear);
+  border-radius: 50%;
+  animation: sti-ring 1.5s var(--ease-out) both;
+}
+
+.sti-placed__name {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: center;
+  max-width: 6rem;
+  overflow: hidden;
+  padding: 0.0625rem 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  translate: 0 -110%;
+}
+
+.sti-fly {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.375rem 0.375rem var(--color-shadow));
+}
+
+/* ── Action bar, notice ────────────────────────────────────────────────── */
+
+.sti-tray {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+
+.sti-tray[data-rolling] {
+  animation: sti-roll 0.45s linear infinite;
+}
+
+.sti-note .gk-notice__body {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.sti-note img {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.sti-note span > strong,
+.sti-note span > span {
+  display: block;
+  line-height: 1.3;
+}
+
+.sti-note span > span {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+/* ── Hand (dock) ───────────────────────────────────────────────────────── */
+
+.sti-hand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.sti-hand__title {
+  flex: none;
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.sti-hand__row {
+  display: flex;
+  flex: 1;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.125rem;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.sti-hand__row > li {
+  flex: none;
+}
+
+.sti-hand__piece,
+.sti-hand__ability {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.625rem 0.25rem 0.375rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+
+.sti-hand__piece:hover:not(:disabled),
+.sti-hand__ability:hover {
+  border-color: var(--color-rule-2);
+  background: var(--color-paper-4);
+}
+
+.sti-hand__piece[aria-pressed='true'],
+.sti-hand__ability[aria-pressed='true'] {
+  border-color: var(--color-pear);
+  background: color-mix(in srgb, var(--color-pear) 16%, var(--color-paper-3));
+}
+
+.sti-hand__piece:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.sti-hand__ability img {
+  width: 2.25rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.sti-hand__token {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 1.5rem;
+  height: 2.125rem;
+  font-size: 0.6875rem;
+}
+
+.sti-hand__token img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.sti-hand__token .sti-token__treasure {
+  font-size: 0.6875rem;
+}
+
+.sti-hand__count {
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+}
+
+.sti-hand__raft img {
+  display: block;
+  width: 3rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+
+.sti-hand__about {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.sti-hand__dev {
+  flex: none;
+}
+
+/* ── Seats ─────────────────────────────────────────────────────────────── */
+
+.sti-seats__rail {
+  display: none;
+}
+
+.sti-seats__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sti-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+
+.sti-seat[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.sti-seat__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* An equipped nameplate paints the header band; content sits above its art. */
+.sti-seat__head--framed {
+  position: relative;
+  overflow: hidden;
+  margin: -0.25rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
+}
+
+.sti-seat__head--framed > :not(video) {
+  position: relative;
+  z-index: 2;
+}
+
+.sti-seat__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.sti-seat__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.sti-seat__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sti-seat__you {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.sti-seat__status {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sti-seat[data-active='true'] .sti-seat__status {
+  color: var(--color-pear);
+}
+
+.sti-seat__score {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sti-seat__score svg {
+  color: var(--color-pear);
+}
+
+.sti-seat__gain {
+  color: var(--color-pear);
+  font-size: 0.875rem;
+  animation: sti-gain 2.6s var(--ease-out) both;
+}
+
+.sti-seat__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sti-seat__stats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.4375rem 0.125rem 0.3125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.sti-seat__stats img {
+  width: 0.75rem;
+  height: 1.0625rem;
+  object-fit: contain;
+}
+
+.sti-seat__stats img.sti-seat__hex {
+  width: 1.125rem;
+}
+
+.sti-seat__stats img[data-empty] {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.sti-seat__stats li[data-tone='good'] svg {
+  color: var(--color-success);
+}
+
+.sti-seat__stats li[data-tone='bad'] svg {
+  color: var(--color-error);
+}
+
+.sti-bump {
+  display: inline-block;
+  animation: sti-bump var(--dur-long) var(--ease-out);
+}
+
+.sti-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.sti-chip img {
+  width: 0.6875rem;
+  height: 1rem;
+  object-fit: contain;
+}
+
+.sti-chip svg {
+  margin-left: 0.125rem;
+  color: var(--color-pear);
+}
+
+.sti-log {
+  margin-top: 0.75rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.sti-log__title {
+  margin: 0 0 0.375rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ── Raft boarding, game over ──────────────────────────────────────────── */
+
+.sti-boarding {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sti-boarding__pick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+
+.sti-boarding__pick[aria-pressed='true'] {
+  border-color: var(--color-pear);
+  background: color-mix(in srgb, var(--color-pear) 16%, var(--color-paper-3));
+}
+
+.sti-boarding__pick:disabled {
+  cursor: default;
+}
+
+.sti-boarding__wait {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+.sti-end__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.sti-end__reason {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.sti-end .gk-standings {
+  margin-top: 1rem;
+  text-align: left;
+}
+
+/* ── Desktop ───────────────────────────────────────────────────────────── */
+
+@media (min-width: 64rem) {
+  .sti-seats__strip {
+    display: none;
+  }
+
+  .sti-seats__rail {
+    display: block;
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes sti-target {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes sti-ready {
+  50% {
+    filter: drop-shadow(0 0 0.5625rem var(--color-pear));
+  }
+}
+
+@keyframes sti-threat {
+  50% {
+    scale: 1.12;
+  }
+}
+
+/* Lift, turn over, show what was underneath, go under. */
+@keyframes sti-sink {
+  0% {
+    scale: 1;
+    opacity: 1;
+  }
+
+  18%,
+  74% {
+    scale: 1.4;
+    opacity: 1;
+  }
+
+  100% {
+    scale: 0.2;
+    opacity: 0;
+  }
+}
+
+@keyframes sti-sink-keep {
+  0% {
+    scale: 1;
+  }
+
+  22%,
+  100% {
+    scale: 1.4;
+  }
+}
+
+@keyframes sti-flip {
+  0%,
+  18% {
+    rotate: y 0deg;
+  }
+
+  42%,
+  100% {
+    rotate: y 180deg;
+  }
+}
+
+@keyframes sti-flip-back {
+  0%,
+  18% {
+    rotate: y -180deg;
+  }
+
+  42%,
+  100% {
+    rotate: y 0deg;
+  }
+}
+
+@keyframes sti-lost {
+  0% {
+    opacity: 1;
+    filter: none;
+  }
+
+  30% {
+    opacity: 1;
+    filter: drop-shadow(0 0 0.5rem var(--color-error)) brightness(1.3);
+    translate: -50% -70%;
+  }
+
+  100% {
+    opacity: 0;
+    filter: drop-shadow(0 0 0.5rem var(--color-error));
+    translate: -50% -10%;
+    scale: calc(var(--sti-scale, 1) * 0.3);
+  }
+}
+
+@keyframes sti-whirl {
+  0% {
+    opacity: 1;
+    rotate: 0deg;
+  }
+
+  25% {
+    opacity: 1;
+    rotate: 40deg;
+  }
+
+  100% {
+    opacity: 0;
+    rotate: 540deg;
+    scale: 0;
+  }
+}
+
+@keyframes sti-placed {
+  0%,
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes sti-ring {
+  from {
+    scale: 2.4;
+    opacity: 0;
+  }
+
+  45% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+@keyframes sti-roll {
+  0% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+
+  25% {
+    rotate: -14deg;
+    translate: 0 -0.25rem;
+  }
+
+  75% {
+    rotate: 14deg;
+    translate: 0 -0.125rem;
+  }
+
+  100% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+}
+
+@keyframes sti-bump {
+  from {
+    scale: 1.45;
+    color: var(--color-pear);
+  }
+}
+
+@keyframes sti-gain {
+  0% {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+
+  12%,
+  80% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sti-track li,
+  .sti-token,
+  .sti-seat,
+  .sti-hand__piece,
+  .sti-hand__ability,
+  .sti-boarding__pick,
+  .sti-meta__volcanoes img {
+    transition: none;
+  }
+
+  .sti-board .sti-tile--action-target::after,
+  .sti-board .sti-tile--sink-target::after,
+  .sti-board .sti-water--target,
+  .sti-token[data-actionable],
+  .sti-token[data-threat],
+  .sti-tray[data-rolling],
+  .sti-placed__ring,
+  .sti-bump {
+    animation: none;
+  }
+
+  .sti-seat__gain,
+  .sti-placed {
+    animation-name: none;
+  }
+}
