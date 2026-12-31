@@ -52,7 +52,7 @@ export function DvhDistrictColumn({
 
       <DvhCardFace
         card={opponentCard}
-        size="sm"
+        size="board"
         selected={opponentSelected}
         onClick={onSelectOpponent}
         aria-label={`คู่แข่ง เขต ${index + 1}`}
@@ -82,15 +82,35 @@ export function DvhDistrictColumn({
       {showOwnOnBoard ? (
         <DvhCardFace
           card={ownCard}
-          size="sm"
+          size="board"
           selected={selected}
           onClick={onSelectOwn}
           aria-label={`การ์ดคุณ เขต ${index + 1}`}
         />
-      ) : (
-        <div
-          className="flex h-[4.25rem] w-[3rem] items-center justify-center rounded-md border border-dashed border-[var(--border-1)] text-[0.65rem] text-[var(--text-muted)] sm:h-[4.75rem] sm:w-[3.35rem]"
+      ) : onSelectOwn ? (
+        /*
+         * Own cards live in PlayerHand during play. Only show a board marker when
+         * the player must pick a district slot (drawn swap / effects).
+         */
+        <button
+          type="button"
+          className={cn(
+            'dvh-district__own-slot flex items-center justify-center rounded-md border border-dashed text-sm font-semibold',
+            selected
+              ? 'border-[var(--color-pear)] text-[var(--color-pear)]'
+              : 'border-[var(--border-1)] text-[var(--text-muted)]',
+          )}
           style={{ boxShadow: `inset 0 0 0 1px ${DVH_COLOR_HEX.purple}22` }}
+          aria-label={`เลือกช่องเขต ${index + 1}`}
+          aria-pressed={selected}
+          onClick={onSelectOwn}
+        >
+          {index + 1}
+        </button>
+      ) : (
+        /* Compact face-down marker — keeps column readable without duplicating the hand */
+        <div
+          className="dvh-district__own-marker flex h-6 w-full max-w-[var(--dvh-district-card-w)] items-center justify-center rounded border border-dashed border-[var(--border-1)] text-[0.7rem] font-semibold text-[var(--text-muted)]"
           aria-hidden
         >
           {index + 1}

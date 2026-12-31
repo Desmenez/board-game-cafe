@@ -17,7 +17,7 @@ import {
   GamePlayHeader,
   GameShell,
 } from '../../components/game-shell';
-import { PLAYER_HAND_DOCK_RESERVE_PX, PlayerHand } from '../../components/player-hand';
+import { PlayerHand } from '../../components/player-hand';
 import { PlayerStatusRail } from '../../components/player-status';
 import { Button, Dialog } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -37,6 +37,7 @@ import { DvhDistrictColumn } from './components/DvhDistrictColumn';
 import { buildDvhRosterSeats } from './components/dvhRosterSeats';
 import { dvhTokenPlaceholderDataUrl } from './placeholders';
 import { useDvhMotion } from './useDvhMotion';
+import './dracula-vs-van-helsing.css';
 
 type Props = {
   gameState: DvhPlayerView;
@@ -135,16 +136,13 @@ export function DraculaVsVanHelsingGame({
   const iWon = Boolean(view.result?.winners.includes(myId));
 
   return (
-    <GameShell className="dvh-page" style={{ paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX }}>
+    <GameShell className="dvh-page">
       <GamePlayHeader
+        className="dvh-play-header"
         title={DVH_TITLE}
         subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <span className="font-semibold tabular-nums">
-              รอบ {view.round}/{view.maxRounds}
-            </span>
-            <span aria-hidden>·</span>
-            <span>{subtitle}</span>
+          <span className="font-semibold tabular-nums">
+            รอบ {view.round}/{view.maxRounds}
           </span>
         }
         onLeave={onLeave}
@@ -160,7 +158,7 @@ export function DraculaVsVanHelsingGame({
         storageKey="dvh.player-status.compact"
       />
 
-      <section className="card space-y-2 p-2.5 sm:space-y-3 sm:p-4" data-dvh-board>
+      <section className="card space-y-1.5 p-2 sm:space-y-3 sm:p-4" data-dvh-board>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-semibold text-[var(--text-1)]">HP {view.draculaHp}</span>
@@ -200,7 +198,8 @@ export function DraculaVsVanHelsingGame({
           className={cn('text-sm', isMyTurn && 'font-medium text-[var(--color-pear)]')}
           aria-live="polite"
         >
-          {view.lastEvent}
+          {subtitle}
+          {view.lastEvent ? ` · ${view.lastEvent}` : ''}
         </p>
 
         <div className="flex gap-0.5 sm:gap-1" aria-label="5 เขตเมือง">
@@ -252,7 +251,7 @@ export function DraculaVsVanHelsingGame({
           })}
         </div>
 
-        <div className="flex flex-wrap items-stretch gap-2">
+        <div className="dvh-piles flex flex-wrap items-stretch gap-2">
           <div className="flex min-w-[4.5rem] flex-col items-center gap-1 rounded-lg border border-[var(--border-1)] bg-[var(--bg-secondary)] p-2">
             <span className="text-[0.65rem] text-[var(--text-muted)]">กองจั่ว</span>
             <div className="relative">
@@ -300,54 +299,55 @@ export function DraculaVsVanHelsingGame({
             ))}
           </ul>
         ) : null}
-      </section>
 
-      {view.canAct && !isGameOver ? (
-        <div className="sticky bottom-[calc(10.5rem+0.5rem)] z-20 flex flex-wrap justify-center gap-2 rounded-xl border border-[var(--border-1)] bg-[var(--bg-elevated)]/95 p-2 shadow-lg backdrop-blur md:static md:justify-start md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
-          {view.phase === 'turn' ? (
-            <>
-              <Button type="button" onClick={() => send({ type: 'draw' })}>
-                จั่วการ์ด
+        {/* Actions live in-flow above the hand spacer — never under the dock. */}
+        {view.canAct && !isGameOver ? (
+          <div className="dvh-actions flex flex-wrap justify-center gap-2 border-t border-[var(--border-1)] pt-2 sm:justify-start">
+            {view.phase === 'turn' ? (
+              <>
+                <Button type="button" onClick={() => send({ type: 'draw' })}>
+                  จั่วการ์ด
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!view.canCallEnd}
+                  onClick={() => send({ type: 'call_end' })}
+                >
+                  เรียกจบรอบ
+                </Button>
+              </>
+            ) : null}
+            {view.phase === 'drawn' ? (
+              <>
+                <Button
+                  type="button"
+                  disabled={!canDiscardDrawn}
+                  onClick={() => send({ type: 'discard_drawn' })}
+                >
+                  ทิ้งใบที่จั่ว
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={selectedSlot == null}
+                  onClick={() => {
+                    if (selectedSlot == null || !isDvhDistrictIndex(selectedSlot)) return;
+                    send({ type: 'swap_drawn', slot: selectedSlot });
+                  }}
+                >
+                  สลับช่องแล้วทิ้ง
+                </Button>
+              </>
+            ) : null}
+            {view.phase === 'resolving' ? (
+              <Button type="button" onClick={() => send({ type: 'ack_resolution' })}>
+                พร้อมรอบถัดไป
               </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={!view.canCallEnd}
-                onClick={() => send({ type: 'call_end' })}
-              >
-                เรียกจบรอบ
-              </Button>
-            </>
-          ) : null}
-          {view.phase === 'drawn' ? (
-            <>
-              <Button
-                type="button"
-                disabled={!canDiscardDrawn}
-                onClick={() => send({ type: 'discard_drawn' })}
-              >
-                ทิ้งใบที่จั่ว
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={selectedSlot == null}
-                onClick={() => {
-                  if (selectedSlot == null || !isDvhDistrictIndex(selectedSlot)) return;
-                  send({ type: 'swap_drawn', slot: selectedSlot });
-                }}
-              >
-                สลับช่องแล้วทิ้ง
-              </Button>
-            </>
-          ) : null}
-          {view.phase === 'resolving' ? (
-            <Button type="button" onClick={() => send({ type: 'ack_resolution' })}>
-              พร้อมรอบถัดไป
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+            ) : null}
+          </div>
+        ) : null}
+      </section>
 
       {mySeat ? (
         <PlayerHand
@@ -358,14 +358,10 @@ export function DraculaVsVanHelsingGame({
           }
           onSelectToggle={onHandSelect}
           dragMode="none"
+          dockPeek={false}
           aria-label="ที่วางการ์ดของคุณ (เขต 1–5)"
           renderCard={({ card, isSelected }) => (
-            <div className="relative">
-              <span className="absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded bg-black/60 px-1 text-[0.6rem] text-white">
-                {card.slot + 1}
-              </span>
-              <DvhCardFace card={card} size="lg" selected={isSelected} />
-            </div>
+            <DvhCardFace card={card} size="fill" selected={isSelected} />
           )}
           getPreview={(card) => ({
             src: dvhViewCardImage(card),
