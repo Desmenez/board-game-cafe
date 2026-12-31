@@ -155,6 +155,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { includeEvilSpirit: false };
     case '6-nimmt':
       return { deckMode: 'standard', targetScore: 66 };
+    case 'dracula-vs-van-helsing':
+      return { draculaMode: 'random' };
     default:
       return undefined;
   }

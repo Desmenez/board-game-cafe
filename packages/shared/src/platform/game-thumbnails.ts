@@ -101,6 +101,8 @@ export const GAME_THUMBNAIL_BY_ID: Partial<Record<string, string>> = {
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798420863/board-game-cafe/splendor-duel/cover.webp',
   'break-the-code':
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798423259/board-game-cafe/break-the-code/cover',
+  // Cover pending Cloudinary upload — empty falls back to engine thumbnail / client SVG.
+  'dracula-vs-van-helsing': '',
 };
 
 /** URL ที่จะโชว์ในแคตตาล็อก / ห้อง — ค่าใน GAME_THUMBNAIL_BY_ID ชนะถ้ามีและไม่ว่าง */

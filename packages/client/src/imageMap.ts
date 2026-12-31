@@ -115,6 +115,14 @@ import {
   BREAK_THE_CODE_REFERENCE_GUIDE_VERSION,
   BREAK_THE_CODE_SCREEN_VERSION,
   BREAK_THE_CODE_TILE_VERSIONS,
+  DRACULA_VS_VAN_HELSING_CLOUD_FOLDER,
+  DVH_COLORS,
+  DVH_COVER_VERSION,
+  DVH_VALUES,
+  dvhCardBackPath,
+  dvhCardFacePath,
+  dvhCoverPath,
+  dvhTokenPath,
 } from 'shared';
 
 import type { CamelUpColor } from 'shared';
@@ -1985,6 +1993,39 @@ export const imageMap = {
       referenceGuide: path(BREAK_THE_CODE_REFERENCE_GUIDE_VERSION, 'reference/screen-layout-guide'),
       tiles,
       guide,
+    };
+  })(),
+
+  /**
+   * Dracula vs Van Helsing — Cloudinary folder ready; versions are 0 until art lands.
+   * Client falls back to CSS/SVG placeholders via onError.
+   */
+  draculaVsVanHelsing: (() => {
+    const faces: Record<string, Record<number, string>> = {};
+    for (const color of DVH_COLORS) {
+      faces[color] = {};
+      for (const value of DVH_VALUES) {
+        const path = dvhCardFacePath(color, value);
+        faces[color]![value] = DVH_COVER_VERSION
+          ? cloudinaryImage(path)
+          : cloudinaryImage(`${DRACULA_VS_VAN_HELSING_CLOUD_FOLDER}/cards/${color}-${value}`);
+      }
+    }
+    const colorTokens: Record<string, string> = {};
+    for (const color of DVH_COLORS) {
+      colorTokens[color] = cloudinaryImage(dvhTokenPath(color));
+    }
+    return {
+      cover: cloudinaryImage(dvhCoverPath()),
+      cardBack: cloudinaryImage(dvhCardBackPath()),
+      faces,
+      tokens: {
+        human: cloudinaryImage(dvhTokenPath('human')),
+        vampire: cloudinaryImage(dvhTokenPath('vampire')),
+        hp: cloudinaryImage(dvhTokenPath('hp')),
+      },
+      colorTokens,
+      board: cloudinaryImage(`${DRACULA_VS_VAN_HELSING_CLOUD_FOLDER}/board`),
     };
   })(),
 } as const;

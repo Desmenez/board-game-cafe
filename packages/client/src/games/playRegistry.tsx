@@ -52,9 +52,11 @@ import type {
   SolstisPlayerView,
   SplendorDuelPlayerView,
   BreakTheCodePlayerView,
+  DvhPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { BreakTheCodeGame } from './break-the-code/BreakTheCodeGame';
+import { DraculaVsVanHelsingGame } from './dracula-vs-van-helsing/DraculaVsVanHelsingGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { DiggingForDinosGame } from './digging-for-dinos/DiggingForDinosGame';
@@ -293,6 +295,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   ),
   'break-the-code': (ctx) => (
     <BreakTheCodeGame {...base(ctx)} gameState={ctx.gameState as BreakTheCodePlayerView} />
+  ),
+  'dracula-vs-van-helsing': (ctx) => (
+    <DraculaVsVanHelsingGame {...base(ctx)} gameState={ctx.gameState as DvhPlayerView} />
   ),
 };
 

@@ -34,6 +34,7 @@ import { DiggingForDinosLayoutDemoPage } from './pages/DiggingForDinosLayoutDemo
 import { SolstisLayoutDemoPage } from './pages/SolstisLayoutDemoPage';
 import { SplendorDuelLayoutDemoPage } from './pages/SplendorDuelLayoutDemoPage';
 import { BreakTheCodeLayoutDemoPage } from './pages/BreakTheCodeLayoutDemoPage';
+import { DraculaVsVanHelsingLayoutDemoPage } from './pages/DraculaVsVanHelsingLayoutDemoPage';
 
 import { NotificationsDemoPage } from './pages/NotificationsDemoPage';
 import { useSocket } from './hooks/useSocket';
@@ -185,6 +186,10 @@ function App() {
                   <Route
                     path="/dev/break-the-code-layout"
                     element={<BreakTheCodeLayoutDemoPage />}
+                  />
+                  <Route
+                    path="/dev/dracula-vs-van-helsing-layout"
+                    element={<DraculaVsVanHelsingLayoutDemoPage />}
                   />
                   <Route path="/dev/notifications" element={<NotificationsDemoPage />} />
                 </>
