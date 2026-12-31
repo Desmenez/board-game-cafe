@@ -58,6 +58,7 @@ function FlightBox({ flight }: { flight: Flight }) {
           );
         }
       }
+      flight.onLand?.();
       endFlight(flight.id);
     };
     return () => {

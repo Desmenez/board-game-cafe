@@ -35,6 +35,12 @@ export type FlyOptions = {
    * flat (a tile, a rug, a piece that has no back).
    */
   reveal?: boolean | 'place';
+  /**
+   * Called when the piece arrives, in the same update that removes it from the air.
+   * Use it to start what happens next at the destination (a disc that now falls, a
+   * pile that reshuffles). Not called when `fly` returns false.
+   */
+  onLand?: () => void;
 };
 
 export type Flight = Required<
@@ -47,6 +53,7 @@ export type Flight = Required<
   dy: number;
   endScale: number;
   target: Element | null;
+  onLand?: () => void;
 };
 
 const ANCHOR_ATTR = 'data-fly-anchor';
@@ -168,6 +175,7 @@ export function fly(options: FlyOptions): boolean {
       fade: options.fade ?? true,
       pulse: options.pulse ?? true,
       reveal: options.reveal ?? false,
+      onLand: options.onLand,
     },
   ];
   emit();
