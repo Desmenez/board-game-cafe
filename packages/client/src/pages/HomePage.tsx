@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { AccountLiveRoom, GameMeta } from 'shared';
+import type { AccountLiveRoom, FriendLiveRoom, GameMeta } from 'shared';
 import { normalizePlayerDisplayName } from 'shared';
 import type { SocketState } from '../types';
 import {
@@ -22,16 +22,21 @@ import {
 } from '../components/ui';
 import { BrowseRow, GameTile, SiteNav } from '../components/site';
 import { PlayerAvatar, PlayerAvatarIconBadge } from '../components/player-avatar';
-import { catalogCoverImgOnError, getCatalogThumb } from '../gameCatalogDisplay';
+import { catalogCoverImgOnError, getCatalogThumb, getGameCoverById } from '../gameCatalogDisplay';
 import { PlayerProfileModal } from '../components/PlayerProfileModal';
 import { usePlayerRoomFlow } from '../hooks/usePlayerRoomFlow';
 import { AuthNavControls } from '../components/AuthNavControls';
 import { useAuth } from '../auth/useAuth';
 import { cn } from '../utils/cn';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 import { mergeHomeRoomSessions } from '../utils/savedRooms';
 import { NotificationSettingsControl } from '../notifications';
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+const FRIEND_ROOMS_REFRESH_MS = 20_000;
+/** How long each featured game stays on the billboard before it advances. */
+const BILLBOARD_DWELL_MS = 9_000;
 
 /** A few random games that have cover art, for the billboard. */
 function pickFeatured(games: GameMeta[], count: number): GameMeta[] {
@@ -83,10 +88,11 @@ export function HomePage({ socket }: Props) {
     adminJoinInputMaxLength,
     isAdminJoinCode,
   } = usePlayerRoomFlow(socket);
-  const { connected: socketConnected, listMyRooms, socket: typedSocket } = socket;
+  const { connected: socketConnected, listMyRooms, listFriendRooms, socket: typedSocket } = socket;
   const [savedRooms, setSavedRooms] = useState(() => listStoredRoomSessions());
   const [accountRooms, setAccountRooms] = useState<AccountLiveRoom[]>([]);
   const [accountRoomsError, setAccountRoomsError] = useState<string | null>(null);
+  const [friendRooms, setFriendRooms] = useState<FriendLiveRoom[]>([]);
   const [notifSettingsOpen, setNotifSettingsOpen] = useState(false);
 
   useEffect(() => {
@@ -121,6 +127,23 @@ export function HomePage({ socket }: Props) {
     });
   }, [listMyRooms, socketConnected, user]);
 
+  const refreshFriendRooms = useCallback(() => {
+    if (!user || !socketConnected) {
+      setFriendRooms([]);
+      return;
+    }
+    void listFriendRooms().then(setFriendRooms);
+  }, [listFriendRooms, socketConnected, user]);
+
+  // Friends open and close lobbies while this page is up, so keep the row fresh.
+  useEffect(() => {
+    if (!user || !socketConnected) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refreshFriendRooms();
+    }, FRIEND_ROOMS_REFRESH_MS);
+    return () => window.clearInterval(id);
+  }, [refreshFriendRooms, socketConnected, user]);
+
   useEffect(() => {
     fetch(`${SERVER_URL}/api/games`)
       .then((r) => r.json())
@@ -132,6 +155,7 @@ export function HomePage({ socket }: Props) {
     const refresh = () => {
       refreshSavedRooms();
       refreshAccountRooms();
+      refreshFriendRooms();
     };
     refresh();
     const onVisible = () => {
@@ -143,11 +167,26 @@ export function HomePage({ socket }: Props) {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [refreshAccountRooms, refreshSavedRooms]);
+  }, [refreshAccountRooms, refreshFriendRooms, refreshSavedRooms]);
 
   const featured = useMemo(() => pickFeatured(games, 5), [games]);
   const [featuredIndex, setFeaturedIndex] = useState(0);
   const hero = featured[Math.min(featuredIndex, Math.max(featured.length - 1, 0))];
+  const [billboardPaused, setBillboardPaused] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  const autoAdvance = featured.length > 1 && !billboardPaused && !reducedMotion && !loading;
+
+  useEffect(() => {
+    if (!autoAdvance) return;
+    const id = window.setTimeout(
+      () => setFeaturedIndex((i) => (i + 1) % featured.length),
+      BILLBOARD_DWELL_MS,
+    );
+    return () => window.clearTimeout(id);
+  }, [autoAdvance, featured.length, featuredIndex]);
+
+  const rowsRef = useRef<HTMLDivElement>(null);
+  useRevealOnScroll(rowsRef, [games.length, homeRooms.length, friendRooms.length]);
   const heroCover = hero ? getCatalogThumb(hero) : '';
 
   const popular = useMemo(
@@ -210,7 +249,16 @@ export function HomePage({ socket }: Props) {
       />
 
       <main>
-        <section className="billboard" aria-labelledby="home-heading">
+        <section
+          className="billboard"
+          aria-labelledby="home-heading"
+          onPointerEnter={() => setBillboardPaused(true)}
+          onPointerLeave={() => setBillboardPaused(false)}
+          onFocus={() => setBillboardPaused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setBillboardPaused(false);
+          }}
+        >
           {heroCover ? (
             <img
               key={hero.id}
@@ -223,7 +271,7 @@ export function HomePage({ socket }: Props) {
             />
           ) : null}
           <div className="billboard-shade" aria-hidden />
-          <div className="billboard-copy">
+          <div className="billboard-copy" key={`copy-${hero?.id ?? 'empty'}`}>
             <p className="billboard-kicker">เกมแนะนำคืนนี้</p>
             <h1 id="home-heading">{hero ? hero.name : 'คืนนี้เล่นเกมอะไรดี?'}</h1>
             <p className="billboard-lede">
@@ -266,7 +314,11 @@ export function HomePage({ socket }: Props) {
                     role="tab"
                     aria-selected={i === featuredIndex}
                     aria-label={`แสดง ${game.name}`}
-                    className={cn('billboard-pick', i === featuredIndex && 'is-active')}
+                    className={cn(
+                      'billboard-pick',
+                      i === featuredIndex && 'is-active',
+                      i === featuredIndex && autoAdvance && 'is-running',
+                    )}
                     onClick={() => setFeaturedIndex(i)}
                   />
                 ))}
@@ -306,7 +358,7 @@ export function HomePage({ socket }: Props) {
           </form>
         </section>
 
-        <div className="browse-rows">
+        <div className="browse-rows" ref={rowsRef}>
           {accountRoomsError && user && (
             <section className="browse-notice" aria-live="polite">
               <p>{accountRoomsError}</p>
@@ -378,6 +430,51 @@ export function HomePage({ socket }: Props) {
                       ) : null}
                     </div>
                   </article>
+                );
+              })}
+            </BrowseRow>
+          )}
+
+          {friendRooms.length > 0 && (
+            <BrowseRow
+              id="friend-rooms-heading"
+              title="ห้องที่เพื่อนเปิดอยู่"
+              hint="กดเพื่อเข้าร่วมได้เลย"
+            >
+              {friendRooms.map((room) => {
+                const cover = getGameCoverById(room.gameId);
+                return (
+                  <button
+                    key={room.code}
+                    type="button"
+                    className="friend-room"
+                    disabled={loading}
+                    onClick={() =>
+                      handleAction({
+                        type: 'join',
+                        code: room.code,
+                        playerToken: getStoredPlayerToken(room.code) ?? createPlayerToken(),
+                      })
+                    }
+                    aria-label={`เข้าห้อง ${room.gameName} ของ ${room.friendNames.join(', ')}`}
+                  >
+                    {cover ? (
+                      <img
+                        src={cover}
+                        alt=""
+                        loading="lazy"
+                        draggable={false}
+                        onError={(e) => catalogCoverImgOnError(room.gameId, e)}
+                      />
+                    ) : null}
+                    <span className="friend-room-live">{room.code}</span>
+                    <span className="friend-room-info">
+                      <strong>ห้องของ {room.friendNames.join(', ')}</strong>
+                      <span>
+                        {room.gameName} · {room.playerCount}/{room.maxPlayers} คน
+                      </span>
+                    </span>
+                  </button>
                 );
               })}
             </BrowseRow>

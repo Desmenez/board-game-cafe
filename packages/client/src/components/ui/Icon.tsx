@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import UseAnimations from 'react-useanimations';
 import type { Animation } from 'react-useanimations';
 import uaArrowLeft from 'react-useanimations/lib/arrowLeft';
@@ -70,6 +70,7 @@ import {
   X,
   type LucideProps,
 } from 'lucide-react';
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { cn } from '../../utils/cn';
 
 /**
@@ -131,22 +132,6 @@ const ICONS = {
 } satisfies Record<string, Entry>;
 
 export type IconName = keyof typeof ICONS;
-
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
-
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
-
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(
-    subscribeReducedMotion,
-    () => window.matchMedia(REDUCED_MOTION).matches,
-    () => false,
-  );
-}
 
 export interface IconProps {
   name: IconName;

@@ -17,6 +17,17 @@ export interface AccountLiveRoom {
   lastSeenAt: number;
 }
 
+/** A friend's open lobby, shown on the home page so the player can join without a code. */
+export interface FriendLiveRoom {
+  code: string;
+  gameId: string;
+  gameName: string;
+  playerCount: number;
+  maxPlayers: number;
+  /** Display names of the accepted friends seated in this lobby. */
+  friendNames: string[];
+}
+
 /** Soft-disconnect seats in a waiting lobby older than this are dropped (others may still be online). */
 export const LOBBY_DISCONNECT_GRACE_MS = 60 * 1000;
 
@@ -147,6 +158,14 @@ export interface ClientToServerEvents {
   'list-my-rooms': (
     data: { accessToken?: string },
     callback: (res: { success: boolean; rooms?: AccountLiveRoom[]; error?: string }) => void,
+  ) => void;
+  /**
+   * List waiting lobbies where an accepted friend of this account is seated.
+   * Friendship is checked on the server; guests get an empty list.
+   */
+  'list-friend-rooms': (
+    data: { accessToken?: string },
+    callback: (res: { success: boolean; rooms?: FriendLiveRoom[]; error?: string }) => void,
   ) => void;
   'leave-room': (callback?: (res: { success: boolean }) => void) => void;
   /** Lobby only — host removes another player from the room. */

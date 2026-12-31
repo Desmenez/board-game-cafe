@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { io, Socket } from 'socket.io-client';
 import type {
   AccountLiveRoom,
+  FriendLiveRoom,
   ClientToServerEvents,
   PlayerAvatarConfig,
   PlayerAvatarDisplay,
@@ -159,6 +160,29 @@ function requestMyRooms(socket: TypedSocket): Promise<AccountRoomsResult> {
   });
 }
 
+/** Friends' open lobbies. Never rejects; guests and failures resolve to an empty list. */
+function requestFriendRooms(socket: TypedSocket): Promise<FriendLiveRoom[]> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (rooms: FriendLiveRoom[]) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(rooms);
+    };
+    const timer = window.setTimeout(() => finish([]), SOCKET_ACK_TIMEOUT_MS);
+    void getAccessToken()
+      .catch(() => null)
+      .then((accessToken) => {
+        if (!accessToken) {
+          finish([]);
+          return;
+        }
+        socket.emit('list-friend-rooms', { accessToken }, (result) => finish(result.rooms ?? []));
+      });
+  });
+}
+
 async function ensureLiveConnection(socket: TypedSocket): Promise<boolean> {
   if (!socket.connected) {
     return waitForSocketConnect(socket, SOCKET_ACK_TIMEOUT_MS);
@@ -250,6 +274,12 @@ export function useSocket() {
       return Promise.resolve({ success: false, rooms: [], error: 'ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์' });
     }
     return requestMyRooms(socket);
+  }, []);
+
+  const listFriendRooms = useCallback((): Promise<FriendLiveRoom[]> => {
+    const socket = socketRef.current;
+    if (!socket.connected) return Promise.resolve([]);
+    return requestFriendRooms(socket);
   }, []);
 
   useEffect(() => {
@@ -687,6 +717,7 @@ export function useSocket() {
     resumeRoom,
     resumeAuthenticatedPlayer,
     listMyRooms,
+    listFriendRooms,
     leaveRoom,
     startGame,
     restartGame,

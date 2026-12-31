@@ -31,6 +31,7 @@ import {
   Copy,
   Crown,
   Gift,
+  Link2,
   LogOut,
   Pencil,
   Rocket,
@@ -53,21 +54,14 @@ import {
   type ProfileAnchorRect,
 } from '../profile/PlayerPublicProfileDialog';
 import { CosmeticSeat, PlayerAvatar, PlayerAvatarIconBadge } from '../player-avatar';
-import {
-  Alert,
-  Badge,
-  Button,
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-  Input,
-} from '../ui';
+import { Alert, Badge, Button, Dialog, DialogDescription, DialogFooter, DialogTitle } from '../ui';
 import { normalizeRoomCode, setStoredPlayerName } from '../../utils/playerToken';
 import { writeGlobalPlayerNameToStorage } from '../../utils/playerDisplayName';
 import { setStoredPlayerAvatar, writeGlobalPlayerAvatarToStorage } from '../../utils/playerAvatar';
 import { updateOwnProfile, type ProfileRow } from '../../auth/profileApi';
 import { cn } from '../../utils/cn';
+import { SiteNav } from '../site';
+import { catalogCoverImgOnError, getCatalogThumb } from '../../gameCatalogDisplay';
 import { InviteOnlineDialog } from '../../notifications';
 
 type RoomConnectionStatus = 'idle' | 'disconnected' | 'resuming' | 'ready' | 'failed';
@@ -129,7 +123,7 @@ export function RoomLobby({
   socket,
 }: RoomLobbyProps) {
   const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [startOptions, setStartOptions] = useState<unknown>(undefined);
   const [kickAlertMessage, setKickAlertMessage] = useState<string | null>(null);
@@ -217,14 +211,14 @@ export function RoomLobby({
     !hasOfflinePlayers &&
     skyTeamLobbyErrors.length === 0;
   const LobbyOptionsComponent = getLobbyOptionsComponent(room.gameId);
-  const coverUrl = room.gameMeta.thumbnail?.trim() || '';
+  const coverUrl = getCatalogThumb(room.gameMeta) || room.gameMeta.thumbnail?.trim() || '';
   const rewardTrack = getGameRewardTrack(room.gameId);
 
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(room.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied('code');
+      setTimeout(() => setCopied(null), 2000);
     } catch {
       toast.error('คัดลอกไม่สำเร็จ');
     }
@@ -233,8 +227,8 @@ export function RoomLobby({
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied('link');
+      setTimeout(() => setCopied(null), 2000);
     } catch {
       toast.error('คัดลอกไม่สำเร็จ');
     }
@@ -409,85 +403,136 @@ export function RoomLobby({
       }
     : null;
 
-  return (
-    <div
-      className={`page app-night-page room-page--hallmark lb-page${coverUrl ? ' lb-page--has-cover' : ''}`}
-    >
-      {coverUrl ? (
-        <div className="lb-page__backdrop" aria-hidden>
-          <img className="lb-page__cover" src={coverUrl} alt="" decoding="async" />
-          <div className="lb-page__scrim" />
-        </div>
-      ) : null}
+  const seatLine =
+    room.players.length < room.gameMeta.minPlayers
+      ? `ต้องการอย่างน้อย ${room.gameMeta.minPlayers} คน`
+      : 'พร้อมจัดโต๊ะ';
 
-      <div className="relative z-10 mx-auto w-full max-w-shell px-4 py-10 pb-32 sm:px-6 lg:px-16 lg:py-16 lg:pb-32">
-        <header className="room-lobby-hero mb-10 flex flex-col items-stretch gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
-              ล็อบบี้เกม
-            </span>
-            <h1 className="mt-3 mb-2 max-w-[18ch] wrap-anywhere font-display text-[clamp(1.953rem,4vw,2.441rem)] leading-[1.08] font-extrabold tracking-[-0.045em] text-ink">
-              {room.gameMeta.name}
-            </h1>
-            <p className="m-0 max-w-[58ch] leading-7 text-ink-2">
+  return (
+    <div className="page app-night-page stream-page room-page--hallmark room-lobby">
+      <SiteNav
+        variant="overlay"
+        links={false}
+        actions={
+          <button
+            type="button"
+            className="btn btn-veil"
+            onClick={() => (isHost ? setLeaveModalOpen(true) : onLeaveRoom())}
+          >
+            <LogOut size={16} strokeWidth={2.25} aria-hidden />
+            ออกจากห้อง
+          </button>
+        }
+      />
+
+      <header className="billboard billboard--room">
+        {coverUrl ? (
+          <img
+            key={room.gameId}
+            className="billboard-art"
+            src={coverUrl}
+            alt=""
+            decoding="async"
+            onError={(e) => catalogCoverImgOnError(room.gameId, e)}
+          />
+        ) : null}
+        <div className="billboard-shade" aria-hidden />
+        <div className="billboard-copy" key={`copy-${room.gameId}`}>
+          <p className="billboard-kicker">ล็อบบี้ · รอเริ่มเกม</p>
+          <h1>{room.gameMeta.name}</h1>
+          {room.gameMeta.description ? (
+            <p className="billboard-lede">{room.gameMeta.description}</p>
+          ) : null}
+          <p className="billboard-meta">
+            <span>
               {room.players.length}/{room.gameMeta.maxPlayers} คนบนโต๊ะ
-              {room.players.length < room.gameMeta.minPlayers
-                ? ` · ต้องการอย่างน้อย ${room.gameMeta.minPlayers} คน`
-                : ' · พร้อมจัดโต๊ะ'}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col-reverse items-stretch gap-3 lg:flex-row lg:items-center">
-            <div className="flex flex-row gap-3">
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full lg:w-auto"
-                onClick={() => navigate(`/games/${room.gameId}/leaderboard`)}
-              >
-                <Trophy size={16} aria-hidden />
-                ดูสถิติ
-              </Button>
-              {rewardTrack.length > 0 ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full lg:w-auto"
-                  onClick={() => setRewardTrackOpen(true)}
-                >
-                  <Gift size={16} aria-hidden />
-                  ของรางวัล
-                </Button>
-              ) : null}
-              {isHost && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full lg:w-auto"
-                  onClick={() => setGamePickerOpen(true)}
-                  disabled={changingGame}
-                >
-                  <Shuffle size={16} aria-hidden />
-                  เปลี่ยนเกม
-                </Button>
-              )}
-            </div>
+            </span>
+            <span>{seatLine}</span>
+          </p>
+          <div className="billboard-cta">
             <button
               type="button"
-              className="inline-flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-pill border border-pear bg-pear px-4 py-2 font-label text-xl font-bold tracking-[0.12em] text-accent-ink transition duration-150 ease-out motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-focus-inverse) lg:w-auto"
-              onClick={() => void copyCode()}
-              title="คลิกเพื่อคัดลอกรหัสห้อง"
-              aria-label={`คัดลอกรหัสห้อง ${room.code}`}
+              className="btn btn-veil"
+              onClick={() => navigate(`/games/${room.gameId}/leaderboard`)}
             >
-              <span>{room.code}</span>
-              {copied ? (
+              <Trophy size={16} aria-hidden />
+              ดูสถิติ
+            </button>
+            {rewardTrack.length > 0 ? (
+              <button
+                type="button"
+                className="btn btn-veil"
+                onClick={() => setRewardTrackOpen(true)}
+              >
+                <Gift size={16} aria-hidden />
+                ของรางวัล
+              </button>
+            ) : null}
+            {isHost && (
+              <button
+                type="button"
+                className="btn btn-veil"
+                onClick={() => setGamePickerOpen(true)}
+                disabled={changingGame}
+              >
+                <Shuffle size={16} aria-hidden />
+                เปลี่ยนเกม
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="billboard-join room-invite" role="group" aria-label="ชวนเพื่อนมาที่โต๊ะ">
+          <span className="billboard-join-label">รหัสห้อง</span>
+          <button
+            type="button"
+            className="btn btn-accent room-code-btn"
+            onClick={() => void copyCode()}
+            title="คลิกเพื่อคัดลอกรหัสห้อง"
+            aria-label={`คัดลอกรหัสห้อง ${room.code}`}
+          >
+            <span>{room.code}</span>
+            {copied === 'code' ? (
+              <Check size={17} strokeWidth={2.25} aria-hidden />
+            ) : (
+              <Copy size={17} strokeWidth={2.25} aria-hidden />
+            )}
+          </button>
+          <div className="room-invite-tools">
+            <button type="button" className="btn btn-veil" onClick={() => void copyLink()}>
+              {copied === 'link' ? (
                 <Check size={17} strokeWidth={2.25} aria-hidden />
               ) : (
-                <Copy size={17} strokeWidth={2.25} aria-hidden />
+                <Link2 size={17} strokeWidth={2.25} aria-hidden />
               )}
+              {copied === 'link' ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}
             </button>
+            {room.status === 'waiting' ? (
+              <button
+                type="button"
+                className="btn btn-veil"
+                aria-label="เชิญผู้เล่นออนไลน์"
+                title="เชิญผู้เล่นออนไลน์"
+                onClick={() => setInviteOnlineOpen(true)}
+              >
+                <Users size={17} aria-hidden />
+              </button>
+            ) : null}
+            {isHost && user && room.status === 'waiting' ? (
+              <button
+                type="button"
+                className="btn btn-veil"
+                aria-label="เชิญเพื่อน"
+                title="เชิญเพื่อน"
+                onClick={() => setInviteFriendsOpen(true)}
+              >
+                <UserPlus size={17} aria-hidden />
+              </button>
+            ) : null}
           </div>
-        </header>
+        </div>
+      </header>
 
+      <div className="room-body">
         {kickAlertMessage && (
           <Alert variant="destructive" className="mb-4" onDismiss={() => setKickAlertMessage(null)}>
             {kickAlertMessage}
@@ -496,94 +541,17 @@ export function RoomLobby({
 
         <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(19rem,5fr)]">
           <main className="grid min-w-0 gap-6">
-            <section
-              className="min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
-              aria-labelledby="room-share-heading"
-            >
-              <div className="mb-6">
-                <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
-                  ส่งคำเชิญ
-                </span>
-                <h2
-                  className="mt-2 mb-0 font-display text-lg md:text-2xl font-extrabold tracking-[-0.035em] text-ink"
-                  id="room-share-heading"
-                >
-                  ชวนเพื่อนมาที่โต๊ะ
-                </h2>
-              </div>
-              <div className="flex flex-col gap-3 lg:flex-row items-center w-full">
-                <Input
-                  className="w-full"
-                  value={window.location.href}
-                  readOnly
-                  aria-label="ลิงก์เชิญเข้าห้อง"
-                />
-                <div className="flex flex-row gap-3 w-full lg:w-auto">
-                  <Button
-                    variant="secondary"
-                    type="button"
-                    className="min-w-0 flex-1 lg:flex-none lg:w-auto"
-                    onClick={() => void copyLink()}
-                  >
-                    {copied ? (
-                      <>
-                        <Check size={18} strokeWidth={2.25} aria-hidden />
-                        คัดลอกแล้ว
-                      </>
-                    ) : (
-                      <>
-                        <Copy size={18} strokeWidth={2.25} aria-hidden />
-                        คัดลอก
-                      </>
-                    )}
-                  </Button>
-                  {room.status === 'waiting' ? (
-                    <div className="min-w-0 flex-1 lg:flex-none lg:w-auto">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="w-full lg:w-auto"
-                        aria-label="เชิญผู้เล่นออนไลน์"
-                        onClick={() => setInviteOnlineOpen(true)}
-                      >
-                        <Users size={18} aria-hidden />
-                      </Button>
-                    </div>
-                  ) : null}
-                  {isHost && user && room.status === 'waiting' ? (
-                    <div className="min-w-0 flex-1 lg:flex-none lg:w-auto">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        className="w-full lg:w-auto"
-                        aria-label="เชิญเพื่อน"
-                        onClick={() => setInviteFriendsOpen(true)}
-                      >
-                        <UserPlus size={18} aria-hidden />
-                      </Button>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </section>
-
-            <section
-              className="min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
-              aria-labelledby="room-players-heading"
-            >
-              <div className="mb-6 flex items-end justify-between gap-4">
+            <section className="min-w-0" aria-labelledby="room-players-heading">
+              <div className="mb-4 flex items-baseline justify-between gap-4">
                 <div>
-                  <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
-                    ที่นั่งบนโต๊ะ
-                  </span>
                   <h2
-                    className="mt-2 mb-0 font-display text-lg md:text-2xl font-extrabold tracking-[-0.035em] text-ink"
+                    className="m-0 font-display text-lg font-bold text-ink"
                     id="room-players-heading"
                   >
                     ผู้เล่น
                   </h2>
                 </div>
-                <strong className="font-label text-lg md:text-xl text-pear">
+                <strong className="font-label text-md text-ink-2">
                   {room.players.length}/{room.gameMeta.maxPlayers}
                 </strong>
               </div>
@@ -606,7 +574,7 @@ export function RoomLobby({
                       avatarSize={44}
                       showYouLabel={isMe}
                       className={cn(
-                        'cursor-pointer items-start whitespace-normal text-left transition hover:border-pear/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
+                        'room-seat cursor-pointer items-start whitespace-normal text-left transition hover:border-pear/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
                         isOffline &&
                           'border-2 border-[#a78bfa] shadow-[inset_0_0_0_1px_rgba(167,139,250,0.25)]',
                       )}
@@ -731,18 +699,13 @@ export function RoomLobby({
             </section>
           </main>
 
-          <aside className="grid min-w-0 gap-6 lg:sticky lg:top-10">
+          <aside className="grid min-w-0 gap-6 lg:sticky lg:top-20">
             <section
-              className="room-options-panel min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
+              className="room-options-panel min-w-0 rounded-card bg-paper-2 p-4 sm:p-6"
               aria-label="ตัวเลือกเกม"
             >
               <div className="mb-6">
-                <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
-                  ตั้งค่าโต๊ะ
-                </span>
-                <h2 className="mt-2 mb-0 font-display text-lg md:text-2xl font-extrabold tracking-[-0.035em] text-ink">
-                  ตัวเลือกก่อนเริ่ม
-                </h2>
+                <h2 className="m-0 font-display text-lg font-bold text-ink">ตัวเลือกก่อนเริ่ม</h2>
               </div>
               <LobbyOptionsComponent
                 key={`${room.gameId}:${room.code}`}
@@ -755,7 +718,7 @@ export function RoomLobby({
               />
             </section>
 
-            <div className="grid gap-3 rounded-card border border-rule bg-paper-2 p-4 sticky bottom-0">
+            <div className="grid gap-3 room-start rounded-card bg-paper-3 p-4 sticky bottom-0">
               {isHost && skyTeamLobbyErrors.length > 0 && (
                 <p className="m-0 text-sm text-danger">{skyTeamLobbyErrors[0]}</p>
               )}
@@ -776,15 +739,7 @@ export function RoomLobby({
                   <Rocket size={18} strokeWidth={2.25} aria-hidden /> เริ่มเกม
                 </Button>
               )}
-              <Button
-                variant="danger"
-                type="button"
-                block
-                onClick={() => (isHost ? setLeaveModalOpen(true) : onLeaveRoom())}
-              >
-                <LogOut size={18} strokeWidth={2.25} aria-hidden />
-                ออกจากห้อง
-              </Button>
+              {!isHost && <p className="m-0 text-center text-sm text-ink-2">รอโฮสต์เริ่มเกม</p>}
             </div>
           </aside>
         </div>

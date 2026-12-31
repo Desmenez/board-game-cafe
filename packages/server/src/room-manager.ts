@@ -7,6 +7,7 @@ import {
   NO_TITLE_ID,
   RECONNECT_WINDOW_MS,
   type AccountLiveRoom,
+  type FriendLiveRoom,
 } from 'shared';
 import {
   getPlayerDisplayNameValidationError,
@@ -562,6 +563,34 @@ export function listAccountRooms(userId: string, now = Date.now()): AccountLiveR
     });
   }
   listed.sort((a, b) => b.lastSeenAt - a.lastSeenAt || a.code.localeCompare(b.code));
+  return listed;
+}
+
+/**
+ * Waiting lobbies with room to join where at least one of `friendIds` is seated and
+ * connected. Rooms the viewer already sits in are left out (they are in "my rooms").
+ */
+export function listFriendRooms(viewerUserId: string, friendIds: Set<string>): FriendLiveRoom[] {
+  const listed: FriendLiveRoom[] = [];
+  if (friendIds.size === 0) return listed;
+  for (const room of rooms.values()) {
+    if (room.status !== 'waiting') continue;
+    if (room.players.length >= room.gameMeta.maxPlayers) continue;
+    if (room.players.some((player) => player.userId === viewerUserId)) continue;
+    const friends = room.players.filter(
+      (player) => player.connected && player.userId && friendIds.has(player.userId),
+    );
+    if (friends.length === 0) continue;
+    listed.push({
+      code: room.code,
+      gameId: room.gameId,
+      gameName: room.gameMeta.name,
+      playerCount: room.players.length,
+      maxPlayers: room.gameMeta.maxPlayers,
+      friendNames: friends.map((player) => player.name),
+    });
+  }
+  listed.sort((a, b) => b.playerCount - a.playerCount || a.code.localeCompare(b.code));
   return listed;
 }
 

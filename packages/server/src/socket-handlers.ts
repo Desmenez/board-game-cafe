@@ -34,6 +34,7 @@ import {
   getRoomByUserId,
   joinRoom,
   listAccountRooms,
+  listFriendRooms,
   kickPlayerFromRoom,
   isPlayerNameTaken,
   leaveRoom,
@@ -67,6 +68,7 @@ import {
   recordGamePlayer,
 } from './auth/gamePlayerConnections.js';
 import { persistMatchResult } from './auth/persistMatch.js';
+import { fetchAcceptedFriendIds } from './auth/fetchFriendIds.js';
 import {
   evaluateAchievementsForUsers,
   resolveEquippedCosmetics,
@@ -1254,6 +1256,16 @@ export function setupSocketHandlers(io: TypedIO) {
         return;
       }
       callback({ success: true, rooms: listAccountRooms(verified.userId) });
+    });
+
+    socket.on('list-friend-rooms', async (data, callback) => {
+      const verified = await appAuth.verifyAdmittedAccessToken(data.accessToken);
+      if (!verified) {
+        callback({ success: true, rooms: [] });
+        return;
+      }
+      const friendIds = await fetchAcceptedFriendIds(verified.userId);
+      callback({ success: true, rooms: listFriendRooms(verified.userId, friendIds) });
     });
 
     socket.on('sync-game-state', (callback) => {
