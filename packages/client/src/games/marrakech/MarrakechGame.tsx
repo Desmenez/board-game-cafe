@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, RotateCcw, RotateCw } from 'lucide-react';
-import toast from 'react-hot-toast';
 import {
+  connectedColorArea,
   rotateFacing,
   type MarrakechAction,
   type MarrakechAssam,
@@ -12,19 +12,34 @@ import {
   type MarrakechRugCells,
   type MarrakechTurn,
 } from 'shared';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerStatusRail } from '../../components/player-status';
+import {
+  ActionBar,
+  GameTable,
+  GameTopBar,
+  Notice,
+  TurnBanner,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { GameOverModal } from '../../components/game-shell';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { imageMap } from '../../imageMap';
 import { ASSAM_FACING_DEG, assamMoveMatches } from './assamMotion';
-import { MARRAKECH_COLOR_LABEL, MARRAKECH_FACING_LABEL } from './labels';
+import { MARRAKECH_FACING_LABEL } from './labels';
 import { MarrakechBoard } from './components/MarrakechBoard';
 import { MarrakechGameOverBody } from './components/MarrakechGameOverBody';
-import { MarrakechTurnCard } from './components/MarrakechTurnCard';
+import { MarrakechSeats } from './components/MarrakechSeats';
+import { MarrakechTray } from './components/MarrakechTray';
 import { SlipperDie } from './components/SlipperDie';
-import { buildMarrakechRosterSeats } from './components/marrakechRosterSeats';
+import { useMarrakechFlights } from './marrakechFlights';
 import './marrakech.css';
+
+const GAME_OVER_TITLE_ID = 'mk-game-over-title';
+/** How long the tribute notice and the pulsing rug area stay up. */
+const TRIBUTE_MS = 4200;
+/** Coins are still in the air: hold the final scores back this long after a payment. */
+const PAYOUT_MS = 2200;
+
+type Tribute = { payment: MarrakechPaymentEvent; cells: MarrakechCell[] };
 
 type Props = {
   gameState: MarrakechPlayerView;
@@ -149,7 +164,22 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
   const [pendingAutoRoll, setPendingAutoRoll] = useState(false);
   const paymentSeenRef = useRef(false);
   const paymentKeyRef = useRef('');
-  const pendingPaymentToastRef = useRef<MarrakechPaymentEvent | null>(null);
+  const pendingPaymentRef = useRef<MarrakechPaymentEvent | null>(null);
+  /** The tribute just paid: a notice, and the rug area it was paid for. */
+  const [tribute, setTribute] = useState<Tribute | null>(null);
+  const [payoutInFlight, setPayoutInFlight] = useState(false);
+
+  useEffect(() => {
+    if (!tribute) return;
+    const t = window.setTimeout(() => setTribute(null), TRIBUTE_MS);
+    return () => window.clearTimeout(t);
+  }, [tribute]);
+
+  useEffect(() => {
+    if (!payoutInFlight) return;
+    const t = window.setTimeout(() => setPayoutInFlight(false), PAYOUT_MS);
+    return () => window.clearTimeout(t);
+  }, [payoutInFlight]);
 
   // Reset rotate preview when entering choose_direction (or Assam facing updates from server).
   useEffect(() => {
@@ -161,7 +191,7 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     setBaselineFacing(view.assam.facing);
   }, [view.phase, view.assam.facing, view.activePlayerId]);
 
-  // Queue a payment toast when Assam lands on another player's rug.
+  // Queue the tribute announcement for when Assam lands on another player's rug.
   useEffect(() => {
     const payment = view.lastPayment;
     if (!paymentSeenRef.current) {
@@ -173,27 +203,23 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     const key = paymentKey(payment);
     if (key === paymentKeyRef.current) return;
     paymentKeyRef.current = key;
-    pendingPaymentToastRef.current = payment;
+    pendingPaymentRef.current = payment;
   }, [view.lastPayment]);
 
-  const flushPaymentToast = () => {
-    const payment = pendingPaymentToastRef.current;
+  const announcePayment = () => {
+    const payment = pendingPaymentRef.current;
     if (!payment) return;
-    pendingPaymentToastRef.current = null;
-    const from = view.players.find((p) => p.id === payment.fromId);
-    const to = view.players.find((p) => p.id === payment.toId);
-    const fromName = payment.fromId === myId ? 'คุณ' : (from?.name ?? 'ผู้เล่น');
-    const toName = payment.toId === myId ? 'คุณ' : (to?.name ?? 'เจ้าของพรม');
-    toast(`${fromName} จ่าย ${payment.amount} Dirham ให้ ${toName}`, {
-      id: 'mk-payment',
-      duration: 4200,
-      position: 'top-center',
+    pendingPaymentRef.current = null;
+    setTribute({
+      payment,
+      cells: connectedColorArea(view.rugs, view.assam.cell)?.cells ?? [],
     });
+    setPayoutInFlight(true);
   };
 
   const finishRollPresentation = () => {
     setScoreHold(null);
-    flushPaymentToast();
+    announcePayment();
   };
 
   const onDieSettled = () => {
@@ -273,25 +299,23 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     return [...partners];
   }, [selectedCell, view.legalPlacements, view.phase]);
 
-  const rosterView = useMemo(() => {
-    if (!scoreHold) return view;
-    return {
-      ...view,
-      players: scoreHold.players,
-      activePlayerId: scoreHold.activePlayerId,
-    };
-  }, [view, scoreHold]);
-  const rosterSeats = useMemo(() => buildMarrakechRosterSeats(rosterView), [rosterView]);
+  const shownPlayers = scoreHold?.players ?? view.players;
+  const shownRugs = scoreHold?.rugs ?? view.rugs;
+  const shown = useMemo(
+    () => ({ rugs: shownRugs, players: shownPlayers }),
+    [shownRugs, shownPlayers],
+  );
+  useMarrakechFlights(shown);
 
-  const activePlayer =
-    (scoreHold?.players ?? view.players).find(
-      (p) => p.id === (scoreHold?.activePlayerId ?? view.activePlayerId),
-    ) ?? null;
-  const cardPhase = scoreHold && view.phase === 'game_over' ? scoreHold.phase : view.phase;
-  const subtitleView =
-    scoreHold && view.phase === 'game_over'
-      ? { ...view, phase: scoreHold.phase, activePlayerId: scoreHold.activePlayerId }
-      : view;
+  const shownActiveId = scoreHold?.activePlayerId ?? view.activePlayerId;
+  const activePlayer = shownPlayers.find((p) => p.id === shownActiveId) ?? null;
+  /** The die is still tumbling or Assam still walking: the turn has not reached the rug yet. */
+  const shownPhase =
+    pendingWalk || assamWalk
+      ? 'roll'
+      : scoreHold && view.phase === 'game_over'
+        ? scoreHold.phase
+        : view.phase;
 
   const ghostPlacement: MarrakechRugCells | null =
     selectedCell != null && partnerCells.length === 1
@@ -342,196 +366,207 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
     if (view.phase !== 'place_rug') setSelectedCell(null);
   }, [view.phase]);
 
-  const showGameOver = view.phase === 'game_over' && scoreHold == null;
+  const showGameOver = view.phase === 'game_over' && scoreHold == null && !payoutInFlight;
   const winners = new Set(view.result?.winners ?? []);
   const iWon = winners.has(myId);
   const colorsByPlayerId = Object.fromEntries(view.players.map((p) => [p.id, p.colors]));
 
-  const showDirectionControls = isMe && !inputLocked && view.phase === 'choose_direction';
-  const showAdvanceControls =
-    isMe && !inputLocked && (view.phase === 'choose_direction' || view.phase === 'roll');
-  const advanceLabel =
-    view.phase === 'choose_direction' && view.pendingAdvanceAfterDirection
-      ? 'ยืนยันทิศทาง'
-      : 'เดินหน้า';
+  const myTurn = isMe && !inputLocked;
+  const settingForNext = view.phase === 'choose_direction' && view.pendingAdvanceAfterDirection;
+  const activeName = activePlayer?.name ?? 'ผู้เล่น';
+  const nameOf = (id: string, fallback: string) =>
+    id === myId ? 'คุณ' : (view.players.find((p) => p.id === id)?.name ?? fallback);
+
+  let tone: TurnBannerTone = 'other';
+  let turnText: string;
+  if (showGameOver) {
+    tone = 'waiting';
+    turnText = 'เกมจบแล้ว';
+  } else if (pendingWalk) {
+    turnText = `${activeName} กำลังทอยเต๋า…`;
+  } else if (assamWalk) {
+    turnText = `${activeName} ทอยได้ ${assamWalk.steps} — Assam กำลังเดิน`;
+  } else if (scoreHold) {
+    turnText = `${activeName} เหยียบพรม — จ่ายค่าผ่านทาง`;
+  } else if (myTurn) {
+    tone = 'you';
+    turnText =
+      view.phase === 'choose_direction'
+        ? settingForNext
+          ? `ตาคุณ — ตั้งทิศ Assam ให้ ${nextSeatName(view) ?? 'คนถัดไป'}`
+          : 'ตาคุณ — หันทิศ Assam แล้วทอยเต๋า'
+        : view.phase === 'roll'
+          ? 'ตาคุณ — ทอยเต๋า'
+          : 'ตาคุณ — วางพรมติดกับ Assam';
+  } else {
+    turnText = phaseSubtitle(view);
+  }
+
+  let hint: ReactNode = null;
+  let tray: ReactNode = null;
+  let buttons: ReactNode = null;
+  if (showGameOver) {
+    hint = 'เกมจบแล้ว';
+  } else if (inputLocked) {
+    hint = pendingWalk ? 'กำลังทอยเต๋า…' : 'Assam กำลังเดิน…';
+  } else if (view.phase === 'game_over') {
+    hint = 'เกมจบแล้ว';
+  } else if (myTurn && view.phase === 'choose_direction') {
+    tray = (
+      <>
+        <span
+          className="mk-compass"
+          role="img"
+          aria-label={`Assam หัน${MARRAKECH_FACING_LABEL[previewFacing]}`}
+        >
+          <ArrowUp
+            size={20}
+            className="mk-compass__arrow"
+            style={{ transform: `rotate(${ASSAM_FACING_DEG[previewFacing]}deg)` }}
+            aria-hidden
+          />
+        </span>
+        <span className="mk-actions__facing">
+          หัน{MARRAKECH_FACING_LABEL[previewFacing]}
+          <span className="mk-actions__rule"> · ห้ามหันหลัง</span>
+        </span>
+      </>
+    );
+    buttons = (
+      <>
+        <Button
+          variant="secondary"
+          size="lg"
+          className="mk-actions__turn"
+          aria-label="หมุนทวนเข็มนาฬิกา"
+          disabled={turnOffset <= -1 || pendingAutoRoll}
+          onClick={() => onRotate(-1)}
+        >
+          <RotateCcw size={20} aria-hidden />
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          className="mk-actions__turn"
+          aria-label="หมุนตามเข็มนาฬิกา"
+          disabled={turnOffset >= 1 || pendingAutoRoll}
+          onClick={() => onRotate(1)}
+        >
+          <RotateCw size={20} aria-hidden />
+        </Button>
+        <Button size="lg" disabled={pendingAutoRoll} onClick={onAdvance}>
+          {settingForNext ? 'ยืนยันทิศทาง' : 'ทอยเต๋า'}
+        </Button>
+      </>
+    );
+  } else if (myTurn && view.phase === 'roll') {
+    hint = 'ทอยเต๋าให้ Assam เดิน';
+    buttons = (
+      <Button size="lg" disabled={pendingAutoRoll} onClick={onAdvance}>
+        ทอยเต๋า
+      </Button>
+    );
+  } else if (myTurn && view.phase === 'place_rug') {
+    hint =
+      selectedCell == null ? 'แตะช่องที่ติดกับ Assam เพื่อเริ่มวางพรม' : 'แตะช่องคู่เพื่อวางพรม';
+    buttons =
+      selectedCell != null ? (
+        <Button variant="secondary" size="lg" onClick={() => setSelectedCell(null)}>
+          ยกเลิก
+        </Button>
+      ) : null;
+  } else {
+    hint = `รอ ${activeName}…`;
+  }
 
   return (
-    <GameShell className="mk-page">
-      <GamePlayHeader
-        title="Marrakech"
-        subtitle={phaseSubtitle(subtitleView)}
-        onLeave={onLeave}
-        onRestart={onRestart}
-        trailing={
-          <p className="text-xs opacity-70 mt-1 line-clamp-2">
-            {scoreHold?.lastEvent ?? view.lastEvent}
-          </p>
+    <>
+      <GameTable
+        className="mk-page"
+        topBar={
+          <GameTopBar
+            title="Marrakech"
+            meta={pendingWalk ? 'กำลังทอยเต๋า…' : (scoreHold?.lastEvent ?? view.lastEvent)}
+            turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
         }
-      />
-
-      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Marrakech" seats={rosterSeats} />
-
-      <div className="mk-layout flex flex-col gap-3 md:flex-row md:items-center">
-        <div className="mk-main flex-1 min-w-0">
-          <MarrakechBoard
-            rugs={scoreHold?.rugs ?? view.rugs}
-            assam={displayAssam}
-            assamWalk={assamWalk}
-            onAssamWalkComplete={onAssamWalkComplete}
-            highlightCells={highlightCells}
-            partnerCells={partnerCells}
-            selectedCell={selectedCell}
-            onCellClick={
-              isMe && view.phase === 'place_rug' && !inputLocked ? onCellClick : undefined
-            }
-            ghostPlacement={ghostPlacement}
-            ghostColor={view.nextPlaceColor}
+        seats={
+          <MarrakechSeats
+            players={shownPlayers}
+            myId={myId}
+            activePlayerId={shownActiveId}
+            gameOver={showGameOver}
           />
+        }
+        notice={
+          tribute ? (
+            <Notice onDismiss={() => setTribute(null)}>
+              {nameOf(tribute.payment.fromId, 'ผู้เล่น')} จ่าย{' '}
+              <strong>{tribute.payment.amount} Dirham</strong> ให้{' '}
+              {nameOf(tribute.payment.toId, 'เจ้าของพรม')} — เหยียบพรม {tribute.payment.areaSize}{' '}
+              ช่อง
+            </Notice>
+          ) : undefined
+        }
+        actions={
+          <ActionBar
+            className="mk-actions"
+            hint={hint}
+            tray={tray}
+            inline
+            steady
+            ariaLabel="การกระทำในตานี้"
+          >
+            {buttons}
+          </ActionBar>
+        }
+      >
+        <div className="mk-fit">
+          <div className="mk-stage">
+            <MarrakechBoard
+              rugs={shownRugs}
+              assam={displayAssam}
+              assamWalk={assamWalk}
+              onAssamWalkComplete={onAssamWalkComplete}
+              highlightCells={highlightCells}
+              partnerCells={partnerCells}
+              selectedCell={selectedCell}
+              onCellClick={
+                isMe && view.phase === 'place_rug' && !inputLocked ? onCellClick : undefined
+              }
+              ghostPlacement={ghostPlacement}
+              ghostColor={view.nextPlaceColor}
+              tributeCells={tribute?.cells}
+            />
+            <MarrakechTray
+              phase={shownPhase}
+              lastRoll={pendingWalk ? null : view.lastRoll}
+              rugColor={activePlayer?.nextColor ?? view.nextPlaceColor}
+              rugsRemaining={activePlayer?.rugsRemaining ?? 0}
+              die={
+                <SlipperDie
+                  value={view.lastRoll}
+                  rollToken={dieRollToken}
+                  onRollEnd={onDieSettled}
+                />
+              }
+            />
+          </div>
         </div>
-
-        <aside className="mk-side flex w-full shrink-0 flex-col gap-3 md:w-72 lg:w-80">
-          <MarrakechTurnCard
-            name={activePlayer?.name ?? '…'}
-            isMe={activePlayer?.id === myId}
-            phase={cardPhase}
-            dirhams={activePlayer?.dirhams ?? null}
-            lastRoll={pendingWalk ? null : view.lastRoll}
-            paymentAmount={scoreHold ? null : (view.lastPayment?.amount ?? null)}
-            rugColor={activePlayer?.nextColor ?? view.nextPlaceColor}
-            rugsRemaining={activePlayer?.rugsRemaining ?? 0}
-            directionForName={
-              view.phase === 'choose_direction' && view.pendingAdvanceAfterDirection
-                ? nextSeatName(view)
-                : null
-            }
-            die={
-              <SlipperDie value={view.lastRoll} rollToken={dieRollToken} onRollEnd={onDieSettled} />
-            }
-          />
-
-          {showAdvanceControls ? (
-            <section className="card space-y-3">
-              {showDirectionControls ? (
-                <>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-semibold">ทิศทาง Assam</h3>
-                    <span className="text-[0.7rem] opacity-60">ห้ามหันหลัง</span>
-                  </div>
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="w-full flex-col gap-1 px-2 py-1 text-xs!"
-                      aria-label="หมุนทวนเข็มนาฬิกา"
-                      disabled={turnOffset <= -1 || pendingAutoRoll}
-                      onClick={() => onRotate(-1)}
-                    >
-                      <RotateCcw size={20} aria-hidden />
-                      ทวนเข็ม
-                    </Button>
-                    <div className="flex flex-col items-center gap-1">
-                      <span
-                        className="mk-compass"
-                        role="img"
-                        aria-label={`Assam หัน${MARRAKECH_FACING_LABEL[previewFacing]}`}
-                      >
-                        <ArrowUp
-                          size={22}
-                          className="mk-compass__arrow"
-                          style={{ transform: `rotate(${ASSAM_FACING_DEG[previewFacing]}deg)` }}
-                          aria-hidden
-                        />
-                      </span>
-                      <span className="text-[0.7rem] opacity-70">
-                        หัน{MARRAKECH_FACING_LABEL[previewFacing]}
-                      </span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="w-full flex-col gap-1 px-2 py-1 text-xs!"
-                      aria-label="หมุนตามเข็มนาฬิกา"
-                      disabled={turnOffset >= 1 || pendingAutoRoll}
-                      onClick={() => onRotate(1)}
-                    >
-                      <RotateCw size={20} aria-hidden />
-                      ตามเข็ม
-                    </Button>
-                  </div>
-                </>
-              ) : null}
-              <Button
-                type="button"
-                size="lg"
-                className="w-full"
-                disabled={pendingAutoRoll}
-                onClick={onAdvance}
-              >
-                {advanceLabel}
-              </Button>
-            </section>
-          ) : null}
-
-          {isMe && view.phase === 'place_rug' ? (
-            <section className="card space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">วางพรม</h3>
-                {view.nextPlaceColor ? (
-                  <img
-                    src={imageMap.marrakech.rugs[view.nextPlaceColor]}
-                    alt={`พรมสี${MARRAKECH_COLOR_LABEL[view.nextPlaceColor]}`}
-                    className="mk-rug-chip__art"
-                    draggable={false}
-                  />
-                ) : null}
-              </div>
-              <p className="text-xs opacity-70">
-                {inputLocked
-                  ? 'Assam กำลังเดิน…'
-                  : selectedCell == null
-                    ? 'เลือกช่องที่ติดกับ Assam'
-                    : partnerCells.length === 1
-                      ? 'แตะช่องคู่เพื่อยืนยัน หรือแตะช่องเดิมเพื่อยกเลิก'
-                      : 'เลือกช่องคู่ของพรม หรือแตะช่องเดิมเพื่อยกเลิก'}
-              </p>
-              {selectedCell != null ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="w-full"
-                  onClick={() => setSelectedCell(null)}
-                >
-                  ยกเลิก
-                </Button>
-              ) : null}
-            </section>
-          ) : null}
-
-          {scoreHold && view.phase !== 'place_rug' ? (
-            <section className="card flex items-center gap-2.5">
-              <span className="mk-wait-dot" aria-hidden />
-              <p className="text-sm opacity-75">Assam กำลังเดิน…</p>
-            </section>
-          ) : !isMe ? (
-            <section className="card flex items-center gap-2.5">
-              <span className="mk-wait-dot" aria-hidden />
-              <p className="text-sm opacity-75">รอ {activePlayer?.name ?? 'ผู้เล่นอื่น'} …</p>
-            </section>
-          ) : null}
-        </aside>
-      </div>
+      </GameTable>
 
       {showGameOver ? (
         <GameOverModal
-          titleId="mk-game-over-title"
+          titleId={GAME_OVER_TITLE_ID}
           onLeave={onLeave}
           onRestart={onRestart}
           tone={iWon ? 'win' : 'default'}
           panelClassName="mk-game-over-modal"
         >
           <MarrakechGameOverBody
-            titleId="mk-game-over-title"
+            titleId={GAME_OVER_TITLE_ID}
             iWon={iWon}
             reason={view.result?.reason}
             scores={view.scores ?? []}
@@ -541,6 +576,6 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
           />
         </GameOverModal>
       ) : null}
-    </GameShell>
+    </>
   );
 }

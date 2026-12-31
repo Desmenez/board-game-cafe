@@ -13,6 +13,7 @@ import {
   type MarrakechRug,
   type MarrakechRugCells,
 } from 'shared';
+import { flyAnchor } from '../../../components/game-kit';
 import { imageMap } from '../../../imageMap';
 import { cn } from '../../../utils/cn';
 import {
@@ -29,6 +30,7 @@ import {
   rugBox,
   type MarrakechBoardLayout,
 } from '../boardLayout';
+import { mkAnchor } from '../marrakechFlights';
 import { AssamToken } from './AssamToken';
 
 type Props = {
@@ -52,6 +54,8 @@ type Props = {
   onCellClick?: (cell: MarrakechCell) => void;
   ghostPlacement?: MarrakechRugCells | null;
   ghostColor?: MarrakechColor | null;
+  /** Squares of the rug area tribute was just paid for; they pulse for everyone. */
+  tributeCells?: MarrakechCell[];
   forceShowGrid?: boolean;
   showCellLabels?: boolean;
   showSwirls?: boolean;
@@ -122,6 +126,7 @@ export function MarrakechBoard({
   onCellClick,
   ghostPlacement = null,
   ghostColor = null,
+  tributeCells = [],
   forceShowGrid = false,
   showCellLabels = false,
   showSwirls = false,
@@ -313,6 +318,7 @@ export function MarrakechBoard({
               height: `${box.height}%`,
             }}
             title={`${rug.color}${rug.ownerId === '' ? ' (neutral)' : ''}`}
+            {...flyAnchor(mkAnchor.rug(rug.id))}
           >
             <img src={src} alt="" draggable={false} />
           </div>
@@ -337,6 +343,15 @@ export function MarrakechBoard({
             );
           })()
         : null}
+
+      {tributeCells.map((cell) => (
+        <span
+          key={`tribute-${cell}`}
+          className="mk-tribute"
+          style={{ ...posStyle(cellCenter(layout, cell)), width: `${layout.cellSize}%` }}
+          aria-hidden
+        />
+      ))}
 
       {(forceShowGrid || onCellClick || showCellLabels) &&
         allCells().map((cell) => {

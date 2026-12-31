@@ -19,9 +19,9 @@ export const ASSAM_FACING_DEG: Record<MarrakechFacing, number> = {
 };
 
 /** Seconds per orthogonal cell step. */
-export const ASSAM_STEP_DURATION = 0.28;
+export const ASSAM_STEP_DURATION = 0.42;
 /** Seconds for a full swirl (exit → arc → re-enter). */
-export const ASSAM_SWIRL_DURATION = 0.72;
+export const ASSAM_SWIRL_DURATION = 1;
 /** Seconds for an in-place facing turn. */
 export const ASSAM_TURN_DURATION = 0.22;
 
