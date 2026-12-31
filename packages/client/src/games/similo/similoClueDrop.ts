@@ -8,3 +8,8 @@ export function parseSimiloClueDropTarget(overId: string | undefined): SimiloOri
   if (overId === SIMILO_DROP_DIFFERENT) return 'different';
   return null;
 }
+
+export const SIMILO_ORIENTATION_LABEL: Record<SimiloOrientation, string> = {
+  similar: 'คล้าย',
+  different: 'ต่าง',
+};

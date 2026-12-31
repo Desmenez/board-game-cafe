@@ -5,31 +5,48 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   SimiloAction,
-  SimiloDeckId,
   SimiloHandCardView,
+  SimiloOrientation,
   SimiloPlayedClueView,
   SimiloPlayerEliminationReason,
-  SimiloPlayerSeat,
   SimiloPlayerView,
-  SimiloRoundResolutionView,
 } from 'shared';
-import { similoDeckLabel } from 'shared';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerStatusRail } from '../../components/player-status';
+import { SIMILO_MAX_ROUNDS, similoDeckLabel } from 'shared';
 import {
-  useHandOrder,
-  withHandSorting,
+  ActionBar,
+  EventFeed,
+  GameDialog,
+  GameTable,
+  GameTopBar,
+  Standings,
+  TurnBanner,
+  fly,
+  flyAnchor,
+  seatAnchor,
+  useFlightsOnChange,
+  type GameEvent,
+  type StandingsRow,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { GameOverModal } from '../../components/game-shell';
+import {
+  PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   PlayerHand,
-  PLAYER_HAND_DOCK_RESERVE_PX,
+  useHandOrder,
   usePlayDragSensors,
+  withHandSorting,
 } from '../../components/player-hand';
-import { Badge, Button, Dialog, DialogFooter, DialogTitle } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { SimiloClueDropZones } from './SimiloClueDropZones';
-import { parseSimiloClueDropTarget } from './similoClueDrop';
+import { cn } from '../../utils/cn';
+import { SimiloBoard, SimiloClueFace, SimiloOrientationIcon } from './components/SimiloBoard';
+import { SimiloSeats } from './components/SimiloSeats';
+import { SIMILO_HAND_ANCHOR, similoClueAnchor } from './lib/similoAnchors';
+import { buildSimiloSeats } from './lib/similoSeats';
+import { SIMILO_ORIENTATION_LABEL, parseSimiloClueDropTarget } from './similoClueDrop';
 import './similo.css';
 
 type Props = {
@@ -40,991 +57,429 @@ type Props = {
   onRestart?: () => void;
 };
 
-type GuesserChipProps = {
-  name: string;
-  meta: string;
-  eliminated: boolean;
-  active?: boolean;
-  confirmed?: boolean;
-  /** แท็บสลับมุมมอง (คนใบ้) — ถ้าไม่ใส่ แสดงเป็นรายการอ่านอย่างเดียว */
-  selectable?: boolean;
-  onSelect?: () => void;
+const HAND_DRAG_PREFIX = 'hand';
+const GAME_OVER_TITLE_ID = 'similo-game-over-title';
+const CLUE_FLY_MS = 1300;
+
+const ELIMINATION_REASON: Record<SimiloPlayerEliminationReason, string> = {
+  secret: 'เอาตัวละครลับออก',
+  timeout: 'หมดเวลา ไม่ได้ยืนยัน',
 };
 
-function GuesserRosterChip({
-  name,
-  meta,
-  eliminated,
-  active,
-  confirmed,
-  selectable,
-  onSelect,
-}: GuesserChipProps) {
-  const className = [
-    'similo-discuss-viewer__chip',
-    !selectable ? 'similo-discuss-viewer__chip--static' : '',
-    eliminated ? 'similo-discuss-viewer__chip--eliminated' : '',
-    active ? 'similo-discuss-viewer__chip--active' : '',
-    confirmed && !eliminated ? 'similo-discuss-viewer__chip--confirmed' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  const body = (
-    <>
-      {eliminated && (
-        <span className="similo-discuss-viewer__elim-badge" aria-hidden>
-          OUT
-        </span>
-      )}
-      <span className="similo-discuss-viewer__name">{name}</span>
-      <span className="similo-discuss-viewer__meta">{meta}</span>
-    </>
-  );
-
-  if (selectable) {
-    return (
-      <button
-        type="button"
-        role="tab"
-        aria-selected={active ?? false}
-        className={className}
-        disabled={eliminated}
-        onClick={eliminated ? undefined : onSelect}
-      >
-        {body}
-      </button>
-    );
+/** The latest round that knocked somebody out, if any. */
+function lastKnockout(gs: SimiloPlayerView) {
+  for (let index = gs.playedClues.length - 1; index >= 0; index -= 1) {
+    const clue = gs.playedClues[index]!;
+    if ((clue.roundResolution?.playersEliminated.length ?? 0) > 0) return clue;
   }
-
-  return (
-    <div role="listitem" className={className} aria-disabled={eliminated}>
-      {body}
-    </div>
-  );
+  return null;
 }
 
-function GuesserRosterReadonly({ seats }: { seats: SimiloPlayerSeat[] }) {
-  return (
-    <>
-      <h3 className="similo-board-panel__guessers-title">คนทาย</h3>
-      <div
-        className="similo-discuss-viewer similo-discuss-viewer--readonly"
-        role="list"
-        aria-label="รายชื่อคนทาย"
-      >
-        {seats.map((p) => (
-          <GuesserRosterChip
-            key={p.id}
-            name={p.name}
-            meta={p.eliminated ? 'ถูกคัดออกจากเกม' : 'ยังอยู่ในเกม'}
-            eliminated={p.eliminated}
-          />
-        ))}
-      </div>
-    </>
-  );
+/** A newly played clue travels from whoever gave it to its place beside the board. */
+function similoFlights(prev: SimiloPlayerView, next: SimiloPlayerView, myId: string) {
+  if (next.playedClues.length <= prev.playedClues.length) return;
+  const clue = next.playedClues[next.playedClues.length - 1]!;
+  const giver = next.clueGiverId;
+  fly({
+    node: (
+      <span className="similo-fly">
+        <SimiloClueFace clue={clue} />
+      </span>
+    ),
+    from: giver === myId ? [SIMILO_HAND_ANCHOR, seatAnchor(giver)] : seatAnchor(giver),
+    to: similoClueAnchor(clue.round),
+    size: 'to',
+    duration: CLUE_FLY_MS,
+    fade: false,
+    reveal: 'place',
+  });
 }
-
-function playerInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
-  }
-  return name.trim().slice(0, 2).toUpperCase() || '?';
-}
-
-function RoundEliminationModal({
-  round,
-  resolution,
-  open,
-  onOpenChange,
-}: {
-  round: number;
-  resolution: SimiloRoundResolutionView;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const eliminated = resolution.playersEliminated;
-
-  const title = eliminated.length === 1 ? 'มีผู้ถูกคัดออก' : `มี ${eliminated.length} คนถูกคัดออก`;
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      className="similo-round-elim-modal"
-      aria-labelledby="similo-round-elim-title"
-      aria-describedby="similo-round-elim-desc"
-    >
-      <div className="similo-round-elim">
-        <header className="similo-round-elim__hero">
-          <span className="similo-round-elim__round-pill">รอบ {round}</span>
-          <DialogTitle id="similo-round-elim-title" className="similo-round-elim__title">
-            {title}
-          </DialogTitle>
-          <p id="similo-round-elim-desc" className="similo-round-elim__subtitle">
-            ผู้เล่นเหล่านี้จะไม่ได้ทายในรอบถัดไป
-          </p>
-        </header>
-
-        <div className="similo-round-elim__body">
-          <ul className="similo-round-elim__players" aria-label="ผู้ที่ถูกคัดออก">
-            {eliminated.map((p) => (
-              <li key={p.playerId} className="similo-round-elim__player">
-                <div className="similo-round-elim__avatar" aria-hidden>
-                  {playerInitials(p.playerName)}
-                </div>
-                <div className="similo-round-elim__player-text">
-                  <span className="similo-round-elim__player-name">{p.playerName}</span>
-                  <span
-                    className={[
-                      'similo-round-elim__reason',
-                      p.reason === 'secret'
-                        ? 'similo-round-elim__reason--secret'
-                        : 'similo-round-elim__reason--timeout',
-                    ].join(' ')}
-                  >
-                    {playerEliminationReasonLabel(p.reason)}
-                  </span>
-                </div>
-                <span className="similo-round-elim__out" aria-hidden>
-                  OUT
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <DialogFooter className="similo-round-elim__footer">
-          <Button block onClick={() => onOpenChange(false)}>
-            เข้าใจแล้ว
-          </Button>
-        </DialogFooter>
-      </div>
-    </Dialog>
-  );
-}
-
-function playerEliminationReasonLabel(reason: SimiloPlayerEliminationReason): string {
-  if (reason === 'secret') return 'เลือกตัวละครลับ';
-  return 'หมดเวลาไม่ยืนยัน';
-}
-
-function PlayedClueRoundResolution({ resolution }: { resolution: SimiloRoundResolutionView }) {
-  if (resolution.playersEliminated.length === 0) return null;
-
-  return (
-    <section className="similo-played-clue-modal__round-summary" aria-label="สรุปการคัดออกในรอบนี้">
-      <h3 className="similo-played-clue-modal__round-summary-title">สรุปหลังรอบนี้</h3>
-      <div className="similo-played-clue-modal__elim-block">
-        <h4 className="similo-played-clue-modal__elim-heading">ผู้เล่นที่ถูกคัดออก</h4>
-        <ul className="similo-played-clue-modal__player-elim-list">
-          {resolution.playersEliminated.map((p) => (
-            <li key={p.playerId} className="similo-played-clue-modal__player-elim-item">
-              <strong>{p.playerName}</strong>
-              <span className="similo-played-clue-modal__player-elim-reason">
-                {playerEliminationReasonLabel(p.reason)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-function PlayedClueRailItem({ clue }: { clue: SimiloPlayedClueView }) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const similar = clue.orientation === 'similar';
-  const orientationLabel = similar ? 'คล้าย ↑' : 'ต่าง →';
-
-  return (
-    <>
-      <button
-        type="button"
-        className={[
-          'similo-played-clue-card',
-          similar ? 'similo-played-clue-card--similar' : 'similo-played-clue-card--different',
-        ].join(' ')}
-        onClick={() => setModalOpen(true)}
-        aria-label={`${clue.label} — ${orientationLabel} — รอบ ${clue.round} — ขยายการ์ด`}
-      >
-        <div
-          className={[
-            'similo-played-clue-card__frame similo-played-clue-card__frame--portrait',
-          ].join(' ')}
-        >
-          <img src={clue.imageUrl} alt="" className="similo-played-clue-card__img" loading="lazy" />
-        </div>
-        <div className="similo-played-clue-card__body">
-          <span
-            className={[
-              'similo-played-clue-card__badge',
-              similar
-                ? 'similo-played-clue-card__badge--similar'
-                : 'similo-played-clue-card__badge--different',
-            ].join(' ')}
-          >
-            {orientationLabel}
-          </span>
-          <span className="similo-played-clue-card__round">รอบ {clue.round}</span>
-          <strong className="similo-played-clue-card__name">{clue.label}</strong>
-        </div>
-      </button>
-
-      <Dialog
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        className="similo-played-clue-modal"
-        aria-labelledby={`similo-played-clue-title-${clue.round}-${clue.characterId}`}
-      >
-        <DialogTitle id={`similo-played-clue-title-${clue.round}-${clue.characterId}`}>
-          {clue.label}
-        </DialogTitle>
-        <p className="similo-played-clue-modal__meta">
-          รอบ {clue.round} ·{' '}
-          <span
-            className={[
-              'similo-played-clue-card__badge',
-              similar
-                ? 'similo-played-clue-card__badge--similar'
-                : 'similo-played-clue-card__badge--different',
-            ].join(' ')}
-          >
-            {orientationLabel}
-          </span>
-        </p>
-        <div
-          className={[
-            'similo-played-clue-modal__frame',
-            'similo-played-clue-modal__frame--portrait',
-            similar
-              ? 'similo-played-clue-modal__frame--similar'
-              : 'similo-played-clue-modal__frame--different',
-          ].join(' ')}
-        >
-          <img
-            src={clue.imageUrl}
-            alt=""
-            className="similo-played-clue-modal__img"
-            loading="lazy"
-          />
-        </div>
-        {clue.roundResolution && <PlayedClueRoundResolution resolution={clue.roundResolution} />}
-        <DialogFooter>
-          <Button block onClick={() => setModalOpen(false)}>
-            ปิด
-          </Button>
-        </DialogFooter>
-      </Dialog>
-    </>
-  );
-}
-
-function SimiloGameOverPanel({ gs, myId }: { gs: SimiloPlayerView; myId: string }) {
-  const roster = useMemo(() => {
-    const winnerIds = new Set(gs.gameResult?.winners ?? []);
-    return gs.players.map((p) => ({
-      id: p.id,
-      name: p.name,
-      roleLabel: p.role === 'clue_giver' ? 'คนใบ้' : 'คนทาย',
-      won: winnerIds.has(p.id),
-      isMe: p.id === myId,
-    }));
-  }, [gs.players, gs.gameResult, myId]);
-
-  const winners = roster.filter((p) => p.won);
-  const losers = roster.filter((p) => !p.won);
-  const isTeam = gs.gameMode === 'team';
-  const teamWin = isTeam && winners.length === roster.length && roster.length > 0;
-  const teamLose = isTeam && winners.length === 0;
-  const iWon = gs.phase === 'game_over' && winners.some((p) => p.isMe);
-  const isAbort = gs.phase === 'aborted';
-
-  if (isAbort) {
-    return (
-      <div className="similo-game-over">
-        <div className="similo-game-over-hero similo-game-over-hero--neutral">
-          <p className="similo-game-over-hero__eyebrow">เกมหยุด</p>
-          <h2 id="similo-game-over-title" className="similo-game-over-hero__title">
-            เกมถูกยกเลิก
-          </h2>
-          {gs.abortReason && <p className="similo-game-over-hero__reason">{gs.abortReason}</p>}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="similo-game-over">
-      <div
-        className={[
-          'similo-game-over-hero',
-          iWon
-            ? 'similo-game-over-hero--win'
-            : winners.length > 0
-              ? 'similo-game-over-hero--lose'
-              : 'similo-game-over-hero--neutral',
-        ].join(' ')}
-      >
-        <p className="similo-game-over-hero__eyebrow">
-          {teamWin
-            ? 'ทีมชนะ'
-            : teamLose
-              ? 'ทีมแพ้'
-              : iWon
-                ? 'ชนะ'
-                : winners.length > 0
-                  ? 'แพ้'
-                  : 'จบเกม'}
-        </p>
-        <h2 id="similo-game-over-title" className="similo-game-over-hero__title">
-          {teamWin
-            ? 'ทีมชนะ!'
-            : teamLose
-              ? 'ทีมแพ้'
-              : iWon
-                ? 'ชนะ!'
-                : winners.length > 0
-                  ? 'จบเกม'
-                  : 'ไม่มีผู้ชนะ'}
-        </h2>
-        {gs.gameResult?.reason && (
-          <p className="similo-game-over-hero__reason">{gs.gameResult.reason}</p>
-        )}
-      </div>
-
-      {gs.gameOverReveal && (
-        <div className="similo-game-over-secret">
-          <span className="similo-game-over-secret__label">ตัวละครลับ</span>
-          <img src={gs.gameOverReveal.secretImageUrl} alt="" loading="lazy" />
-          <strong className="similo-game-over-secret__name">{gs.gameOverReveal.secretLabel}</strong>
-        </div>
-      )}
-
-      <div className="similo-game-over-rosters" tabIndex={0} aria-label="รายชื่อผู้เล่น">
-        {winners.length > 0 && (
-          <section
-            className="similo-game-over-roster similo-game-over-roster--win"
-            aria-label="ผู้ชนะ"
-          >
-            <h3 className="similo-game-over-roster__title">ชนะ</h3>
-            <ul className="similo-game-over-roster__list">
-              {winners.map((p) => (
-                <li
-                  key={p.id}
-                  className={[
-                    'similo-game-over-roster__item',
-                    p.isMe ? 'similo-game-over-roster__item--me' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  <span className="similo-game-over-roster__name">
-                    {p.name}
-                    {p.isMe ? ' (คุณ)' : ''}
-                  </span>
-                  <span className="similo-game-over-roster__role">{p.roleLabel}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {losers.length > 0 && (
-          <section
-            className="similo-game-over-roster similo-game-over-roster--lose"
-            aria-label="ผู้แพ้"
-          >
-            <h3 className="similo-game-over-roster__title">แพ้</h3>
-            <ul className="similo-game-over-roster__list">
-              {losers.map((p) => (
-                <li
-                  key={p.id}
-                  className={[
-                    'similo-game-over-roster__item',
-                    p.isMe ? 'similo-game-over-roster__item--me' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  <span className="similo-game-over-roster__name">
-                    {p.name}
-                    {p.isMe ? ' (คุณ)' : ''}
-                  </span>
-                  <span className="similo-game-over-roster__role">{p.roleLabel}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ClueHandCard({ card }: { card: SimiloHandCardView }) {
-  return (
-    <div className="similo-clue-hand-card">
-      <img src={card.imageUrl} alt="" className="similo-clue-hand-card__img" loading="lazy" />
-      <span className="similo-clue-hand-card__label">{card.label}</span>
-    </div>
-  );
-}
-
-const HAND_DRAG_PREFIX = 'hand';
 
 export function SimiloGame({ gameState: gs, myId, sendAction, onLeave, onRestart }: Props) {
   const handOrder = useHandOrder();
-  const send = (action: SimiloAction) => sendAction(action);
-  const [dragHandId, setDragHandId] = useState<string | null>(null);
-  const [viewDiscussGuesserId, setViewDiscussGuesserId] = useState<string | null>(null);
-  const [roundElimModal, setRoundElimModal] = useState<{
-    round: number;
-    resolution: SimiloRoundResolutionView;
-  } | null>(null);
-  const prevPhaseRef = useRef(gs.phase);
-  const prevRoundRef = useRef(gs.round);
-  const lastShownElimRoundRef = useRef(0);
   const playSensors = usePlayDragSensors();
+  const send = (action: SimiloAction) => sendAction(action);
 
-  const discussGuessers = gs.discussGuessers ?? [];
-  const guesserSeats = useMemo(() => gs.players.filter((p) => p.role === 'guesser'), [gs.players]);
+  const [dragHandId, setDragHandId] = useState<string | null>(null);
+  const [selectedHandId, setSelectedHandId] = useState<string | null>(null);
+  const [pickedViewId, setPickedViewId] = useState<string | null>(null);
+  const [openClue, setOpenClue] = useState<SimiloPlayedClueView | null>(null);
+  // Knock-outs that happened before this screen opened are not announced again.
+  const [seenKnockoutRound, setSeenKnockoutRound] = useState(() => lastKnockout(gs)?.round ?? 0);
+
   const isClueGiver = gs.myRole === 'clue_giver';
-  const showGuessersSidebar =
-    guesserSeats.length > 0 &&
-    (gs.phase === 'play_clue' ||
-      (isClueGiver && gs.phase === 'discuss') ||
-      (gs.phase === 'discuss' && !isClueGiver && !gs.eliminated));
+  const terminal = gs.phase === 'game_over' || gs.phase === 'aborted';
+  const discuss = gs.phase === 'discuss';
+  const discussGuessers = useMemo(() => gs.discussGuessers ?? [], [gs.discussGuessers]);
+  const clueGiver = gs.players.find((player) => player.id === gs.clueGiverId);
 
-  useEffect(() => {
-    if (!isClueGiver) {
-      setViewDiscussGuesserId(gs.phase === 'discuss' ? myId : null);
-      return;
-    }
-    if (discussGuessers.length === 0) {
-      setViewDiscussGuesserId(null);
-      return;
-    }
-    setViewDiscussGuesserId((current) => {
-      if (current && discussGuessers.some((g) => g.id === current)) return current;
-      return discussGuessers[0]?.id ?? null;
-    });
-  }, [gs.phase, discussGuessers, isClueGiver, myId]);
-
-  useEffect(() => {
-    const wasDiscuss = prevPhaseRef.current === 'discuss';
-    if (wasDiscuss && gs.phase !== 'discuss') {
-      const completedRound = gs.phase === 'play_clue' ? gs.round - 1 : prevRoundRef.current;
-      if (completedRound > lastShownElimRoundRef.current && completedRound >= 1) {
-        const clue = gs.playedClues.find(
-          (c) =>
-            c.round === completedRound && (c.roundResolution?.playersEliminated.length ?? 0) > 0,
-        );
-        if (clue?.roundResolution) {
-          setRoundElimModal({ round: completedRound, resolution: clue.roundResolution });
-          lastShownElimRoundRef.current = completedRound;
-        }
-      }
-    }
-    prevPhaseRef.current = gs.phase;
-    prevRoundRef.current = gs.round;
-  }, [gs.phase, gs.round, gs.playedClues]);
+  // The clue giver looks at one guesser's marks at a time.
+  const viewedGuesser = isClueGiver
+    ? (discussGuessers.find((guesser) => guesser.id === pickedViewId) ?? discussGuessers[0] ?? null)
+    : null;
 
   const canPlayClue = gs.canAct && gs.phase === 'play_clue' && isClueGiver;
-  const canPickGrid = gs.canAct && gs.phase === 'discuss' && !isClueGiver;
+  const canPickGrid = gs.canAct && discuss && !isClueGiver;
+  const hand = isClueGiver && !terminal ? (gs.clueHand ?? []) : [];
+  const showHand = hand.length > 0;
+  const selectedCard = canPlayClue
+    ? (hand.find((card) => card.instanceId === selectedHandId) ?? null)
+    : null;
+  const draggingCard = dragHandId
+    ? (hand.find((card) => card.instanceId === dragHandId) ?? null)
+    : null;
+  const dropping = canPlayClue && draggingCard != null;
 
-  const viewedDiscussGuesser = discussGuessers.find((g) => g.id === viewDiscussGuesserId);
-  const viewedMarkIndices =
-    gs.phase === 'discuss'
-      ? (viewedDiscussGuesser?.picks ?? [])
-      : (viewedDiscussGuesser?.eliminatedIndices ?? []);
-  const viewingOwnDiscussPicks = viewDiscussGuesserId === myId;
-  const canEditDiscussGrid = viewingOwnDiscussPicks && canPickGrid;
+  useYourTurnToast(gs.canAct, gs.phase === 'play_clue' || discuss);
+  useFlightsOnChange(gs, (prev, next) => similoFlights(prev, next, myId));
 
-  const teamDiscussPickCounts = useMemo(() => {
-    if (gs.gameMode !== 'team' || gs.phase !== 'discuss') return null;
-    const counts = new Map<number, number>();
-    for (const g of discussGuessers) {
-      for (const idx of g.picks) {
-        counts.set(idx, (counts.get(idx) ?? 0) + 1);
-      }
-    }
-    return counts;
-  }, [gs.gameMode, gs.phase, discussGuessers]);
-
-  useYourTurnToast(gs.canAct, gs.phase === 'play_clue' || gs.phase === 'discuss');
-
-  const modeLabel = gs.gameMode === 'team' ? 'โหมดทีม' : 'โหมดแข่งขัน';
-  const deckLabel = useMemo(() => {
-    const ids: SimiloDeckId[] = gs.selectedDeckIds ?? [];
-    if (ids.length === 0) return '';
-    return ids.map((id) => similoDeckLabel(id)).join(' + ');
-  }, [gs.selectedDeckIds]);
-  const removalLabel =
-    gs.gameMode === 'team'
-      ? `ลบ ${gs.removalsRequired} ใบ (ร่วมกัน)`
-      : `ลบ ${gs.removalsRequired} ใบ`;
-  const subtitle = (
-    <span>
-      รอบ {gs.round}/5 · {removalLabel} · {modeLabel}
-      {deckLabel ? ` · Deck: ${deckLabel}` : ''}
-    </span>
+  const outIndices = useMemo(() => {
+    if (isClueGiver) return new Set(viewedGuesser?.eliminatedIndices ?? []);
+    return new Set(gs.grid.filter((cell) => cell.grayedForViewer).map((cell) => cell.index));
+  }, [isClueGiver, viewedGuesser, gs.grid]);
+  const pendingIndices = useMemo(
+    () => new Set(isClueGiver && discuss ? (viewedGuesser?.picks ?? []) : []),
+    [isClueGiver, discuss, viewedGuesser],
   );
 
-  const roleBadge = isClueGiver ? (
-    <Badge variant="warning">Clue Giver</Badge>
-  ) : gs.eliminated ? (
-    <Badge variant="outline">ถูกคัดออก</Badge>
-  ) : (
-    <Badge variant="default">Guesser</Badge>
-  );
+  const secretCharacterId =
+    gs.gameOverReveal?.secretCharacterId ?? (isClueGiver ? gs.secretCharacter?.id : null) ?? null;
 
-  const playClueFromDrag = useCallback(
-    (handInstanceId: string, orientation: 'similar' | 'different') => {
-      if (!canPlayClue) return;
-      send({ type: 'play_clue', handInstanceId, orientation });
-    },
-    [canPlayClue, send],
-  );
+  const playClue = (handInstanceId: string, orientation: SimiloOrientation) => {
+    if (!canPlayClue) return;
+    setSelectedHandId(null);
+    send({ type: 'play_clue', handInstanceId, orientation });
+  };
 
-  const onClueDragStart = useCallback((event: DragStartEvent) => {
+  const onDragStart = (event: DragStartEvent) => {
     const id = String(event.active.id);
     if (!id.startsWith(`${HAND_DRAG_PREFIX}-`)) return;
     setDragHandId(id.slice(HAND_DRAG_PREFIX.length + 1));
-  }, []);
+  };
 
-  const onClueDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      setDragHandId(null);
-      if (!canPlayClue) return;
+  const onDragEnd = (event: DragEndEvent) => {
+    setDragHandId(null);
+    const id = String(event.active.id);
+    if (!id.startsWith(`${HAND_DRAG_PREFIX}-`)) return;
+    const orientation = parseSimiloClueDropTarget(event.over?.id?.toString());
+    if (orientation) playClue(id.slice(HAND_DRAG_PREFIX.length + 1), orientation);
+  };
 
-      const activeId = String(event.active.id);
-      if (!activeId.startsWith(`${HAND_DRAG_PREFIX}-`)) return;
-      const handInstanceId = activeId.slice(HAND_DRAG_PREFIX.length + 1);
-      const orientation = parseSimiloClueDropTarget(event.over?.id?.toString());
-      if (!orientation) return;
+  // ── Words ──────────────────────────────────────────────────────────────
 
-      playClueFromDrag(handInstanceId, orientation);
-    },
-    [canPlayClue, playClueFromDrag],
-  );
+  const deckLabel = (gs.selectedDeckIds ?? []).map((id) => similoDeckLabel(id)).join(' + ');
+  const meta = [
+    `รอบ ${Math.min(gs.round, SIMILO_MAX_ROUNDS)}/${SIMILO_MAX_ROUNDS}`,
+    `เอาออก ${gs.removalsRequired} ใบ`,
+    gs.gameMode === 'team' ? 'ทีม' : 'แข่งขัน',
+    deckLabel,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
-  const draggingHandCard = useMemo(() => {
-    if (!dragHandId || !gs.clueHand) return null;
-    return gs.clueHand.find((c) => c.instanceId === dragHandId) ?? null;
-  }, [dragHandId, gs.clueHand]);
+  const myPickCount = gs.myDiscussPicks?.length ?? 0;
+  const progress = `ยืนยันแล้ว ${gs.discussProgress.confirmed}/${gs.discussProgress.total}`;
 
-  useEffect(() => {
-    if (gs.phase !== 'play_clue') setDragHandId(null);
-  }, [gs.phase]);
+  let turnTone: TurnBannerTone = 'other';
+  let turnText = '';
+  let hint = '';
+  if (gs.phase === 'aborted') {
+    turnTone = 'waiting';
+    turnText = 'เกมถูกยกเลิก';
+    hint = gs.abortReason ?? '';
+  } else if (gs.phase === 'game_over') {
+    turnTone = 'waiting';
+    turnText = 'จบเกม';
+    hint = gs.gameResult?.reason ?? '';
+  } else if (gs.phase === 'play_clue') {
+    if (canPlayClue) {
+      turnTone = 'you';
+      turnText = 'ตาคุณ — เล่นคำใบ้ 1 ใบ';
+      hint = selectedCard
+        ? `${selectedCard.label} คล้ายหรือต่างจาก ${gs.secretCharacter?.label ?? 'ตัวละครลับ'}?`
+        : `ตัวละครลับคือ ${gs.secretCharacter?.label ?? '—'} — แตะการ์ดในมือ หรือลากไปวางบนกระดาน`;
+    } else {
+      turnText = `${clueGiver?.name ?? 'คนใบ้'} กำลังเลือกคำใบ้`;
+      hint = gs.eliminated ? 'คุณตกรอบแล้ว — ดูเกมต่อได้' : 'รอคำใบ้ใบต่อไป';
+    }
+  } else if (isClueGiver) {
+    turnText = `คนทายกำลังเอาออก ${gs.removalsRequired} ใบ`;
+    hint = viewedGuesser
+      ? `เส้นประคือการ์ดที่ ${viewedGuesser.name} กำลังเลือก · ${progress}`
+      : progress;
+  } else if (gs.eliminated) {
+    turnText = `คนทายกำลังเอาออก ${gs.removalsRequired} ใบ`;
+    hint = 'คุณตกรอบแล้ว — ดูเกมต่อได้';
+  } else if (canPickGrid) {
+    turnTone = 'you';
+    turnText = `เอาออก ${gs.removalsRequired} ใบที่ไม่ใช่ตัวละครลับ`;
+    if (gs.gameMode === 'team') {
+      hint = gs.teamDiscussAligned
+        ? 'ทุกคนเลือกชุดเดียวกันแล้ว — กดยืนยันได้'
+        : myPickCount >= gs.removalsRequired
+          ? 'รอให้ทั้งทีมเลือกชุดเดียวกับคุณ'
+          : `ทั้งทีมต้องเลือกชุดเดียวกัน · เลือกแล้ว ${myPickCount}/${gs.removalsRequired}`;
+    } else {
+      hint = `แตะการ์ดเพื่อเลือก แตะซ้ำเพื่อยกเลิก · เลือกแล้ว ${myPickCount}/${gs.removalsRequired}`;
+    }
+  } else {
+    turnTone = 'waiting';
+    turnText = 'ยืนยันแล้ว — รอคนอื่น';
+    hint = progress;
+  }
 
-  const cluePlayActive = isClueGiver && gs.phase === 'play_clue' && Boolean(gs.clueHand);
-  const isClueDragging = dragHandId !== null;
+  const seats = buildSimiloSeats(gs, myId, viewedGuesser?.id ?? null);
+  const log: GameEvent[] = [...gs.eventLog]
+    .map((text, index) => ({ id: `${index}`, text }))
+    .reverse();
 
-  const terminal = gs.phase === 'game_over' || gs.phase === 'aborted';
-  const won =
-    gs.phase === 'game_over' && gs.gameResult != null && gs.gameResult.winners.includes(myId);
+  // ── Results ────────────────────────────────────────────────────────────
 
-  const shell = (
-    <GameShell
-      className={['similo-page', isClueDragging ? 'similo-page--dragging' : '']
-        .filter(Boolean)
-        .join(' ')}
-      style={cluePlayActive ? { paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX } : undefined}
-    >
-      <GamePlayHeader
-        title="Similo"
-        subtitle={subtitle}
-        trailing={roleBadge}
-        onLeave={onLeave}
-        onRestart={onRestart}
-        leaveLabel={terminal ? 'full' : 'short'}
-      />
+  const knockout = terminal ? null : lastKnockout(gs);
+  const knockoutOpen = knockout != null && knockout.round > seenKnockoutRound;
 
-      <PlayerStatusRail
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น Similo"
-        seats={gs.players.map((p) => ({
-          id: p.id,
-          name: p.name,
-          muted: p.eliminated,
-          mutedLabel: p.eliminated ? 'ตกรอบ' : undefined,
-          badges: p.id === gs.clueGiverId ? 'ให้ใบ้' : undefined,
-        }))}
-      />
-
-      {gs.phase === 'aborted' && gs.abortReason && (
-        <div className="similo-abort-banner" role="alert">
-          {gs.abortReason}
-        </div>
-      )}
-
-      {gs.lastEvent && !terminal && (
-        <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-          {gs.lastEvent}
-        </p>
-      )}
-
-      {isClueGiver && gs.secretCharacter && gs.phase !== 'game_over' && (
-        <section className="card similo-clue-station" aria-label="Clue Giver">
-          <div className="similo-clue-station__head">
-            <h2 className="similo-clue-station__title">ตัวละครลับ & คำใบ้</h2>
-            {cluePlayActive ? (
-              <p className="similo-clue-station__hint">
-                ลากการ์ดจากมือ → กล่อง<strong> คล้าย </strong>หรือ<strong> ต่าง </strong>
-              </p>
-            ) : gs.phase === 'discuss' ? (
-              <p className="similo-clue-station__hint">
-                {gs.gameMode === 'team'
-                  ? `โหมดทีม — คนทายต้องเลือกการ์ด ${gs.removalsRequired} ใบชุดเดียวกันก่อนยืนยัน`
-                  : 'กดชื่อคนทายที่กระดานเพื่อดูว่าแต่ละคนเลือกการ์ดใดจะเอาออก'}
-              </p>
-            ) : (
-              <p className="similo-clue-station__hint">
-                รอคนทายเลือกการ์ด — ดูตัวละครลับได้ตลอดรอบนี้
-              </p>
-            )}
-          </div>
-          <div className="similo-clue-station__body">
-            <div className="similo-clue-station__secret" aria-label="ตัวละครลับ">
-              <img
-                src={gs.secretCharacter.imageUrl}
-                alt=""
-                className="similo-clue-station__secret-img"
-                loading="lazy"
-              />
-              <div className="similo-clue-station__secret-copy">
-                <span className="similo-clue-station__secret-label">ตัวละครลับ</span>
-                <strong className="similo-clue-station__secret-name">
-                  {gs.secretCharacter.label}
-                </strong>
-              </div>
-            </div>
-            {cluePlayActive && (
-              <div className="similo-clue-station__drops">
-                <SimiloClueDropZones isDragging={isClueDragging} disabled={!canPlayClue} />
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      <section className="card similo-board-panel" aria-label="กระดานและคำใบ้">
-        <div className="similo-board-panel__head">
-          <h2 className="similo-board-panel__title">กระดาน & คำใบ้</h2>
-          {isClueGiver && gs.secretCharacter && (
-            <p className="similo-board-panel__secret-hint">
-              การ์ดที่มีขอบทองคือ<strong> ตัวละครลับ </strong>(เฉพาะคุณ)
-            </p>
-          )}
-        </div>
-        <div className="similo-board-panel__body">
-          <aside className="similo-board-panel__clues" aria-label="คำใบ้ที่เล่นแล้ว">
-            <h3 className="similo-board-panel__clues-title">คำใบ้ที่เล่นแล้ว</h3>
-            {gs.playedClues.length === 0 ? (
-              <p className="similo-board-panel__clues-empty">ยังไม่มีคำใบ้ในรอบนี้</p>
-            ) : (
-              <div className="similo-played-clues-rail">
-                {gs.playedClues.map((cl, i) => (
-                  <PlayedClueRailItem key={`${cl.round}-${cl.characterId}-${i}`} clue={cl} />
-                ))}
-              </div>
-            )}
-          </aside>
-          <div className="similo-board-panel__grid-wrap">
-            <h3 className="similo-board-panel__grid-title">กระดาน 4×3</h3>
-            <div className="similo-grid">
-              {gs.grid.map((cell) => {
-                const inViewedMarks = viewedMarkIndices.includes(cell.index);
-                const isMyCurrentDiscussPick =
-                  gs.phase === 'discuss' && (gs.myDiscussPicks?.includes(cell.index) ?? false);
-                const isPastElimination =
-                  !isClueGiver && Boolean(cell.grayedForViewer) && !isMyCurrentDiscussPick;
-                const showGray = isClueGiver ? inViewedMarks : isPastElimination;
-                const showCurrentPickHighlight = !isClueGiver && isMyCurrentDiscussPick;
-                const canToggleDiscussPick = canEditDiscussGrid && !isPastElimination;
-                const isSecretOnGrid =
-                  isClueGiver &&
-                  gs.secretCharacter != null &&
-                  !cell.removed &&
-                  cell.characterId === gs.secretCharacter.id;
-                const teamPickCount = teamDiscussPickCounts?.get(cell.index) ?? 0;
-                const showTeamPickCount = teamPickCount > 0;
-                return (
-                  <button
-                    key={cell.index}
-                    type="button"
-                    className={[
-                      'similo-grid-card',
-                      canToggleDiscussPick ? 'similo-grid-card--selectable' : '',
-                      showCurrentPickHighlight ? 'similo-grid-card--discuss-current' : '',
-                      showTeamPickCount && !showCurrentPickHighlight
-                        ? 'similo-grid-card--team-pick'
-                        : '',
-                      showGray ? 'similo-grid-card--discuss-pick' : '',
-                      isSecretOnGrid ? 'similo-grid-card--secret' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    disabled={gs.phase === 'discuss' && !canToggleDiscussPick}
-                    onClick={() => {
-                      if (canToggleDiscussPick) {
-                        send({ type: 'toggle_discuss_pick', gridIndex: cell.index });
-                      }
-                    }}
-                    aria-label={
-                      isSecretOnGrid
-                        ? `${cell.label} — ตัวละครลับ`
-                        : canToggleDiscussPick && isMyCurrentDiscussPick
-                          ? `${cell.label} — เลือกแล้ว แตะเพื่อยกเลิก`
-                          : canToggleDiscussPick
-                            ? `${cell.label} — แตะเพื่อเลือกเอาออก`
-                            : showTeamPickCount
-                              ? `${cell.label} — ${teamPickCount} คนเลือก`
-                              : showGray
-                                ? `${cell.label} — เอาออกแล้ว${isClueGiver ? ` (${viewedDiscussGuesser?.name ?? ''})` : ''}`
-                                : cell.label
-                    }
-                  >
-                    {isSecretOnGrid && (
-                      <span className="similo-grid-card__secret-badge" aria-hidden>
-                        ลับ
-                      </span>
-                    )}
-                    {showTeamPickCount && (
-                      <span
-                        className="similo-grid-card__team-pick-count"
-                        aria-label={`${teamPickCount} คนเลือก`}
-                      >
-                        {teamPickCount}
-                      </span>
-                    )}
-                    {showCurrentPickHighlight && (
-                      <span className="similo-grid-card__round-pick-badge" aria-hidden>
-                        รอบนี้
-                      </span>
-                    )}
-                    <img
-                      src={cell.imageUrl}
-                      alt=""
-                      className="similo-grid-card__img"
-                      loading="lazy"
-                    />
-                    <span className="similo-grid-card__label">{cell.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          {showGuessersSidebar ? (
-            <aside
-              className="similo-board-panel__guessers"
-              aria-label={gs.phase === 'play_clue' || isClueGiver ? 'คนทาย' : 'เลือกการ์ดเอาออก'}
-            >
-              {gs.phase === 'play_clue' && !isClueGiver ? (
-                <GuesserRosterReadonly seats={guesserSeats} />
-              ) : isClueGiver ? (
-                <>
-                  <h3 className="similo-board-panel__guessers-title">คนทาย</h3>
-                  <div
-                    className="similo-discuss-viewer"
-                    role="tablist"
-                    aria-label="ดูกระดานคนทายแต่ละคน"
-                  >
-                    {guesserSeats.map((seat) => {
-                      const g = discussGuessers.find((x) => x.id === seat.id);
-                      const isEliminated = seat.eliminated;
-                      const active = seat.id === viewDiscussGuesserId;
-                      const markCount = g
-                        ? gs.phase === 'discuss'
-                          ? g.picks.length
-                          : g.eliminatedIndices.length
-                        : 0;
-                      const meta = isEliminated
-                        ? 'ถูกคัดออกจากเกม'
-                        : gs.phase === 'discuss' && g
-                          ? `${markCount}/${gs.removalsRequired}${g.confirmed ? ' · ยืนยันแล้ว' : ''}`
-                          : g
-                            ? `เอาออกแล้ว ${markCount} ใบ`
-                            : 'ยังอยู่ในเกม';
-                      return (
-                        <GuesserRosterChip
-                          key={seat.id}
-                          name={seat.name}
-                          meta={meta}
-                          eliminated={isEliminated}
-                          active={active}
-                          confirmed={g?.confirmed}
-                          selectable
-                          onSelect={() => setViewDiscussGuesserId(seat.id)}
-                        />
-                      );
-                    })}
-                  </div>
-                  {viewedDiscussGuesser && (
-                    <p className="similo-discuss-viewer__hint similo-discuss-viewer__hint--sidebar">
-                      การ์ดเทาคือที่ {viewedDiscussGuesser.name} เลือกเอาออก
-                    </p>
-                  )}
-                </>
-              ) : (
-                <div className="similo-guesser-discuss-panel">
-                  <h3 className="similo-board-panel__guessers-title">เลือกเอาออก</h3>
-                  <p className="similo-guesser-discuss-panel__intro">
-                    {gs.gameMode === 'team' ? (
-                      <>
-                        โหมดทีม — เลือก <strong>{gs.removalsRequired} การ์ดชุดเดียวกัน</strong>
-                        กับคนทายทุกคน · <strong>ขอบส้ม</strong> = รอบนี้ · <strong>เทา</strong> =
-                        รอบก่อน
-                      </>
-                    ) : (
-                      <>
-                        เลือก {gs.removalsRequired} การ์ด — <strong>ขอบส้ม</strong> = รอบนี้ ·{' '}
-                        <strong>เทา</strong> = รอบก่อน
-                      </>
-                    )}
-                  </p>
-                  <p className="similo-guesser-discuss-panel__hint">
-                    {canPickGrid
-                      ? gs.gameMode === 'team'
-                        ? 'แตะการ์ดเพื่อเลือก — แตะการ์ดอื่นเพื่อเปลี่ยน'
-                        : 'แตะการ์ดขอบส้มเพื่อยกเลิก — แตะการ์ดอื่นเพื่อเลือก'
-                      : 'ยืนยันแล้ว — รอคนอื่น'}
-                  </p>
-                  {gs.gameMode === 'team' && gs.phase === 'discuss' && (
-                    <ul className="similo-team-pick-status" aria-label="การเลือกของทีม">
-                      {guesserSeats.map((seat) => {
-                        const g = discussGuessers.find((x) => x.id === seat.id);
-                        const pickLabels =
-                          g?.picks
-                            .map((idx) => gs.grid[idx]?.label)
-                            .filter((label): label is string => Boolean(label)) ?? [];
-                        const pickSummary = pickLabels.length > 0 ? pickLabels.join(', ') : null;
-                        return (
-                          <li
-                            key={seat.id}
-                            className={[
-                              'similo-team-pick-status__row',
-                              seat.eliminated ? 'similo-team-pick-status__row--eliminated' : '',
-                            ]
-                              .filter(Boolean)
-                              .join(' ')}
-                          >
-                            <span className="similo-team-pick-status__name">{seat.name}</span>
-                            <span className="similo-team-pick-status__pick">
-                              {seat.eliminated ? 'ถูกคัดออก' : (pickSummary ?? 'ยังไม่เลือก')}
-                              {!seat.eliminated && g?.confirmed ? ' · ยืนยันแล้ว' : ''}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                  {gs.gameMode === 'team' && gs.teamDiscussAligned && canPickGrid && (
-                    <p className="similo-team-pick-ready">
-                      ทุกคนเลือกการ์ดชุดเดียวกันแล้ว — กดยืนยันได้
-                    </p>
-                  )}
-                  {gs.gameMode === 'team' &&
-                    !gs.teamDiscussAligned &&
-                    (gs.myDiscussPicks?.length ?? 0) >= 1 &&
-                    canPickGrid && (
-                      <p className="similo-guesser-discuss-panel__hint">
-                        รอคนทายเลือกการ์ดชุดเดียวกันกับคุณ
-                      </p>
-                    )}
-                  <p className="similo-guesser-discuss-panel__progress">
-                    ยืนยันแล้ว {gs.discussProgress.confirmed}/{gs.discussProgress.total}
-                    {gs.myDiscussPicks && gs.myDiscussPicks.length > 0
-                      ? ` · เลือกแล้ว ${gs.myDiscussPicks.length}/${gs.removalsRequired}`
-                      : ''}
-                  </p>
-                  <Button
-                    block
-                    disabled={!gs.canConfirmDiscuss}
-                    onClick={() => send({ type: 'confirm_discuss' })}
-                  >
-                    ยืนยันการเลือก
-                  </Button>
-                </div>
-              )}
-            </aside>
-          ) : null}
-        </div>
-      </section>
-
-      {gs.eventLog.length > 0 && (
-        <section className="card">
-          <h2 style={{ marginTop: 0, fontSize: '1rem' }}>บันทึกเกม</h2>
-          <ul className="similo-event-log">
-            {[...gs.eventLog].reverse().map((line, i) => (
-              <li key={`${i}-${line}`}>{line}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {cluePlayActive && (
-        <PlayerHand
-          {...handOrder}
-          cards={gs.clueHand!}
-          getCardId={(c) => c.instanceId}
-          dragMode={canPlayClue ? 'play' : 'none'}
-          draggableIdPrefix={HAND_DRAG_PREFIX}
-          className="similo-player-hand-dock"
-          renderCard={({ card }) => <ClueHandCard card={card} />}
-          getPreview={(card) => ({ src: card.imageUrl, alt: card.label })}
-          aria-label="มือการ์ดคำใบ้"
-        />
-      )}
-
-      {roundElimModal && (
-        <RoundEliminationModal
-          round={roundElimModal.round}
-          resolution={roundElimModal.resolution}
-          open
-          onOpenChange={(open) => {
-            if (!open) setRoundElimModal(null);
-          }}
-        />
-      )}
-
-      {terminal && (
-        <GameOverModal
-          titleId="similo-game-over-title"
-          panelClassName="similo-game-over-modal"
-          onLeave={onLeave}
-          onRestart={onRestart}
-          restartLabel="เล่นใหม่"
-          leaveLabel="ออกจากเกม"
-          restartWaitLabel="รอหัวห้องกด «เล่นใหม่»"
-          celebrate={won}
-        >
-          <SimiloGameOverPanel gs={gs} myId={myId} />
-        </GameOverModal>
-      )}
-    </GameShell>
-  );
-
-  if (!cluePlayActive) return shell;
+  const winnerIds = new Set(gs.gameResult?.winners ?? []);
+  const iWon = gs.phase === 'game_over' && winnerIds.has(myId);
+  const anyWinner = winnerIds.size > 0;
+  const teamGame = gs.gameMode === 'team';
+  const overTitle =
+    gs.phase === 'aborted'
+      ? 'เกมถูกยกเลิก'
+      : teamGame
+        ? anyWinner
+          ? 'ทีมชนะ!'
+          : 'ทีมแพ้'
+        : iWon
+          ? 'คุณชนะ!'
+          : anyWinner
+            ? 'จบเกม'
+            : 'ไม่มีผู้ชนะ';
+  const standings: StandingsRow[] = [...gs.players]
+    .sort((a, b) => Number(winnerIds.has(b.id)) - Number(winnerIds.has(a.id)))
+    .map((player) => ({
+      id: player.id,
+      playerId: player.id,
+      name: player.name,
+      isMe: player.id === myId,
+      rank: winnerIds.has(player.id) ? 1 : 2,
+      value: winnerIds.has(player.id) ? 'ชนะ' : 'แพ้',
+      detail:
+        player.role === 'clue_giver' ? 'คนใบ้' : player.eliminated ? 'คนทาย · ตกรอบ' : 'คนทาย',
+    }));
 
   return (
     <DndContext
       sensors={playSensors}
       collisionDetection={withHandSorting(pointerWithin)}
-      onDragStart={onClueDragStart}
+      onDragStart={onDragStart}
       onDragCancel={() => setDragHandId(null)}
-      onDragEnd={onClueDragEnd}
+      onDragEnd={onDragEnd}
     >
-      {shell}
+      <GameTable
+        className={cn('similo-page', dropping && 'similo-page--dragging')}
+        topBar={
+          <GameTopBar
+            title="Similo"
+            meta={meta}
+            turn={<TurnBanner tone={turnTone}>{turnText}</TurnBanner>}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
+        }
+        seats={
+          <SimiloSeats
+            seats={seats}
+            myId={myId}
+            onView={isClueGiver ? setPickedViewId : undefined}
+            log={<EventFeed events={log} emptyText="ยังไม่มีอะไรเกิดขึ้น" />}
+          />
+        }
+        actions={
+          <ActionBar steady hint={hint}>
+            {canPlayClue ? (
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={!selectedCard}
+                  onClick={() => selectedCard && playClue(selectedCard.instanceId, 'different')}
+                >
+                  <SimiloOrientationIcon orientation="different" size={16} />
+                  {SIMILO_ORIENTATION_LABEL.different}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={!selectedCard}
+                  onClick={() => selectedCard && playClue(selectedCard.instanceId, 'similar')}
+                >
+                  <SimiloOrientationIcon orientation="similar" size={16} />
+                  {SIMILO_ORIENTATION_LABEL.similar}
+                </Button>
+              </>
+            ) : null}
+            {discuss && !isClueGiver && !gs.eliminated && !gs.discussConfirmed ? (
+              <Button
+                variant="primary"
+                disabled={!gs.canConfirmDiscuss}
+                onClick={() => send({ type: 'confirm_discuss' })}
+              >
+                ยืนยันการเลือก
+              </Button>
+            ) : null}
+          </ActionBar>
+        }
+        dock={
+          showHand ? (
+            <div
+              className="similo-hand-space"
+              style={{ height: PLAYER_HAND_DOCK_PEEK_RESERVE_PX }}
+              {...flyAnchor(SIMILO_HAND_ANCHOR)}
+            />
+          ) : undefined
+        }
+      >
+        <SimiloBoard
+          gs={gs}
+          outIndices={outIndices}
+          outOwnerName={isClueGiver ? viewedGuesser?.name : undefined}
+          pendingIndices={pendingIndices}
+          secretCharacterId={secretCharacterId}
+          canPick={canPickGrid}
+          onPick={(gridIndex) => send({ type: 'toggle_discuss_pick', gridIndex })}
+          onOpenClue={setOpenClue}
+          dropping={dropping}
+          onChoose={
+            selectedCard && !dropping
+              ? (orientation) => playClue(selectedCard.instanceId, orientation)
+              : undefined
+          }
+        />
+      </GameTable>
+
+      {showHand ? (
+        <PlayerHand<SimiloHandCardView>
+          {...handOrder}
+          cards={hand}
+          getCardId={(card) => card.instanceId}
+          dragMode={canPlayClue ? 'play' : 'none'}
+          dockPeek
+          draggableIdPrefix={HAND_DRAG_PREFIX}
+          selectedIds={selectedCard ? [selectedCard.instanceId] : []}
+          onSelectToggle={
+            canPlayClue
+              ? (id) => setSelectedHandId((current) => (current === id ? null : id))
+              : undefined
+          }
+          className="similo-player-hand-dock"
+          renderCard={({ card }) => (
+            <div className="similo-hand-card">
+              <img src={card.imageUrl} alt="" loading="lazy" />
+              <span>{card.label}</span>
+            </div>
+          )}
+          getPreview={(card) => ({ src: card.imageUrl, alt: card.label, caption: card.label })}
+          aria-label="มือการ์ดคำใบ้"
+        />
+      ) : null}
+
       <DragOverlay dropAnimation={null}>
-        {draggingHandCard ? (
-          <div className="similo-clue-drag-overlay">
-            <img src={draggingHandCard.imageUrl} alt="" className="similo-clue-drag-overlay__img" />
-          </div>
+        {draggingCard ? (
+          <img className="similo-drag-card" src={draggingCard.imageUrl} alt="" />
         ) : null}
       </DragOverlay>
+
+      <GameDialog
+        open={openClue != null}
+        onClose={() => setOpenClue(null)}
+        title={openClue?.label ?? ''}
+        description={
+          openClue
+            ? `คำใบ้รอบ ${openClue.round} — ${SIMILO_ORIENTATION_LABEL[openClue.orientation]}${
+                openClue.orientation === 'similar' ? 'ตัวละครลับ' : 'จากตัวละครลับ'
+              }`
+            : undefined
+        }
+        actions={<Button onClick={() => setOpenClue(null)}>ปิด</Button>}
+      >
+        {openClue ? (
+          <div className="similo-clue-view">
+            <SimiloClueFace clue={openClue} />
+            {openClue.roundResolution && openClue.roundResolution.playersEliminated.length > 0 ? (
+              <ul className="similo-knockouts" aria-label="ตกรอบหลังรอบนี้">
+                {openClue.roundResolution.playersEliminated.map((player) => (
+                  <li key={player.playerId}>
+                    <strong>{player.playerName}</strong>
+                    <span>ตกรอบ · {ELIMINATION_REASON[player.reason]}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+      </GameDialog>
+
+      <GameDialog
+        open={knockoutOpen}
+        onClose={() => setSeenKnockoutRound(knockout?.round ?? seenKnockoutRound)}
+        title={
+          knockout?.roundResolution?.playersEliminated.length === 1
+            ? 'มีผู้ตกรอบ'
+            : `ตกรอบ ${knockout?.roundResolution?.playersEliminated.length ?? 0} คน`
+        }
+        description={knockout ? `จบรอบ ${knockout.round} — คนเหล่านี้จะไม่ได้ทายต่อ` : undefined}
+        actions={
+          <Button onClick={() => setSeenKnockoutRound(knockout?.round ?? seenKnockoutRound)}>
+            เข้าใจแล้ว
+          </Button>
+        }
+      >
+        <ul className="similo-knockouts">
+          {(knockout?.roundResolution?.playersEliminated ?? []).map((player) => (
+            <li key={player.playerId}>
+              <strong>
+                {player.playerName}
+                {player.playerId === myId ? ' (คุณ)' : ''}
+              </strong>
+              <span>{ELIMINATION_REASON[player.reason]}</span>
+            </li>
+          ))}
+        </ul>
+      </GameDialog>
+
+      {terminal ? (
+        <GameOverModal
+          titleId={GAME_OVER_TITLE_ID}
+          gameId="similo"
+          onLeave={onLeave}
+          onRestart={onRestart}
+          tone={gs.phase === 'aborted' ? 'default' : iWon ? 'win' : 'lose'}
+          celebrate={iWon}
+        >
+          <div className="similo-end">
+            <h2 id={GAME_OVER_TITLE_ID} className="similo-end__title">
+              {overTitle}
+            </h2>
+            {gs.phase === 'aborted' ? (
+              gs.abortReason ? (
+                <p className="similo-end__reason">{gs.abortReason}</p>
+              ) : null
+            ) : gs.gameResult?.reason ? (
+              <p className="similo-end__reason">{gs.gameResult.reason}</p>
+            ) : null}
+            {gs.gameOverReveal ? (
+              <figure className="similo-end__secret">
+                <img src={gs.gameOverReveal.secretImageUrl} alt="" loading="lazy" />
+                <figcaption>
+                  <span>ตัวละครลับ</span>
+                  <strong>{gs.gameOverReveal.secretLabel}</strong>
+                </figcaption>
+              </figure>
+            ) : null}
+            {gs.phase === 'game_over' && !teamGame && anyWinner ? (
+              <Standings ariaLabel="ผลของแต่ละคน" rows={standings} />
+            ) : null}
+          </div>
+        </GameOverModal>
+      ) : null}
     </DndContext>
   );
 }
