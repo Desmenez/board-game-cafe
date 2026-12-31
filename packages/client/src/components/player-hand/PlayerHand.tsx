@@ -1,6 +1,7 @@
 import { DndContext, closestCenter, useDndMonitor, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { getFanPose } from './fanGeometry';
 import { HandCardPreviewModal } from './HandCardPreviewModal';
 import { PlayerHandDrawGhosts } from './PlayerHandDrawGhosts';
 import {
@@ -8,6 +9,7 @@ import {
   PlayerHandFanItemPlain,
   PlayerHandFanItemSortable,
 } from './PlayerHandFanItem';
+import { useFanReflow } from './useFanReflow';
 import { useHandDrawAnimation } from './useHandDrawAnimation';
 import { usePlayPeelSwipe } from './usePlayPeelSwipe';
 import type { PlayerHandProps } from './types';
@@ -66,6 +68,7 @@ export function PlayerHand<T>({
   disabledCardIds = [],
   onCardDoubleClick,
   dragMode = 'none',
+  layout = 'fan',
   onReorder,
   draggableIdPrefix = 'hand',
   drawAnimation,
@@ -98,6 +101,10 @@ export function PlayerHand<T>({
   const cardIds = useMemo(() => cards.map(getCardId), [cards, getCardId]);
   const disabledSet = useMemo(() => new Set(disabledCardIds), [disabledCardIds]);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+
+  const isFan = layout === 'fan';
+
+  useFanReflow(cardIds, slotRefs);
 
   const getSlotElement = useCallback((cardId: string) => slotRefs.current.get(cardId) ?? null, []);
 
@@ -278,7 +285,12 @@ export function PlayerHand<T>({
         : PlayerHandFanItemPlain;
 
   const fan = (
-    <ul className="player-hand-fan" role="list" aria-label={ariaLabel}>
+    <ul
+      className="player-hand-fan"
+      role="list"
+      aria-label={ariaLabel}
+      style={{ '--ph-n': cards.length } as CSSProperties}
+    >
       {cards.map((card, index) => {
         const cardId = getCardId(card);
         const isHovered = hoveredId === cardId;
@@ -308,6 +320,7 @@ export function PlayerHand<T>({
             isSelected={isSelected}
             isDisabled={isDisabled}
             isDrawing={isDrawing}
+            pose={getFanPose(isFan ? index : 0, isFan ? cards.length : 1)}
             interactive={interactive}
             dragMode={dragMode}
             dragRequiresSelection={dragRequiresSelection}
@@ -368,6 +381,7 @@ export function PlayerHand<T>({
       <div
         className={joinClass(
           'player-hand-dock',
+          isFan ? 'player-hand-dock--fan' : 'player-hand-dock--flat',
           isPlayPeek && 'player-hand-dock--play-peek',
           isPlayPeek && isPlayDockRevealed && 'player-hand-dock--revealed',
           dragMode === 'play' && 'player-hand-dock--play-drag',

@@ -1,4 +1,7 @@
-/* Tabletopia-style private hand dock — see .cursor/design/player-hand.md */
+/* Private hand dock — see .agents/design/player-hand.md
+   Base rules describe the dock, scrolling and peek behaviour for every layout.
+   The 3D held-fan look lives under `.player-hand-dock--fan` further down, so `flat`
+   hands (tokens, discs, chips) keep a plain row. */
 
 .hand-draw-source[role='button'] {
   cursor: grab;
@@ -72,7 +75,8 @@
   justify-content: flex-end;
 }
 .player-hand-dock__inner {
-  --ph-card-width: clamp(120px, 12vw, 180px);
+  /* Height cap keeps the hand from swallowing a landscape phone screen */
+  --ph-card-width: min(clamp(120px, 12vw, 180px), calc(34dvh * 63 / 88));
   --ph-card-height: calc(var(--ph-card-width) * 88 / 63);
   /* Room for hover lift: translateY(-16px) + scale(1.22) from bottom */
   --ph-lift-room: calc(16px + var(--ph-card-height) * 0.22);
@@ -332,10 +336,12 @@
   padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 }
 
-.player-hand-dock--play-peek:not(.player-hand-dock--revealed)
+/* Legacy lift rules apply to flat hands only; the fan drives its pose with variables. */
+:where(.player-hand-dock--flat).player-hand-dock--play-peek:not(.player-hand-dock--revealed)
   .player-hand-fan__item:hover
   .player-hand-card--interactive:not(.player-hand-card--disabled),
-.player-hand-dock--play-peek:not(.player-hand-dock--revealed) .player-hand-card--lifted {
+:where(.player-hand-dock--flat).player-hand-dock--play-peek:not(.player-hand-dock--revealed)
+  .player-hand-card--lifted {
   transform: none;
   filter: none;
 }
@@ -346,10 +352,6 @@
     transition: none;
   }
 }
-.player-hand-card--selected {
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 55%, transparent));
-}
-
 .player-hand-card--selected::after {
   content: '';
   position: absolute;
@@ -369,8 +371,10 @@
   pointer-events: none;
 }
 
-.player-hand-card--lifted,
-.player-hand-fan__item:hover .player-hand-card--interactive:not(.player-hand-card--disabled) {
+:where(.player-hand-dock--flat) .player-hand-card--lifted,
+:where(.player-hand-dock--flat)
+  .player-hand-fan__item:hover
+  .player-hand-card--interactive:not(.player-hand-card--disabled) {
   transform: translateY(-16px) scale(1.22);
   z-index: 200;
 }
@@ -412,27 +416,77 @@
   width: clamp(140px, 16vw, 220px);
   aspect-ratio: 63 / 88;
   border-radius: 8px;
-  box-shadow: var(--shadow-lg);
+  /* Paper edge, then the long soft shadow of a card held above the table */
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.55),
+    0 2px 0 rgb(0 0 0 / 0.3),
+    0 30px 36px -14px rgb(0 0 0 / 0.7);
   transform: rotate(-3deg);
+  animation: ph-pick-up 0.2s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
   pointer-events: none;
   touch-action: none;
   object-fit: cover;
   display: block;
 }
 
+/* A drawn card in flight (see PlayerHandDrawGhosts) */
 .player-hand-draw-ghost {
   position: fixed;
+  left: 0;
+  top: 0;
   z-index: 120;
   pointer-events: none;
-  width: var(--ph-card-width, 96px);
-  aspect-ratio: 63 / 88;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.25);
-  box-shadow: var(--shadow-lg);
+  perspective: 900px;
+  will-change: transform;
 }
 
-.player-hand-draw-ghost img {
+.player-hand-draw-ghost__flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.player-hand-draw-ghost__side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: clamp(6px, 6%, 12px);
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(11 13 22);
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.55),
+    0 2px 0 rgb(0 0 0 / 0.3),
+    0 22px 28px -12px rgb(0 0 0 / 0.7);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.player-hand-draw-ghost__side--back {
+  transform: rotateY(180deg);
+  /* Neutral card back for games that pass no `backSrc`: woven lattice in table colours */
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0 22%, rgb(11 13 22 / 0.55) 23% 100%),
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in srgb, var(--accent) 26%, transparent) 0 1px,
+      transparent 1px 9px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--accent) 26%, transparent) 0 1px,
+      transparent 1px 9px
+    ),
+    linear-gradient(160deg, oklch(27% 0.035 255), oklch(17% 0.03 255));
+  box-shadow:
+    inset 0 0 0 5px oklch(21% 0.03 255),
+    inset 0 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 1px 0 rgb(0 0 0 / 0.55),
+    0 2px 0 rgb(0 0 0 / 0.3),
+    0 22px 28px -12px rgb(0 0 0 / 0.7);
+}
+
+.player-hand-draw-ghost__side img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -468,4 +522,210 @@
   text-align: center;
   font-size: 0.9rem;
   color: var(--text-secondary);
+}
+
+@keyframes ph-pick-up {
+  from {
+    transform: rotate(0deg) scale(0.9);
+  }
+}
+
+/* ── Held fan ───────────────────────────────────────────────────────────────
+   Each slot carries its pose inline (`--ph-fan-rot`, `--ph-fan-lift`, set from
+   fanGeometry.ts) and the list carries its card count (`--ph-n`). The button owns
+   the pose; the face owns the cursor tilt and the printed-card surface. */
+
+.player-hand-dock--fan .player-hand-dock__inner {
+  /* Lets the fan measure the room it has (cqw) and tighten its overlap to fit */
+  container-type: inline-size;
+}
+
+.player-hand-dock--fan .player-hand-fan {
+  --ph-overlap: calc(var(--ph-card-width) * 0.2);
+  /* Side room grows with the spread: leaning outer cards swing their top corner outward */
+  --ph-pad-x: calc(12px + var(--ph-card-width) * min(0.3, 0.1 + var(--ph-n, 1) * 0.025));
+  padding-inline: var(--ph-pad-x);
+  --ph-natural-step: calc(var(--ph-card-width) - var(--ph-overlap));
+  /* Never squeeze a card below a strip a fingertip can still hit */
+  --ph-min-step: min(var(--ph-natural-step), max(34px, var(--ph-card-width) * 0.3));
+  --ph-fit-step: calc(
+    (100cqw - 2 * var(--ph-pad-x) - var(--ph-card-width)) / max(1, var(--ph-n, 1) - 1)
+  );
+  --ph-step: clamp(var(--ph-min-step), var(--ph-fit-step), var(--ph-natural-step));
+  /* Outer cards lean, so their low corner dips below the baseline */
+  padding-bottom: calc(8px + var(--ph-card-width) * 0.09);
+}
+
+.player-hand-dock--fan .player-hand-fan__item {
+  margin-left: calc(var(--ph-step) - var(--ph-card-width));
+}
+
+.player-hand-dock--fan .player-hand-fan__item:first-child {
+  margin-left: 0;
+}
+
+.player-hand-dock--fan .player-hand-card {
+  --ph-rest-y: calc(var(--ph-fan-lift, 0) * var(--ph-card-width) * -1);
+  --ph-rot: var(--ph-fan-rot, 0deg);
+  --ph-x: 0px;
+  --ph-y: var(--ph-rest-y);
+  --ph-scale: 1;
+  --ph-radius: clamp(6px, calc(var(--ph-card-width) * 0.06), 12px);
+  perspective: 800px;
+  transform: translate3d(var(--ph-x), var(--ph-y), 0) rotate(var(--ph-rot)) scale(var(--ph-scale));
+  transition:
+    transform 0.26s cubic-bezier(0.3, 1.3, 0.5, 1),
+    opacity 0.12s ease;
+}
+
+/* Shadow the card throws on the table once it is raised */
+.player-hand-dock--fan .player-hand-card::before {
+  content: '';
+  position: absolute;
+  inset: 8% 5% 0;
+  z-index: -1;
+  border-radius: var(--ph-radius);
+  box-shadow: 0 26px 26px -6px rgb(0 0 0 / 0.7);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  pointer-events: none;
+}
+
+.player-hand-dock--fan .player-hand-card__face {
+  position: relative;
+  border-radius: var(--ph-radius);
+  /* Paper edge under the card, then the shadow it lays on the card to its left */
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.55),
+    0 2px 0 rgb(0 0 0 / 0.3),
+    0 8px 14px -6px rgb(0 0 0 / 0.55),
+    -7px 4px 12px -7px rgb(0 0 0 / 0.6);
+  transform: rotateX(var(--ph-tilt-x, 0deg)) rotateY(var(--ph-tilt-y, 0deg));
+  transition:
+    transform 0.16s ease-out,
+    filter 0.2s ease;
+}
+
+/* Print finish: a steady soft sheen across the stock */
+.player-hand-dock--fan .player-hand-card__face::before,
+.player-hand-dock--fan .player-hand-card__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.player-hand-dock--fan .player-hand-card__face::before {
+  background: linear-gradient(
+    112deg,
+    rgb(255 255 255 / 0.13) 0%,
+    rgb(255 255 255 / 0) 32%,
+    rgb(0 0 0 / 0) 66%,
+    rgb(0 0 0 / 0.16) 100%
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
+/* Gloss highlight that follows the cursor while the card is raised */
+.player-hand-dock--fan .player-hand-card__face::after {
+  background: radial-gradient(
+    circle at var(--ph-mx, 50%) var(--ph-my, 0%),
+    rgb(255 255 255 / 0.3),
+    rgb(255 255 255 / 0) 58%
+  );
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.player-hand-dock--fan .player-hand-card--selected {
+  --ph-y: calc(var(--ph-rest-y) - var(--ph-card-height) * 0.1);
+}
+
+.player-hand-dock--fan .player-hand-card--selected::after {
+  border-radius: calc(var(--ph-radius) + 3px);
+}
+
+.player-hand-dock--fan .player-hand-card--lifted {
+  --ph-rot: 0deg;
+  --ph-y: calc(var(--ph-rest-y) - 12px);
+  --ph-scale: 1.14;
+  z-index: 200;
+}
+
+.player-hand-dock--fan .player-hand-card--lifted::before,
+.player-hand-dock--fan .player-hand-card--lifted .player-hand-card__face::after {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .player-hand-dock--fan
+    .player-hand-fan__item:hover
+    .player-hand-card--interactive:not(.player-hand-card--disabled) {
+    --ph-rot: 0deg;
+    --ph-y: calc(var(--ph-rest-y) - 12px);
+    --ph-scale: 1.14;
+  }
+}
+
+/* Cards to the right step aside so the raised card can be read */
+.player-hand-dock--fan .player-hand-fan__item--lifted ~ .player-hand-fan__item .player-hand-card {
+  --ph-x: calc(var(--ph-card-width) * 0.08);
+}
+
+/* Reordering: the card in the fingers straightens and rises */
+.player-hand-dock--fan .player-hand-fan__item--dragging .player-hand-card {
+  --ph-rot: -3deg;
+  --ph-scale: 1.1;
+}
+
+.player-hand-dock--fan .player-hand-fan__item--dragging .player-hand-card::before {
+  opacity: 1;
+}
+
+/* Collapsed peek: only the top of the fan shows, so nothing lifts */
+.player-hand-dock--fan.player-hand-dock--play-peek:not(.player-hand-dock--revealed)
+  .player-hand-card {
+  --ph-rot: var(--ph-fan-rot, 0deg);
+  --ph-x: 0px;
+  --ph-y: var(--ph-rest-y);
+  --ph-scale: 1;
+  transform: translate3d(var(--ph-x), var(--ph-y), 0) rotate(var(--ph-rot)) scale(var(--ph-scale));
+}
+
+.player-hand-dock--fan.player-hand-dock--play-peek:not(.player-hand-dock--revealed)
+  .player-hand-card::before,
+.player-hand-dock--fan.player-hand-dock--play-peek:not(.player-hand-dock--revealed)
+  .player-hand-card__face::after {
+  opacity: 0;
+}
+
+/* A card you cannot play stays solid (no see-through overlap) but loses its colour */
+.player-hand-dock--fan .player-hand-card--disabled {
+  opacity: 1;
+}
+
+.player-hand-dock--fan .player-hand-card--disabled .player-hand-card__face {
+  filter: saturate(0.4) brightness(0.6);
+}
+
+.player-hand-dock--fan .player-hand-card--drawing,
+.player-hand-dock--fan .player-hand-card--play-dragging {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-hand-dock--fan .player-hand-card,
+  .player-hand-dock--fan .player-hand-card__face {
+    transition: none;
+  }
+
+  .player-hand-dock--fan .player-hand-card__face {
+    transform: none;
+  }
+
+  .player-hand-drag-overlay {
+    animation: none;
+  }
 }

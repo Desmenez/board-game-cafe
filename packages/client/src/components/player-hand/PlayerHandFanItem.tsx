@@ -5,14 +5,36 @@ import {
 } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent } from 'react';
+import type { FanPose } from './fanGeometry';
 import type { PlayerHandDragMode } from './types';
+
+/** Lean the card face toward the cursor and move the gloss highlight with it (mouse only). */
+function trackTilt(event: ReactPointerEvent<HTMLButtonElement>) {
+  if (event.pointerType !== 'mouse') return;
+  const el = event.currentTarget;
+  const rect = el.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+  el.style.setProperty('--ph-tilt-x', `${((0.5 - py) * 12).toFixed(2)}deg`);
+  el.style.setProperty('--ph-tilt-y', `${((px - 0.5) * 14).toFixed(2)}deg`);
+  el.style.setProperty('--ph-mx', `${(px * 100).toFixed(1)}%`);
+  el.style.setProperty('--ph-my', `${(py * 100).toFixed(1)}%`);
+}
+
+function clearTilt(el: HTMLElement) {
+  for (const name of ['--ph-tilt-x', '--ph-tilt-y', '--ph-mx', '--ph-my']) {
+    el.style.removeProperty(name);
+  }
+}
 
 type FanItemShellProps = {
   cardId: string;
   index: number;
   isLifted: boolean;
   isDrawing: boolean;
+  pose: FanPose;
   slotRef: (el: HTMLLIElement | null) => void;
   className?: string;
   style?: React.CSSProperties;
@@ -25,6 +47,7 @@ function FanItemShell({
   index,
   isLifted,
   isDrawing,
+  pose,
   slotRef,
   className,
   style,
@@ -32,6 +55,10 @@ function FanItemShell({
   dragAttributes,
   dragListeners,
 }: FanItemShellProps) {
+  const poseVars = {
+    '--ph-fan-rot': `${pose.rotate}deg`,
+    '--ph-fan-lift': pose.lift,
+  } as CSSProperties;
   return (
     <li
       ref={slotRef}
@@ -43,7 +70,7 @@ function FanItemShell({
       ]
         .filter(Boolean)
         .join(' ')}
-      style={{ zIndex: isLifted ? 200 : index + 1, ...style }}
+      style={{ zIndex: isLifted ? 200 : index + 1, ...poseVars, ...style }}
       {...dragAttributes}
       {...dragListeners}
     >
@@ -60,6 +87,7 @@ export type PlayerHandFanItemContentProps = {
   isSelected: boolean;
   isDisabled: boolean;
   isDrawing: boolean;
+  pose: FanPose;
   interactive: boolean;
   onPointerEnter: (event: ReactPointerEvent<HTMLButtonElement>) => void;
   onPointerLeave: () => void;
@@ -125,7 +153,11 @@ function PlayerHandCardButton({
         .join(' ')}
       disabled={isDisabled && interactive}
       onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
+      onPointerMove={trackTilt}
+      onPointerLeave={(event) => {
+        clearTilt(event.currentTarget);
+        onPointerLeave();
+      }}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       {...dragAttributes}
@@ -146,6 +178,7 @@ export function PlayerHandFanItemPlain(props: PlayerHandFanItemContentProps) {
       index={props.index}
       isLifted={isLifted}
       isDrawing={props.isDrawing}
+      pose={props.pose}
       slotRef={slotRef}
     >
       <PlayerHandCardButton {...props} isLifted={isLifted} face={props.face} />
@@ -184,6 +217,7 @@ export function PlayerHandFanItemSortable(props: PlayerHandFanItemContentProps) 
       index={props.index}
       isLifted={isLifted}
       isDrawing={props.isDrawing}
+      pose={props.pose}
       slotRef={slotRef}
       style={style}
       dragAttributes={play ? undefined : attributes}
@@ -225,6 +259,7 @@ export function PlayerHandFanItemDraggable(props: PlayerHandFanItemContentProps)
       index={props.index}
       isLifted={isLifted}
       isDrawing={props.isDrawing}
+      pose={props.pose}
       slotRef={slotRef}
       style={style}
       className={isDragging ? 'player-hand-fan__item--dragging' : undefined}

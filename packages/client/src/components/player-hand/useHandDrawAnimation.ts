@@ -13,12 +13,21 @@ function resolveDrawOrigin(
 }
 
 export type DrawFlight = {
-  flightMs?: number;
-  dimensions?: { width: number; height: number; endScale: number };
   cardId: string;
+  /** Centre of the card at take-off and landing, in viewport px. */
   from: { x: number; y: number };
   to: { x: number; y: number };
+  /** Size of the card once it rests in the hand. */
+  size: { width: number; height: number };
+  startScale: number;
+  /** Lean of the slot the card lands in, so the hand-off to the real card is seamless. */
+  endRotate: number;
+  durationMs: number;
+  delayMs: number;
+  /** True when the card leaves a pile face down and turns over on the way. */
+  flip: boolean;
   previewSrc?: string;
+  backSrc?: string;
 };
 
 type Options = {
@@ -27,8 +36,11 @@ type Options = {
   getPreviewSrc?: (cardId: string) => string | undefined;
 };
 
-const FLIGHT_FALLBACK_MS = 520;
-const INSTANT_DRAW_MS = 280;
+const FLIGHT_MS = 520;
+const DROP_IN_MS = 300;
+const STAGGER_MS = 70;
+const FALLBACK_GRACE_MS = 140;
+const FALLBACK_CARD = { width: 120, height: 168 };
 
 /**
  * Tracks cards mid draw-in animation. Cards in `drawingIds` should render with opacity 0
@@ -110,8 +122,17 @@ export function useHandDrawAnimation({ drawAnimation, getSlotElement, getPreview
 
         const slot = getSlotElement(cardId);
         const slotRect = slot?.getBoundingClientRect();
+        const size = slotRect?.width
+          ? { width: slotRect.width, height: slotRect.height }
+          : FALLBACK_CARD;
+        // The resting card is raised and leaned by its fan pose; land the ghost on it.
+        const fanLift = Number(slot?.style.getPropertyValue('--ph-fan-lift')) || 0;
+        const endRotate = parseFloat(slot?.style.getPropertyValue('--ph-fan-rot') ?? '') || 0;
         const to = slotRect
-          ? { x: slotRect.left + slotRect.width / 2, y: slotRect.top + slotRect.height / 2 }
+          ? {
+              x: slotRect.left + slotRect.width / 2,
+              y: slotRect.top + slotRect.height / 2 - fanLift * slotRect.width,
+            }
           : originCenter
             ? { x: originCenter.x, y: originCenter.y + 80 }
             : null;
@@ -121,22 +142,18 @@ export function useHandDrawAnimation({ drawAnimation, getSlotElement, getPreview
           continue;
         }
 
-        const from = originCenter ?? { x: to.x, y: to.y - 120 };
-
         toSchedule.push({
-          flightMs: drawAnimation?.flightMs,
-          dimensions:
-            drawAnimation?.flightMs && origin?.width && slotRect
-              ? {
-                  width: origin.width,
-                  height: origin.height,
-                  endScale: slotRect.width / origin.width,
-                }
-              : undefined,
           cardId,
-          from,
+          from: originCenter ?? { x: to.x, y: to.y + size.height * 0.45 },
           to,
+          size,
+          startScale: origin?.width ? origin.width / size.width : 0.92,
+          endRotate,
+          durationMs: drawAnimation?.flightMs ?? (originCenter ? FLIGHT_MS : DROP_IN_MS),
+          delayMs: toSchedule.length * STAGGER_MS,
+          flip: originCenter !== null,
           previewSrc: getPreviewSrc?.(cardId),
+          backSrc: drawAnimation?.backSrc,
         });
       }
 
@@ -153,9 +170,8 @@ export function useHandDrawAnimation({ drawAnimation, getSlotElement, getPreview
       });
       setFlights((prev) => [...prev, ...toSchedule]);
 
-      const fallbackMs = originCenter ? FLIGHT_FALLBACK_MS : INSTANT_DRAW_MS;
       for (const f of toSchedule) {
-        scheduleFallback(f.cardId, f.flightMs ? f.flightMs + 100 : fallbackMs);
+        scheduleFallback(f.cardId, f.delayMs + f.durationMs + FALLBACK_GRACE_MS);
       }
     };
 
@@ -177,6 +193,7 @@ export function useHandDrawAnimation({ drawAnimation, getSlotElement, getPreview
     drawAnimation?.drawFromRef,
     drawAnimation?.drawFromRect,
     drawAnimation?.flightMs,
+    drawAnimation?.backSrc,
     finishCard,
     getPreviewSrc,
     getSlotElement,

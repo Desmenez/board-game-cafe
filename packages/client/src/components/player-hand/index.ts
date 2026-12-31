@@ -11,6 +11,7 @@ export {
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   type PlayerHandProps,
   type PlayerHandDragMode,
+  type PlayerHandLayout,
   type PlayerHandCardRenderProps,
   type PlayerHandPreviewContent,
   type PlayerHandDrawAnimation,

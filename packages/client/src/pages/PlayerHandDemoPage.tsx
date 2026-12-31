@@ -269,7 +269,7 @@ export function PlayerHandDemoPage() {
         <div>
           <h1 style={{ margin: 0 }}>Player Hand Demo</h1>
           <p style={{ margin: '6px 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Tabletopia-style hand — โหมด play ทดสอบ mobile drag ได้ที่{' '}
+            มือการ์ดแบบ 3D — โหมด play ทดสอบ mobile drag ได้ที่{' '}
             <code style={{ fontSize: '0.85em' }}>/dev/player-hand</code> (dev only)
           </p>
         </div>

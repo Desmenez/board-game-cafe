@@ -27,6 +27,7 @@ export function SplendorBank({ bankGems, bankGold, canPick, onBankGemClick }: Pr
     <div className="splendor-bank" aria-label="ธนาคารโทเคน">
       <PlayerHand
         cards={items}
+        layout="flat"
         getCardId={(item: SplendorBankHandItem) => item.id}
         dragMode={canPick ? 'play' : 'none'}
         dockPeek={false}

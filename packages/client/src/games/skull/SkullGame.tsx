@@ -300,6 +300,7 @@ export function SkullGame({ gameState, myId, sendAction, onLeave, onRestart }: P
         <PlayerHand
           {...handOrder}
           cards={hand}
+          layout="flat"
           getCardId={(c) => c.id}
           dragMode={canPlace ? 'play' : 'none'}
           dockPeek

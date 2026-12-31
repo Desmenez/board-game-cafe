@@ -2,6 +2,12 @@ import type { ReactNode, RefObject } from 'react';
 
 export type PlayerHandDragMode = 'none' | 'reorder' | 'play';
 
+/**
+ * `fan` — cards held in a 3D arc (default). `flat` — a plain row with no tilt or
+ * card surface, for hands that hold tokens, discs or chips rather than cards.
+ */
+export type PlayerHandLayout = 'fan' | 'flat';
+
 export type PlayerHandCardRenderProps<T> = {
   card: T;
   index: number;
@@ -25,6 +31,8 @@ export type PlayerHandDrawAnimation = {
   drawFromRef?: RefObject<HTMLElement | null>;
   drawFromRect?: DOMRect | null;
   flightMs?: number;
+  /** Card back shown while the card flips over in flight; a neutral back is drawn if omitted. */
+  backSrc?: string;
 };
 
 export type PlayerHandProps<T> = {
@@ -36,6 +44,7 @@ export type PlayerHandProps<T> = {
   disabledCardIds?: readonly string[];
   onCardDoubleClick?: (id: string, card: T) => void;
   dragMode?: PlayerHandDragMode;
+  layout?: PlayerHandLayout;
   onReorder?: (orderedIds: string[]) => void;
   displayOrder?: readonly string[];
   /** Prefix for @dnd-kit ids in play mode, e.g. `hand` → `hand-${cardId}` */
