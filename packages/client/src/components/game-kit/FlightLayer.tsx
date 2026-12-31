@@ -43,10 +43,12 @@ function FlightBox({ flight }: { flight: Flight }) {
       if (target?.isConnected) {
         if (flight.reveal) {
           target.animate(
-            [
-              { transform: 'perspective(40rem) rotateY(90deg)' },
-              { transform: 'perspective(40rem) rotateY(0deg)' },
-            ],
+            flight.reveal === 'place'
+              ? [{ transform: 'scale(1.1)' }, { transform: 'scale(1)' }]
+              : [
+                  { transform: 'perspective(40rem) rotateY(90deg)' },
+                  { transform: 'perspective(40rem) rotateY(0deg)' },
+                ],
             { duration: 460, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' },
           );
         } else if (flight.pulse) {

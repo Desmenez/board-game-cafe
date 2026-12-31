@@ -30,10 +30,11 @@ export type FlyOptions = {
   /** Nudge the destination when it lands. Default true. */
   pulse?: boolean;
   /**
-   * The destination is the real thing this flight delivers (a newly dealt card):
-   * keep it hidden until landing, then turn it over.
+   * The destination is the real thing this flight delivers: keep it hidden until
+   * landing. `true` then turns it over (a newly dealt card); `'place'` sets it down
+   * flat (a tile, a rug, a piece that has no back).
    */
-  reveal?: boolean;
+  reveal?: boolean | 'place';
 };
 
 export type Flight = Required<
