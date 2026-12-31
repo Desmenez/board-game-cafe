@@ -6,7 +6,7 @@ import {
   type DvhViewCard,
 } from 'shared';
 import { cn } from '../../../utils/cn';
-import { dvhImgOnError, dvhTokenUrl } from '../art';
+import { dvhDistrictCitizenTokens, dvhImgOnError } from '../art';
 import { DvhCardFace } from './DvhCardFace';
 import { dvhTokenPlaceholderDataUrl } from '../placeholders';
 
@@ -37,6 +37,7 @@ export function DvhDistrictColumn({
 }: Props) {
   const humans = dvhHumansInDistrict(district);
   const vampires = district.vampires;
+  const citizens = dvhDistrictCitizenTokens(index, humans, vampires);
 
   return (
     <div
@@ -59,22 +60,13 @@ export function DvhDistrictColumn({
       />
 
       <div className="flex flex-wrap items-center justify-center gap-0.5" aria-label="ชาวเมือง">
-        {Array.from({ length: humans }, (_, i) => (
+        {citizens.map((c) => (
           <img
-            key={`h-${i}`}
-            src={dvhTokenUrl('human')}
+            key={`${c.kind}-${c.n}`}
+            src={c.src}
             alt=""
-            className="h-4 w-4 rounded-full sm:h-5 sm:w-5"
-            onError={dvhImgOnError(dvhTokenPlaceholderDataUrl('human'))}
-          />
-        ))}
-        {Array.from({ length: vampires }, (_, i) => (
-          <img
-            key={`v-${i}`}
-            src={dvhTokenUrl('vampire')}
-            alt=""
-            className="h-4 w-4 rounded-full sm:h-5 sm:w-5"
-            onError={dvhImgOnError(dvhTokenPlaceholderDataUrl('vampire'))}
+            className="h-5 w-5 rounded-sm object-cover sm:h-6 sm:w-6"
+            onError={dvhImgOnError(dvhTokenPlaceholderDataUrl(c.kind))}
           />
         ))}
       </div>
@@ -88,10 +80,6 @@ export function DvhDistrictColumn({
           aria-label={`การ์ดคุณ เขต ${index + 1}`}
         />
       ) : onSelectOwn ? (
-        /*
-         * Own cards live in PlayerHand during play. Only show a board marker when
-         * the player must pick a district slot (drawn swap / effects).
-         */
         <button
           type="button"
           className={cn(
@@ -108,7 +96,6 @@ export function DvhDistrictColumn({
           {index + 1}
         </button>
       ) : (
-        /* Compact face-down marker — keeps column readable without duplicating the hand */
         <div
           className="dvh-district__own-marker flex h-6 w-full max-w-[var(--dvh-district-card-w)] items-center justify-center rounded border border-dashed border-[var(--border-1)] text-[0.7rem] font-semibold text-[var(--text-muted)]"
           aria-hidden

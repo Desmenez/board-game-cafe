@@ -115,14 +115,19 @@ import {
   BREAK_THE_CODE_REFERENCE_GUIDE_VERSION,
   BREAK_THE_CODE_SCREEN_VERSION,
   BREAK_THE_CODE_TILE_VERSIONS,
-  DRACULA_VS_VAN_HELSING_CLOUD_FOLDER,
   DVH_COLORS,
-  DVH_COVER_VERSION,
   DVH_VALUES,
   dvhCardBackPath,
   dvhCardFacePath,
+  dvhCityBoardPath,
+  dvhColorRankingBoardPath,
+  dvhColorTokenPath,
   dvhCoverPath,
-  dvhTokenPath,
+  dvhHpTokenBackPath,
+  dvhHpTokenPath,
+  dvhHumanTokenPath,
+  dvhVampireTokenPath,
+  type DvhCitizenTokenIndex,
 } from 'shared';
 
 import type { CamelUpColor } from 'shared';
@@ -1997,7 +2002,7 @@ export const imageMap = {
   })(),
 
   /**
-   * Dracula vs Van Helsing — Cloudinary folder ready; versions are 0 until art lands.
+   * Dracula vs Van Helsing — versioned Cloudinary art (game-assets-for-dev.json).
    * Client falls back to CSS/SVG placeholders via onError.
    */
   draculaVsVanHelsing: (() => {
@@ -2005,27 +2010,39 @@ export const imageMap = {
     for (const color of DVH_COLORS) {
       faces[color] = {};
       for (const value of DVH_VALUES) {
-        const path = dvhCardFacePath(color, value);
-        faces[color]![value] = DVH_COVER_VERSION
-          ? cloudinaryImage(path)
-          : cloudinaryImage(`${DRACULA_VS_VAN_HELSING_CLOUD_FOLDER}/cards/${color}-${value}`);
+        faces[color]![value] = cloudinaryImage(dvhCardFacePath(color, value));
       }
     }
     const colorTokens: Record<string, string> = {};
     for (const color of DVH_COLORS) {
-      colorTokens[color] = cloudinaryImage(dvhTokenPath(color));
+      colorTokens[color] = cloudinaryImage(dvhColorTokenPath(color));
+    }
+    const humans: Record<string, Record<number, string>> = {};
+    const vampires: Record<string, Record<number, string>> = {};
+    for (const color of DVH_COLORS) {
+      humans[color] = {};
+      vampires[color] = {};
+      for (const n of [1, 2, 3, 4, 5] as DvhCitizenTokenIndex[]) {
+        humans[color]![n] = cloudinaryImage(dvhHumanTokenPath(color, n));
+        vampires[color]![n] = cloudinaryImage(dvhVampireTokenPath(color, n));
+      }
     }
     return {
       cover: cloudinaryImage(dvhCoverPath()),
       cardBack: cloudinaryImage(dvhCardBackPath()),
       faces,
-      tokens: {
-        human: cloudinaryImage(dvhTokenPath('human')),
-        vampire: cloudinaryImage(dvhTokenPath('vampire')),
-        hp: cloudinaryImage(dvhTokenPath('hp')),
-      },
       colorTokens,
-      board: cloudinaryImage(`${DRACULA_VS_VAN_HELSING_CLOUD_FOLDER}/board`),
+      humans,
+      vampires,
+      tokens: {
+        hp: cloudinaryImage(dvhHpTokenPath()),
+        hpBack: cloudinaryImage(dvhHpTokenBackPath()),
+        /** Generic fallbacks (district UI prefers color+index maps). */
+        human: cloudinaryImage(dvhHumanTokenPath('red', 1)),
+        vampire: cloudinaryImage(dvhVampireTokenPath('red', 1)),
+      },
+      cityBoard: cloudinaryImage(dvhCityBoardPath()),
+      colorRankingBoard: cloudinaryImage(dvhColorRankingBoardPath()),
     };
   })(),
 } as const;

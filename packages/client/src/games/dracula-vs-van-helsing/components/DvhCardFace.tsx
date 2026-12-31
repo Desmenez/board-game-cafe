@@ -55,8 +55,8 @@ export function DvhCardFace({
         draggable={false}
         onError={dvhCardImgOnError(color, value)}
       />
-      {/* Hand slots already show face art with the value — skip the overlay there. */}
-      {revealed && color && value != null && size !== 'fill' ? (
+      {/* Real Cloudinary faces already print the value — overlay only on small pile stubs. */}
+      {revealed && color && value != null && (size === 'sm' || size === 'md') ? (
         <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/45 px-0.5 py-0.5 text-center text-[0.65rem] font-semibold text-white sm:text-xs">
           {value}
         </span>

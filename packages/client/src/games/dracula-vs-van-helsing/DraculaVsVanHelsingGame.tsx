@@ -28,8 +28,9 @@ import {
   dvhCardBackUrl,
   dvhCardFaceUrl,
   dvhCardImgOnError,
+  dvhColorTokenUrl,
+  dvhHpTokenUrl,
   dvhImgOnError,
-  dvhTokenUrl,
   dvhViewCardImage,
 } from './art';
 import { DvhCardFace } from './components/DvhCardFace';
@@ -166,9 +167,9 @@ export function DraculaVsVanHelsingGame({
               {Array.from({ length: Math.min(12, view.draculaHp) }, (_, i) => (
                 <img
                   key={i}
-                  src={dvhTokenUrl('hp')}
+                  src={dvhHpTokenUrl()}
                   alt=""
-                  className="h-3.5 w-3.5"
+                  className="h-4 w-4 rounded-sm object-cover sm:h-4.5 sm:w-4.5"
                   onError={dvhImgOnError(dvhTokenPlaceholderDataUrl('hp'))}
                 />
               ))}
@@ -176,21 +177,46 @@ export function DraculaVsVanHelsingGame({
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
             <span className="text-[var(--text-muted)]">อันดับสี</span>
-            {view.colorRanking.map((color, i) => (
-              <span
-                key={color}
-                className={cn(
-                  'inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[0.65rem] font-bold text-white',
-                  i === 0 && 'ring-2 ring-[var(--color-pear)]',
-                )}
-                style={{ background: DVH_COLOR_HEX[color] }}
-                title={
-                  i === 0 ? `ทรัมป์ · ${DVH_COLOR_LABEL_TH[color]}` : DVH_COLOR_LABEL_TH[color]
-                }
-              >
-                {i === 0 ? 'T' : i}
-              </span>
-            ))}
+            {view.colorRanking.map((color, i) => {
+              const tokenSrc = dvhColorTokenUrl(color);
+              return (
+                <span
+                  key={color}
+                  className={cn(
+                    'relative inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full sm:h-9 sm:w-9',
+                    i === 0 &&
+                      'ring-2 ring-[var(--color-pear)] ring-offset-1 ring-offset-[var(--bg-page)]',
+                  )}
+                  title={
+                    i === 0 ? `ทรัมป์ · ${DVH_COLOR_LABEL_TH[color]}` : DVH_COLOR_LABEL_TH[color]
+                  }
+                >
+                  {tokenSrc ? (
+                    <img
+                      src={tokenSrc}
+                      alt=""
+                      className="h-full w-full object-cover"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        img.style.display = 'none';
+                        const parent = img.parentElement;
+                        if (parent) parent.style.background = DVH_COLOR_HEX[color];
+                      }}
+                    />
+                  ) : (
+                    <span
+                      className="flex h-full w-full items-center justify-center text-[0.65rem] font-bold text-white"
+                      style={{ background: DVH_COLOR_HEX[color] }}
+                    >
+                      {i === 0 ? 'T' : i}
+                    </span>
+                  )}
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/50 text-center text-[0.55rem] font-bold leading-tight text-white">
+                    {i === 0 ? 'T' : i}
+                  </span>
+                </span>
+              );
+            })}
           </div>
         </div>
 
@@ -254,13 +280,21 @@ export function DraculaVsVanHelsingGame({
         <div className="dvh-piles flex flex-wrap items-stretch gap-2">
           <div className="flex min-w-[4.5rem] flex-col items-center gap-1 rounded-lg border border-[var(--border-1)] bg-[var(--bg-secondary)] p-2">
             <span className="text-[0.65rem] text-[var(--text-muted)]">กองจั่ว</span>
-            <div className="relative">
-              <div className="h-[4.25rem] w-[3rem] rounded-md border border-[var(--border-1)] bg-[#1e1520] sm:h-[4.75rem] sm:w-[3.35rem]" />
+            <div className="relative h-[4.25rem] w-[3rem] sm:h-[4.75rem] sm:w-[3.35rem]">
               {view.revealedDeckTopCard ? (
-                <div className="absolute inset-0">
-                  <DvhCardFace card={view.revealedDeckTopCard} size="sm" />
-                </div>
-              ) : null}
+                <DvhCardFace
+                  card={view.revealedDeckTopCard}
+                  size="sm"
+                  className="!h-full !w-full"
+                />
+              ) : (
+                <img
+                  src={dvhCardBackUrl()}
+                  alt=""
+                  className="h-full w-full rounded-md object-cover"
+                  onError={dvhCardImgOnError()}
+                />
+              )}
             </div>
             <span className="text-xs tabular-nums">{view.deckCount}</span>
           </div>

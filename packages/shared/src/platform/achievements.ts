@@ -930,6 +930,14 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798423532/break-the-code-chip.webp',
     plate2: 'v1798423536/break-the-code-plate-2.mp4',
   }),
+  // Media Library folder: board-game-cafe-achievements/dracula-vs-van-helsing/
+  // Public ids are top-level `dracula-vs-van-helsing-*` (plate-2 is an mp4).
+  ...gameCosmeticTrack('dracula-vs-van-helsing', 'Dracula vs Van Helsing', 'นักล่าแดร็กคิวลา', {
+    icon: 'v1798709505/dracula-vs-van-helsing-icon.png',
+    plate1: 'v1798709544/dracula-vs-van-helsing-plate-1.webp',
+    chip: 'v1798709506/dracula-vs-van-helsing-chip.webp',
+    plate2: 'v1798709508/dracula-vs-van-helsing-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [
