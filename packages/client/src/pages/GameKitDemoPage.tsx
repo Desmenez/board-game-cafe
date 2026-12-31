@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BookOpen, LogOut, Minus, Plus } from 'lucide-react';
+import { BookOpen, Minus, Plus } from 'lucide-react';
 import {
   ActionBar,
   CountdownChip,
@@ -25,7 +25,14 @@ const MY_ID = 'p1';
 
 const SEATS: RosterSeat[] = [
   { id: 'p1', name: 'มายด์', active: true, status: 'กำลังเล่น · 2 ใบ', trailing: 2 },
-  { id: 'p2', name: 'ต้นกล้า', status: 'รอ · 1 ใบ', trailing: 1 },
+  {
+    id: 'p2',
+    name: 'ต้นกล้า',
+    status: 'รอ · 1 ใบ',
+    trailing: 1,
+    equippedNameplateId: 'gold',
+    equippedChipId: 'chip-gold',
+  },
   { id: 'p3', name: 'ภูมิ', status: 'รอ · 1 ใบ', trailing: 4 },
   { id: 'p4', name: 'ฝ้าย', muted: true, mutedLabel: 'ออกจากรอบนี้', trailing: 0 },
 ];
@@ -81,16 +88,12 @@ function TableView({ cards }: { cards: boolean }) {
             </TurnBanner>
           }
           actions={
-            <>
-              <Button variant="secondary" size="sm" aria-label="กติกา">
-                <BookOpen size={16} aria-hidden />
-              </Button>
-              <Button variant="danger" size="sm" onClick={() => setConfirm(true)}>
-                <LogOut size={16} aria-hidden />
-                ออก
-              </Button>
-            </>
+            <Button variant="secondary" size="sm" aria-label="กติกา">
+              <BookOpen size={16} aria-hidden />
+            </Button>
           }
+          onRestart={() => {}}
+          onLeave={() => setConfirm(true)}
         />
       }
       seats={<SeatList seats={SEATS} myId={MY_ID} />}
@@ -264,6 +267,23 @@ function Gallery() {
               เล่นการ์ด
             </Button>
           </ActionBar>
+          <ActionBar
+            inline
+            steady
+            tray={
+              <>
+                <span>จะหยิบ</span>
+                <Piece size="2rem" label="ชิ้นที่เลือก 1" />
+                <Piece size="2rem" shape="block" label="ชิ้นที่เลือก 2" />
+              </>
+            }
+          >
+            <Button variant="secondary" size="lg">
+              ล้าง
+            </Button>
+            <Button size="lg">ยืนยัน 2 ชิ้น</Button>
+          </ActionBar>
+          <ActionBar inline steady hint="รอผู้เล่นอื่น — แถบนี้สูงเท่าเดิมแม้ไม่มีปุ่ม" />
         </Specimen>
 
         <Specimen
@@ -282,10 +302,25 @@ function Gallery() {
         <Specimen name="Standings" use="อันดับตอนจบรอบและจบเกม">
           <Standings
             rows={[
-              { id: 'p3', name: 'ภูมิ', value: 4, detail: 'ชนะ 2 รอบติด' },
-              { id: 'p1', name: 'มายด์', value: 2, isMe: true },
-              { id: 'p2', name: 'ต้นกล้า', value: 1, rank: 3 },
-              { id: 'p4', name: 'ฝ้าย', value: 1, rank: 3 },
+              { id: 'p3', playerId: 'p3', name: 'ภูมิ', value: 4, detail: 'ชนะ 2 รอบติด' },
+              { id: 'p1', playerId: 'p1', name: 'มายด์', value: 2, isMe: true },
+              {
+                id: 'p2',
+                playerId: 'p2',
+                name: 'ต้นกล้า',
+                value: 1,
+                rank: 3,
+                equippedNameplateId: 'gold',
+                equippedChipId: 'chip-gold',
+              },
+              { id: 'p4', playerId: 'p4', name: 'ฝ้าย', value: 1, rank: 3 },
+            ]}
+          />
+          <Standings
+            ariaLabel="อันดับทีม"
+            rows={[
+              { id: 'red', name: 'ทีมแดง', value: 9 },
+              { id: 'blue', name: 'ทีมน้ำเงิน', value: 7 },
             ]}
           />
         </Specimen>

@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { PanelRightOpen } from 'lucide-react';
 import { Button } from '../ui';
 import { cn } from '../../utils/cn';
+import { FlightLayer } from './FlightLayer';
 import { Sheet } from './Sheet';
 import './game-kit.css';
 
@@ -31,6 +32,11 @@ export type GameTableProps = {
   sideLabel?: string;
   /** `ActionBar`. Sits directly under the table, within thumb reach on phone. */
   actions?: ReactNode;
+  /**
+   * A `Notice` for a rejected move. Floats over the bottom edge of the table,
+   * just above the actions, so showing it never moves the layout.
+   */
+  notice?: ReactNode;
   /** Optional: a hand, a piece tray, or nothing. Not every game has cards. */
   dock?: ReactNode;
   className?: string;
@@ -48,6 +54,7 @@ export function GameTable({
   side,
   sideLabel = 'บันทึก',
   actions,
+  notice,
   dock,
   className,
 }: GameTableProps) {
@@ -66,8 +73,9 @@ export function GameTable({
       {hasSeats ? <aside className="gk-table__seats">{seats}</aside> : null}
       <main className="gk-table__main">
         <div className="gk-table__surface">{children}</div>
-        {actions != null || (hasSide && !desktop) ? (
+        {actions != null || notice != null || (hasSide && !desktop) ? (
           <div className="gk-table__actions">
+            {notice != null ? <div className="gk-table__notice">{notice}</div> : null}
             {hasSide ? (
               <Button
                 className="gk-table__side-toggle"
@@ -96,6 +104,7 @@ export function GameTable({
           {side}
         </Sheet>
       ) : null}
+      <FlightLayer />
     </div>
   );
 }
