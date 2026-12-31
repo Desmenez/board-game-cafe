@@ -3,11 +3,12 @@
  * nav: route-local back · footer: none
  * pre-emit critique: P4 H5 E4 S4 R5 V4
  */
+import { SiteNav } from '../components/site';
 import { useEffect, useMemo, useRef } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { GameMeta } from 'shared';
-import { ArrowLeft, CalendarClock, History, Swords, Trophy } from 'lucide-react';
+import { CalendarClock, History, Swords, Trophy } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import {
   fetchMyMatchHistoryPage,
@@ -205,16 +206,9 @@ export function HistoryPage() {
   if (!user) return <Navigate to="/" replace />;
 
   return (
-    <div className="page app-night-page">
-      <div className="mx-auto w-full max-w-shell px-4 pt-10 pb-24 sm:px-6 lg:px-16 lg:pt-16">
-        <Link
-          to="/"
-          className="mb-6 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-ink-2 no-underline hover:text-ink"
-        >
-          <ArrowLeft size={20} aria-hidden />
-          กลับหน้าแรก
-        </Link>
-
+    <div className="page app-night-page stream-page">
+      <SiteNav />
+      <div className="mx-auto w-full max-w-shell px-4 pt-6 pb-24 sm:px-6 lg:px-16">
         <header className="mb-8">
           <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
             บัญชีของคุณ

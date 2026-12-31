@@ -9,7 +9,7 @@ Every in-game view **must** wrap content in `<GameShell>`.
 - Applies `page app-night-page game-shell` + inner content column — same as Codenames (`cn-page`), Flip7, etc.
 - Optional `className` for game-specific spacing only (e.g. `ctc-page`).
 - **Do not** set `min-height: 100dvh`, full-viewport padding, or `background: linear-gradient(...)` on the game root.
-- Page chrome is **Midnight**. Tokens live in `tokens.css` (`--color-paper`, `--color-ink`, `--color-pear`, …). The older role names (`--accent`, `--bg-card`, `--text-primary`, `--bg-elevated`, …) are aliases declared at `:root` in `index.css` and resolve to the same tokens everywhere, including portaled dialogs. **New code uses the Tailwind names (`bg-paper-2`, `text-ink`, `border-rule`) or `--color-*`; do not add new role names or raw colour values.**
+- Page chrome follows the **Charcoal** system in `design.md`. Tokens live in `tokens.css` (`--color-paper`, `--color-ink`, `--color-pear`, …). The older role names (`--accent`, `--bg-card`, `--text-primary`, `--bg-elevated`, …) are aliases declared at `:root` in `index.css` and resolve to the same tokens everywhere, including portaled dialogs. **New code uses the Tailwind names (`bg-paper-2`, `text-ink`, `border-rule`) or `--color-*`; do not add new role names or raw colour values.** Icons come from `<Icon name="…" />` in `components/ui` (see `design.md` § Icons).
 - Dev labs (`/dev/*`) must also use `app-night-page` (see [board-layout-lab.md](board-layout-lab.md)).
 
 ## Header
@@ -92,7 +92,7 @@ import { PlayerIdentity } from '../../components/player-avatar';
 
 **Do not** invent a compact `Dialog` with a tiny side card, a bare `fixed inset-0` box, or title-only modals for card actions. Reference implementations: `love-letter/components/LoveLetterTargetModal.tsx`, `salem-1692/components/Salem1692StocksSkipModal.tsx`, `spicy/components/SpicyDeclareModal.tsx`.
 
-**Dialog chrome:** `Dialog` portals to `document.body`. Colours are themed at `:root`, so portaled content is always Midnight. Keep **`room-night-dialog`** on the panel and **`room-night-dialog-overlay`** on the overlay for the shared panel border, radius and surface (`GameCardActionModal` and `GameOverModal` already do).
+**Dialog chrome:** `Dialog` portals to `document.body`. Colours are themed at `:root`, so portaled content is always themed. Keep **`room-night-dialog`** on the panel and **`room-night-dialog-overlay`** on the overlay for the shared panel border, radius and surface (`GameCardActionModal` and `GameOverModal` already do).
 
 **Layers:** use the named `--z-*` scale in `tokens.css` (`--z-dock`, `--z-dialog`, `--z-toast`, …) for anything that must sit above the game. Game CSS stays below `--z-dock`.
 

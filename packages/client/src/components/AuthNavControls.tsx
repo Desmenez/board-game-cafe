@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { History, LogIn, LogOut } from 'lucide-react';
 import { normalizePlayerAvatar, normalizePlayerAvatarDisplay } from 'shared';
-import { Button } from '../components/ui';
+import { Button, Icon } from '../components/ui';
 import { PlayerAvatar } from './player-avatar';
 import { useAuth } from '../auth/useAuth';
 import { listMyFriendships } from '../auth/friendsApi';
@@ -61,7 +60,7 @@ export function AuthNavControls({ className }: Props) {
           });
         }}
       >
-        <LogIn size={17} className="hidden md:inline" aria-hidden />
+        <Icon name="logIn" size={17} className="hidden md:inline-flex" />
         <span className="hidden md:inline">เข้าสู่ระบบด้วย</span>
         <img src="/google-icon.svg" alt="" width={17} height={17} aria-hidden />
       </Button>
@@ -81,7 +80,7 @@ export function AuthNavControls({ className }: Props) {
           Tailwind utilities — so hide via a wrapper instead of on the link itself. */}
       <span className="hidden sm:contents">
         <Link to="/history" className="home-nav-link" aria-label="ประวัติการเล่น">
-          <History size={17} aria-hidden />
+          <Icon name="history" size={17} />
           ประวัติ
         </Link>
       </span>
@@ -122,7 +121,7 @@ export function AuthNavControls({ className }: Props) {
         }}
         aria-label="ออกจากระบบ"
       >
-        <LogOut size={17} aria-hidden />
+        <Icon name="logOut" size={17} />
       </Button>
     </div>
   );

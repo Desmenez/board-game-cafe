@@ -22,3 +22,4 @@ export {
   type HoverCardSide,
   type HoverCardAlign,
 } from './HoverCard';
+export { Icon, type IconName, type IconProps } from './Icon';

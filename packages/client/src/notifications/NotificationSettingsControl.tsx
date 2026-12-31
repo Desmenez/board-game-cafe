@@ -1,5 +1,4 @@
-import { Bell, BellOff, Volume2, VolumeX } from 'lucide-react';
-import { Button } from '../components/ui';
+import { Button, Icon } from '../components/ui';
 import { useNotificationSettings } from './useNotificationSettings';
 import './notification-ui.css';
 
@@ -27,7 +26,7 @@ export function NotificationSettingsControl({ className, compact = false }: Prop
           aria-label={settings.enabled ? 'ปิดการแจ้งเตือน' : 'เปิดการแจ้งเตือน'}
           onClick={() => setEnabled(!settings.enabled)}
         >
-          {settings.enabled ? <Bell size={18} aria-hidden /> : <BellOff size={18} aria-hidden />}
+          <Icon name={settings.enabled ? 'bell' : 'bellOff'} size={18} />
         </Button>
         <Button
           type="button"
@@ -39,9 +38,9 @@ export function NotificationSettingsControl({ className, compact = false }: Prop
           onClick={() => setSoundEnabled(!settings.soundEnabled)}
         >
           {settings.soundEnabled ? (
-            <Volume2 size={18} aria-hidden />
+            <Icon name="volume" size={18} />
           ) : (
-            <VolumeX size={18} aria-hidden />
+            <Icon name="volumeOff" size={18} />
           )}
         </Button>
       </div>

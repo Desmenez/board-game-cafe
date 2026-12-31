@@ -1,38 +1,47 @@
-/* Hallmark · shared tokens · theme: Midnight */
+/* Hallmark · shared tokens · theme: Charcoal (studied-DNA: streaming billboard + rows, user reference 2026-12-31) */
 :root {
-  --color-paper: oklch(13% 0.018 255);
-  --color-paper-2: oklch(18% 0.022 255);
-  --color-paper-3: oklch(23% 0.027 250);
-  --color-paper-4: oklch(28% 0.03 248);
-  --color-ink: oklch(94% 0.014 78);
-  --color-ink-2: oklch(76% 0.018 72);
+  color-scheme: dark;
+  --color-paper: oklch(14.5% 0.006 70);
+  --color-paper-2: oklch(19% 0.008 70);
+  --color-paper-3: oklch(24% 0.01 70);
+  --color-paper-4: oklch(30% 0.012 70);
+  --color-ink: oklch(96% 0.01 85);
+  --color-ink-2: oklch(76% 0.012 80);
   --color-muted: var(--color-ink-2);
   --color-neutral: var(--color-paper-4);
-  --color-rule: oklch(34% 0.026 250);
-  --color-rule-2: oklch(46% 0.03 248);
-  --color-pear: oklch(79% 0.14 78);
-  --color-pear-deep: oklch(61% 0.13 68);
-  --color-cyan: oklch(28% 0.03 248);
-  --color-coral: oklch(79% 0.14 78);
-  --color-lavender: oklch(23% 0.027 250);
-  --color-focus: oklch(86% 0.15 82);
-  --color-focus-inverse: oklch(18% 0.028 255);
-  --color-accent-ink: oklch(15% 0.018 255);
-  --color-error: oklch(68% 0.18 28);
-  --color-success: oklch(72% 0.12 145);
-  --color-paper-overlay: oklch(16% 0.02 255 / 0.96);
-  --color-shadow: oklch(7% 0.018 255 / 0.54);
-  --color-shadow-soft: oklch(7% 0.018 255 / 0.28);
-  --color-bloom: oklch(73% 0.13 75 / 0.14);
-  --color-bloom-clear: oklch(73% 0.13 75 / 0);
-  --color-table: oklch(24% 0.035 248);
-  --color-table-deep: oklch(17% 0.026 252);
-  --color-card-back: oklch(54% 0.08 45);
-  --color-die: oklch(90% 0.02 82);
+  --color-rule: oklch(32% 0.012 70);
+  --color-rule-2: oklch(45% 0.014 70);
+  /* The one accent. The name "pear" is kept so existing code keeps working. */
+  --color-pear: oklch(86% 0.16 95);
+  --color-pear-deep: oklch(70% 0.15 90);
+  --color-cyan: var(--color-paper-4);
+  --color-coral: var(--color-pear);
+  --color-lavender: var(--color-paper-3);
+  --color-focus: oklch(90% 0.16 98);
+  --color-focus-inverse: oklch(19% 0.008 70);
+  --color-accent-ink: oklch(20% 0.03 110);
+  /* Primary action fill: the light ink, so the accent stays rare (turn, room code, badges). */
+  --color-action: var(--color-ink);
+  --color-action-hover: oklch(86% 0.012 85);
+  --color-action-ink: var(--color-paper);
+  --color-error: oklch(70% 0.18 25);
+  --color-success: oklch(78% 0.15 150);
+  --color-paper-overlay: oklch(17% 0.007 70 / 0.96);
+  --color-scrim: oklch(14.5% 0.006 70 / 0.82);
+  --color-scrim-clear: oklch(14.5% 0.006 70 / 0);
+  --color-veil: oklch(80% 0.01 85 / 0.24);
+  --color-shadow: oklch(5% 0.005 70 / 0.62);
+  --color-shadow-soft: oklch(5% 0.005 70 / 0.34);
+  --color-bloom: oklch(86% 0.16 95 / 0.04);
+  --color-bloom-clear: oklch(86% 0.16 95 / 0);
+  --color-table: oklch(22% 0.012 70);
+  --color-table-deep: oklch(16% 0.008 70);
+  --color-card-back: oklch(58% 0.1 85);
+  --color-die: oklch(92% 0.015 85);
 
-  --font-display: 'Bricolage Grotesque', 'Noto Sans Thai', sans-serif;
-  --font-body: 'Geist', 'Noto Sans Thai', sans-serif;
-  --font-label: 'JetBrains Mono', 'Noto Sans Thai', monospace;
+  --font-display: 'Anuphan', 'Noto Sans Thai', sans-serif;
+  --font-body: 'Anuphan', 'Noto Sans Thai', sans-serif;
+  --font-label: 'Space Mono', 'Anuphan', monospace;
   --font-outlier: var(--font-label);
 
   --space-3xs: 0.125rem;
@@ -54,7 +63,7 @@
   --text-lg: 1.5625rem;
   --text-xl: 1.953rem;
   --text-2xl: 2.441rem;
-  --text-display: clamp(2.75rem, 7vw + 0.5rem, 5.25rem);
+  --text-display: clamp(2.75rem, 6vw + 0.5rem, 6rem);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
@@ -63,8 +72,9 @@
   --dur-short: 220ms;
   --dur-long: 420ms;
 
-  --radius-input: 0.75rem;
-  --radius-card: 1rem;
+  --radius-input: 0.5rem;
+  --radius-card: 0.625rem;
+  --radius-button: 0.5rem;
   --radius-pill: 999px;
   --rule-medium: 2px;
   --rule-hairline: 1px;

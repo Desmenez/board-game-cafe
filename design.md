@@ -1,154 +1,211 @@
-# Board Game Cafe — Midnight Design System
+# Board Game Cafe — Charcoal Design System
 
-Hallmark app system for the public landing page, game catalog, administration surface, and shared room shell.
+Design system for the public pages (home, catalogue, lobby, profile, history), the shared room
+shell and the in-game kit. Adopted 2026-12-31; it replaces the earlier Midnight (navy + amber) identity.
 
 ## Direction
 
-- **Genre:** Atmospheric
-- **Theme:** Midnight
-- **Anchor:** Amber table light on cool navy surfaces
-- **Audience:** Friends opening and joining lightweight multiplayer board-game sessions
-- **Tone:** Warm, social, legible, and slightly theatrical without looking like a casino or a generic gaming dashboard
+- **Reference:** a streaming-service browse page — full-bleed billboard, shelves of covers. Structure only; logo, colour and type are our own.
+- **Theme:** Charcoal — a warm, near-neutral dark, so game cover art is the most colourful thing on screen.
+- **Accent:** one brass yellow, used rarely: the brand mark, room codes, "your turn", badges, focus.
+- **Audience:** friends opening and joining lightweight multiplayer board-game sessions, mostly in Thai, often on a phone.
 
-The interface should feel like a well-lit board-game table in a dark room. Function carries the visual interest: game covers, room codes, player seats, and live status are the enrichment. Avoid glass panels, purple gradients, decorative glow on text, and unrelated illustration.
+Game art carries the visual interest. Avoid glass panels, gradients on text or buttons, decorative
+glow, and illustration unrelated to a game.
 
 ## Structure
 
-The app uses a **Workbench** family:
+- `/` — **billboard + shelves**. `SiteNav` floats over a featured game's cover; the billboard holds the
+  game name, description, "สร้างห้อง", "ดูอันดับ" and the join-by-code form. Below it, `BrowseRow`
+  shelves scroll sideways: saved rooms, most played, two-player, six-plus, all games. Shelves are
+  derived from catalogue data (`minPlayers`, `maxPlayers`, `playCount`); there are no invented categories.
+- `/games` — the same `GameTile` in a wrapping grid, with search.
+- `/room/:code` — split lobby over the game's cover: players and invitation on the main rail, options and actions on the side rail.
+- `/profile`, `/history` — `SiteNav` bar on top, existing split layouts below.
+- `/admin` — tabular spec sheet.
+- Active games use the shared gameplay shell and the game kit. A game owns artwork, board geometry,
+  secrecy rules and rule-specific motion — not page chrome, phase hierarchy, player selection, waiting,
+  history or game-over patterns. Not every game has cards: hand, card and piece components are opt-in.
 
-- `/` is the invitation and game-selection workbench.
-- `/games` is the grid-led catalogue variant.
-- `/admin` is the tabular spec-sheet variant.
-- `/room/:code` is the split lobby variant: players and invitation tools on the main rail, game options and actions on the side rail.
-- `/profile` is the split identity variant: name/avatar on the main rail, friend code + add-friend + lists on the side rail. Utility action links to `/history`. `/friends` redirects to `/profile#friends`.
-- Active games use the shared Midnight gameplay shell and interaction modules. A game may own artwork, board geometry, secrecy rules, and rule-specific motion, but not duplicate page chrome, phase hierarchy, player selection, waiting, history, or game-over patterns.
-
-All production pages use a maximum shell of `76rem`, fluid inline gutters, and a mobile-first single-column base. Desktop structure begins at `60rem`; compact two-column changes may begin at `40rem`.
+Site pages are full-width with a fluid gutter (`--site-gutter`). Desktop structure begins at `60rem`;
+compact two-column changes may begin at `40rem`.
 
 ## Implementation ownership
 
-- Edit page layout, spacing, responsive breakpoints, typography, and local states directly in each page's Tailwind `className`.
-- `packages/client/tailwind.config.cjs` maps readable utilities such as `bg-paper-2`, `text-ink-2`, `border-rule`, `font-display`, `rounded-card`, and `max-w-shell` to the shared tokens.
-- Keep `tokens.css` as the palette/type/spacing source of truth.
-- Keep `home-night.css` for the landing-page tabletop illustration, shared component skins, portal dialogs, status/toast chrome, and keyframes. Do not move complex pseudo-elements or portal-owned selectors into long arbitrary utility strings.
-- Shared gameplay modules live under `components/game-shell`, `components/player-choice`, `components/player-roster`, and `components/secret-identity`. Games pass rule-owned copy and state into these components rather than cloning their layout.
-- Player identity lives under `components/player-avatar`. Games identify a seat by `playerId`; the global room provider resolves the player's avatar recipe so game state does not duplicate profile data.
-- Game CSS is reserved for board geometry, artwork crops, card flips, and other mechanics that cannot be expressed clearly as a reusable component or short Tailwind class list.
+- `tokens.css` is the single source for colour, type, spacing, radius, motion and layer values.
+- `packages/client/src/components/site/` — `SiteNav`, `BrandMark`, `BrowseRow`, `GameTile` and `site.css`
+  (navigation, billboard, shelves, tiles). Site pages compose these.
+- `packages/client/src/components/ui/Icon.tsx` — the only place icons come from (see Icons).
+- `packages/client/tailwind.config.cjs` maps utilities such as `bg-paper-2`, `text-ink-2`, `border-rule`,
+  `font-display`, `rounded-card` to the tokens. Use them for page-local layout and states.
+- `home-night.css` still holds shared component skins (buttons, inputs, dialogs, lobby, toasts). Its
+  home-page sections for the old layout are unused and can be deleted.
+- Shared gameplay modules live under `components/game-kit`, `components/game-shell`,
+  `components/player-choice`, `components/player-roster` and `components/secret-identity`.
+- Game CSS is for board geometry, artwork crops, card flips and other mechanics only.
 
 ## Theme
 
-`tokens.css` is the source of truth. Use role tokens in page CSS; do not add raw color values to route styles.
+Use role tokens; do not add raw colour values to components or route styles.
 
-Older role names used across game CSS (`--accent`, `--bg-card`, `--text-primary`, `--border-subtle`, `--bg-elevated`, …) are aliases of these tokens, declared once at `:root` in `packages/client/src/index.css`. They exist so existing game CSS keeps working; new code uses the tokens below or their Tailwind names. Stacking uses the named `--z-*` scale in `tokens.css`.
+Older role names used across game CSS (`--accent`, `--bg-card`, `--text-primary`, `--border-subtle`,
+`--bg-elevated`, …) are aliases of these tokens, declared once at `:root` in
+`packages/client/src/index.css`, so a token change re-themes every game. New code uses the tokens
+below or their Tailwind names.
 
-- `paper` is the deepest page background.
-- `paper-2` is the primary working surface.
-- `paper-3` is a raised or interactive surface.
-- `paper-4` is hover/selected emphasis.
-- `ink` is primary warm text; `ink-2` is secondary text.
-- `rule` and `rule-2` are structural borders.
-- `pear` is the sole primary accent and CTA fill.
+- `paper` is the page background; `paper-2` the working surface; `paper-3` raised or interactive; `paper-4` hover/selected.
+- `ink` is primary text; `ink-2` secondary text.
+- `rule` and `rule-2` are structural borders. Prefer surface steps over borders for grouping.
+- `action` / `action-ink` fill the primary button (light ink on dark). This keeps the accent rare.
+- `pear` is the accent (the token keeps its old name so existing code works); `accent-ink` is text on it.
+- `scrim`, `scrim-clear` and `veil` are for text over cover art.
 - `error` and `success` are semantic only.
 
 ## Typography
 
-- **Display:** Bricolage Grotesque 700–800, with Noto Sans Thai fallback.
-- **Body:** Geist 350–700, with Noto Sans Thai fallback.
-- **Codes and labels:** JetBrains Mono 500–700, with Noto Sans Thai fallback.
-- Page titles use tight tracking and sentence case. Labels stay short and are not forced to uppercase in Thai.
-- Room codes and operational counts use tabular numerals.
+- **Display and body:** Anuphan 400–700. One family with native Thai and Latin glyphs, so Thai
+  headings no longer fall back to a second font.
+- **Codes, counts, labels:** Space Mono 400/700 (falls back to Anuphan for Thai).
+- Titles use tight tracking and sentence case; headings are never italic. Thai labels are not
+  letter-spaced or forced to uppercase.
+- Room codes and operational counts use the mono face.
+
+## Icons
+
+All icons come from `<Icon name="…" />` (`components/ui/Icon.tsx`). Call sites do not import an icon
+library directly.
+
+- **Animated** (`react-useanimations`, MIT, no dependencies) where that set has a real match:
+  navigation arrows, copy, loading, sign in/out, trash, menu, edit, users, star, heart.
+- **Static** (`lucide-react`) for everything it does not cover — mostly game-themed glyphs (trophy,
+  crown, dice, gamepad, door) — and for search, bell and volume.
+- Both sets share the Feather stroke style. With `prefers-reduced-motion`, every icon renders static.
+- Coverage when adopted: of 78 lucide icons in use, 47 have a direct animated match, 8 an approximate
+  one, 23 none. Game code still imports `lucide-react` directly; move a call site to `Icon` when it is touched.
 
 ## Components
 
-### Navigation and page heading
+### Navigation
 
-Back links are quiet text links with an arrow. Each app page starts with a compact mono eyebrow, a direct title, and one sentence of supporting copy. Utility actions align to the title at wider widths.
+`SiteNav` — brand mark, two or three text links, actions on the right. `overlay` floats on the
+billboard; `bar` sits in flow. On phones the wordmark text and the "home" link drop; the mark links home.
 
 ### Buttons
 
-- Primary: amber fill, midnight text, pill radius.
-- Secondary: `paper-3`, subtle rule, warm text.
+- Primary: light `action` fill, dark text, `radius-button` (8px). One per group.
+- Secondary: `paper-3`, hairline rule. Over cover art use `btn-veil` (translucent).
+- Accent (`btn-accent`): brass fill — only for joining a room by code and "your turn" actions.
 - Danger: dark surface, error border and text.
-- Minimum target height is `2.75rem`, or `3rem` on coarse pointers.
-- Hover moves up by `1px`; active moves down by `1px`. Disabled controls never move.
+- Minimum target height `2.75rem`. Hover moves up `1px`; active down `1px`. Disabled never moves.
 
 ### Fields
 
-Inputs use `paper-3`, a structural border, and `radius-input`. Focus uses a visible `2px` amber outline with offset. Placeholder and hint text use `ink-2`.
+Inputs use `paper-3`, a structural border and `radius-input`. Focus is a visible `2px` outline with
+offset, never animated in. Placeholder and hint text use `ink-2`.
+
+### Covers, tiles and shelves
+
+`GameTile` is a 3:4 cover with the name and player count beneath. Hover or focus reveals "สร้างห้อง";
+on touch the whole cover is the button. `BrowseRow` scrolls natively with snap; arrow buttons appear
+only for fine pointers. Tiles never scale on hover.
 
 ### Cards and panels
 
-Cards are opaque, not blurred. Use one large surface per functional group rather than wrapping every sentence. Game cards are image-led with a numbered catalogue label. Room/player panels use borders and spacing rather than shadow stacking.
+Opaque, not blurred. One surface per functional group; do not nest cards. Group with surface steps
+and spacing rather than stacked shadows.
 
 ### Dialogs
 
-Dialogs use an opaque `paper-2` surface over a dark overlay. Destructive actions retain explicit confirmation. Shared room dialogs follow Midnight; game-owned dialogs remain game-owned.
+Opaque `paper-2` surface over a dark overlay. Destructive actions keep explicit confirmation.
 
 ### Gameplay
 
-- `GameShell` and `GamePlayHeader` own the responsive in-game frame.
-- `GamePhasePanel` owns phase title, explanation, metadata, actions, and semantic success/danger treatment.
-- `GameProgressTrack` owns ordered round or quest progress.
-- `PlayerChoiceGrid` owns controlled, keyboard-operable player selection; each game retains validation and eligibility rules.
-- `PlayerRosterStrip` owns compact player status presentation.
-- `GameWaitingState`, `GameDecisionActions`, and `GameHistoryDisclosure` own their corresponding repeated interaction states.
-- `SecretIdentityReveal` owns private role presentation without interpreting or deriving secret information.
-- `GameOverModal` owns the terminal overlay and session actions.
+- Kit (`components/game-kit`): `GameTable`, `GameTopBar`, `TurnBanner`, `CountdownChip`, `ActionBar`,
+  `SeatList`, `EventFeed`, `Standings`, `Notice`, `Sheet`, `GameDialog`, `GameCard`, `Piece`. Demo at `/dev/kit`.
+- `GameShell` and `GamePlayHeader` own the responsive in-game frame today; games move to the kit as they are touched.
+- `PlayerChoiceGrid`, `PlayerRosterStrip`, `GameWaitingState`, `GameDecisionActions`,
+  `GameHistoryDisclosure`, `SecretIdentityReveal` and `GameOverModal` keep their roles.
 
 ### Player identity and avatar
 
-- A player profile consists of a validated display name and a versioned avatar recipe.
-- The recipe stores a Micah DiceBear feature set (seed, named background, flip, and per-part variants/colors). Mouth is locked to a big smile (`laughing`). Generated SVG or data URI output is never sent over the socket or stored in room state.
-- `PlayerAvatar` is the image primitive and `PlayerIdentity` is the shared avatar-plus-name row for game-owned results and reveals. Both render from `@dicebear/core` behind a cached adapter and fall back deterministically for legacy or incomplete data.
-- `AvatarEditor` owns the shared preview, Micah part pickers (hair, eyes, clothes, accessories, colors), named backgrounds, mirror control, reroll, disabled state, and inline error treatment.
-- Profile choices are persisted globally for the next table and per room for reconnect. The server validates the allowlists and permits profile edits only while the room is waiting.
-- `PlayerRosterStrip` and `PlayerChoiceGrid` include `PlayerAvatar` by default; Avalon and future games inherit the same identity pattern without game-specific avatar markup.
-- Avatar artwork may use its own named DiceBear image palette. All surrounding UI surfaces, borders, text, focus, and semantic states continue to use Midnight tokens and Tailwind utilities.
+- A player profile consists of a validated display name and a versioned avatar recipe (DiceBear Micah).
+  Generated SVG is never sent over the socket or stored in room state.
+- `PlayerAvatar` is the image primitive; `PlayerIdentity` the avatar-plus-name row. `AvatarEditor` owns
+  the editor. Profile choices persist globally and per room; the server validates allowlists.
+- Avatar artwork may use its own image palette. Surrounding UI uses the tokens.
 
 ### Data table
 
-The admin table is a true table at desktop sizes. Below `40rem`, each row becomes a labelled record card without horizontal scrolling.
+The admin table is a true table at desktop sizes. Below `40rem`, each row becomes a labelled record card.
 
 ## Motion
 
-- Motion communicates press, hover, copy success, refresh progress, and connection state only.
-- Animate `transform`, `opacity`, or color; avoid layout animation.
-- Standard durations: `120ms`, `220ms`, `420ms`.
-- Reduced-motion mode shortens transitions and removes transforms. Functional loading indicators may remain without translation.
+- Motion communicates press, hover, copy success, loading and connection state only.
+- Animate `transform`, `opacity` or colour; never layout properties. No overshoot easing on UI state.
+- Durations: `120ms`, `220ms`, `420ms`. Nothing auto-rotates; the billboard changes only when the user picks.
+- Reduced motion removes transforms, shortens transitions and makes icons static.
 
 ## Accessibility
 
-- Maintain at least WCAG AA text contrast.
+- Maintain at least WCAG AA text contrast, including text over cover art (use the scrim tokens).
 - Preserve visible keyboard focus on every interactive element.
-- Never rely on color alone for online/offline, host, error, or destructive state.
-- Keep game cards keyboard-operable and expose room-code copy controls as real buttons.
-- Preserve One Night Ultimate Werewolf secrecy: shared room UI must not expose whether roles are held by seated players or exist only in the center.
+- Never rely on colour alone for online/offline, host, error or destructive state.
+- Game tiles are real buttons with a label naming the game.
+- Preserve One Night Ultimate Werewolf secrecy: shared UI must not expose whether roles are held by
+  seated players or exist only in the centre.
 
 ## Exports
 
 ### CSS source (`tokens.css`)
 
+`tokens.css` at the repo root is the source of truth; this is a copy for reference.
+
 ```css
+/* Hallmark · shared tokens · theme: Charcoal (studied-DNA: streaming billboard + rows, user reference 2026-12-31) */
 :root {
-  --color-paper: oklch(13% 0.018 255);
-  --color-paper-2: oklch(18% 0.022 255);
-  --color-paper-3: oklch(23% 0.027 250);
-  --color-paper-4: oklch(28% 0.03 248);
-  --color-ink: oklch(94% 0.014 78);
-  --color-ink-2: oklch(76% 0.018 72);
+  color-scheme: dark;
+  --color-paper: oklch(14.5% 0.006 70);
+  --color-paper-2: oklch(19% 0.008 70);
+  --color-paper-3: oklch(24% 0.01 70);
+  --color-paper-4: oklch(30% 0.012 70);
+  --color-ink: oklch(96% 0.01 85);
+  --color-ink-2: oklch(76% 0.012 80);
   --color-muted: var(--color-ink-2);
   --color-neutral: var(--color-paper-4);
-  --color-rule: oklch(34% 0.026 250);
-  --color-rule-2: oklch(46% 0.03 248);
-  --color-accent: oklch(79% 0.14 78);
-  --color-accent-ink: oklch(15% 0.018 255);
-  --color-focus: oklch(86% 0.15 82);
-  --color-error: oklch(68% 0.18 28);
-  --color-success: oklch(72% 0.12 145);
+  --color-rule: oklch(32% 0.012 70);
+  --color-rule-2: oklch(45% 0.014 70);
+  /* The one accent. The name "pear" is kept so existing code keeps working. */
+  --color-pear: oklch(86% 0.16 95);
+  --color-pear-deep: oklch(70% 0.15 90);
+  --color-cyan: var(--color-paper-4);
+  --color-coral: var(--color-pear);
+  --color-lavender: var(--color-paper-3);
+  --color-focus: oklch(90% 0.16 98);
+  --color-focus-inverse: oklch(19% 0.008 70);
+  --color-accent-ink: oklch(20% 0.03 110);
+  /* Primary action fill: the light ink, so the accent stays rare (turn, room code, badges). */
+  --color-action: var(--color-ink);
+  --color-action-hover: oklch(86% 0.012 85);
+  --color-action-ink: var(--color-paper);
+  --color-error: oklch(70% 0.18 25);
+  --color-success: oklch(78% 0.15 150);
+  --color-paper-overlay: oklch(17% 0.007 70 / 0.96);
+  --color-scrim: oklch(14.5% 0.006 70 / 0.82);
+  --color-scrim-clear: oklch(14.5% 0.006 70 / 0);
+  --color-veil: oklch(80% 0.01 85 / 0.24);
+  --color-shadow: oklch(5% 0.005 70 / 0.62);
+  --color-shadow-soft: oklch(5% 0.005 70 / 0.34);
+  --color-bloom: oklch(86% 0.16 95 / 0.04);
+  --color-bloom-clear: oklch(86% 0.16 95 / 0);
+  --color-table: oklch(22% 0.012 70);
+  --color-table-deep: oklch(16% 0.008 70);
+  --color-card-back: oklch(58% 0.1 85);
+  --color-die: oklch(92% 0.015 85);
 
-  --font-display: 'Bricolage Grotesque', 'Noto Sans Thai', sans-serif;
-  --font-body: 'Geist', 'Noto Sans Thai', sans-serif;
-  --font-outlier: 'JetBrains Mono', 'Noto Sans Thai', monospace;
+  --font-display: 'Anuphan', 'Noto Sans Thai', sans-serif;
+  --font-body: 'Anuphan', 'Noto Sans Thai', sans-serif;
+  --font-label: 'Space Mono', 'Anuphan', monospace;
+  --font-outlier: var(--font-label);
 
   --space-3xs: 0.125rem;
   --space-2xs: 0.25rem;
@@ -169,147 +226,34 @@ The admin table is a true table at desktop sizes. Below `40rem`, each row become
   --text-lg: 1.5625rem;
   --text-xl: 1.953rem;
   --text-2xl: 2.441rem;
-  --text-display: clamp(2.75rem, 7vw + 0.5rem, 5.25rem);
+  --text-display: clamp(2.75rem, 6vw + 0.5rem, 6rem);
 
-  --radius-input: 0.75rem;
-  --radius-card: 1rem;
-  --radius-pill: 999px;
-  --rule-hairline: 1px;
-  --rule-medium: 2px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms;
   --dur-short: 220ms;
   --dur-long: 420ms;
-}
-```
 
-### Tailwind v4 `@theme`
-
-```css
-@theme {
-  --color-paper: oklch(13% 0.018 255);
-  --color-paper-2: oklch(18% 0.022 255);
-  --color-paper-3: oklch(23% 0.027 250);
-  --color-paper-4: oklch(28% 0.03 248);
-  --color-ink: oklch(94% 0.014 78);
-  --color-ink-2: oklch(76% 0.018 72);
-  --color-rule: oklch(34% 0.026 250);
-  --color-rule-2: oklch(46% 0.03 248);
-  --color-accent: oklch(79% 0.14 78);
-  --color-focus: oklch(86% 0.15 82);
-  --color-error: oklch(68% 0.18 28);
-  --color-success: oklch(72% 0.12 145);
-
-  --font-display: 'Bricolage Grotesque', 'Noto Sans Thai', sans-serif;
-  --font-body: 'Geist', 'Noto Sans Thai', sans-serif;
-  --font-outlier: 'JetBrains Mono', 'Noto Sans Thai', monospace;
-
-  --spacing-3xs: 0.125rem;
-  --spacing-2xs: 0.25rem;
-  --spacing-xs: 0.5rem;
-  --spacing-sm: 0.75rem;
-  --spacing-md: 1rem;
-  --spacing-lg: 1.5rem;
-  --spacing-xl: 2.5rem;
-  --spacing-2xl: 4rem;
-  --spacing-3xl: 6rem;
-  --spacing-4xl: 8rem;
-  --spacing-5xl: 12rem;
-
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-md: 1.25rem;
-  --text-lg: 1.5625rem;
-  --text-xl: 1.953rem;
-  --text-2xl: 2.441rem;
-
-  --radius-input: 0.75rem;
-  --radius-card: 1rem;
+  --radius-input: 0.5rem;
+  --radius-card: 0.625rem;
+  --radius-button: 0.5rem;
   --radius-pill: 999px;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-}
-```
+  --rule-medium: 2px;
+  --rule-hairline: 1px;
+  --shadow-card: 0 0.75rem 2rem var(--color-shadow-soft);
+  --shadow-raised: 0 1rem 2.5rem var(--color-shadow);
 
-### DTCG `tokens.json`
-
-```json
-{
-  "$schema": "https://design-tokens.github.io/community-group/format/",
-  "color": {
-    "paper": { "$value": "oklch(13% 0.018 255)", "$type": "color" },
-    "paper-2": { "$value": "oklch(18% 0.022 255)", "$type": "color" },
-    "paper-3": { "$value": "oklch(23% 0.027 250)", "$type": "color" },
-    "paper-4": { "$value": "oklch(28% 0.03 248)", "$type": "color" },
-    "ink": { "$value": "oklch(94% 0.014 78)", "$type": "color" },
-    "ink-2": { "$value": "oklch(76% 0.018 72)", "$type": "color" },
-    "rule": { "$value": "oklch(34% 0.026 250)", "$type": "color" },
-    "rule-2": { "$value": "oklch(46% 0.03 248)", "$type": "color" },
-    "accent": { "$value": "oklch(79% 0.14 78)", "$type": "color" },
-    "accent-ink": { "$value": "oklch(15% 0.018 255)", "$type": "color" },
-    "focus": { "$value": "oklch(86% 0.15 82)", "$type": "color" },
-    "error": { "$value": "oklch(68% 0.18 28)", "$type": "color" },
-    "success": { "$value": "oklch(72% 0.12 145)", "$type": "color" }
-  },
-  "font": {
-    "display": {
-      "$value": ["Bricolage Grotesque", "Noto Sans Thai", "sans-serif"],
-      "$type": "fontFamily"
-    },
-    "body": { "$value": ["Geist", "Noto Sans Thai", "sans-serif"], "$type": "fontFamily" },
-    "outlier": {
-      "$value": ["JetBrains Mono", "Noto Sans Thai", "monospace"],
-      "$type": "fontFamily"
-    }
-  },
-  "space": {
-    "3xs": { "$value": "0.125rem", "$type": "dimension" },
-    "2xs": { "$value": "0.25rem", "$type": "dimension" },
-    "xs": { "$value": "0.5rem", "$type": "dimension" },
-    "sm": { "$value": "0.75rem", "$type": "dimension" },
-    "md": { "$value": "1rem", "$type": "dimension" },
-    "lg": { "$value": "1.5rem", "$type": "dimension" },
-    "xl": { "$value": "2.5rem", "$type": "dimension" },
-    "2xl": { "$value": "4rem", "$type": "dimension" },
-    "3xl": { "$value": "6rem", "$type": "dimension" },
-    "4xl": { "$value": "8rem", "$type": "dimension" },
-    "5xl": { "$value": "12rem", "$type": "dimension" }
-  },
-  "duration": {
-    "micro": { "$value": "120ms", "$type": "duration" },
-    "short": { "$value": "220ms", "$type": "duration" },
-    "long": { "$value": "420ms", "$type": "duration" }
-  }
-}
-```
-
-### shadcn/ui variables
-
-```css
-.dark {
-  --background: 13% 0.018 255;
-  --foreground: 94% 0.014 78;
-  --card: 18% 0.022 255;
-  --card-foreground: 94% 0.014 78;
-  --popover: 18% 0.022 255;
-  --popover-foreground: 94% 0.014 78;
-  --primary: 79% 0.14 78;
-  --primary-foreground: 15% 0.018 255;
-  --secondary: 23% 0.027 250;
-  --secondary-foreground: 94% 0.014 78;
-  --muted: 23% 0.027 250;
-  --muted-foreground: 76% 0.018 72;
-  --accent: 79% 0.14 78;
-  --accent-foreground: 15% 0.018 255;
-  --destructive: 68% 0.18 28;
-  --destructive-foreground: 94% 0.014 78;
-  --border: 34% 0.026 250;
-  --input: 34% 0.026 250;
-  --ring: 86% 0.15 82;
-  --radius: 1rem;
+  /* Layers, lowest to highest. Game CSS stays below --z-dock; anything that must
+   * cover the game uses one of these names instead of a new number. */
+  --z-rail: 40;
+  --z-dock: 90;
+  --z-dialog: 100;
+  --z-flight: 120;
+  --z-drag: 300;
+  --z-toast: 9999;
+  --z-game-over: 10200;
+  --z-effects: 10500;
+  --z-preview: 11050;
 }
 ```

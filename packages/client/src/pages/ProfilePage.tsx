@@ -2,8 +2,9 @@
  * tone: warm social · theme: Midnight (design.md) · enrichment: none
  * nav: route-local back + utility History · footer: none
  */
+import { SiteNav } from '../components/site';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   DEFAULT_NAMEPLATE_ID,
@@ -23,7 +24,7 @@ import {
   type PlayerAvatarConfig,
   type PlayerAvatarDisplay,
 } from 'shared';
-import { ArrowLeft, Check, Copy, History, Pencil, UserPlus } from 'lucide-react';
+import { Check, Copy, History, Pencil, UserPlus } from 'lucide-react';
 import {
   Button,
   Dialog,
@@ -216,17 +217,10 @@ export function ProfilePage({ socket }: Props) {
   };
 
   return (
-    <div className="page app-night-page">
-      <div className="mx-auto w-full max-w-shell px-4 pt-10 pb-32 sm:px-6 lg:px-16 lg:pt-16">
+    <div className="page app-night-page stream-page">
+      <SiteNav />
+      <div className="mx-auto w-full max-w-shell px-4 pt-6 pb-32 sm:px-6 lg:px-16">
         <header className="mb-10">
-          <Link
-            to="/"
-            className="mb-6 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-ink-2 no-underline transition duration-150 ease-out hover:text-ink motion-safe:hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
-          >
-            <ArrowLeft size={20} aria-hidden />
-            กลับหน้าแรก
-          </Link>
-
           <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
               <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">

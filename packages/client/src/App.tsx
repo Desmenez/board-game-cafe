@@ -109,7 +109,7 @@ function App() {
             <NotificationOptInBanner />
 
             {/* Connection status */}
-            <div className="status-bar">
+            <div className={`status-bar${socketState.connected ? ' is-connected' : ''}`}>
               <span className={`status-dot ${socketState.connected ? '' : 'disconnected'}`} />
               {socketState.connected ? 'เชื่อมต่อแล้ว' : 'กำลังเชื่อมต่อ...'}
             </div>

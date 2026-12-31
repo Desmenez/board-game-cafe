@@ -11,33 +11,37 @@ import {
   listStoredRoomSessions,
   normalizeRoomCode,
 } from '../utils/playerToken';
-import { ArrowRight, Dices, DoorOpen, LayoutGrid, Trash2, Unplug } from 'lucide-react';
 import {
   Button,
   Dialog,
   DialogDescription,
   DialogFooter,
   DialogTitle,
+  Icon,
   Input,
 } from '../components/ui';
-import { GameSpotlightCarousel } from '../components/GameSpotlightCarousel';
-import {
-  PlayerAvatar,
-  PlayerAvatarIconBadge,
-  PlayerNameplate,
-  NameplateFrameVideo,
-  nameplateFrameProps,
-} from '../components/player-avatar';
+import { BrowseRow, GameTile, SiteNav } from '../components/site';
+import { PlayerAvatar, PlayerAvatarIconBadge } from '../components/player-avatar';
+import { catalogCoverImgOnError, getCatalogThumb } from '../gameCatalogDisplay';
 import { PlayerProfileModal } from '../components/PlayerProfileModal';
 import { usePlayerRoomFlow } from '../hooks/usePlayerRoomFlow';
 import { AuthNavControls } from '../components/AuthNavControls';
 import { useAuth } from '../auth/useAuth';
-import { useResponsiveSize } from '../hooks/useResponsiveSize';
 import { cn } from '../utils/cn';
 import { mergeHomeRoomSessions } from '../utils/savedRooms';
 import { NotificationSettingsControl } from '../notifications';
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
+
+/** A few random games that have cover art, for the billboard. */
+function pickFeatured(games: GameMeta[], count: number): GameMeta[] {
+  const pool = games.filter((g) => getCatalogThumb(g));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
 
 interface Props {
   socket: SocketState;
@@ -95,10 +99,7 @@ export function HomePage({ socket }: Props) {
     [savedRooms, accountRooms],
   );
   const hasLocalSavedRooms = savedRooms.length > 0;
-  const savedRoomButtonSize = useResponsiveSize({ base: 'sm', md: 'md' });
-  const savedRoomIconSize = useResponsiveSize({ base: 16, md: 18 });
   const profileLabel = playerName.trim() || 'ตั้งโปรไฟล์ของคุณ';
-  const profileFrame = nameplateFrameProps(user ? equippedNameplateId : null);
 
   const refreshSavedRooms = useCallback(() => {
     setSavedRooms(listStoredRoomSessions());
@@ -144,271 +145,274 @@ export function HomePage({ socket }: Props) {
     };
   }, [refreshAccountRooms, refreshSavedRooms]);
 
-  useEffect(() => {
-    document.body.classList.add('home-fixed-join');
-    return () => document.body.classList.remove('home-fixed-join');
-  }, []);
+  const featured = useMemo(() => pickFeatured(games, 5), [games]);
+  const [featuredIndex, setFeaturedIndex] = useState(0);
+  const hero = featured[Math.min(featuredIndex, Math.max(featured.length - 1, 0))];
+  const heroCover = hero ? getCatalogThumb(hero) : '';
+
+  const popular = useMemo(
+    () =>
+      games
+        .filter((g) => (g.playCount ?? 0) > 0)
+        .sort((a, b) => (b.playCount ?? 0) - (a.playCount ?? 0))
+        .slice(0, 12),
+    [games],
+  );
+  const duo = useMemo(() => games.filter((g) => g.minPlayers <= 2), [games]);
+  const crowd = useMemo(() => games.filter((g) => g.maxPlayers >= 6), [games]);
+
+  const createRoom = (game: GameMeta) =>
+    handleAction({ type: 'create', gameId: game.id, playerToken: createPlayerToken() });
+  const canJoin = joinCode.length === 6 || isAdminJoinCode(joinCode);
+  const joinRoom = () => {
+    const code = normalizeRoomCode(joinCode);
+    const token = getStoredPlayerToken(code) ?? createPlayerToken();
+    handleAction({ type: 'join', code, playerToken: token });
+  };
 
   return (
-    <div className="page home-page home-page--hallmark">
-      <header className="home-nav" aria-label="เมนูหลัก">
-        <Link to="/" className="home-wordmark" aria-label="Board Game Cafe หน้าหลัก">
-          <Dices size={25} aria-hidden />
-          <span>Board Game Cafe</span>
-        </Link>
-        <div className="home-nav-actions">
-          <NotificationSettingsControl compact className="inline-flex items-center gap-0.5" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="hidden sm:inline-flex"
-            onClick={() => setNotifSettingsOpen(true)}
-          >
-            แจ้งเตือน
-          </Button>
-          <AuthNavControls />
-        </div>
-      </header>
-
-      <main className="home-shell">
-        <section className="home-intro" aria-labelledby="home-heading">
-          <div className="home-intro-copy text-2xl md:text-4xl">
-            <h1 id="home-heading">
-              คืนนี้
-              <br />
-              เล่นเกมอะไรดี?
-            </h1>
-            <p>เลือกเกมเด่นแล้วสร้างห้องได้เลย จากนั้นส่งรหัสให้เพื่อนเข้ามาร่วมโต๊ะ</p>
-          </div>
-          <figure className="home-table-vignette">
-            <div className="home-table-tilt" aria-hidden>
-              <div className="home-table-light">
-                <span className="home-table-card home-table-card--one" />
-                <span className="home-table-card home-table-card--two" />
-                <span className="home-table-die">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <span className="home-table-pawn home-table-pawn--one" />
-                <span className="home-table-pawn home-table-pawn--two" />
-              </div>
-            </div>
-            <figcaption>โต๊ะคืนนี้ · พร้อมเปิดห้อง</figcaption>
-          </figure>
-        </section>
-
-        <section className="home-bento home-workbench" aria-label="เลือกเกมเพื่อเริ่มเล่น">
-          <div className="home-workbench-main">
-            <div className="home-section-heading">
-              <h2 id="spotlight-heading">เกมเด่นสำหรับโต๊ะนี้</h2>
-              <span>กดการ์ดเพื่อสร้างห้อง</span>
-            </div>
-            <GameSpotlightCarousel
-              games={games}
-              onPickGame={(game) =>
-                handleAction({ type: 'create', gameId: game.id, playerToken: createPlayerToken() })
-              }
-            />
-          </div>
-
-          <Link to="/games" className="home-bento-catalog">
-            <span className="home-bento-icon">
-              <LayoutGrid size={24} aria-hidden />
-            </span>
-            <span>
-              <strong>ดูชั้นเกมทั้งหมด</strong>
-              <small>เลือกจากทุกเกมที่เปิดโต๊ะได้</small>
-            </span>
-            <ArrowRight size={22} aria-hidden />
-          </Link>
-
-          <button
-            type="button"
-            className={cn(
-              'home-bento-friends relative flex flex-col gap-4 overflow-hidden',
-              profileFrame.className,
-              profileFrame.hasArt && 'home-bento-friends--has-plate',
-            )}
-            style={profileFrame.style}
-            onClick={() => {
-              if (user) {
-                navigate('/profile');
-                return;
-              }
-              openProfileEditor();
-            }}
-            aria-label={user ? 'ไปหน้าโปรไฟล์' : 'แก้ไขชื่อและ avatar'}
-          >
-            <NameplateFrameVideo nameplateId={user ? equippedNameplateId : null} />
-            <span className="home-bento-friends-avatar relative z-1 shrink-0">
+    <div className="page app-night-page stream-page">
+      <SiteNav
+        variant="overlay"
+        actions={
+          <>
+            <NotificationSettingsControl compact className="inline-flex items-center gap-0.5" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="hidden sm:inline-flex"
+              onClick={() => setNotifSettingsOpen(true)}
+            >
+              แจ้งเตือน
+            </Button>
+            <AuthNavControls />
+            <button
+              type="button"
+              className="site-nav-profile"
+              onClick={() => (user ? navigate('/profile') : openProfileEditor())}
+              aria-label={user ? 'ไปหน้าโปรไฟล์' : 'แก้ไขชื่อและ avatar'}
+              title={profileLabel}
+            >
               <PlayerAvatar
                 playerId={profileUserId ?? 'home-profile'}
                 name={playerName.trim() || 'คุณ'}
                 avatar={playerAvatar}
                 avatarUrl={playerAvatarUrl}
                 avatarDisplay={playerAvatarDisplay}
-                size={64}
+                size={36}
                 decorative
               />
-              {user ? <PlayerAvatarIconBadge iconId={equippedIconId} avatarSize={64} /> : null}
-            </span>
-            <div className="relative z-1 min-w-0">
-              <PlayerNameplate
-                name={profileLabel}
-                nameplateId={user ? equippedNameplateId : null}
-                titleId={user ? equippedTitleId : null}
-                chipId={user ? equippedChipId : null}
-                surface="text"
-                className="home-bento-friends-name min-w-0"
-                nameClassName="font-display font-extrabold"
-              />
-              <span className="home-bento-friends-hint">
-                {user ? 'ดูโปรไฟล์ ของตกแต่ง และเพื่อน' : 'แก้ชื่อและ avatar ได้ก่อนเข้าเกม'}
-              </span>
-            </div>
-          </button>
-        </section>
+              {user ? <PlayerAvatarIconBadge iconId={equippedIconId} avatarSize={36} /> : null}
+            </button>
+          </>
+        }
+      />
 
-        {accountRoomsError && user && (
-          <section className="saved-rooms-section" aria-live="polite">
-            <p className="text-sm text-red-600">{accountRoomsError}</p>
-            <Button type="button" variant="secondary" size="sm" onClick={refreshAccountRooms}>
-              ลองใหม่
-            </Button>
-          </section>
-        )}
-
-        {homeRooms.length > 0 && (
-          <section className="saved-rooms-section" aria-labelledby="saved-rooms-heading">
-            <div className="saved-rooms-heading-row">
-              <div>
-                <p>กลับไปที่โต๊ะเดิม</p>
-                <h2 id="saved-rooms-heading">ห้องที่คุณเคยเข้า</h2>
+      <main>
+        <section className="billboard" aria-labelledby="home-heading">
+          {heroCover ? (
+            <img
+              key={hero.id}
+              className="billboard-art"
+              src={heroCover}
+              alt=""
+              fetchPriority="high"
+              draggable={false}
+              onError={(e) => catalogCoverImgOnError(hero.id, e)}
+            />
+          ) : null}
+          <div className="billboard-shade" aria-hidden />
+          <div className="billboard-copy">
+            <p className="billboard-kicker">เกมแนะนำคืนนี้</p>
+            <h1 id="home-heading">{hero ? hero.name : 'คืนนี้เล่นเกมอะไรดี?'}</h1>
+            <p className="billboard-lede">
+              {hero
+                ? hero.description
+                : 'เลือกเกมแล้วสร้างห้องได้เลย จากนั้นส่งรหัสให้เพื่อนเข้ามาร่วมโต๊ะ'}
+            </p>
+            {hero ? (
+              <p className="billboard-meta">
                 <span>
-                  {user
-                    ? 'เรียงจากใหม่ไปเก่า รวมห้องที่กำลังเล่นจากบัญชีนี้บนเครื่องอื่น'
-                    : 'เรียงจากใหม่ไปเก่า กลับเข้าห้องด้วยชื่อและตัวตนเดิมจากเครื่องนี้'}
+                  {hero.minPlayers === hero.maxPlayers
+                    ? `${hero.minPlayers} คน`
+                    : `${hero.minPlayers}–${hero.maxPlayers} คน`}
                 </span>
+                {(hero.playCount ?? 0) > 0 ? <span>เล่นไปแล้ว {hero.playCount} ครั้ง</span> : null}
+              </p>
+            ) : null}
+            <div className="billboard-cta">
+              <Button
+                size="lg"
+                disabled={!hero || loading}
+                onClick={() => hero && createRoom(hero)}
+              >
+                <Icon name="play" size={18} />
+                สร้างห้อง
+              </Button>
+              {hero ? (
+                <Link to={`/games/${hero.id}/leaderboard`} className="btn btn-lg btn-veil">
+                  <Icon name="trophy" size={18} />
+                  ดูอันดับ
+                </Link>
+              ) : null}
+            </div>
+            {featured.length > 1 ? (
+              <div className="billboard-picks" role="tablist" aria-label="เลือกเกมแนะนำ">
+                {featured.map((game, i) => (
+                  <button
+                    key={game.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === featuredIndex}
+                    aria-label={`แสดง ${game.name}`}
+                    className={cn('billboard-pick', i === featuredIndex && 'is-active')}
+                    onClick={() => setFeaturedIndex(i)}
+                  />
+                ))}
               </div>
-              {hasLocalSavedRooms && (
-                <Button
-                  type="button"
-                  variant="danger"
-                  size={savedRoomButtonSize}
-                  className="btn-saved-clear-all w-full sm:w-auto"
-                  onClick={() => {
-                    clearAllStoredRoomSessions();
-                    refreshSavedRooms();
-                  }}
-                  aria-label="ตัดการจำห้องทั้งหมดออกจากเครื่องนี้"
-                  title="ลบ token และชื่อที่เก็บไว้ทุกห้องในเบราว์เซอร์นี้"
-                >
-                  <Trash2 size={savedRoomIconSize} aria-hidden />
-                  ตัดการจำทั้งหมด
-                </Button>
-              )}
-            </div>
-            <div
-              className="saved-rooms-list-scroll"
-              role="region"
-              aria-label="รายการห้องที่บันทึกไว้"
-            >
-              <ul className="saved-rooms-list">
-                {homeRooms.map((session) => {
-                  const liveLabel =
-                    session.liveStatus === 'playing' || session.liveStatus === 'finished'
-                      ? 'กำลังเล่น'
-                      : session.liveStatus === 'waiting'
-                        ? 'ในล็อบบี้'
-                        : null;
-                  return (
-                    <li key={session.code}>
-                      <div className="saved-room-row">
-                        <div className="saved-room-meta">
-                          <div className="saved-room-heading">
-                            <div className="saved-room-code">{session.code}</div>
-                            {liveLabel ? (
-                              <span className="saved-room-live">{liveLabel}</span>
-                            ) : null}
-                          </div>
-                          <div className="saved-room-name">เล่นในชื่อ {session.displayName}</div>
-                        </div>
-                        <div className="saved-room-actions">
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size={savedRoomButtonSize}
-                            className="btn-saved-rejoin"
-                            onClick={() => navigate(`/room/${session.code}`)}
-                          >
-                            <DoorOpen size={savedRoomIconSize} aria-hidden />
-                            เข้าต่อ
-                          </Button>
-                          {session.storedLocally && !session.liveStatus ? (
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size={savedRoomButtonSize}
-                              className="btn-saved-disconnect"
-                              onClick={() => {
-                                clearStoredRoomSession(session.code);
-                                refreshSavedRooms();
-                              }}
-                              aria-label={`ตัดการจำห้อง ${session.code} ออกจากเครื่องนี้`}
-                              title="ลบ token ของห้องนี้ — จะไม่กลับเข้าอัตโนมัติในชื่อเดิม"
-                            >
-                              <Unplug size={savedRoomIconSize} aria-hidden />
-                              ตัดการจำ
-                            </Button>
-                          ) : null}
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </section>
-        )}
-      </main>
+            ) : null}
+          </div>
 
-      <div className="home-join-dock" role="search" aria-label="เข้าร่วมห้องด้วยรหัส">
-        <div className="home-join-dock-inner">
-          <label className="home-join-dock-label" htmlFor="home-room-code">
-            มีรหัสห้องแล้ว? ใส่รหัส 6 ตัวอักษร
-          </label>
-          <div className="home-join-dock-row">
+          <form
+            className="billboard-join"
+            role="search"
+            aria-label="เข้าร่วมห้องด้วยรหัส"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (canJoin && !loading) joinRoom();
+            }}
+          >
+            <label htmlFor="home-room-code">มีรหัสห้องแล้ว?</label>
             <Input
               id="home-room-code"
               className="input-code"
               type="text"
               placeholder="ABC123"
-              size="lg"
               maxLength={adminJoinInputMaxLength}
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               aria-label="รหัสห้อง 6 ตัวอักษร หรือรหัสแอดมินจาก VITE_ADMIN_SECRET"
+              autoComplete="off"
             />
             <Button
-              size="lg"
-              disabled={loading || !(joinCode.length === 6 || isAdminJoinCode(joinCode))}
+              type="submit"
+              className="btn-accent"
+              disabled={loading || !canJoin}
               aria-busy={loading}
-              onClick={() => {
-                const code = normalizeRoomCode(joinCode);
-                const token = getStoredPlayerToken(code) ?? createPlayerToken();
-                handleAction({ type: 'join', code, playerToken: token });
-              }}
             >
-              {loading ? 'กำลังเข้าห้อง…' : 'เข้าห้อง'}
+              {loading ? 'กำลังเข้า…' : 'เข้าห้อง'}
             </Button>
-          </div>
-          <span className="home-join-helper mt-2!" aria-live="polite">
-            {loading ? 'กำลังเชื่อมต่อกับห้อง…' : 'ใช้รหัสที่เพื่อนส่งให้คุณ'}
-          </span>
+          </form>
+        </section>
+
+        <div className="browse-rows">
+          {accountRoomsError && user && (
+            <section className="browse-notice" aria-live="polite">
+              <p>{accountRoomsError}</p>
+              <Button type="button" variant="secondary" size="sm" onClick={refreshAccountRooms}>
+                ลองใหม่
+              </Button>
+            </section>
+          )}
+
+          {homeRooms.length > 0 && (
+            <BrowseRow
+              id="saved-rooms-heading"
+              title="กลับไปที่โต๊ะเดิม"
+              hint={
+                user
+                  ? 'รวมห้องที่กำลังเล่นจากบัญชีนี้บนเครื่องอื่น'
+                  : 'กลับเข้าห้องด้วยชื่อเดิมจากเครื่องนี้'
+              }
+              action={
+                hasLocalSavedRooms ? (
+                  <button
+                    type="button"
+                    className="browse-row-link"
+                    onClick={() => {
+                      clearAllStoredRoomSessions();
+                      refreshSavedRooms();
+                    }}
+                    title="ลบ token และชื่อที่เก็บไว้ทุกห้องในเบราว์เซอร์นี้"
+                  >
+                    <Icon name="trash" size={16} />
+                    ตัดการจำทั้งหมด
+                  </button>
+                ) : null
+              }
+            >
+              {homeRooms.map((session) => {
+                const liveLabel =
+                  session.liveStatus === 'playing' || session.liveStatus === 'finished'
+                    ? 'กำลังเล่น'
+                    : session.liveStatus === 'waiting'
+                      ? 'ในล็อบบี้'
+                      : null;
+                return (
+                  <article key={session.code} className="room-tile">
+                    <div className="room-tile-head">
+                      <span className="room-tile-code">{session.code}</span>
+                      {liveLabel ? <span className="room-tile-live">{liveLabel}</span> : null}
+                    </div>
+                    <p className="room-tile-name">เล่นในชื่อ {session.displayName}</p>
+                    <div className="room-tile-actions">
+                      <Button size="sm" onClick={() => navigate(`/room/${session.code}`)}>
+                        <Icon name="door" size={16} />
+                        เข้าต่อ
+                      </Button>
+                      {session.storedLocally && !session.liveStatus ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            clearStoredRoomSession(session.code);
+                            refreshSavedRooms();
+                          }}
+                          aria-label={`ตัดการจำห้อง ${session.code} ออกจากเครื่องนี้`}
+                          title="ลบ token ของห้องนี้ — จะไม่กลับเข้าอัตโนมัติในชื่อเดิม"
+                        >
+                          <Icon name="unplug" size={16} />
+                          ตัดการจำ
+                        </Button>
+                      ) : null}
+                    </div>
+                  </article>
+                );
+              })}
+            </BrowseRow>
+          )}
+
+          {games.length === 0 ? <p className="browse-loading">กำลังโหลดรายการเกม…</p> : null}
+
+          {[
+            { id: 'row-popular', title: 'เล่นกันบ่อย', list: popular },
+            { id: 'row-duo', title: 'เล่นได้ตั้งแต่ 2 คน', list: duo },
+            { id: 'row-crowd', title: 'วงใหญ่ 6 คนขึ้นไป', list: crowd },
+            { id: 'row-all', title: 'ทุกเกมบนชั้น', list: games },
+          ]
+            .filter((row) => row.list.length > 0)
+            .map((row) => (
+              <BrowseRow
+                key={row.id}
+                id={row.id}
+                title={row.title}
+                action={
+                  row.id === 'row-all' ? (
+                    <Link to="/games" className="browse-row-link">
+                      ดูทั้งหมด {games.length} เกม
+                      <Icon name="arrowRight" size={16} />
+                    </Link>
+                  ) : null
+                }
+              >
+                {row.list.map((game) => (
+                  <GameTile key={game.id} game={game} onPick={createRoom} disabled={loading} />
+                ))}
+              </BrowseRow>
+            ))}
         </div>
-      </div>
+      </main>
 
       <PlayerProfileModal
         open={showProfileModal}
