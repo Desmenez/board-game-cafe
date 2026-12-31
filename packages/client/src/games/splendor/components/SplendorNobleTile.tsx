@@ -1,39 +1,50 @@
 import type { SplendorNobleView } from 'shared';
 import { splendorNobleImageUrl } from '../cardMeta';
-import { SplendorChip } from './SplendorChip';
-import { SPLENDOR_GEMS } from '../splendorUtils';
+import { GEM_SHORT, SPLENDOR_GEMS } from '../splendorUtils';
 
 type Props = {
   noble: SplendorNobleView;
   onClick?: () => void;
-  selectable?: boolean;
+  /** Flight anchor key. */
+  anchor?: string;
 };
 
-export function SplendorNobleTile({ noble, onClick, selectable }: Props) {
-  const src = splendorNobleImageUrl(noble.artKey);
-  const Tag = onClick ? 'button' : 'div';
+/** The art already shows the prestige and the bonuses required; the label repeats them as text. */
+function nobleLabel(noble: SplendorNobleView): string {
+  const requires = SPLENDOR_GEMS.filter((g) => noble.requires[g] > 0)
+    .map((g) => `${GEM_SHORT[g]} ${noble.requires[g]}`)
+    .join(' ');
+  return `${noble.name} ${noble.prestige} แต้ม ต้องมีโบนัส ${requires}`;
+}
+
+export function SplendorNobleTile({ noble, onClick, anchor }: Props) {
+  const image = (
+    <img
+      src={splendorNobleImageUrl(noble.artKey)}
+      alt=""
+      className="spl-noble__img"
+      loading="lazy"
+    />
+  );
+  const label = nobleLabel(noble);
+
+  if (onClick) {
+    return (
+      <button type="button" className="spl-noble" onClick={onClick} aria-label={label}>
+        {image}
+      </button>
+    );
+  }
 
   return (
-    <Tag
-      type={onClick ? 'button' : undefined}
-      className={['splendor-noble-tile', selectable ? 'splendor-noble-tile--selectable' : '']
-        .filter(Boolean)
-        .join(' ')}
-      onClick={onClick}
+    <div
+      className="spl-noble"
+      data-fly-anchor={anchor}
+      role="img"
+      aria-label={label}
       title={noble.name}
-      aria-label={noble.name}
     >
-      <img src={src} alt="" className="splendor-noble-tile__img" loading="lazy" aria-hidden />
-      <span className="splendor-noble-tile__name" aria-hidden>
-        {noble.name}
-      </span>
-      <div className="splendor-noble-tile__reqs" aria-hidden>
-        {SPLENDOR_GEMS.map((g) =>
-          noble.requires[g] > 0 ? (
-            <SplendorChip key={g} kind={g} count={noble.requires[g]} size="xs" />
-          ) : null,
-        )}
-      </div>
-    </Tag>
+      {image}
+    </div>
   );
 }

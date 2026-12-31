@@ -1,12 +1,9 @@
-import { useMemo } from 'react';
 import type { SplendorGem, SplendorGems } from 'shared';
-import { PlayerHand } from '../../../components/player-hand';
 import { SplendorChip } from './SplendorChip';
-import {
-  SPLENDOR_BANK_DRAG_PREFIX,
-  buildBankHandItems,
-  type SplendorBankHandItem,
-} from '../splendorDragUtils';
+import { SplendorDraggableChip } from './SplendorDraggableChip';
+import { SPLENDOR_BANK_DRAG_PREFIX } from '../splendorDragUtils';
+import { splAnchor } from '../splendorFlights';
+import { GEM_SHORT, SPLENDOR_GEMS } from '../splendorUtils';
 
 type Props = {
   bankGems: SplendorGems;
@@ -16,44 +13,44 @@ type Props = {
 };
 
 export function SplendorBank({ bankGems, bankGold, canPick, onBankGemClick }: Props) {
-  const items = useMemo(() => buildBankHandItems(bankGems), [bankGems]);
-
-  const disabledIds = useMemo(
-    () => items.filter((item) => item.count < 1 || !canPick).map((item) => item.id),
-    [items, canPick],
-  );
-
   return (
-    <div className="splendor-bank" aria-label="ธนาคารโทเคน">
-      <PlayerHand
-        cards={items}
-        layout="flat"
-        getCardId={(item: SplendorBankHandItem) => item.id}
-        dragMode={canPick ? 'play' : 'none'}
-        dockPeek={false}
-        draggableIdPrefix={SPLENDOR_BANK_DRAG_PREFIX}
-        disabledCardIds={disabledIds}
-        className="splendor-bank-hand"
-        onSelectToggle={
-          onBankGemClick
-            ? (id) => {
-                const gem = id as SplendorGem;
-                if (!disabledIds.includes(gem)) onBankGemClick(gem);
-              }
-            : undefined
-        }
-        renderCard={({ card: item }) => (
-          <div className="splendor-bank-pile">
-            <SplendorChip kind={item.gem} size="md" />
-            <span className="splendor-bank-pile__count">{item.count}</span>
+    <div className="spl-bank" role="group" aria-label="ธนาคารโทเคน">
+      {SPLENDOR_GEMS.map((gem) => {
+        const count = bankGems[gem];
+        return (
+          <div
+            key={gem}
+            className="spl-bank__pile"
+            data-empty={count < 1}
+            data-fly-anchor={splAnchor.bank(gem)}
+          >
+            {canPick && count > 0 ? (
+              <SplendorDraggableChip
+                dragId={`${SPLENDOR_BANK_DRAG_PREFIX}-${gem}`}
+                kind={gem}
+                size="fluid"
+                label={`หยิบ${GEM_SHORT[gem]} (ธนาคารมี ${count})`}
+                onClick={() => onBankGemClick?.(gem)}
+              />
+            ) : (
+              <SplendorChip kind={gem} size="fluid" />
+            )}
+            <span className="spl-bank__count" aria-label={`${GEM_SHORT[gem]} ${count} เม็ด`}>
+              {count}
+            </span>
           </div>
-        )}
-        aria-label="กองโทเคนธนาคาร"
-      />
-      <span className="splendor-bank-gold" aria-label={`ทองในธนาคาร ${bankGold}`}>
-        <SplendorChip kind="gold" size="md" />
-        <span className="splendor-bank-pile__count">{bankGold}</span>
-      </span>
+        );
+      })}
+      <div
+        className="spl-bank__pile spl-bank__pile--gold"
+        data-empty={bankGold < 1}
+        data-fly-anchor={splAnchor.bank('gold')}
+      >
+        <SplendorChip kind="gold" size="fluid" />
+        <span className="spl-bank__count" aria-label={`ทอง ${bankGold} เม็ด`}>
+          {bankGold}
+        </span>
+      </div>
     </div>
   );
 }

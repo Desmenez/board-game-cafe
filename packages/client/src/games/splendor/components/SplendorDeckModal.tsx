@@ -1,3 +1,4 @@
+import { GameDialog } from '../../../components/game-kit';
 import { Button } from '../../../components/ui';
 import { SplendorCardFace } from './SplendorCardFace';
 
@@ -11,26 +12,26 @@ type Props = {
 
 export function SplendorDeckModal({ level, deckCount, canReserve, onReserve, onClose }: Props) {
   return (
-    <div
-      className="splendor-modal-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="splendor-deck-modal-title"
-      onClick={onClose}
-    >
-      <div className="splendor-modal" onClick={(e) => e.stopPropagation()}>
-        <h3 id="splendor-deck-modal-title">กองการ์ดระดับ {level}</h3>
-        <p className="splendor-deck-modal__hint">คงเหลือ {deckCount} ใบ · การ์ดบนสุดยังไม่เปิด</p>
-        <SplendorCardFace level={level} faceDown size="modal" />
-        <div className="splendor-modal-actions">
-          <Button type="button" variant="primary" disabled={!canReserve} onClick={onReserve}>
-            จอง
-          </Button>
-          <Button type="button" variant="secondary" onClick={onClose}>
+    <GameDialog
+      open
+      onClose={onClose}
+      title={`กองการ์ดระดับ ${level}`}
+      description={`คงเหลือ ${deckCount} ใบ · การ์ดบนสุดยังไม่เปิด`}
+      className="spl-card-dialog"
+      actions={
+        <>
+          <Button variant="secondary" size="lg" onClick={onClose}>
             ยกเลิก
           </Button>
-        </div>
+          <Button size="lg" disabled={!canReserve} onClick={onReserve}>
+            จองใบบนสุด
+          </Button>
+        </>
+      }
+    >
+      <div className="spl-card-dialog__body spl-card-dialog__body--center">
+        <SplendorCardFace level={level} faceDown size="dialog" />
       </div>
-    </div>
+    </GameDialog>
   );
 }

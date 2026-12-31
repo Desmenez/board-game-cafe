@@ -20,6 +20,7 @@ const HINT: Record<SplendorBankDropMode, { idle: string; over: string }> = {
   },
 };
 
+/** The bank as a drop target. The state is shown by its outline, so the board never resizes. */
 export function SplendorBankDropZone({ mode, children }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: SPLENDOR_BANK_DROP_ID,
@@ -29,16 +30,12 @@ export function SplendorBankDropZone({ mode, children }: Props) {
   return (
     <div
       ref={setNodeRef}
-      className={[
-        'splendor-bank-drop',
-        mode ? 'splendor-bank-drop--active' : '',
-        isOver ? 'splendor-bank-drop--over' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      className="spl-bank-drop"
+      data-active={mode != null}
+      data-over={mode != null && isOver}
     >
       {mode ? (
-        <p className="splendor-bank-drop__hint" role="status">
+        <p className="sr-only" role="status">
           {isOver ? HINT[mode].over : HINT[mode].idle}
         </p>
       ) : null}

@@ -1,3 +1,4 @@
+import { useSplendorFlights } from './splendorFlights';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -14,8 +15,10 @@ import type {
   SplendorGems,
   SplendorPlayerView,
 } from 'shared';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import { GameTable, GameTopBar, Notice, TurnBanner } from '../../components/game-kit';
+import { GameOverModal } from '../../components/game-shell';
 import { useLockBodyScroll, usePlayDragSensors } from '../../components/player-hand';
+import { cn } from '../../utils/cn';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import {
   SplendorCardActionToast,
@@ -29,7 +32,8 @@ import { SplendorDeckModal } from './components/SplendorDeckModal';
 import { SplendorGameOverBody } from './components/SplendorGameOverBody';
 import { SplendorHandDock } from './components/SplendorHandDock';
 import { SplendorNoblePick } from './components/SplendorNoblePick';
-import { SplendorPlayerBar } from './components/SplendorPlayerBar';
+import { SplendorSeats } from './components/SplendorSeats';
+import { SplendorTurnActions } from './components/SplendorTurnActions';
 import {
   SPLENDOR_BANK_DROP_ID,
   SPLENDOR_BANK_DRAG_PREFIX,
@@ -45,7 +49,13 @@ import {
   takeGemsActionFromDraft,
   validateTakeGemsConfirm,
 } from './splendorDragUtils';
-import { emptyGems, reservedCount, sumGems, totalHeld } from './splendorUtils';
+import {
+  buildReserveDockSlots,
+  emptyGems,
+  reservedCount,
+  sumGems,
+  totalHeld,
+} from './splendorUtils';
 import './splendor.css';
 
 type Props = {
@@ -97,16 +107,15 @@ export function SplendorGame({ gameState, myId, sendAction, onLeave, onRestart }
 
   const send = useCallback((a: SplendorAction) => sendAction(a), [sendAction]);
 
+  useSplendorFlights(gameState, myId);
+
   const reservedFilled = me ? reservedCount(me.reservedSlots) : 0;
   const canReserve = canActPlaying && reservedFilled < 3;
 
   const excess = me ? Math.max(0, totalHeld(me.gems, me.gold) - 10) : 0;
 
   useEffect(() => {
-    if (!isMyTurn) {
-      setSelectedReservedId(null);
-      setTakeDraft([]);
-    }
+    if (!isMyTurn) setTakeDraft([]);
   }, [isMyTurn]);
 
   useEffect(() => {
@@ -131,7 +140,7 @@ export function SplendorGame({ gameState, myId, sendAction, onLeave, onRestart }
       {
         id: `splendor-gem-take-${gameState.gemTakeNoticeSeq}`,
         duration: 2600,
-        position: 'top-left',
+        position: 'top-right',
       },
     );
   }, [gameState.gemTakeNotice, gameState.gemTakeNoticeSeq]);
@@ -146,7 +155,7 @@ export function SplendorGame({ gameState, myId, sendAction, onLeave, onRestart }
       {
         id: `splendor-card-action-${gameState.cardActionNoticeSeq}`,
         duration: 2600,
-        position: 'top-left',
+        position: 'top-right',
       },
     );
   }, [gameState.cardActionNotice, gameState.cardActionNoticeSeq]);
@@ -161,7 +170,7 @@ export function SplendorGame({ gameState, myId, sendAction, onLeave, onRestart }
       {
         id: `splendor-noble-visit-${gameState.nobleVisitNoticeSeq}`,
         duration: 2600,
-        position: 'top-left',
+        position: 'top-right',
       },
     );
   }, [gameState.nobleVisitNotice, gameState.nobleVisitNoticeSeq]);
@@ -259,10 +268,8 @@ export function SplendorGame({ gameState, myId, sendAction, onLeave, onRestart }
     setSelectedReservedId(null);
   };
 
-  const toggleReservedSelect = (cardId: string) => {
-    if (!canActPlaying) return;
-    setSelectedReservedId((prev) => (prev === cardId ? null : cardId));
-  };
+  /** Opens the reserved card's dialog; it can be looked at on any turn. */
+  const openReserved = (cardId: string) => setSelectedReservedId(cardId);
 
   const onDragStart = useCallback(
     (event: DragStartEvent) => {
@@ -333,107 +340,157 @@ export function SplendorGame({ gameState, myId, sendAction, onLeave, onRestart }
   );
 
   const iWon = gameState.result?.winners.includes(myId) ?? false;
+  const gameOver = gameState.phase === 'game_over';
+  const currentName =
+    gameState.players.find((p) => p.id === gameState.currentPlayerId)?.name ?? 'ผู้เล่น';
+
+  const selectedReserved = useMemo(() => {
+    if (!selectedReservedId || !me) return null;
+    for (const slot of buildReserveDockSlots(me.reservedSlots)) {
+      if (slot.kind === 'card' && slot.card.id === selectedReservedId) return slot.card;
+    }
+    return null;
+  }, [me, selectedReservedId]);
+
+  const turn = gameOver ? (
+    <TurnBanner tone="waiting">เกมจบแล้ว</TurnBanner>
+  ) : canActReturn ? (
+    <TurnBanner tone="you">ตาคุณ — คืนโทเคน {excess} เม็ด</TurnBanner>
+  ) : canPickNoble ? (
+    <TurnBanner tone="you">ตาคุณ — เลือกโนเบิล</TurnBanner>
+  ) : canActPlaying ? (
+    <TurnBanner tone="you">ตาคุณ — หยิบอัญมณี จอง หรือซื้อการ์ด</TurnBanner>
+  ) : (
+    <TurnBanner tone="other">
+      {gameState.phase === 'return_tokens'
+        ? `${currentName} กำลังคืนโทเคน`
+        : gameState.phase === 'noble_pick'
+          ? `${currentName} กำลังเลือกโนเบิล`
+          : `ตาของ ${currentName}`}
+    </TurnBanner>
+  );
 
   return (
-    <GameShell
-      className={[
-        'splendor-page',
-        me ? 'splendor-page--hand-dock' : '',
-        isDragging ? 'splendor-page--dragging' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+    <DndContext
+      sensors={playSensors}
+      collisionDetection={pointerWithin}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
     >
-      <GamePlayHeader title="Splendor" onLeave={onLeave} onRestart={onRestart} leaveLabel="short" />
-
-      <div className="splendor-body pb-40">
-        <SplendorPlayerBar
-          players={gameState.players}
-          myId={myId}
-          currentPlayerId={gameState.currentPlayerId}
-          lastEvent={gameState.lastEvent}
-          finalRoundNotice={gameState.finalRoundNotice}
-        />
-
-        <DndContext
-          sensors={playSensors}
-          collisionDetection={pointerWithin}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-        >
-          <section className="card splendor-board-wrap" aria-label="กระดาน">
-            <SplendorBoard
-              nobles={gameState.nobles}
-              visible={gameState.visible}
-              deckSizes={gameState.deckSizes}
-              bankGems={gameState.bankGems}
-              bankGold={gameState.bankGold}
-              canActPlaying={canActPlaying}
-              affordContext={
-                canActPlaying && me ? { gems: me.gems, gold: me.gold, bonuses: me.bonuses } : null
-              }
-              bankDropMode={
-                canActReturn ? 'return' : canActPlaying && takeDraft.length > 0 ? 'undo' : null
-              }
-              onCardClick={setTablePick}
-              onDeckClick={setDeckPick}
-              onBankGemClick={handleBankGem}
-            />
-          </section>
-
-          {me && (
-            <SplendorHandDock
-              me={me}
+      <GameTable
+        className={cn('spl-page', isDragging && 'spl-page--dragging')}
+        topBar={
+          <GameTopBar
+            title="Splendor"
+            meta={
+              gameState.finalRoundNotice ? (
+                <>
+                  <strong className="spl-final-round">รอบสุดท้าย</strong> · ถึง 15 แต้มแล้ว
+                </>
+              ) : (
+                'ถึง 15 แต้มก่อนชนะ'
+              )
+            }
+            turn={turn}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
+        }
+        seats={
+          <SplendorSeats
+            players={gameState.players}
+            myId={myId}
+            currentPlayerId={gameState.currentPlayerId}
+            gameOver={gameOver}
+          />
+        }
+        notice={
+          me && dragMessage ? (
+            <Notice tone="error" onDismiss={() => setDragMessage(null)}>
+              {dragMessage}
+            </Notice>
+          ) : undefined
+        }
+        actions={
+          me ? (
+            <SplendorTurnActions
               canActPlaying={canActPlaying}
               canActReturn={canActReturn}
               takeDraft={takeDraft}
               returnDraft={returnDraft}
               excess={excess}
-              dragMessage={dragMessage}
-              selectedReservedId={selectedReservedId}
-              bankDragging={activeDrag?.source === 'bank'}
+              idleText={gameState.lastEvent ?? (gameOver ? 'เกมจบแล้ว' : `รอ ${currentName} เล่น`)}
               onConfirmTakeGems={confirmTakeGems}
-              onConfirmReturn={confirmReturn}
               onClearTakeDraft={() => setTakeDraft([])}
               onRemoveTakeDraft={(idx) => {
                 setTakeDraft((prev) => prev.filter((_, i) => i !== idx));
                 setDragMessage(null);
               }}
-              onSelectReturn={handleReturnToken}
-              onUnselectReturn={handleUnselectReturn}
+              onConfirmReturn={confirmReturn}
               onClearReturnDraft={() => {
                 setReturnDraft({ ...emptyGems(), gold: 0 });
                 setDragMessage(null);
               }}
-              onSelectReserved={toggleReservedSelect}
-              onBuyReserved={buySelectedReserved}
+              onUnselectReturn={handleUnselectReturn}
             />
-          )}
-
-          {canPickNoble && gameState.noblePickOptions && (
-            <SplendorNoblePick
-              nobles={gameState.nobles}
-              optionIds={gameState.noblePickOptions}
-              onChoose={(nobleId) => send({ type: 'choose_noble', nobleId })}
+          ) : undefined
+        }
+        dock={
+          me ? (
+            <SplendorHandDock
+              me={me}
+              canActPlaying={canActPlaying}
+              canActReturn={canActReturn}
+              returnDraft={returnDraft}
+              excess={excess}
+              selectedReservedId={selectedReservedId}
+              onSelectReturn={handleReturnToken}
+              onSelectReserved={openReserved}
             />
-          )}
+          ) : undefined
+        }
+      >
+        <SplendorBoard
+          nobles={gameState.nobles}
+          visible={gameState.visible}
+          deckSizes={gameState.deckSizes}
+          bankGems={gameState.bankGems}
+          bankGold={gameState.bankGold}
+          canActPlaying={canActPlaying}
+          affordContext={
+            canActPlaying && me ? { gems: me.gems, gold: me.gold, bonuses: me.bonuses } : null
+          }
+          bankDropMode={
+            canActReturn ? 'return' : canActPlaying && takeDraft.length > 0 ? 'undo' : null
+          }
+          onCardClick={me ? setTablePick : undefined}
+          onDeckClick={setDeckPick}
+          onBankGemClick={handleBankGem}
+        />
+      </GameTable>
 
-          <DragOverlay dropAnimation={null}>
-            {activeDrag ? (
-              <SplendorChip kind={activeDrag.gem} size="lg" className="splendor-drag-overlay" />
-            ) : null}
-          </DragOverlay>
-        </DndContext>
-      </div>
+      <DragOverlay dropAnimation={null}>
+        {activeDrag ? (
+          <SplendorChip kind={activeDrag.gem} size="lg" className="spl-drag-overlay" />
+        ) : null}
+      </DragOverlay>
+
+      {canPickNoble && gameState.noblePickOptions && (
+        <SplendorNoblePick
+          nobles={gameState.nobles}
+          optionIds={gameState.noblePickOptions}
+          onChoose={(nobleId) => send({ type: 'choose_noble', nobleId })}
+        />
+      )}
 
       {tablePick && me && (
         <SplendorCardModal
           level={tablePick.level}
-          slot={tablePick.slot}
           card={tablePick.card}
           gems={me.gems}
           gold={me.gold}
           bonuses={me.bonuses}
+          canAct={canActPlaying}
           canReserve={canReserve}
           onBuy={() => {
             send({
@@ -455,6 +512,19 @@ export function SplendorGame({ gameState, myId, sendAction, onLeave, onRestart }
         />
       )}
 
+      {selectedReserved && me && (
+        <SplendorCardModal
+          level={selectedReserved.level}
+          card={selectedReserved}
+          gems={me.gems}
+          gold={me.gold}
+          bonuses={me.bonuses}
+          canAct={canActPlaying}
+          onBuy={buySelectedReserved}
+          onClose={() => setSelectedReservedId(null)}
+        />
+      )}
+
       {deckPick !== null && (
         <SplendorDeckModal
           level={deckPick}
@@ -468,24 +538,23 @@ export function SplendorGame({ gameState, myId, sendAction, onLeave, onRestart }
         />
       )}
 
-      {gameState.phase === 'game_over' && gameState.result ? (
+      {gameOver && gameState.result ? (
         <GameOverModal
           titleId={GAME_OVER_TITLE_ID}
           onLeave={onLeave}
           onRestart={onRestart}
           tone={iWon ? 'win' : 'default'}
-          panelClassName="splendor-game-over-modal"
+          panelClassName="spl-game-over"
         >
           <SplendorGameOverBody
             titleId={GAME_OVER_TITLE_ID}
             iWon={iWon}
             reason={gameState.result.reason}
             rows={gameState.finalScoreSummary ?? []}
-            winners={new Set(gameState.result.winners)}
             myId={myId}
           />
         </GameOverModal>
       ) : null}
-    </GameShell>
+    </DndContext>
   );
 }

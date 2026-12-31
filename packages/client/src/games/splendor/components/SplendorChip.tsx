@@ -1,10 +1,13 @@
 import { type SplendorChipKind, splendorChipImageUrl } from '../cardMeta';
 import { GEM_SHORT } from '../splendorUtils';
 
+export type SplendorChipSize = 'xs' | 'sm' | 'md' | 'lg' | 'fluid';
+
 type Props = {
   kind: SplendorChipKind;
   count?: number;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  /** `fluid` fills the width of its parent. */
+  size?: SplendorChipSize;
   className?: string;
   title?: string;
 };
@@ -18,20 +21,19 @@ export function SplendorChip({ kind, count, size = 'sm', className, title }: Pro
 
   return (
     <span
-      className={['splendor-chip-img', `splendor-chip-img--${size}`, className]
-        .filter(Boolean)
-        .join(' ')}
+      className={['spl-chip', `spl-chip--${size}`, className].filter(Boolean).join(' ')}
       title={label}
+      role="img"
       aria-label={count !== undefined ? `${label} ${count}` : label}
     >
       <img
         src={splendorChipImageUrl(kind)}
         alt=""
-        className="splendor-chip-img__art"
+        className="spl-chip__art"
         loading="lazy"
-        aria-hidden
+        draggable={false}
       />
-      {count !== undefined && <span className="splendor-chip-img__count">{count}</span>}
+      {count !== undefined && <span className="spl-chip__count">{count}</span>}
     </span>
   );
 }

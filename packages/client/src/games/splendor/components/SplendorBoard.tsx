@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import type { SplendorCardView, SplendorGem, SplendorGems, SplendorNobleView } from 'shared';
+import { splAnchor } from '../splendorFlights';
 import { canAffordCard } from '../splendorUtils';
 import { SplendorBank } from './SplendorBank';
 import { SplendorBankDropZone, type SplendorBankDropMode } from './SplendorBankDropZone';
@@ -18,14 +20,19 @@ type Props = {
   bankGems: SplendorGems;
   bankGold: number;
   canActPlaying: boolean;
-  /** When set during your turn, table cards you can buy get a yellow glow. */
+  /** When set during your turn, table cards you can buy are ringed. */
   affordContext?: { gems: SplendorGems; gold: number; bonuses: SplendorGems } | null;
   bankDropMode: SplendorBankDropMode | null;
-  onCardClick: (pick: TablePick) => void;
+  /** Opens the card. Omit for viewers who have no seat. */
+  onCardClick?: (pick: TablePick) => void;
   onDeckClick: (level: 1 | 2 | 3) => void;
   onBankGemClick?: (g: SplendorGem) => void;
 };
 
+/**
+ * Nobles, the three card rows and the bank. `.spl-board-fit` measures the table
+ * and the board sizes its cards to fill it (see splendor.css).
+ */
 export function SplendorBoard({
   nobles,
   visible,
@@ -40,39 +47,45 @@ export function SplendorBoard({
   onBankGemClick,
 }: Props) {
   return (
-    <div className="splendor-board">
-      <div className="splendor-nobles" aria-label="โนเบิล">
-        {nobles.map((n) => (
-          <SplendorNobleTile key={n.id} noble={n} />
-        ))}
-      </div>
+    <div className="spl-board-fit">
+      <div className="spl-board" style={{ '--spl-nobles': nobles.length } as CSSProperties}>
+        <div className="spl-nobles" role="group" aria-label="โนเบิล">
+          {nobles.map((n) => (
+            <SplendorNobleTile key={n.id} noble={n} anchor={splAnchor.noble(n.id)} />
+          ))}
+        </div>
 
-      <div className="splendor-rows">
-        {([3, 2, 1] as const).map((level) => {
-          const idx = level - 1;
-          const row = visible[idx];
-          const deckN = deckSizes[idx];
-          return (
-            <div key={level} className="splendor-level-row">
-              <button
-                type="button"
-                className="splendor-deck-pile"
-                data-level={String(level)}
-                disabled={!canActPlaying || deckN < 1}
-                onClick={() => onDeckClick(level)}
-                aria-label={`กองการ์ดระดับ ${level} (${deckN} ใบ)`}
-              >
-                <SplendorCardFace level={level} faceDown size="board" />
-                <span className="splendor-deck-count">{deckN}</span>
-                {canActPlaying && deckN > 0 && <span className="splendor-deck-label">เปิดกอง</span>}
-              </button>
-              <div className="splendor-cards-row">
+        <div className="spl-rows">
+          {([3, 2, 1] as const).map((level) => {
+            const idx = level - 1;
+            const row = visible[idx];
+            const deckN = deckSizes[idx];
+            return (
+              <div key={level} className="spl-row" role="group" aria-label={`การ์ดระดับ ${level}`}>
+                {deckN > 0 ? (
+                  <button
+                    type="button"
+                    className="spl-deck"
+                    data-fly-anchor={splAnchor.deck(level)}
+                    disabled={!canActPlaying}
+                    onClick={() => onDeckClick(level)}
+                    aria-label={`กองการ์ดระดับ ${level} เหลือ ${deckN} ใบ`}
+                  >
+                    <SplendorCardFace level={level} faceDown size="board" />
+                    <span className="spl-deck__count" aria-hidden>
+                      {deckN}
+                    </span>
+                  </button>
+                ) : (
+                  <div className="spl-slot-empty" aria-label={`กองการ์ดระดับ ${level} หมดแล้ว`} />
+                )}
                 {row.map((card, slot) =>
                   card ? (
                     <SplendorCardFace
                       key={`${level}-${slot}-${card.id}`}
                       card={card}
                       size="board"
+                      anchor={splAnchor.slot(level, slot)}
                       affordable={Boolean(
                         canActPlaying &&
                         affordContext &&
@@ -83,31 +96,26 @@ export function SplendorBoard({
                           affordContext.bonuses,
                         ),
                       )}
-                      onClick={canActPlaying ? () => onCardClick({ level, slot, card }) : undefined}
-                      disabled={!canActPlaying}
+                      onClick={onCardClick ? () => onCardClick({ level, slot, card }) : undefined}
                     />
                   ) : (
-                    <div
-                      key={`empty-${level}-${slot}`}
-                      className="splendor-slot-empty"
-                      aria-hidden
-                    />
+                    <div key={`empty-${level}-${slot}`} className="spl-slot-empty" aria-hidden />
                   ),
                 )}
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
 
-      <SplendorBankDropZone mode={bankDropMode}>
-        <SplendorBank
-          bankGems={bankGems}
-          bankGold={bankGold}
-          canPick={canActPlaying}
-          onBankGemClick={onBankGemClick}
-        />
-      </SplendorBankDropZone>
+        <SplendorBankDropZone mode={bankDropMode}>
+          <SplendorBank
+            bankGems={bankGems}
+            bankGold={bankGold}
+            canPick={canActPlaying}
+            onBankGemClick={onBankGemClick}
+          />
+        </SplendorBankDropZone>
+      </div>
     </div>
   );
 }

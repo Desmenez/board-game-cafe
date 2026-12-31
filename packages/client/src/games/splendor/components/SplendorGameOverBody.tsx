@@ -1,56 +1,34 @@
 import type { SplendorFinalScoreRow } from 'shared';
-import { cn } from '../../../utils/cn';
+import { Standings } from '../../../components/game-kit';
 
 type Props = {
   titleId: string;
   iWon: boolean;
   reason: string;
   rows: SplendorFinalScoreRow[];
-  winners: ReadonlySet<string>;
   myId: string;
 };
 
-export function SplendorGameOverBody({ titleId, iWon, reason, rows, winners, myId }: Props) {
+export function SplendorGameOverBody({ titleId, iWon, reason, rows, myId }: Props) {
   return (
-    <div className="splendor-end-body">
-      <h2 id={titleId} className="splendor-end-title">
+    <div className="spl-end">
+      <h2 id={titleId} className="spl-end__title">
         {iWon ? 'คุณชนะ!' : 'เกมจบ'}
       </h2>
-      <p className="splendor-end-reason">{reason}</p>
+      <p className="spl-end__reason">{reason}</p>
       {rows.length > 0 ? (
-        <div className="splendor-end-table-wrap">
-          <table className="splendor-end-table">
-            <thead>
-              <tr>
-                <th>อันดับ</th>
-                <th>ผู้เล่น</th>
-                <th>การ์ด</th>
-                <th>โนเบิล</th>
-                <th>รวม</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.playerId} className={cn(winners.has(row.playerId) && 'is-winner')}>
-                  <td className="splendor-end-place">{row.place}</td>
-                  <td className="splendor-end-name">
-                    {row.playerName}
-                    {row.playerId === myId ? ' (คุณ)' : ''}
-                  </td>
-                  <td>
-                    +{row.cardPrestige}
-                    <span className="splendor-end-subvalue"> ({row.purchasedCount} ใบ)</span>
-                  </td>
-                  <td>
-                    +{row.noblePrestige}
-                    <span className="splendor-end-subvalue"> ({row.nobleCount} คน)</span>
-                  </td>
-                  <td className="splendor-end-total">{row.total}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Standings
+          ariaLabel="คะแนนสุดท้าย"
+          rows={rows.map((row) => ({
+            id: row.playerId,
+            playerId: row.playerId,
+            name: row.playerName,
+            rank: row.place,
+            isMe: row.playerId === myId,
+            value: row.total,
+            detail: `การ์ด +${row.cardPrestige} (${row.purchasedCount} ใบ) · โนเบิล +${row.noblePrestige} (${row.nobleCount} คน)`,
+          }))}
+        />
       ) : null}
     </div>
   );

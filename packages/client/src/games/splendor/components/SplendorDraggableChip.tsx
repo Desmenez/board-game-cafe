@@ -1,14 +1,16 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { SplendorGem } from 'shared';
 import { cn } from '../../../utils/cn';
-import { SplendorChip } from './SplendorChip';
+import { SplendorChip, type SplendorChipSize } from './SplendorChip';
 
 type Props = {
   dragId: string;
   kind: SplendorGem | 'gold';
-  size?: 'sm' | 'md' | 'lg';
+  size?: SplendorChipSize;
   count?: number;
   disabled?: boolean;
+  /** Accessible name of the button; the chip inside is then decorative. */
+  label?: string;
   onClick?: () => void;
 };
 
@@ -18,6 +20,7 @@ export function SplendorDraggableChip({
   size = 'sm',
   count,
   disabled,
+  label,
   onClick,
 }: Props) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -30,10 +33,15 @@ export function SplendorDraggableChip({
       type="button"
       ref={setNodeRef}
       disabled={disabled}
-      className={cn('splendor-draggable-chip', isDragging && 'splendor-draggable-chip--dragging')}
+      className={cn(
+        'spl-drag-chip',
+        size === 'fluid' && 'spl-drag-chip--fluid',
+        isDragging && 'spl-drag-chip--dragging',
+      )}
       onClick={onClick}
       {...listeners}
       {...attributes}
+      aria-label={label}
     >
       <SplendorChip kind={kind} size={size} count={count} />
     </button>
