@@ -65,6 +65,16 @@ function drawFromPile(s: FugitiveState, pile: FugitiveDrawPile): number {
   return deck.pop()!;
 }
 
+function cardsLeftInDecks(s: FugitiveState): number {
+  return s.decks.pile1.length + s.decks.pile2.length + s.decks.pile3.length;
+}
+
+/** Start a turn's draw step, never asking for more cards than the piles still hold. */
+function beginDrawStep(s: FugitiveState, wanted: number): void {
+  s.drawsRequired = Math.min(wanted, cardsLeftInDecks(s));
+  s.subphase = s.drawsRequired > 0 ? 'draw' : 'action';
+}
+
 function removeCardsFromHand(hand: number[], cards: number[]): void {
   for (const card of cards) {
     const idx = hand.indexOf(card);
@@ -120,16 +130,14 @@ function afterFugitivePlays42(s: FugitiveState, fugitiveName: string): void {
 function beginMarshalTurn(s: FugitiveState, phase: FugitivePhase): void {
   s.phase = phase;
   s.activePlayerId = s.marshalId;
-  s.drawsRequired = phase === 'marshal_first' ? 2 : 1;
-  s.subphase = s.drawsRequired > 0 ? 'draw' : 'action';
+  beginDrawStep(s, phase === 'marshal_first' ? 2 : 1);
   s.hideoutsRequiredThisStep = 0;
 }
 
 function beginFugitiveTurn(s: FugitiveState): void {
   s.phase = 'fugitive_turn';
   s.activePlayerId = s.fugitiveId;
-  s.drawsRequired = 1;
-  s.subphase = 'draw';
+  beginDrawStep(s, 1);
   s.hideoutsRequiredThisStep = 0;
 }
 
@@ -183,7 +191,8 @@ function handleDraw(s: FugitiveState, playerId: string, pile: FugitiveDrawPile):
     s,
     `${name} จั่วจากกอง ${pile === 'pile1' ? '4–14' : pile === 'pile2' ? '15–28' : '29–41'}`,
   );
-  if (s.drawsRequired === 0) {
+  if (s.drawsRequired === 0 || cardsLeftInDecks(s) === 0) {
+    s.drawsRequired = 0;
     s.subphase = 'action';
   }
 }
