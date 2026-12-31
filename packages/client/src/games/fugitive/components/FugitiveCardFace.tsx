@@ -1,45 +1,25 @@
+import { cn } from '../../../utils/cn';
 import { FUGITIVE_CARD_BACK, fugitiveCardImageUrl } from '../lib/cardMeta';
 import '../fugitive.css';
 
-export function FugitiveCardFace({
-  value,
-  faceDown = false,
-  escape = false,
-  className = '',
-}: {
+type Props = {
   value?: number;
   faceDown?: boolean;
-  escape?: boolean;
   className?: string;
-}) {
-  const src = faceDown
-    ? FUGITIVE_CARD_BACK
-    : value !== undefined
-      ? fugitiveCardImageUrl(value)
-      : '';
+};
 
-  if (!src) {
-    return (
-      <div
-        className={['fugitive-card fugitive-card--face-down', className].filter(Boolean).join(' ')}
-        aria-label="Hideout คว่ำ"
-      />
-    );
-  }
-
+/** One card: its face when `value` is known, otherwise its back. Fills its box's width. */
+export function FugitiveCardFace({ value, faceDown = false, className }: Props) {
+  const hidden = faceDown || value === undefined;
+  const src = hidden ? FUGITIVE_CARD_BACK : fugitiveCardImageUrl(value);
   return (
     <div
-      className={[
-        'fugitive-card',
-        faceDown ? 'fugitive-card--face-down' : '',
-        escape ? 'fugitive-card--escape' : '',
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      aria-label={faceDown ? 'Hideout คว่ำ' : value !== undefined ? `การ์ด ${value}` : 'การ์ด'}
+      className={cn('fug-card', className)}
+      data-back={hidden || undefined}
+      role="img"
+      aria-label={hidden ? 'การ์ดคว่ำ' : `การ์ด ${value}`}
     >
-      <img src={src} alt="" className="fugitive-card__img" loading="lazy" aria-hidden />
+      {src ? <img src={src} alt="" className="fug-card__img" loading="lazy" /> : null}
     </div>
   );
 }

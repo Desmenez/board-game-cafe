@@ -6,44 +6,48 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import type {
-  FugitiveAction,
-  FugitiveDrawPile,
-  FugitiveHideoutView,
-  FugitivePlayerView,
-} from 'shared';
+import type { FugitiveAction, FugitiveDrawPile, FugitivePlayerView } from 'shared';
 import { sprintValue } from 'shared';
-import { Check, Footprints } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerStatusRail } from '../../components/player-status';
+import { Siren } from 'lucide-react';
 import {
-  useHandOrder,
-  withHandSorting,
-  PlayerHand,
+  ActionBar,
+  EventFeed,
+  GameTable,
+  GameTopBar,
+  Notice,
+  TurnBanner,
+  useFlightsOnChange,
+  type GameEvent,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import {
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
+  PlayerHand,
+  useHandOrder,
   useLockBodyScroll,
   useNewlyDrawnCardIds,
   usePlayDragSensors,
+  withHandSorting,
 } from '../../components/player-hand';
+import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
+import { cn } from '../../utils/cn';
 import { FugitiveCardFace } from './components/FugitiveCardFace';
-import { FugitiveGuessToast } from './components/FugitiveGuessToast';
 import { FugitiveDeckPiles } from './components/FugitiveDeckPiles';
-import { FugitiveGameOverReveal } from './components/FugitiveGameOverReveal';
+import { FugitiveGameOver } from './components/FugitiveGameOver';
 import { FugitiveHandDropZone } from './components/FugitiveHandDropZone';
 import { FugitiveMarshalNotepad } from './components/FugitiveMarshalNotepad';
-import { FugitivePlayActions, FugitivePlayHeader } from './components/FugitivePlayFooter';
-import { FugitiveStagingColumn } from './components/FugitiveStagingColumn';
-import { buildFugitiveRosterSeats } from './components/fugitiveRosterSeats';
+import { FugitiveSeats } from './components/FugitiveSeats';
+import { FugitiveTrail } from './components/FugitiveTrail';
 import { fugitiveCardImageUrl } from './lib/cardMeta';
 import { FUGITIVE_DROP_HAND, parsePileDragId } from './lib/fugitiveDraw';
+import { fugitiveFlights } from './lib/fugitiveFlights';
 import {
   applyStageHideout,
   applyStageSprint,
   emptyStaging,
   filterHandForDisplay,
+  formatReachableLabel,
   FUGITIVE_DROP_HIDEOUT,
   FUGITIVE_DROP_SPRINT,
   handCardId,
@@ -53,6 +57,7 @@ import {
   tryStageHideout,
   type StagingState,
 } from './lib/fugitivePlacement';
+import { buildFugitiveSeats } from './lib/fugitiveSeats';
 import './fugitive.css';
 
 type Props = {
@@ -63,96 +68,35 @@ type Props = {
   onRestart?: () => void;
 };
 
-function firstTurnPlacementHint(hideoutsRequiredThisStep: number): string {
-  if (hideoutsRequiredThisStep >= 2) return 'วางได้ 1 หรือ 2 ใบ';
-  if (hideoutsRequiredThisStep === 1) return 'วางได้อีก 1 ใบ หรือข้ามจบเทิร์น';
-  return '';
+const NO_STAGING: StagingState = emptyStaging();
+const NO_PICKS: readonly number[] = [];
+const NO_VALUES: ReadonlySet<number> = new Set();
+/** How long the result of a guess stays up once it has reached the trail. */
+const GUESS_NOTICE_MS = 4200;
+
+/**
+ * State that belongs to one moment of the game: it reads as `initial` again as
+ * soon as `key` changes, with no effect needed to clear it.
+ */
+function useMomentState<T>(key: string, initial: T) {
+  const [box, setBox] = useState({ key, value: initial });
+  const value = box.key === key ? box.value : initial;
+  const set = useCallback(
+    (next: T | ((current: T) => T)) =>
+      setBox((current) => {
+        const base = current.key === key ? current.value : initial;
+        return {
+          key,
+          value: typeof next === 'function' ? (next as (current: T) => T)(base) : next,
+        };
+      }),
+    [key, initial],
+  );
+  return [value, set] as const;
 }
 
-function MarshalSprintStack({ count, instanceId }: { count: number; instanceId: string }) {
-  return (
-    <div
-      className="fugitive-sprint-stack--hidden-wrap"
-      aria-label={`Sprint ${count} ใบ (ยังไม่เปิด)`}
-    >
-      <div
-        className="fugitive-hideout-slot__sprint-stack fugitive-sprint-stack--cards fugitive-sprint-stack--hidden"
-        aria-hidden
-      >
-        {Array.from({ length: count }, (_, i) => (
-          <div
-            key={`${instanceId}-sprint-hidden-${i}`}
-            className="fugitive-sprint-stack__hidden-card"
-          >
-            <FugitiveCardFace faceDown className="fugitive-card--sprint-hidden" />
-          </div>
-        ))}
-      </div>
-      <span className="fugitive-sprint-stack__marshal-badge" aria-hidden>
-        <Footprints size={11} aria-hidden />
-        <span>{count}</span>
-      </span>
-    </div>
-  );
-}
-
-function HideoutSlot({ slot, isFugitive }: { slot: FugitiveHideoutView; isFugitive: boolean }) {
-  const fugitiveSeesOwn = isFugitive && slot.value !== undefined;
-  const showFaceUp = slot.revealed || fugitiveSeesOwn;
-  const sprintCards =
-    (isFugitive || slot.revealed) && slot.sprintValues && slot.sprintValues.length > 0
-      ? slot.sprintValues
-      : null;
-  const showCaughtBadge = slot.revealed && slot.value !== undefined;
-  const isEscapeReveal = showCaughtBadge && slot.value === 42;
-
-  return (
-    <div
-      className={[
-        'fugitive-hideout-slot',
-        showCaughtBadge && !isEscapeReveal ? 'fugitive-hideout-slot--caught' : '',
-        isEscapeReveal ? 'fugitive-hideout-slot--escaped' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    >
-      {sprintCards ? (
-        <div className="fugitive-hideout-slot__sprint-stack fugitive-sprint-stack--cards">
-          {sprintCards.map((v, i) => (
-            <FugitiveCardFace
-              key={`${slot.instanceId}-s-${i}`}
-              value={v}
-              className="fugitive-card--staging"
-            />
-          ))}
-        </div>
-      ) : slot.sprintCount > 0 && !slot.revealed ? (
-        <MarshalSprintStack count={slot.sprintCount} instanceId={slot.instanceId} />
-      ) : null}
-      <div className="fugitive-hideout-slot__card-wrap">
-        {showCaughtBadge ? (
-          <span
-            className={[
-              'fugitive-hideout-slot__status-badge',
-              isEscapeReveal ? 'fugitive-hideout-slot__status-badge--escape' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            {isEscapeReveal ? null : <Check size={11} strokeWidth={3} aria-hidden />}
-            <span>{isEscapeReveal ? 'หนี!' : 'ทายถูก'}</span>
-          </span>
-        ) : null}
-        <div className="fugitive-hideout-slot__card-btn">
-          <FugitiveCardFace
-            value={showFaceUp ? slot.value : undefined}
-            faceDown={!showFaceUp}
-            escape={slot.value === 42 && (slot.revealed || fugitiveSeesOwn)}
-          />
-        </div>
-      </div>
-    </div>
-  );
+function numberList(numbers: readonly number[]) {
+  return [...numbers].sort((a, b) => a - b).join(', ');
 }
 
 export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onRestart }: Props) {
@@ -160,156 +104,136 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
   const send = (action: FugitiveAction) => sendAction(action);
 
   const isFugitive = gs.myRole === 'fugitive';
-  const isMarshal = gs.myRole === 'marshal';
-  const isMyTurn = gs.activePlayerId === myId;
+  const live = gs.phase !== 'game_over';
+  const manhunt = gs.phase === 'manhunt';
+  const isFirstTurn = gs.phase === 'fugitive_first';
 
-  const [staging, setStaging] = useState<StagingState>(emptyStaging);
-  const [pendingCard, setPendingCard] = useState<number | null>(null);
+  // ── What the viewer is putting together ────────────────────────────────
+
+  const placeKey = `${gs.phase}|${gs.subphase}|${gs.hideouts.length}`;
+  const [staging, setStaging] = useMomentState<StagingState>(placeKey, NO_STAGING);
+  const [pendingCard, setPendingCard] = useMomentState<number | null>(placeKey, null);
+  const [problem, setProblem] = useMomentState<string | null>(placeKey, null);
+  const [picks, setPicks] = useMomentState<readonly number[]>(
+    `${gs.lastGuessSeq}|${manhunt}`,
+    NO_PICKS,
+  );
   const [dragCard, setDragCard] = useState<number | null>(null);
   const [dragPile, setDragPile] = useState<FugitiveDrawPile | null>(null);
-  const [guessPicks, setGuessPicks] = useState<number[]>([]);
-  const [noteTarget, setNoteTarget] = useState<number | null>(null);
-  const [settledGuessSeq, setSettledGuessSeq] = useState(0);
-  const noted = useMemo(() => new Set(gs.notedNumbers ?? []), [gs.notedNumbers]);
+  const [drawOrigin, setDrawOrigin] = useState<DOMRect | null>(null);
 
   const hand = useMemo(() => gs.myHand ?? [], [gs.myHand]);
   const handVisible = useMemo(() => filterHandForDisplay(hand, staging), [hand, staging]);
-  const handVisibleIds = useMemo(() => handVisible.map((c) => handCardId(c)), [handVisible]);
-  const [drawOrigin, setDrawOrigin] = useState<DOMRect | null>(null);
-  const newlyDrawn = useNewlyDrawnCardIds(useMemo(() => hand.map(handCardId), [hand]));
+  const handIds = useMemo(() => hand.map(handCardId), [hand]);
+  const newlyDrawn = useNewlyDrawnCardIds(handIds);
+  const inHand = useMemo(() => new Set(hand), [hand]);
+  const noted = useMemo(() => new Set(gs.notedNumbers ?? []), [gs.notedNumbers]);
 
   const playSensors = usePlayDragSensors();
-  const isDragging = dragCard !== null || dragPile !== null;
-  useLockBodyScroll(isDragging);
+  const dragging = dragCard !== null || dragPile !== null;
+  useLockBodyScroll(dragging);
+  useYourTurnToast(gs.canAct && live, live);
 
-  useYourTurnToast(gs.canAct && gs.phase !== 'game_over', gs.phase !== 'game_over');
+  // ── A guess travels to the trail before its result shows ───────────────
 
+  const [landedSeq, setLandedSeq] = useState(gs.lastGuessSeq);
+  const [settledSeq, setSettledSeq] = useState(gs.lastGuessSeq);
+  const [overReady, setOverReady] = useState(!live);
+  const guessLanded = landedSeq >= gs.lastGuessSeq;
+
+  useFlightsOnChange(gs, (prev, next) =>
+    fugitiveFlights(prev, next, myId, (seq) => setLandedSeq((current) => Math.max(current, seq))),
+  );
+
+  // Nothing told us it landed (the tab was hidden, say): carry on regardless.
   useEffect(() => {
-    if (!gs.lastGuess || gs.lastGuessSeq <= settledGuessSeq) return;
-    const timer = window.setTimeout(() => setSettledGuessSeq(gs.lastGuessSeq), 3500);
+    if (guessLanded) return;
+    const timer = window.setTimeout(() => setLandedSeq(gs.lastGuessSeq), 2400);
     return () => window.clearTimeout(timer);
-  }, [gs.lastGuess, gs.lastGuessSeq, settledGuessSeq]);
+  }, [guessLanded, gs.lastGuessSeq]);
 
   useEffect(() => {
-    setStaging(emptyStaging());
-    setPendingCard(null);
-    setDragCard(null);
-    setDragPile(null);
-    setGuessPicks([]);
-    setNoteTarget(null);
-  }, [gs.phase, gs.subphase, gs.activePlayerId, gs.lastEvent]);
+    if (landedSeq <= settledSeq) return;
+    const timer = window.setTimeout(() => setSettledSeq(landedSeq), GUESS_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [landedSeq, settledSeq]);
 
+  // Let the last move be seen before the result covers the table.
+  useEffect(() => {
+    if (live || overReady || !guessLanded) return;
+    const timer = window.setTimeout(() => setOverReady(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, [live, overReady, guessLanded]);
+
+  const guess = gs.lastGuess;
+  const guessInAir = guess != null && !guessLanded;
+  const guessShown = guess != null && guessLanded && gs.lastGuessSeq > settledSeq ? guess : null;
+
+  /** Until the guess lands, the hideouts it found still look hidden. */
+  const hideouts = useMemo(() => {
+    if (!guessInAir || !guess.hit) return gs.hideouts;
+    return gs.hideouts.map((slot) =>
+      slot.value !== undefined && guess.numbers.includes(slot.value)
+        ? {
+            ...slot,
+            revealed: false,
+            value: isFugitive ? slot.value : undefined,
+            sprintValues: isFugitive ? slot.sprintValues : undefined,
+          }
+        : slot,
+    );
+  }, [gs.hideouts, guess, guessInAir, isFugitive]);
+
+  const freshValues = useMemo(
+    () => (guessShown?.hit ? new Set(guessShown.numbers) : NO_VALUES),
+    [guessShown],
+  );
   const revealedNumbers = useMemo(() => {
-    const s = new Set<number>();
-    for (const h of gs.hideouts) {
-      if (h.revealed && h.value !== undefined) s.add(h.value);
+    const found = new Set<number>();
+    for (const slot of hideouts) {
+      if (slot.revealed && slot.value !== undefined) found.add(slot.value);
     }
-    return s;
-  }, [gs.hideouts]);
+    return found;
+  }, [hideouts]);
+  const hiddenCount = hideouts.filter((slot) => !slot.revealed).length;
+  const guessPicks = picks.filter((n) => !revealedNumbers.has(n));
 
-  const attemptHideout = useCallback(
-    (card: number) => {
-      if (!isCardAvailableFromHand(card, hand, staging)) return;
-      const result = tryStageHideout(gs.lastHideoutValue, card, staging.sprints);
-      if (!result.ok) {
-        toast.error(result.error ?? 'วาง hideout ไม่ได้');
-        return;
-      }
-      setStaging((prev) => applyStageHideout(prev, card));
-      setPendingCard(null);
-    },
-    [gs.lastHideoutValue, hand, staging],
-  );
+  // ── The Fugitive places ───────────────────────────────────────────────
 
-  const attemptSprint = useCallback(
-    (card: number) => {
-      if (!isCardAvailableFromHand(card, hand, staging)) {
-        toast.error('ไม่มีการ์ดนี้ในมือ');
-        return;
-      }
-      const next = applyStageSprint(staging, card);
-      if (!next) return;
-      setStaging(next);
-      setPendingCard(null);
-    },
-    [hand, staging],
-  );
-
-  const onDraw = useCallback(
-    (pile: FugitiveDrawPile, origin: DOMRect | null) => {
-      setDrawOrigin(origin);
-      sendAction({ type: 'draw', pile });
-    },
-    [sendAction],
-  );
-
-  const onDragStart = useCallback((event: DragStartEvent) => {
-    const activeId = String(event.active.id);
-    const card = parseHandDragCardId(activeId);
-    if (card !== null) {
-      setDragCard(card);
+  const stageHideout = (card: number) => {
+    if (!isCardAvailableFromHand(card, hand, staging)) return;
+    const result = tryStageHideout(gs.lastHideoutValue, card, staging.sprints);
+    if (!result.ok) {
+      setProblem(result.error ?? 'วาง Hideout ไม่ได้');
       return;
     }
-    const pile = parsePileDragId(activeId);
-    if (pile !== null) setDragPile(pile);
-  }, []);
-
-  const onDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const activeId = String(event.active.id);
-      const overId = event.over ? String(event.over.id) : '';
-      setDragCard(null);
-      setDragPile(null);
-
-      const pile = parsePileDragId(activeId);
-      if (pile !== null) {
-        if (gs.canDraw && overId === FUGITIVE_DROP_HAND) {
-          const rect = event.active.rect.current.translated;
-          onDraw(pile, rect && new DOMRect(rect.left, rect.top, rect.width, rect.height));
-        }
-        return;
-      }
-
-      if (!gs.canPlaceHideout) return;
-      const card = parseHandDragCardId(activeId);
-      if (card === null) return;
-      if (overId === FUGITIVE_DROP_HIDEOUT) {
-        attemptHideout(card);
-      } else if (overId === FUGITIVE_DROP_SPRINT) {
-        attemptSprint(card);
-      }
-    },
-    [gs.canDraw, gs.canPlaceHideout, onDraw, attemptHideout, attemptSprint],
-  );
-
-  const onZoneClick = useCallback(
-    (zone: 'hideout' | 'sprint') => {
-      if (pendingCard === null) return;
-      if (zone === 'hideout') attemptHideout(pendingCard);
-      else attemptSprint(pendingCard);
-    },
-    [pendingCard, attemptHideout, attemptSprint],
-  );
-
-  const onHandSelect = useCallback(
-    (id: string) => {
-      if (!gs.canPlaceHideout) return;
-      const card = Number(id.replace('card-', ''));
-      if (Number.isNaN(card)) return;
-      setPendingCard((prev) => (prev === card ? null : card));
-    },
-    [gs.canPlaceHideout],
-  );
-
-  const onUnstageCard = useCallback((card: number) => {
-    setStaging((prev) => removeFromStaging(prev, card));
+    setStaging(applyStageHideout(staging, card));
     setPendingCard(null);
-  }, []);
+    setProblem(null);
+  };
+
+  const stageSprint = (card: number) => {
+    if (!isCardAvailableFromHand(card, hand, staging)) return;
+    const next = applyStageSprint(staging, card);
+    if (!next) return;
+    setStaging(next);
+    setPendingCard(null);
+    setProblem(null);
+  };
+
+  const unstage = (card: number) => {
+    setStaging(removeFromStaging(staging, card));
+    setPendingCard(null);
+    setProblem(null);
+  };
+
+  const placement =
+    staging.hideout !== null
+      ? tryStageHideout(gs.lastHideoutValue, staging.hideout, staging.sprints)
+      : null;
 
   const confirmPlace = () => {
-    if (staging.hideout === null) return;
-    const preview = tryStageHideout(gs.lastHideoutValue, staging.hideout, staging.sprints);
-    if (!preview.ok) return;
+    if (staging.hideout === null || !placement?.ok) return;
     send({
       type: 'place_hideout',
       hideoutCard: staging.hideout,
@@ -317,341 +241,350 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
     });
   };
 
-  const toggleNote = (numbers: number[], remove: boolean) => {
-    if (numbers.length === 0) return;
-    send({ type: 'note', numbers, remove: remove || undefined });
+  const draw = (pile: FugitiveDrawPile, origin: DOMRect | null) => {
+    setDrawOrigin(origin);
+    send({ type: 'draw', pile });
+  };
+
+  const onDragStart = (event: DragStartEvent) => {
+    const id = String(event.active.id);
+    const card = parseHandDragCardId(id);
+    if (card !== null) {
+      setDragCard(card);
+      return;
+    }
+    const pile = parsePileDragId(id);
+    if (pile !== null) setDragPile(pile);
+  };
+
+  const onDragEnd = (event: DragEndEvent) => {
+    const id = String(event.active.id);
+    const over = event.over ? String(event.over.id) : '';
+    setDragCard(null);
+    setDragPile(null);
+
+    const pile = parsePileDragId(id);
+    if (pile !== null) {
+      if (gs.canDraw && over === FUGITIVE_DROP_HAND) {
+        const rect = event.active.rect.current.translated;
+        draw(pile, rect ? new DOMRect(rect.left, rect.top, rect.width, rect.height) : null);
+      }
+      return;
+    }
+
+    if (!gs.canPlaceHideout) return;
+    const card = parseHandDragCardId(id);
+    if (card === null) return;
+    if (over === FUGITIVE_DROP_HIDEOUT) stageHideout(card);
+    else if (over === FUGITIVE_DROP_SPRINT) stageSprint(card);
+  };
+
+  // ── The Marshal notes and guesses ─────────────────────────────────────
+
+  const selectNumber = (n: number) => {
+    if (revealedNumbers.has(n)) return;
+    if (manhunt) {
+      setPicks(guessPicks.includes(n) ? NO_PICKS : [n]);
+      return;
+    }
+    setPicks(guessPicks.includes(n) ? guessPicks.filter((x) => x !== n) : [...guessPicks, n]);
+  };
+
+  const allPicksNoted = guessPicks.length > 0 && guessPicks.every((n) => noted.has(n));
+
+  const submitNote = () => {
+    if (guessPicks.length === 0) return;
+    send({ type: 'note', numbers: [...guessPicks], remove: allPicksNoted || undefined });
   };
 
   const submitGuess = () => {
-    if (gs.phase === 'manhunt' || guessPicks.length === 0) return;
-    send({ type: 'guess', numbers: guessPicks });
-    setGuessPicks([]);
-    setNoteTarget(null);
+    if (guessPicks.length === 0) return;
+    if (gs.canManhuntGuess) send({ type: 'manhunt_guess', number: guessPicks[0]! });
+    else if (gs.canGuess) send({ type: 'guess', numbers: [...guessPicks] });
+    setPicks(NO_PICKS);
   };
 
-  const submitNote = () => {
-    const targets = (
-      guessPicks.length > 0 ? guessPicks : noteTarget !== null ? [noteTarget] : []
-    ).filter((n) => !revealedNumbers.has(n));
-    if (targets.length === 0) return;
-    const allNoted = targets.every((n) => noted.has(n));
-    toggleNote(targets, allNoted);
+  const skipGuess = () => {
+    send({ type: 'guess', numbers: [] });
+    setPicks(NO_PICKS);
   };
 
-  const onNotepadSelect = useCallback(
-    (n: number) => {
-      if (revealedNumbers.has(n)) return;
-      setNoteTarget(n);
+  // ── Whose turn, and what it asks for ──────────────────────────────────
 
-      if (gs.canManhuntGuess) {
-        setGuessPicks((prev) => (prev.includes(n) ? [] : [n]));
-        return;
-      }
+  const other = gs.opponentName;
+  let turnTone: TurnBannerTone = 'other';
+  let turnText: string;
+  let hint: string;
 
-      if (gs.canGuess && n > 41) return;
-      setGuessPicks((prev) => (prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n]));
-    },
-    [gs.canGuess, gs.canManhuntGuess, revealedNumbers],
-  );
-
-  const manhuntUnrevealedCount = useMemo(
-    () => gs.hideouts.filter((h) => !h.revealed).length,
-    [gs.hideouts],
-  );
-
-  const marshalNotepadHint = useMemo(() => {
-    if (gs.canManhuntGuess) {
-      return `เลือกเลขแล้วกดทาย — ทายถูกต่อเนื่องจนกว่าจะผิดหรือเปิดครบทุก hideout (เหลือ ${manhuntUnrevealedCount} กอง)`;
+  if (!live) {
+    turnTone = 'waiting';
+    turnText = 'จบเกม';
+    hint = gs.gameResult?.reason ?? '';
+  } else if (gs.canDraw) {
+    turnTone = 'you';
+    turnText = `ตาคุณ — จั่วการ์ด ${gs.drawsRequired} ใบ`;
+    hint = 'แตะกองจั่วที่ต้องการ หรือลากการ์ดลงมือ';
+  } else if (gs.canPlaceHideout) {
+    turnTone = 'you';
+    turnText = 'ตาคุณ — วาง Hideout';
+    if (placement && staging.hideout !== null) {
+      hint = placement.ok
+        ? `วาง ${staging.hideout}${
+            staging.sprints.length > 0 ? ` · Sprint +${placement.sprintProvided}` : ''
+          }`
+        : (placement.error ?? '');
+    } else if (pendingCard !== null) {
+      hint = `การ์ด ${pendingCard} — แตะช่อง Hideout หรือ Sprint (+${sprintValue(pendingCard)})`;
+    } else {
+      const range = formatReachableLabel(gs.lastHideoutValue, staging.sprints);
+      const first = !isFirstTurn
+        ? ''
+        : gs.hideoutsRequiredThisStep >= 2
+          ? ' · วางได้ 1 หรือ 2 ใบ'
+          : ' · วางอีกใบ หรือจบเทิร์น';
+      hint = `${range}${first}`;
     }
-    if (gs.canGuess) {
-      return 'เลือกได้หลายเลข — ต้องถูกทุกเลขจึงจะเปิด hideout · จด/ทาย/ข้ามด้วยปุ่มด้านล่าง';
-    }
-    return 'เลือกได้หลายเลขแล้วจดพร้อมกัน — ทายและข้ามเมื่อถึงเทิร์น Marshal';
-  }, [gs.canGuess, gs.canManhuntGuess, manhuntUnrevealedCount]);
+  } else if (gs.canManhuntGuess) {
+    turnTone = 'you';
+    turnText = 'Manhunt — ทายทีละเลข';
+    hint =
+      guessPicks.length > 0
+        ? `ทาย ${guessPicks[0]} — ผิดครั้งเดียว Fugitive หนีรอด`
+        : `เหลืออีก ${hiddenCount} ที่ซ่อน — เลือกเลขในสมุดจด`;
+  } else if (gs.canGuess) {
+    turnTone = 'you';
+    turnText = 'ตาคุณ — ทายที่ซ่อน';
+    hint =
+      guessPicks.length > 1
+        ? `ทาย ${numberList(guessPicks)} — ต้องถูกทุกเลข`
+        : guessPicks.length === 1
+          ? `ทาย ${guessPicks[0]} หรือจดไว้ก่อน`
+          : 'เลือกเลขในสมุดจดเพื่อทาย หรือข้าม';
+  } else {
+    const fugitiveActing = gs.activePlayerId === gs.fugitiveId;
+    turnText = manhunt
+      ? `Manhunt — ${other} กำลังทาย`
+      : gs.subphase === 'draw'
+        ? `${other} กำลังจั่วการ์ด`
+        : fugitiveActing
+          ? `${other} กำลังวาง Hideout`
+          : `${other} กำลังทายที่ซ่อน`;
+    hint = isFugitive
+      ? manhunt
+        ? 'ทายผิดครั้งเดียว คุณหนีรอด'
+        : 'รอ Marshal'
+      : guessPicks.length > 0
+        ? `เลือกอยู่ ${numberList(guessPicks)}`
+        : 'ระหว่างรอ เลือกเลขที่สงสัยแล้วจดไว้ได้';
+  }
 
-  const marshalNotepadTitle = gs.canManhuntGuess ? 'Manhunt — ทายทีละเลข' : 'สมุดจด Hideout';
+  const seats = buildFugitiveSeats(gs, myId);
+  const log: GameEvent[] = [...gs.eventLog]
+    .map((text, index) => ({ id: `${index}`, text }))
+    .reverse();
 
-  const submitManhunt = (n: number) => {
-    send({ type: 'manhunt_guess', number: n });
-  };
+  const marshalName = gs.players.find((player) => player.id === gs.marshalId)?.name ?? 'Marshal';
+  const showHand = live && hand.length > 0;
+  const showNotepad = !isFugitive && live;
+  const heldCard = dragCard ?? pendingCard;
 
-  const phaseLabel = useMemo(() => {
-    if (gs.phase === 'game_over') return 'จบเกม';
-    if (gs.phase === 'manhunt') return 'Manhunt';
-    if (gs.phase === 'fugitive_first') return 'เทิร์นแรก Fugitive';
-    if (gs.phase === 'marshal_first') return 'เทิร์นแรก Marshal';
-    if (gs.phase === 'fugitive_turn') return 'เทิร์น Fugitive';
-    return 'เทิร์น Marshal';
-  }, [gs.phase]);
-
-  const rosterSeats = useMemo(() => buildFugitiveRosterSeats(gs), [gs]);
-
-  const activeName =
-    gs.activePlayerId === gs.fugitiveId
-      ? gs.players.find((p) => p.id === gs.fugitiveId)?.name
-      : gs.players.find((p) => p.id === gs.marshalId)?.name;
-
-  const isFirstTurn = gs.phase === 'fugitive_first';
-  const firstTurnHint = isFirstTurn ? firstTurnPlacementHint(gs.hideoutsRequiredThisStep) : '';
-  const showStatusBar =
-    (isFugitive && (firstTurnHint !== '' || gs.hideoutsRequiredThisStep > 0)) ||
-    (gs.drawsRequired > 0 && isMyTurn);
-
-  const iWon = gs.phase === 'game_over' && gs.gameResult?.winners.some((id) => id === myId);
-
-  const shellPaddingBottom =
-    gs.canPlaceHideout || gs.canDraw
-      ? `calc(clamp(108px, 10.5vw, 162px) * 832 / 594 + ${PLAYER_HAND_DOCK_PEEK_RESERVE_PX}px + env(safe-area-inset-bottom, 0px))`
-      : handVisible.length > 0
-        ? 'calc(clamp(108px, 10.5vw, 162px) * 832 / 594 + 96px + env(safe-area-inset-bottom, 0px))'
-        : 'calc(1rem + env(safe-area-inset-bottom, 0px))';
-
-  const pendingSelectedIds = pendingCard !== null ? [handCardId(pendingCard)] : [];
+  let notice = null;
+  if (guessShown) {
+    const good = guessShown.hit !== isFugitive;
+    notice = (
+      <Notice tone={good ? 'success' : 'error'}>
+        {marshalName} ทาย {guessShown.numbers.join(', ')} —{' '}
+        {guessShown.hit ? 'ถูก! เปิดที่ซ่อน' : 'ผิด'}
+      </Notice>
+    );
+  } else if (problem) {
+    notice = (
+      <Notice tone="error" onDismiss={() => setProblem(null)}>
+        {problem}
+      </Notice>
+    );
+  }
 
   return (
-    <GameShell
-      className={[
-        'fugitive-page',
-        isDragging ? 'fugitive-page--dragging' : '',
-        dragPile !== null ? 'fugitive-page--dragging-deck' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      style={{ paddingBottom: shellPaddingBottom }}
+    <DndContext
+      sensors={playSensors}
+      collisionDetection={withHandSorting(pointerWithin)}
+      onDragStart={onDragStart}
+      onDragCancel={() => {
+        setDragCard(null);
+        setDragPile(null);
+      }}
+      onDragEnd={onDragEnd}
     >
-      <GamePlayHeader
-        title="Fugitive"
-        subtitle={phaseLabel}
-        onLeave={onLeave}
-        onRestart={onRestart}
-      />
-
-      {gs.lastGuess && gs.lastGuessSeq > settledGuessSeq
-        ? createPortal(
-            <div key={gs.lastGuessSeq} className="fugitive-guess-toast-layer">
-              <FugitiveGuessToast
-                notice={gs.lastGuess}
-                playerName={gs.players.find((p) => p.id === gs.lastGuess?.by)?.name ?? 'Marshal'}
-                myId={myId}
-                visible
-              />
-            </div>,
-            document.body,
-          )
-        : null}
-
-      <PlayerStatusRail
-        myId={myId}
-        ariaLabel="บทบาทผู้เล่น Fugitive"
-        seats={rosterSeats}
-        meta={
-          gs.phase === 'game_over'
-            ? 'จบเกม'
-            : isMyTurn
-              ? 'เทิร์นคุณ'
-              : `เทิร์น ${activeName ?? 'คู่ต่อสู้'}`
+      <GameTable
+        className={cn('fug-page', dragging && 'fug-page--dragging')}
+        topBar={
+          <GameTopBar
+            title="Fugitive"
+            meta={`คุณคือ ${isFugitive ? 'Fugitive' : 'Marshal'}`}
+            turn={<TurnBanner tone={turnTone}>{turnText}</TurnBanner>}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
         }
-      />
-
-      {showStatusBar ? (
-        <div className="fugitive-status-bar">
-          {isFugitive && firstTurnHint ? (
-            <span>{firstTurnHint}</span>
-          ) : isFugitive && gs.hideoutsRequiredThisStep > 0 ? (
-            <span>
-              ต้องวาง hideout อีก <strong>{gs.hideoutsRequiredThisStep}</strong> ใบ
-            </span>
-          ) : null}
-          {gs.drawsRequired > 0 && isMyTurn && (
-            <span>
-              จั่วอีก <strong>{gs.drawsRequired}</strong> ใบ
-            </span>
-          )}
-        </div>
-      ) : null}
-
-      {gs.phase === 'manhunt' && (
-        <div className="fugitive-manhunt-banner" role="status">
-          <strong>Manhunt!</strong>
-          {isMarshal ? (
-            <>
-              <p>ทายทีละเลข ทายถูกต่อเนื่องจนกว่าจะผิดหรือเปิดครบทุก hideout</p>
-              <p className="fugitive-manhunt-banner__meta">
-                เหลือ hideout คว่ำ <strong>{manhuntUnrevealedCount}</strong> กอง
-              </p>
-            </>
-          ) : (
-            <p>รอ Marshal ทาย · ถ้าทายผิดคุณหนีสำเร็จ</p>
-          )}
-        </div>
-      )}
-
-      <DndContext
-        sensors={playSensors}
-        collisionDetection={withHandSorting(pointerWithin)}
-        onDragStart={onDragStart}
-        onDragCancel={() => {
-          setDragPile(null);
-          setDragCard(null);
-        }}
-        onDragEnd={onDragEnd}
+        seats={
+          <FugitiveSeats
+            seats={seats}
+            myId={myId}
+            log={<EventFeed events={log} emptyText="ยังไม่มีอะไรเกิดขึ้น" />}
+          />
+        }
+        notice={notice}
+        actions={
+          <ActionBar steady hint={hint}>
+            {gs.canPlaceHideout ? (
+              <>
+                {gs.canPass ? (
+                  <Button variant="secondary" onClick={() => send({ type: 'pass' })}>
+                    {isFirstTurn ? 'จบเทิร์น' : 'ข้าม'}
+                  </Button>
+                ) : null}
+                <Button variant="primary" disabled={!placement?.ok} onClick={confirmPlace}>
+                  วาง Hideout{staging.hideout !== null ? ` ${staging.hideout}` : ''}
+                </Button>
+              </>
+            ) : null}
+            {showNotepad ? (
+              <>
+                {gs.canGuess ? (
+                  <Button variant="secondary" onClick={skipGuess}>
+                    ข้าม
+                  </Button>
+                ) : null}
+                {!manhunt ? (
+                  <Button
+                    variant="secondary"
+                    disabled={guessPicks.length === 0}
+                    onClick={submitNote}
+                  >
+                    {allPicksNoted ? 'ลบจด' : 'จด'}
+                  </Button>
+                ) : null}
+                {gs.canGuess || gs.canManhuntGuess ? (
+                  <Button
+                    variant="primary"
+                    disabled={guessPicks.length === 0 || guessPicks.some((n) => n > 41)}
+                    onClick={submitGuess}
+                  >
+                    ทาย{guessPicks.length > 0 ? ` ${numberList(guessPicks)}` : ''}
+                  </Button>
+                ) : null}
+              </>
+            ) : null}
+          </ActionBar>
+        }
+        dock={
+          showHand ? (
+            <div className="fug-hand-space" style={{ height: PLAYER_HAND_DOCK_PEEK_RESERVE_PX }} />
+          ) : undefined
+        }
       >
-        <section className="card fugitive-track-wrap" aria-label="เส้นทาง hideout">
-          {isFugitive && gs.canPlaceHideout && (
-            <FugitivePlayHeader
-              lastHideoutValue={gs.lastHideoutValue}
-              staging={staging}
-              hideoutsRequiredThisStep={gs.hideoutsRequiredThisStep}
-              isFirstTurn={isFirstTurn}
-            />
-          )}
-
-          <div className="fugitive-track-scroll">
-            <div className="fugitive-track">
-              {gs.hideouts.map((slot) => (
-                <HideoutSlot key={slot.instanceId} slot={slot} isFugitive={isFugitive} />
-              ))}
-
-              {isFugitive && gs.canPlaceHideout && (
-                <FugitiveStagingColumn
-                  lastHideoutValue={gs.lastHideoutValue}
-                  staging={staging}
-                  isDragging={isDragging}
-                  dragCard={dragCard}
-                  onZoneClick={onZoneClick}
-                  onUnstageCard={onUnstageCard}
-                />
-              )}
-            </div>
-          </div>
-
-          {isFugitive && gs.canPlaceHideout && (
-            <FugitivePlayActions
-              lastHideoutValue={gs.lastHideoutValue}
-              staging={staging}
-              canPass={gs.canPass}
-              passLabel={isFirstTurn ? 'จบเทิร์น' : 'ข้าม'}
-              onConfirm={confirmPlace}
-              onPass={() => send({ type: 'pass' })}
-            />
-          )}
-        </section>
-
-        {gs.phase !== 'manhunt' && gs.phase !== 'game_over' && (
-          <FugitiveDeckPiles
-            counts={gs.deckCounts}
-            canDraw={gs.canDraw}
-            drawsRequired={gs.drawsRequired}
-            onDraw={onDraw}
-          />
-        )}
-
-        <FugitiveHandDropZone active={gs.canDraw}>
-          {handVisible.length > 0 && gs.phase !== 'game_over' && (
-            <PlayerHand
-              {...handOrder}
-              cards={handVisible}
-              getCardId={(c) => handCardId(c)}
-              dragMode={gs.canPlaceHideout ? 'play' : 'none'}
-              dockPeek
-              renderCard={({ card }) => (
-                <FugitiveCardFace
-                  value={card}
-                  className={[
-                    'fugitive-card--hand',
-                    pendingCard === card ? 'fugitive-card--selected' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                />
-              )}
-              selectedIds={pendingSelectedIds}
-              onSelectToggle={gs.canPlaceHideout ? onHandSelect : undefined}
-              disabledCardIds={gs.canPlaceHideout ? [] : handVisibleIds}
-              getPreview={(c) => ({
-                src: fugitiveCardImageUrl(c),
-                alt: `การ์ด ${c}`,
-                caption: `Sprint +${sprintValue(c)}`,
-              })}
-              drawAnimation={{ newlyDrawnIds: newlyDrawn, drawFromRect: drawOrigin }}
-              aria-label="มือของคุณ"
-            />
-          )}
-        </FugitiveHandDropZone>
-
-        <DragOverlay dropAnimation={null}>
-          {dragCard !== null ? (
-            <FugitiveCardFace value={dragCard} className="fugitive-card--drag-overlay" />
-          ) : dragPile !== null ? (
-            <FugitiveCardFace
-              faceDown
-              className="fugitive-card--drag-overlay fugitive-card--deck-drag"
-            />
+        <div className="fug-stage">
+          {manhunt ? (
+            <p className="fug-alert" role="status">
+              <Siren size={18} aria-hidden />
+              <span>
+                <strong>Manhunt!</strong>{' '}
+                {isFugitive
+                  ? `${other} ทายทีละเลข — ผิดครั้งเดียวคุณหนีรอด`
+                  : `ทายทีละเลขให้ครบ ${hiddenCount} ที่ซ่อน — ผิดครั้งเดียว Fugitive หนีรอด`}
+              </span>
+            </p>
           ) : null}
-        </DragOverlay>
-      </DndContext>
 
-      {isMarshal && gs.phase !== 'game_over' && (
-        <section className="card fugitive-panel fugitive-panel--notepad">
-          <h2 className="fugitive-panel__title">{marshalNotepadTitle}</h2>
-          <p className="fugitive-panel__hint">{marshalNotepadHint}</p>
-          <FugitiveMarshalNotepad
-            noted={noted}
-            revealedNumbers={revealedNumbers}
-            guessPicks={guessPicks}
-            noteTarget={noteTarget}
-            multiSelect={!gs.canManhuntGuess}
-            onSelectNumber={onNotepadSelect}
-            onGuess={() => {
-              if (gs.canManhuntGuess) {
-                if (guessPicks.length === 0) return;
-                submitManhunt(guessPicks[0]);
-                setGuessPicks([]);
-                setNoteTarget(null);
-                return;
-              }
-              submitGuess();
-            }}
-            onNote={submitNote}
-            onSkip={() => {
-              send({ type: 'guess', numbers: [] });
-              setGuessPicks([]);
-              setNoteTarget(null);
-            }}
-            canGuessAction={gs.canGuess || gs.canManhuntGuess}
-            canNoteAction={!gs.canManhuntGuess}
-            showNoteAction={!gs.canManhuntGuess}
-            canSkipAction={gs.canGuess}
-            showSkipAction={!gs.canManhuntGuess}
+          <FugitiveTrail
+            hideouts={hideouts}
+            gameOver={!live && guessLanded}
+            freshValues={freshValues}
+            staging={
+              gs.canPlaceHideout
+                ? {
+                    staging,
+                    lastHideoutValue: gs.lastHideoutValue,
+                    dragging: dragCard !== null,
+                    heldCard,
+                    onZone: (zone) => {
+                      if (pendingCard === null) return;
+                      if (zone === 'hideout') stageHideout(pendingCard);
+                      else stageSprint(pendingCard);
+                    },
+                    onUnstage: unstage,
+                  }
+                : undefined
+            }
           />
-        </section>
-      )}
 
-      {gs.eventLog.length > 0 && (
-        <ul className="fugitive-event-log" aria-label="บันทึกเกม">
-          {[...gs.eventLog]
-            .reverse()
-            .slice(0, 8)
-            .map((line, i) => (
-              <li key={`${i}-${line}`}>{line}</li>
-            ))}
-        </ul>
-      )}
-
-      {gs.phase === 'game_over' && gs.gameResult && (
-        <GameOverModal
-          onLeave={onLeave}
-          onRestart={onRestart}
-          titleId="fugitive-game-over-title"
-          panelClassName="fugitive-game-over-modal"
-        >
-          <div className="fugitive-game-over-hero">
-            <h2 id="fugitive-game-over-title">{iWon ? 'คุณชนะ!' : 'เกมจบ'}</h2>
-            <p className="fugitive-game-over-reason">{gs.gameResult.reason}</p>
+          <div className="fug-lower" data-pad={showNotepad || undefined}>
+            {live && !manhunt ? (
+              <FugitiveDeckPiles
+                counts={gs.deckCounts}
+                canDraw={gs.canDraw}
+                drawsRequired={gs.drawsRequired}
+                onDraw={draw}
+              />
+            ) : null}
+            {showNotepad ? (
+              <FugitiveMarshalNotepad
+                title="สมุดจด"
+                noted={noted}
+                revealed={revealedNumbers}
+                inHand={inHand}
+                picks={guessPicks}
+                onSelect={selectNumber}
+              />
+            ) : null}
           </div>
-          <FugitiveGameOverReveal hideouts={gs.hideouts} />
-        </GameOverModal>
-      )}
-    </GameShell>
+        </div>
+      </GameTable>
+
+      <FugitiveHandDropZone active={dragPile !== null && gs.canDraw}>
+        {showHand ? (
+          <PlayerHand
+            {...handOrder}
+            cards={handVisible}
+            getCardId={handCardId}
+            dragMode={gs.canPlaceHideout ? 'play' : 'none'}
+            dockPeek
+            className="fug-player-hand-dock"
+            renderCard={({ card }) => <FugitiveCardFace value={card} />}
+            selectedIds={pendingCard !== null ? [handCardId(pendingCard)] : []}
+            onSelectToggle={
+              gs.canPlaceHideout
+                ? (id) => {
+                    const card = Number(id.replace('card-', ''));
+                    if (Number.isNaN(card)) return;
+                    setPendingCard(pendingCard === card ? null : card);
+                    setProblem(null);
+                  }
+                : undefined
+            }
+            getPreview={(card) => ({
+              src: fugitiveCardImageUrl(card),
+              alt: `การ์ด ${card}`,
+              caption: `Sprint +${sprintValue(card)}`,
+            })}
+            drawAnimation={{ newlyDrawnIds: newlyDrawn, drawFromRect: drawOrigin }}
+            aria-label="มือของคุณ"
+          />
+        ) : null}
+      </FugitiveHandDropZone>
+
+      <DragOverlay dropAnimation={null}>
+        {dragCard !== null ? (
+          <FugitiveCardFace value={dragCard} className="fug-drag-card" />
+        ) : dragPile !== null ? (
+          <FugitiveCardFace faceDown className="fug-drag-card" />
+        ) : null}
+      </DragOverlay>
+
+      {overReady ? (
+        <FugitiveGameOver gameState={gs} myId={myId} onLeave={onLeave} onRestart={onRestart} />
+      ) : null}
+    </DndContext>
   );
 }

@@ -1,8 +1,9 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { FugitiveDrawPile, FugitivePlayerView } from 'shared';
-import { DeckStack } from '../../../components/deck-stack';
-import { FUGITIVE_CARD_BACK } from '../lib/cardMeta';
+import { flyAnchor } from '../../../components/game-kit';
+import { fugitivePileAnchor } from '../lib/fugitiveAnchors';
 import { pileDragId } from '../lib/fugitiveDraw';
+import { FugitiveCardFace } from './FugitiveCardFace';
 
 type Props = {
   counts: FugitivePlayerView['deckCounts'];
@@ -11,7 +12,13 @@ type Props = {
   onDraw: (pile: FugitiveDrawPile, origin: DOMRect) => void;
 };
 
-function DeckPile({
+const PILES: { id: FugitiveDrawPile; label: string }[] = [
+  { id: 'pile1', label: '4–14' },
+  { id: 'pile2', label: '15–28' },
+  { id: 'pile3', label: '29–41' },
+];
+
+function Pile({
   pile,
   label,
   count,
@@ -22,93 +29,60 @@ function DeckPile({
   label: string;
   count: number;
   canDraw: boolean;
-  onDraw: (pile: FugitiveDrawPile, origin: DOMRect) => void;
+  onDraw: Props['onDraw'];
 }) {
-  const draggable = canDraw && count > 0;
+  const open = canDraw && count > 0;
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: pileDragId(pile),
-    disabled: !draggable,
+    disabled: !open,
   });
 
   return (
-    <div className="fugitive-deck">
-      <div
+    <li className="fug-pile" data-open={open || undefined} data-empty={count === 0 || undefined}>
+      <button
+        type="button"
         ref={setNodeRef}
-        className={[
-          'fugitive-deck__pile',
-          draggable ? 'fugitive-deck__pile--draggable' : '',
-          draggable ? 'fugitive-deck__zone' : '',
-          isDragging ? 'fugitive-deck__pile--dragging' : '',
-          count === 0 ? 'fugitive-deck__pile--empty' : '',
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        {...(draggable ? listeners : {})}
-        {...(draggable ? attributes : {})}
+        className="fug-pile__stack"
+        data-dragging={isDragging || undefined}
+        disabled={!open}
+        {...(open ? listeners : {})}
+        {...(open ? attributes : {})}
         aria-label={
-          draggable
-            ? `ลากจากกอง ${label} (${count} ใบ) ลงมือเพื่อจั่ว`
-            : `กอง ${label} (${count} ใบ)`
+          open ? `จั่วจากกอง ${label} (เหลือ ${count} ใบ)` : `กอง ${label} เหลือ ${count} ใบ`
         }
-        onClick={(e) => {
-          if (draggable) onDraw(pile, e.currentTarget.getBoundingClientRect());
+        onClick={(event) => {
+          if (open) onDraw(pile, event.currentTarget.getBoundingClientRect());
         }}
-        onKeyDown={(e) => {
-          if (!draggable) return;
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onDraw(pile, e.currentTarget.getBoundingClientRect());
-          }
-        }}
+        {...flyAnchor(fugitivePileAnchor(pile))}
       >
-        {count > 0 ? (
-          <DeckStack
-            backSrc={FUGITIVE_CARD_BACK}
-            layers={Math.min(5, count)}
-            className="fugitive-deck-stack"
-            layerClassName="fugitive-deck-layer"
-            offset={5}
-          />
-        ) : null}
-        <span className="fugitive-deck__count">{count}</span>
-      </div>
-      <span className="fugitive-deck__label">{label}</span>
-    </div>
+        {count > 0 ? <FugitiveCardFace faceDown /> : null}
+        <span className="fug-pile__count">{count}</span>
+      </button>
+      <span className="fug-pile__label">{label}</span>
+    </li>
   );
 }
 
+/** The three draw piles, split by number range. Tap one, or drag it to the hand. */
 export function FugitiveDeckPiles({ counts, canDraw, drawsRequired, onDraw }: Props) {
-  const piles: { id: FugitiveDrawPile; label: string; count: number }[] = [
-    { id: 'pile1', label: '4 – 14', count: counts.pile1 },
-    { id: 'pile2', label: '15 – 28', count: counts.pile2 },
-    { id: 'pile3', label: '29 – 41', count: counts.pile3 },
-  ];
-
   return (
-    <section
-      className={['fugitive-decks-wrap', canDraw ? 'fugitive-decks-wrap--draw' : '']
-        .filter(Boolean)
-        .join(' ')}
-      aria-label="กองจั่วการ์ด"
-    >
-      {canDraw && (
-        <p className="fugitive-decks-wrap__hint">
-          ลากจากกองจั่วลงมือเพื่อจั่ว
-          {drawsRequired > 0 ? ` (อีก ${drawsRequired} ใบ)` : ''}
-        </p>
-      )}
-      <div className="fugitive-decks">
-        {piles.map((p) => (
-          <DeckPile
-            key={p.id}
-            pile={p.id}
-            label={p.label}
-            count={p.count}
+    <section className="fug-panel fug-decks" data-open={canDraw || undefined} aria-label="กองจั่ว">
+      <header className="fug-panel__head">
+        <h2 className="fug-panel__title">กองจั่ว</h2>
+        {canDraw ? <span className="fug-decks__need">จั่วอีก {drawsRequired} ใบ</span> : null}
+      </header>
+      <ul className="fug-decks__piles">
+        {PILES.map((pile) => (
+          <Pile
+            key={pile.id}
+            pile={pile.id}
+            label={pile.label}
+            count={counts[pile.id]}
             canDraw={canDraw}
             onDraw={onDraw}
           />
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

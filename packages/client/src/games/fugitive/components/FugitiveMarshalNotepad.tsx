@@ -1,158 +1,89 @@
-import { Check, Pencil } from 'lucide-react';
-import { Button } from '../../../components/ui';
+import { Check, Hand, Pencil } from 'lucide-react';
 
-const NOTEPAD_ROWS = 6;
-const NOTEPAD_NUMBERS = Array.from({ length: NOTEPAD_ROWS * 7 }, (_, i) => i + 1);
+const NUMBERS = Array.from({ length: 42 }, (_, index) => index + 1);
 
 type Props = {
-  noted: Set<number>;
-  revealedNumbers: Set<number>;
-  guessPicks: number[];
-  noteTarget: number | null;
-  multiSelect?: boolean;
-  onSelectNumber: (n: number) => void;
-  onGuess: () => void;
-  onNote: () => void;
-  onSkip: () => void;
-  /** เลขสูงสุดที่ทายได้ (Marshal ปกติ = 41) */
+  title: string;
+  noted: ReadonlySet<number>;
+  revealed: ReadonlySet<number>;
+  /** Cards the Marshal holds: those numbers cannot be hideouts. */
+  inHand: ReadonlySet<number>;
+  picks: readonly number[];
+  /** The highest number that can still be a hidden hideout. */
   guessableMax?: number;
-  canGuessAction?: boolean;
-  canNoteAction?: boolean;
-  showNoteAction?: boolean;
-  canSkipAction?: boolean;
-  showSkipAction?: boolean;
+  onSelect: (n: number) => void;
 };
 
-export function FugitiveMarshalNotepad({
-  noted,
-  revealedNumbers,
-  guessPicks,
-  noteTarget,
-  multiSelect = false,
-  onSelectNumber,
-  onGuess,
-  onNote,
-  onSkip,
-  guessableMax = 41,
-  canGuessAction = false,
-  canNoteAction = true,
-  showNoteAction = true,
-  canSkipAction = false,
-  showSkipAction = true,
-}: Props) {
-  const guessPicksValid =
-    guessPicks.length > 0 && guessPicks.every((n) => !revealedNumbers.has(n) && n <= guessableMax);
-  const canGuess = canGuessAction && guessPicksValid;
-  const notePicks = (
-    guessPicks.length > 0 ? guessPicks : noteTarget !== null ? [noteTarget] : []
-  ).filter((n) => !revealedNumbers.has(n));
-  const canNote = canNoteAction && showNoteAction && notePicks.length > 0;
-  const allNotePicksNoted = notePicks.length > 0 && notePicks.every((n) => noted.has(n));
-  const guessLabel =
-    guessPicks.length > 0 ? ` (${[...guessPicks].sort((a, b) => a - b).join(', ')})` : '';
-  const noteLabel =
-    notePicks.length > 0 ? ` (${[...notePicks].sort((a, b) => a - b).join(', ')})` : '';
+function cellState(n: number, props: Props) {
+  if (props.revealed.has(n)) return 'found';
+  if (n > (props.guessableMax ?? 41)) return 'off';
+  if (props.picks.includes(n)) return 'picked';
+  if (props.inHand.has(n)) return 'hand';
+  if (props.noted.has(n)) return 'noted';
+  return 'plain';
+}
+
+const STATE_LABEL: Record<string, string> = {
+  found: 'เจอแล้ว',
+  off: 'ทายไม่ได้',
+  picked: 'เลือกอยู่',
+  hand: 'อยู่ในมือคุณ',
+  noted: 'จดไว้',
+  plain: '',
+};
+
+/** The Marshal's notes: every number from 1 to 42, to mark, pick and guess. */
+export function FugitiveMarshalNotepad(props: Props) {
+  const { title, noted, onSelect } = props;
 
   return (
-    <div className="fugitive-notepad-wrap">
-      <div className="fugitive-notepad" role="group" aria-label="สมุดจดเลข hideout">
-        <div className="fugitive-notepad__spiral" aria-hidden>
-          {Array.from({ length: 6 }, (_, i) => (
-            <span key={i} className="fugitive-notepad__ring" />
-          ))}
-        </div>
-        <div className="fugitive-notepad__grid">
-          {NOTEPAD_NUMBERS.map((n) => {
-            const revealed = revealedNumbers.has(n);
-            const isNoted = noted.has(n);
-            const isPicked = guessPicks.includes(n);
-            const isNoteTarget = noteTarget === n;
-            const unavailable = !revealed && n > guessableMax;
-
-            return (
-              <button
-                key={n}
-                type="button"
-                className={[
-                  'fugitive-notepad__cell',
-                  isPicked ? 'fugitive-notepad__cell--picked' : '',
-                  isNoteTarget && !isPicked ? 'fugitive-notepad__cell--note-target' : '',
-                  revealed ? 'fugitive-notepad__cell--revealed' : '',
-                  isNoted && !revealed ? 'fugitive-notepad__cell--noted' : '',
-                  unavailable ? 'fugitive-notepad__cell--unavailable' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                disabled={revealed || unavailable}
-                aria-pressed={isPicked || isNoteTarget}
-                aria-label={
-                  revealed
-                    ? `เลข ${n} ทายถูกแล้ว`
-                    : isPicked
-                      ? `เลข ${n} เลือกทาย`
-                      : isNoted
-                        ? `เลข ${n} จดไว้`
-                        : unavailable
-                          ? `เลข ${n} ทายไม่ได้`
-                          : `เลข ${n}`
-                }
-                onClick={() => onSelectNumber(n)}
-              >
-                <span className="fugitive-notepad__num">{n}</span>
-                {revealed ? (
-                  <span
-                    className="fugitive-notepad__badge fugitive-notepad__badge--correct"
-                    aria-hidden
-                  >
-                    <Check size={11} strokeWidth={3} />
-                  </span>
-                ) : isNoted ? (
-                  <span
-                    className="fugitive-notepad__badge fugitive-notepad__badge--note"
-                    aria-hidden
-                  >
-                    <Pencil size={10} />
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <ul className="fugitive-notepad-legend" aria-label="คำอธิบายสัญลักษณ์">
-        {multiSelect ? (
-          <li>
-            <span className="fugitive-notepad-legend__swatch fugitive-notepad-legend__swatch--picked" />
-            {canGuessAction ? 'เลือกทาย' : 'เลือก'}
+    <section className="fug-panel fug-pad" aria-label={title}>
+      <header className="fug-panel__head">
+        <h2 className="fug-panel__title">{title}</h2>
+        <ul className="fug-pad__legend" aria-hidden>
+          <li data-state="noted">
+            <Pencil size={11} />
+            จดไว้
           </li>
-        ) : null}
-        <li>
-          <span className="fugitive-notepad-legend__swatch fugitive-notepad-legend__swatch--note" />
-          จดไว้
-        </li>
-        <li>
-          <span className="fugitive-notepad-legend__swatch fugitive-notepad-legend__swatch--correct" />
-          ทายถูกแล้ว
-        </li>
-      </ul>
-
-      <div className="fugitive-notepad-actions">
-        <Button type="button" disabled={!canGuess} onClick={onGuess}>
-          ทาย{canGuess ? guessLabel : ''}
-        </Button>
-        {showNoteAction ? (
-          <Button type="button" variant="secondary" disabled={!canNote} onClick={onNote}>
-            {allNotePicksNoted ? 'ลบจด' : 'จด'}
-            {canNote ? noteLabel : ''}
-          </Button>
-        ) : null}
-        {showSkipAction ? (
-          <Button type="button" variant="secondary" disabled={!canSkipAction} onClick={onSkip}>
-            ข้าม
-          </Button>
-        ) : null}
+          <li data-state="hand">
+            <Hand size={11} />
+            ในมือ
+          </li>
+          <li data-state="found">
+            <Check size={11} strokeWidth={3} />
+            เจอแล้ว
+          </li>
+        </ul>
+      </header>
+      <div className="fug-pad__grid" role="group" aria-label="เลข Hideout">
+        {NUMBERS.map((n) => {
+          const state = cellState(n, props);
+          const disabled = state === 'found' || state === 'off';
+          return (
+            <button
+              key={n}
+              type="button"
+              className="fug-pad__cell"
+              data-state={state}
+              data-noted={(noted.has(n) && state === 'picked') || undefined}
+              disabled={disabled}
+              aria-pressed={disabled ? undefined : state === 'picked'}
+              aria-label={`เลข ${n}${STATE_LABEL[state] ? ` ${STATE_LABEL[state]}` : ''}`}
+              title={STATE_LABEL[state] || undefined}
+              onClick={() => onSelect(n)}
+            >
+              {n}
+              {state === 'found' ? (
+                <Check className="fug-pad__mark" size={10} strokeWidth={3} aria-hidden />
+              ) : state === 'hand' ? (
+                <Hand className="fug-pad__mark" size={10} aria-hidden />
+              ) : noted.has(n) ? (
+                <Pencil className="fug-pad__mark" size={10} aria-hidden />
+              ) : null}
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </section>
   );
 }

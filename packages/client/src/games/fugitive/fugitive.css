@@ -1,1112 +1,996 @@
-.fugitive-page {
-  --fugitive-card-aspect: 594 / 832;
-}
+/* Fugitive on the game kit. Card art keeps its own colours; chrome uses tokens. */
 
-/* PlayerHand slot sizing — Fugitive cards are 594×832 */
-.fugitive-page .player-hand-dock__inner {
-  --ph-card-width: clamp(108px, 10.5vw, 162px);
-  --ph-card-height: calc(var(--ph-card-width) * 832 / 594);
-}
-
-.fugitive-page .player-hand-fan {
-  min-height: calc(var(--ph-card-width) * 832 / 594 + var(--ph-lift-room));
-}
-
-.fugitive-page .player-hand-card__face {
-  aspect-ratio: var(--fugitive-card-aspect);
-}
-
-.fugitive-page .player-hand-card__face .fugitive-card {
-  width: 100%;
-  height: 100%;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.fugitive-roster .player-roster__seat {
-  flex: 1 1 16rem;
-}
-
-.fugitive-roster .fugitive-roster-seat--fugitive:not(.player-roster__seat--active) {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle));
-}
-
-.fugitive-roster .fugitive-roster-seat--marshal:not(.player-roster__seat--active) {
-  border-color: color-mix(in srgb, #c9a227 50%, var(--border-subtle));
-}
-
-.fugitive-roster .fugitive-roster-seat--marshal.player-roster__seat--active {
-  border-color: color-mix(in srgb, #e8c547 80%, white);
-  background: color-mix(in oklch, #c9a227 18%, var(--bg-secondary));
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, #c9a227 50%, transparent),
-    0 0 18px color-mix(in srgb, #c9a227 40%, transparent);
-}
-
-.fugitive-roster
-  .fugitive-roster-seat--marshal.player-roster__seat--active
-  .player-roster__leading
-  > * {
-  background: color-mix(in srgb, #c9a227 62%, var(--bg-secondary));
-  border-block-end-color: color-mix(in srgb, #e8c547 75%, white);
-  border-inline-start-color: color-mix(in srgb, #e8c547 75%, white);
-}
-
-.fugitive-role-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.fugitive-role-badge--fugitive {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
-.fugitive-role-badge--marshal {
-  background: color-mix(in srgb, #c9a227 22%, transparent);
-  color: #e8c547;
-  border: 1px solid color-mix(in srgb, #c9a227 40%, transparent);
-}
-
-.fugitive-status-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  margin-bottom: 1rem;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-}
-
-.fugitive-status-bar strong {
-  color: var(--text-primary);
-}
-
-.fugitive-track-wrap {
-  --fugitive-track-card-width: clamp(5.75rem, 16vw, 8rem);
-  --fugitive-track-card-height: calc(var(--fugitive-track-card-width) * 832 / 594);
-  /* Visible strip per extra sprint card in the vertical stack */
-  --fugitive-sprint-stack-step: calc(var(--fugitive-track-card-height) * 0.15);
-  padding-bottom: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-.fugitive-track-scroll {
-  overflow-x: auto;
-  overflow-y: visible;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-  margin: 0 -0.35rem;
-  padding: 0.35rem 0.35rem 0.25rem;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--text-secondary) 45%, transparent) transparent;
-}
-
-.fugitive-track-scroll::-webkit-scrollbar {
-  height: 6px;
-}
-
-.fugitive-track-scroll::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text-secondary) 45%, transparent);
-}
-
-.fugitive-track {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.85rem;
-  width: max-content;
-  min-width: 100%;
-  padding: 0.5rem 0.25rem 0.25rem;
-}
-
-.fugitive-play-header {
-  margin-bottom: 0.65rem;
-}
-
-.fugitive-play-header__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.35rem 0.75rem;
-  margin-bottom: 0.25rem;
-}
-
-.fugitive-play-header__title {
-  font-size: 1rem;
-  margin: 0;
-}
-
-.fugitive-play-header__required {
-  font-size: 0.82rem;
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.fugitive-play-header__range {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  margin: 0;
-}
-
-.fugitive-play-actions {
-  margin-top: 0.85rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
-}
-
-.fugitive-hideout-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  flex-shrink: 0;
-}
-
-.fugitive-hideout-slot__card-wrap {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.fugitive-hideout-slot__status-badge {
-  position: absolute;
-  top: -0.4rem;
-  left: 50%;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.15rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.62rem;
-  font-weight: 700;
-  line-height: 1;
-  color: #fff;
-  background: #2e7d32;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.28);
-  transform: translateX(-50%);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.fugitive-hideout-slot__status-badge--escape {
-  background: #b8860b;
-  color: #fff8e6;
-}
-
-.fugitive-hideout-slot--caught .fugitive-hideout-slot__card-btn .fugitive-card {
-  outline: 2px solid #4caf50;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #4caf50 28%, transparent);
-}
-
-.fugitive-hideout-slot--escaped .fugitive-hideout-slot__card-btn .fugitive-card {
-  outline: 2px solid #e8c547;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #e8c547 30%, transparent);
-}
-
-.fugitive-hideout-slot__sprint-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  margin-bottom: -4px;
-}
-
-.fugitive-sprint-stack--cards {
-  gap: 0;
-  margin-bottom: 0;
-}
-
-.fugitive-sprint-stack--cards > * {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.fugitive-sprint-stack--cards > *:not(:last-child) {
-  margin-bottom: calc(var(--fugitive-sprint-stack-step) - var(--fugitive-track-card-height));
-}
-
-.fugitive-sprint-stack--cards > *:nth-child(1) {
-  z-index: 1;
-}
-
-.fugitive-sprint-stack--cards > *:nth-child(2) {
-  z-index: 2;
-}
-
-.fugitive-sprint-stack--cards > *:nth-child(3) {
-  z-index: 3;
-}
-
-.fugitive-sprint-stack--cards > *:nth-child(4) {
-  z-index: 4;
-}
-
-.fugitive-sprint-stack--cards > *:nth-child(5) {
-  z-index: 5;
-}
-
-.fugitive-sprint-stack--hidden {
-  position: relative;
-}
-
-.fugitive-sprint-stack--hidden-wrap {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.fugitive-sprint-stack__hidden-card {
-  display: block;
-  pointer-events: none;
-}
-
-.fugitive-card--sprint-hidden.fugitive-card--face-down {
-  border-color: color-mix(in srgb, #e8c547 42%, transparent);
-  box-shadow:
-    0 2px 6px rgb(0 0 0 / 0.22),
-    inset 0 0 0 1px color-mix(in srgb, #e8c547 12%, transparent);
-}
-
-.fugitive-sprint-stack__marshal-badge {
-  position: absolute;
-  top: 0.15rem;
-  right: -0.2rem;
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-  font-size: 0.62rem;
-  font-weight: 700;
-  line-height: 1;
-  padding: 0.14rem 0.38rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, #e8c547 88%, #000);
-  color: #1a1408;
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.28);
-  pointer-events: none;
-}
-
-/* Staging column — sprint above, hideout drop on track */
-.fugitive-staging-column {
-  min-width: var(--fugitive-track-card-width, 5.75rem);
-}
-
-.fugitive-staging-column__sprint {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  width: 100%;
-}
-
-.fugitive-staging-column__sprint-card {
-  border: none;
-  background: none;
-  padding: 0;
-  cursor: pointer;
-  display: block;
-}
-
-.fugitive-staging-column__sprint-card:hover .fugitive-card {
-  transform: translateY(-2px);
-}
-
-.fugitive-track .fugitive-card,
-.fugitive-staging-column__sprint-card .fugitive-card {
-  width: var(--fugitive-track-card-width, 5.75rem);
-}
-
-.fugitive-track-hideout-drop {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--fugitive-track-card-width, 5.75rem);
-  aspect-ratio: var(--fugitive-card-aspect, 594 / 832);
-  border-radius: 0.55rem;
-  border: 2px dashed color-mix(in srgb, var(--accent) 35%, transparent);
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
-  padding: 0;
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.fugitive-track-hideout-drop--filled {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  background: transparent;
-  cursor: default;
-}
-
-.fugitive-track-hideout-drop--active {
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-.fugitive-track-hideout-drop--over {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-.fugitive-track-hideout-drop--over-valid {
-  border-color: #3ecf8e;
-  background: color-mix(in srgb, #3ecf8e 8%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, #3ecf8e 30%, transparent);
-}
-
-.fugitive-track-hideout-drop--over-invalid {
-  border-color: #c94a4a;
-  background: color-mix(in srgb, #c94a4a 8%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, #c94a4a 30%, transparent);
-}
-
-.fugitive-track-hideout-drop__placeholder {
-  font-size: 1.65rem;
-  font-weight: 700;
-  color: color-mix(in srgb, var(--accent) 70%, transparent);
-  pointer-events: none;
-}
-
-.fugitive-track-hideout-drop__card {
-  display: block;
-  cursor: pointer;
-  border: none;
-  background: none;
-  padding: 0;
-}
-
-.fugitive-track-sprint-drop {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--fugitive-track-card-width, 5.75rem);
-  min-height: calc(var(--fugitive-track-card-width, 5.75rem) * 0.62);
-  padding: 0.3rem 0.5rem;
-  border-radius: 0.4rem;
-  border: 2px dashed color-mix(in srgb, #e8c547 40%, transparent);
-  background: color-mix(in srgb, #e8c547 8%, transparent);
-  cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
-}
-
-.fugitive-track-sprint-drop--compact {
-  min-height: calc(var(--fugitive-track-card-width, 5.75rem) * 0.62);
-  padding: 0.15rem 0.4rem;
-}
-
-.fugitive-track-sprint-drop--active {
-  border-color: color-mix(in srgb, #e8c547 60%, transparent);
-}
-
-.fugitive-track-sprint-drop--over {
-  border-color: #e8c547;
-  background: color-mix(in srgb, #e8c547 18%, transparent);
-}
-
-.fugitive-track-sprint-drop__label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #e8c547;
-  pointer-events: none;
-}
-
-.fugitive-zone__sprint-badge {
-  position: absolute;
-  right: -0.25rem;
-  bottom: 0.35rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 0.1rem 0.3rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, #e8c547 85%, #000);
-  color: #1a1408;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
-  pointer-events: none;
-}
-
-.fugitive-card {
-  position: relative;
-  width: 4.25rem;
-  aspect-ratio: var(--fugitive-card-aspect, 594 / 832);
-  height: auto;
-  border-radius: 0.55rem;
-  overflow: hidden;
-  border: 2px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
-  display: block;
+.fug-page--dragging {
   user-select: none;
-  background: var(--bg-elevated);
 }
 
-.fugitive-card__img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+/* ── Cards ─────────────────────────────────────────────────────────────── */
 
-.fugitive-card--face-down {
-  border-color: color-mix(in srgb, #5b7cba 40%, transparent);
-}
-
-.fugitive-card--escape {
-  border-color: #3ecf8e;
-  box-shadow: 0 0 12px color-mix(in srgb, #3ecf8e 35%, transparent);
-}
-
-.fugitive-card--hand {
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.fugitive-card--hand:hover:not(:disabled) {
-  transform: translateY(-4px);
-}
-
-.fugitive-card--selected {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  transform: translateY(-6px);
-}
-
-.fugitive-card--sprint-selected {
-  outline: 2px solid #e8c547;
-  outline-offset: 2px;
-}
-
-.fugitive-decks-wrap {
-  margin-bottom: 1rem;
-}
-
-.fugitive-decks-wrap--draw {
-  padding: 0.75rem;
-  border-radius: 0.75rem;
-  border: 1px dashed rgb(232 197 71 / 0.45);
-  background: rgb(232 197 71 / 0.06);
-}
-
-.fugitive-decks-wrap__hint {
-  margin: 0 0 0.65rem;
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-.fugitive-decks {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.fugitive-deck {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.fugitive-deck__pile {
+.fug-card {
   position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-width: calc(var(--fugitive-deck-width, 4.75rem) + 1.1rem);
-  min-height: calc(var(--fugitive-deck-width, 4.75rem) * 832 / 594 + 0.85rem);
-  border: none;
-  padding: 0.65rem 0.75rem 0.4rem 0.45rem;
-  background: transparent;
-  transition:
-    transform 0.12s ease,
-    box-shadow 0.12s ease,
-    border-color 0.12s ease;
-}
-
-.fugitive-deck__zone {
-  border: 1px dashed rgb(255 255 255 / 0.2);
-  border-radius: 0.75rem;
-  background: rgb(0 0 0 / 0.12);
-}
-
-.fugitive-deck__pile--draggable {
-  cursor: grab;
-}
-
-.fugitive-deck__pile--draggable:hover {
-  transform: translateY(-3px);
-  border-color: rgb(232 197 71 / 0.55);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
-}
-
-.fugitive-deck__pile--dragging {
-  opacity: 0.35;
-}
-
-.fugitive-deck__pile--empty {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.fugitive-deck__zone-hint {
-  position: absolute;
-  left: 50%;
-  bottom: -0.15rem;
-  transform: translate(-50%, 100%);
-  width: max-content;
-  font-size: 0.62rem;
-  color: rgb(232 197 71 / 0.9);
-  letter-spacing: 0.02em;
-}
-
-.fugitive-deck-stack {
-  --fugitive-deck-width: 4.75rem;
-  position: relative;
-  width: var(--fugitive-deck-width);
-  aspect-ratio: var(--fugitive-card-aspect, 594 / 832);
-  flex-shrink: 0;
-}
-
-.fugitive-deck-layer {
-  position: absolute;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 0.5rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.28);
-}
-
-.fugitive-deck__count {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.75rem;
-  min-height: 1.75rem;
-  padding: 0.15rem 0.4rem;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 1.05rem;
-  color: #b8d0ff;
-  background: rgb(0 0 0 / 0.55);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
-  pointer-events: none;
-}
-
-.fugitive-deck__label {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-.fugitive-hand-drop-zone {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 85;
-  min-height: calc(
-    clamp(108px, 10.5vw, 162px) * 832 / 594 + 2.5rem + env(safe-area-inset-bottom, 0px)
-  );
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-  /* border-top: 2px dashed rgb(232 197 71 / 0.35); */
-  background: linear-gradient(to top, rgb(232 197 71 / 0.12), transparent 70%);
-  pointer-events: none;
-}
-
-.fugitive-hand-drop-zone--over {
-  border-top-color: rgb(232 197 71 / 0.85);
-  background: linear-gradient(to top, rgb(232 197 71 / 0.22), transparent 70%);
-}
-
-.fugitive-hand-drop-zone__label {
-  margin-bottom: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: #e8c547;
-  background: rgb(0 0 0 / 0.45);
-  pointer-events: none;
-}
-
-.fugitive-page--dragging-deck .fugitive-hand-drop-zone {
-  z-index: 105;
-  align-items: flex-start;
-  border-top: 2px dashed #e8c547;
-}
-
-.fugitive-page--dragging-deck .fugitive-hand-drop-zone--over {
-  border-top-style: solid;
-  background: linear-gradient(#e8c54755, transparent);
-}
-
-.fugitive-page--dragging-deck .fugitive-hand-drop-zone__label {
-  transform: translateY(-50%);
-  color: #211709;
-  background: #e8c547;
-}
-
-.fugitive-panel {
-  margin-bottom: 1rem;
-}
-
-.fugitive-panel__title {
-  font-size: 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.fugitive-panel__hint {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  margin-bottom: 0.75rem;
-}
-
-.fugitive-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-.fugitive-panel--notepad {
+  aspect-ratio: 594 / 832;
   overflow: hidden;
+  border-radius: 0.375rem;
+  background: var(--color-paper-3);
+  box-shadow: 0 2px 6px var(--color-shadow);
 }
 
-.fugitive-notepad-wrap {
+.fug-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fug-drag-card {
+  width: 5.5rem;
+  box-shadow: 0 1rem 2.5rem var(--color-shadow);
+  rotate: -4deg;
+  pointer-events: none;
+}
+
+/* ── Table ─────────────────────────────────────────────────────────────── */
+
+.fug-stage {
+  --fug-w: clamp(3.25rem, 15cqw, 5rem);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-
-.fugitive-notepad {
-  position: relative;
-  padding: 0.65rem 0.75rem 0.65rem 1.85rem;
-  border-radius: 0.5rem;
-  background: linear-gradient(165deg, #f7efd4 0%, #ebe0bc 48%, #e2d4ad 100%);
-  box-shadow:
-    inset 0 0 0 1px #c9b896,
-    0 4px 14px rgb(0 0 0 / 0.18);
-}
-
-.fugitive-notepad__spiral {
-  position: absolute;
-  left: 0.3rem;
-  top: 0.55rem;
-  bottom: 0.55rem;
-  width: 1.1rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
-  align-items: center;
-  pointer-events: none;
-}
-
-.fugitive-notepad__ring {
-  display: block;
-  width: 0.8rem;
-  height: 0.8rem;
-  border: 2px solid #2a2418;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
-}
-
-.fugitive-notepad__grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(6, minmax(2rem, 1fr));
+  place-self: start stretch;
   width: 100%;
-  border: 1px solid #b8a684;
-  background-color: #f4e9c8;
-  background-image:
-    linear-gradient(to right, #c9b896 1px, transparent 1px),
-    linear-gradient(to bottom, #c9b896 1px, transparent 1px);
-  background-size: calc(100% / 7) calc(100% / 6);
+  min-width: 0;
+  max-width: 64rem;
+  margin-inline: auto;
+  container-type: inline-size;
 }
 
-.fugitive-notepad__cell {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.15rem;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: #2a2418;
-  font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
-  font-size: clamp(0.78rem, 2.4vw, 1rem);
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background 0.12s ease,
-    outline-color 0.12s ease;
+.fug-panel {
+  min-width: 0;
+  padding: 0.75rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
 }
 
-.fugitive-notepad__cell:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.28);
-}
-
-.fugitive-notepad__cell--picked {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  z-index: 1;
-  background: color-mix(in srgb, var(--accent) 18%, #f4e9c8);
-}
-
-.fugitive-notepad__cell--note-target {
-  outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent);
-  outline-offset: -2px;
-  z-index: 1;
-}
-
-.fugitive-notepad__cell--noted {
-  background: color-mix(in srgb, #e8c547 42%, #f4e9c8);
-}
-
-.fugitive-notepad__cell--noted.fugitive-notepad__cell--picked {
-  background: color-mix(in srgb, #e8c547 55%, var(--accent) 12%);
-}
-
-.fugitive-notepad__cell--revealed {
-  background: color-mix(in srgb, #5cb85c 45%, #f4e9c8);
-  color: #1b4d1f;
-  font-weight: 700;
-  cursor: default;
-}
-
-.fugitive-notepad__cell--unavailable {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
-
-.fugitive-notepad__num {
-  pointer-events: none;
-}
-
-.fugitive-notepad__badge {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 0.95rem;
-  height: 0.95rem;
-  border-radius: 999px;
-  pointer-events: none;
-}
-
-.fugitive-notepad__badge--note {
-  color: #7a5a00;
-  background: rgb(255 255 255 / 0.65);
-}
-
-.fugitive-notepad__badge--correct {
-  color: #fff;
-  background: #2e7d32;
-}
-
-.fugitive-notepad-legend {
+.fug-panel__head {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.625rem;
+}
+
+.fug-panel .fug-panel__title {
+  margin: 0 auto 0 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.fug-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-error) 14%, var(--color-paper-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-error) 55%, transparent);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.fug-alert svg {
+  flex: none;
+  color: var(--color-error);
+  animation: fug-siren 1.4s var(--ease-in-out) infinite;
+}
+
+/* ── The trail ─────────────────────────────────────────────────────────── */
+
+.fug-trail__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fug-trail__stat[data-tone='hidden'] {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+
+.fug-trail__slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
 }
 
-.fugitive-notepad-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.fugitive-notepad-legend__swatch {
-  width: 1rem;
-  height: 1rem;
-  border-radius: 0.2rem;
-  border: 1px solid color-mix(in srgb, var(--text-primary) 15%, transparent);
-}
-
-.fugitive-notepad-legend__swatch--note {
-  background: color-mix(in srgb, #e8c547 55%, #f4e9c8);
-}
-
-.fugitive-notepad-legend__swatch--picked {
-  background: color-mix(in srgb, var(--accent) 35%, #f4e9c8);
-  border-color: var(--accent);
-}
-
-.fugitive-notepad-legend__swatch--correct {
-  background: color-mix(in srgb, #5cb85c 50%, #f4e9c8);
-}
-
-.fugitive-notepad-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.fugitive-event-log {
-  max-height: 6rem;
-  overflow-y: auto;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
-}
-
-.fugitive-event-log li {
-  margin-bottom: 0.25rem;
-}
-
-.fugitive-manhunt-banner {
-  padding: 0.75rem 1rem;
-  border-radius: 0.5rem;
-  background: color-mix(in srgb, #c94a4a 18%, transparent);
-  border: 1px solid color-mix(in srgb, #c94a4a 35%, transparent);
-  color: var(--text-primary);
-  margin-bottom: 1rem;
-  font-size: 0.92rem;
+.fug-slot {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  align-items: center;
+  width: var(--fug-w);
 }
 
-.fugitive-manhunt-banner p {
-  margin: 0;
-  line-height: 1.45;
+/* Sprint cards are tucked behind the hideout: only their numbered tops show. */
+.fug-slot__sprints {
+  display: flex;
+  flex-direction: column;
+  width: 86%;
+  margin-bottom: -0.25rem;
 }
 
-.fugitive-manhunt-banner__meta {
-  font-size: 0.88rem;
-  opacity: 0.92;
+.fug-slot__sprints > * {
+  flex: none;
+  height: calc(var(--fug-w) * 0.34);
+  overflow: hidden;
+  border-radius: 0.375rem 0.375rem 0 0;
 }
 
-.fugitive-peek-modal .fugitive-card {
-  width: 5rem;
-  height: 6.75rem;
+.fug-slot__sprints .fug-card {
+  aspect-ratio: auto;
+  border-radius: 0.375rem 0.375rem 0 0;
 }
 
-.fugitive-play-actions .fugitive-placement-preview {
-  margin-top: 0;
-  margin-bottom: 0.5rem;
+.fug-slot__sprints .fug-card__img {
+  height: auto;
 }
 
-.fugitive-placement-preview {
-  font-size: 0.88rem;
-  margin-top: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.4rem;
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+.fug-slot__card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border-radius: 0.375rem;
+  transition: box-shadow var(--dur-short) var(--ease-out);
 }
 
-.fugitive-play-actions .fugitive-actions {
-  margin-top: 0;
+.fug-slot[data-state='caught'] .fug-slot__card {
+  box-shadow: 0 0 0 2px var(--color-success);
 }
 
-.fugitive-placement-preview--error {
-  background: color-mix(in srgb, #c94a4a 12%, transparent);
-  color: #f0a0a0;
+.fug-slot[data-state='escape'] .fug-slot__card {
+  box-shadow: 0 0 0 2px var(--color-pear);
 }
 
-.fugitive-card--staging {
-  width: var(--fugitive-track-card-width, 4.25rem);
+.fug-slot[data-state='own'] .fug-card__img {
+  filter: saturate(0.7) brightness(0.82);
+}
+
+.fug-slot[data-fresh] .fug-slot__card {
+  animation: fug-found 0.9s var(--ease-out);
+}
+
+.fug-slot__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  min-height: 1.125rem;
+  margin-top: 0.3125rem;
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.fug-slot__tag[data-tone='caught'] {
+  color: var(--color-success);
+}
+
+.fug-slot__tag[data-tone='escape'],
+.fug-slot__tag[data-tone='next'] {
+  color: var(--color-pear);
+}
+
+.fug-slot__sprint-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The next place: where the Fugitive puts a hideout and its sprint cards. */
+
+.fug-slot--next {
+  gap: 0.25rem;
+}
+
+.fug-slot--next .fug-slot__tag {
+  margin-top: 0.0625rem;
+}
+
+.fug-slot--next .fug-slot__sprints {
+  margin-top: 0.125rem;
+}
+
+.fug-drop,
+.fug-slot__staged,
+.fug-slot__staged-sprint {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  transition: transform 0.12s ease;
 }
 
-.fugitive-card--staging:hover {
-  transform: translateY(-3px);
+.fug-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 100%;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--color-pear) 6%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-pear) 45%, transparent);
+  color: var(--color-pear);
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
 }
 
-.fugitive-card--drag-overlay {
-  width: clamp(108px, 10.5vw, 162px);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-  cursor: grabbing;
+.fug-drop--sprint {
+  min-height: 1.75rem;
 }
 
-.fugitive-page--dragging {
-  cursor: grabbing;
+.fug-drop--hideout {
+  aspect-ratio: 594 / 832;
 }
 
-.fugitive-game-over-hero {
+.fug-slot--next[data-held] .fug-drop {
+  background: color-mix(in srgb, var(--color-pear) 16%, transparent);
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.fug-slot--next[data-held] .fug-drop--hideout[data-fits='false'] {
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-error) 70%, transparent);
+  color: var(--color-error);
+}
+
+.fug-drop[data-over] {
+  background: color-mix(in srgb, var(--color-pear) 30%, transparent);
+}
+
+.fug-drop:focus-visible,
+.fug-slot__staged:focus-visible,
+.fug-slot__staged-sprint:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.fug-slot__staged {
+  box-shadow: 0 0 0 2px var(--color-pear);
+}
+
+.fug-slot__staged-sprint {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.fug-slot__staged-sprint .fug-card {
+  height: 100%;
+}
+
+.fug-slot__plus {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.125rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* A guessed number on its way from the Marshal to the trail. */
+.fug-probe {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.fug-probe > span {
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-pear);
+  box-shadow: 0 0.375rem 1rem var(--color-shadow);
+  color: var(--color-accent-ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Draw piles and the Marshal's notes ────────────────────────────────── */
+
+.fug-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.fug-lower:empty {
+  display: none;
+}
+
+/* Narrow: title beside the piles, to leave the height for the trail and notes. */
+.fug-decks {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.fug-decks .fug-panel__head {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+}
+
+.fug-decks .fug-panel__title {
+  margin: 0;
+}
+
+.fug-decks__need {
+  color: var(--color-pear);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.fug-decks__piles {
+  display: flex;
+  justify-content: center;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fug-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: clamp(3rem, 13cqw, 4.25rem);
+}
+
+.fug-pile__stack {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 594 / 832;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--color-paper-3);
+  /* The cards underneath. */
+  box-shadow:
+    0.125rem 0.125rem 0 var(--color-paper-4),
+    0.25rem 0.25rem 0 var(--color-paper-3);
+  color: inherit;
+  font: inherit;
+  touch-action: none;
+  transition:
+    translate var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+
+.fug-pile[data-empty] .fug-pile__stack {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--color-rule);
+}
+
+.fug-pile[data-open] .fug-pile__stack {
+  box-shadow:
+    0.125rem 0.125rem 0 var(--color-paper-4),
+    0.25rem 0.25rem 0 var(--color-paper-3),
+    0 0 0 2px var(--color-pear);
+  cursor: grab;
+}
+
+.fug-pile__stack[data-dragging] {
+  opacity: 0.5;
+}
+
+.fug-pile__stack:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.fug-pile__count {
+  position: absolute;
+  right: -0.375rem;
+  bottom: -0.375rem;
+  z-index: 1;
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-4);
+  box-shadow: 0 0 0 2px var(--color-paper-2);
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
   text-align: center;
-  margin-bottom: 1rem;
 }
 
-.fugitive-game-over-hero h2 {
-  margin-bottom: 0.35rem;
+.fug-pile__label {
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.fugitive-game-over-reason {
-  color: var(--text-secondary);
-  font-size: 0.95rem;
+.fug-pad__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.625rem;
+  margin: 0;
+  padding: 0;
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  list-style: none;
 }
 
-.modal.game-over-modal.fugitive-game-over-modal {
-  width: min(100%, 34rem);
+.fug-pad__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
 }
 
-.fugitive-game-over-reveal {
-  --fugitive-track-card-width: 2.75rem;
-  --fugitive-track-card-height: calc(var(--fugitive-track-card-width) * 832 / 594);
-  --fugitive-sprint-stack-step: calc(var(--fugitive-track-card-height) * 0.18);
+.fug-pad__legend [data-state='noted'] svg {
+  color: var(--color-pear);
 }
 
-.fugitive-game-over-reveal .fugitive-card,
-.fugitive-game-over-reveal .fugitive-card--staging {
-  width: var(--fugitive-track-card-width);
+.fug-pad__legend [data-state='found'] svg {
+  color: var(--color-success);
+}
+
+.fug-pad__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.fug-pad__cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
+.fug-pad__cell:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.fug-pad__mark {
+  position: absolute;
+  top: 0.1875rem;
+  right: 0.1875rem;
+}
+
+.fug-pad__cell[data-state='noted'] {
+  box-shadow: inset 0 0 0 1.5px var(--color-pear);
+}
+
+.fug-pad__cell[data-state='noted'] .fug-pad__mark {
+  color: var(--color-pear);
+}
+
+.fug-pad__cell[data-state='hand'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink-2);
+}
+
+.fug-pad__cell[data-state='picked'] {
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+.fug-pad__cell[data-state='found'] {
+  background: color-mix(in srgb, var(--color-success) 18%, transparent);
+  color: var(--color-success);
   cursor: default;
 }
 
-.fugitive-game-over-reveal .fugitive-card--staging:hover {
-  transform: none;
+.fug-pad__cell[data-state='off'] {
+  background: none;
+  color: var(--color-ink-2);
+  opacity: 0.4;
+  cursor: default;
 }
 
-.fugitive-game-over-reveal__card--caught {
-  outline: 2px solid #4caf50;
-  outline-offset: 1px;
+@media (hover: hover) {
+  .fug-pile[data-open] .fug-pile__stack:hover {
+    translate: 0 -0.25rem;
+  }
+
+  .fug-pad__cell[data-state='plain']:hover,
+  .fug-pad__cell[data-state='noted']:hover,
+  .fug-pad__cell[data-state='hand']:hover {
+    background: var(--color-paper-4);
+  }
+
+  .fug-drop:hover {
+    background: color-mix(in srgb, var(--color-pear) 16%, transparent);
+  }
 }
 
-.fugitive-game-over-reveal__card--escape {
-  outline: 2px solid #e8c547;
-  outline-offset: 1px;
+@container (min-width: 40rem) {
+  .fug-decks {
+    display: block;
+  }
+
+  .fug-decks .fug-panel__head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 0.625rem;
+  }
+
+  .fug-decks .fug-panel__title {
+    margin-right: auto;
+  }
+
+  .fug-lower[data-pad] {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .fug-lower[data-pad] > .fug-pad:only-child {
+    grid-column: 1 / -1;
+  }
+
+  .fug-pad__grid {
+    grid-template-columns: repeat(14, minmax(0, 1fr));
+  }
+
+  .fug-pad__cell {
+    min-height: 2.25rem;
+    padding-top: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  .fug-pad__mark {
+    top: 0.0625rem;
+    right: 0.0625rem;
+    width: 0.5625rem;
+    height: 0.5625rem;
+  }
 }
 
-/* Portaled guess toast — same chrome as STI / Spicy / TTR */
-.fugitive-guess-toast-layer {
+/* ── The hand ──────────────────────────────────────────────────────────── */
+
+.fug-hand-space {
+  flex: none;
+}
+
+.fug-player-hand-dock .player-hand-card__face,
+.fug-player-hand-dock .player-hand-drag-overlay {
+  aspect-ratio: 594 / 832;
+}
+
+.fug-player-hand-dock .player-hand-card__face .fug-card {
+  height: 100%;
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
+/* While a pile card is dragged: the bottom of the screen takes it. */
+.fug-hand-drop {
   position: fixed;
-  top: 14px;
-  left: 14px;
-  z-index: 20000;
-  pointer-events: none;
-  animation: fugitive-guess-toast-hold 3.5s var(--ease-out, ease) forwards;
+  inset: auto 0 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  height: min(34vh, 14rem);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--color-pear) 22%, transparent));
+  box-shadow: inset 0 -3px 0 var(--color-pear);
+  pointer-events: auto;
 }
 
-@keyframes fugitive-guess-toast-hold {
-  0% {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
-  8%,
-  82% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
+.fug-hand-drop span {
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-4);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
-.fugitive-guess-toast {
+.fug-hand-drop[data-over] span {
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+/* ── Seats ─────────────────────────────────────────────────────────────── */
+
+.fug-seats__rail {
+  display: none;
+}
+
+.fug-seats__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fug-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+
+.fug-seat[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.fug-seat[data-won='false'] {
+  opacity: 0.6;
+}
+
+.fug-seat__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: min(320px, calc(100vw - 28px));
-  padding: 9px 11px;
-  border: 1px solid color-mix(in srgb, var(--color-pear) 45%, var(--color-rule));
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--color-paper-2) 94%, transparent);
-  color: var(--color-ink);
-  box-shadow: var(--shadow-card);
-  opacity: 0;
-  transform: translateX(-24px);
-  transition:
-    opacity 180ms var(--ease-out),
-    transform 240ms var(--ease-out);
-  pointer-events: none;
+  align-self: stretch;
+  gap: 0.5rem;
 }
 
-.fugitive-guess-toast.is-visible {
-  opacity: 1;
-  transform: translateX(0);
+/* An equipped nameplate paints the header band; content sits above its art. */
+.fug-seat__head--framed {
+  position: relative;
+  overflow: hidden;
+  margin: -0.25rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
 }
 
-.fugitive-guess-toast__avatar {
-  flex-shrink: 0;
-  border-radius: 999px;
+.fug-seat__head--framed > :not(video) {
+  position: relative;
+  z-index: 2;
 }
 
-.fugitive-guess-toast__cards {
-  display: flex;
-  flex-shrink: 0;
-  padding-right: 5px;
+.fug-seat__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
 }
 
-.fugitive-guess-toast__card {
-  width: 2.35rem;
-  aspect-ratio: 594 / 832;
-  object-fit: cover;
-  border: 1px solid rgb(255 255 255 / 0.32);
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
-  background: rgb(11 13 22);
-}
-
-.fugitive-guess-toast__card + .fugitive-guess-toast__card {
-  margin-left: -1.15rem;
-  transform: translate(4px, 4px) rotate(4deg);
-}
-
-.fugitive-guess-toast__copy {
-  display: flex;
+.fug-seat__who {
+  flex: 1;
   min-width: 0;
-  flex-direction: column;
-  gap: 1px;
-  font-size: 0.78rem;
+}
+
+.fug-seat__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
   line-height: 1.3;
 }
 
-.fugitive-guess-toast__copy strong,
-.fugitive-guess-toast__detail {
+.fug-seat__you {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.fug-seat__status {
+  margin: 0;
   overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.fugitive-guess-toast__detail {
-  color: var(--color-ink-2, var(--text-secondary));
-  font-size: 0.72rem;
+.fug-seat[data-active='true'] .fug-seat__status {
+  color: var(--color-pear);
+}
+
+.fug-seat[data-won='true'] .fug-seat__status {
+  color: var(--color-success);
+}
+
+.fug-seat__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-ink-2);
+}
+
+.fug-seat[data-role='marshal'] .fug-seat__mark,
+.fug-chip[data-role='marshal'] > svg {
+  color: var(--color-pear);
+}
+
+.fug-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fug-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--color-ink-2);
+}
+
+.fug-chip .fug-count {
+  padding: 0;
+  background: none;
+}
+
+.fug-log {
+  margin-top: 0.75rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.fug-log .fug-log__title {
+  margin: 0 0 0.375rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ── Result ────────────────────────────────────────────────────────────── */
+
+.fug-end {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.fug-end__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.fug-end__icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-pear) 16%, transparent);
+  color: var(--color-pear);
+}
+
+.fug-end__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.fug-end__reason {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.9375rem;
+}
+
+.fug-end__players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fug-end__player {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+}
+
+.fug-end__player[data-won='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--color-success);
+}
+
+.fug-end__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.fug-end__who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.fug-end__role {
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.fug-end__result {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.fug-end__player[data-won='true'] .fug-end__result {
+  color: var(--color-success);
+}
+
+.fug-end__label {
+  margin: 0 0 0.5rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.fug-end__slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.625rem 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fug-end__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1875rem;
+  width: 3.25rem;
+}
+
+.fug-end__slot[data-found] .fug-card {
+  box-shadow: 0 0 0 2px var(--color-success);
+}
+
+.fug-end__note,
+.fug-end__sprints {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: var(--color-ink-2);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.fug-end__sprints {
+  flex-wrap: wrap;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
+
+.fug-end__slot[data-found] .fug-end__note {
+  color: var(--color-success);
+}
+
+/* ── Desktop ───────────────────────────────────────────────────────────── */
+
+@media (min-width: 64rem) {
+  .fug-seats__strip {
+    display: none;
+  }
+
+  .fug-seats__rail {
+    display: block;
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes fug-found {
+  from {
+    transform: perspective(30rem) rotateY(90deg) scale(1.08);
+  }
+
+  55% {
+    transform: perspective(30rem) rotateY(0deg) scale(1.08);
+  }
+}
+
+@keyframes fug-siren {
+  50% {
+    opacity: 0.35;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fugitive-guess-toast-layer,
-  .fugitive-guess-toast {
-    transform: none;
+  .fug-slot__card,
+  .fug-drop,
+  .fug-pile__stack,
+  .fug-pad__cell,
+  .fug-seat {
+    transition: none;
+  }
+
+  .fug-slot[data-fresh] .fug-slot__card,
+  .fug-alert svg {
     animation: none;
-    transition-duration: 0.01ms;
-    opacity: 1;
   }
 }
