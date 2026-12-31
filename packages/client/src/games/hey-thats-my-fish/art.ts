@@ -19,8 +19,12 @@ export const HTMF_COLOR_LABEL: Record<HeyThatsMyFishColor, string> = {
   yellow: 'เหลือง',
 };
 
-export const HTMF_PHASE_LABEL = {
-  placement: 'วางเพนกวิน',
-  move: 'เดินเพนกวิน',
-  game_over: 'เกมจบ',
-} as const;
+/** Flight anchor keys for the ice floe and the seats. */
+export const htmfAnchor = {
+  hex: (hexId: number) => `htmf-hex:${hexId}`,
+  penguin: (penguinId: string) => `htmf-penguin:${penguinId}`,
+  /** Where a player's penguins wait before they are placed. */
+  colony: (playerId: string) => `htmf-colony:${playerId}`,
+  /** Where a player's collected tiles go. */
+  catch: (playerId: string) => `htmf-catch:${playerId}`,
+};

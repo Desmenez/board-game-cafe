@@ -1,168 +1,520 @@
-/* Hey That's My Fish — hex overlays. Tailwind cannot express clip-path hexes cleanly. */
+/* Hey, That's My Fish! — the ice floe. Chrome comes from the game kit and tokens;
+ * only the sea, tiles and penguins keep their own palette. */
+
+.htmf-art {
+  --htmf-sea: #0a4d73;
+  --htmf-sea-deep: #052d47;
+  --htmf-shadow: rgb(0 28 44 / 60%);
+  --htmf-foam: #e6f6ff;
+}
+
+/* ── Table fit ─────────────────────────────────────────────────────────── */
+
+.htmf-page .gk-table__surface {
+  overflow: hidden;
+  padding: 0;
+}
 
 .htmf-board {
-  /* Taller than the 4000×2482 sea photo so the floe has water margin. */
-  aspect-ratio: 5 / 4;
+  container: htmf / size;
+  position: relative;
   display: grid;
   isolation: isolate;
   overflow: hidden;
   place-items: center;
-  position: relative;
   width: 100%;
-  border: 1px solid color-mix(in srgb, var(--color-ink) 30%, transparent);
-  border-radius: 1.25rem;
-  background-color: #0a4d73;
+  /* Standalone (the layout lab): a little sea around the floe. */
+  aspect-ratio: 5 / 4;
+  border-radius: var(--radius-card);
+  background-color: var(--htmf-sea);
   background-position: center;
   background-size: cover;
-  box-shadow: 0 18px 45px rgb(1 48 69 / 30%);
+}
+
+.htmf-page .htmf-board {
+  place-self: stretch;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+/* The sea darkens towards the edges so the floe reads as the centre of the table. */
+.htmf-board::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 35%, var(--htmf-sea-deep) 130%);
+  content: '';
+  pointer-events: none;
 }
 
 .htmf-board__field {
   position: relative;
-  width: 100%;
-  aspect-ratio: 4000 / 2482;
+  z-index: 1;
+  /* As large as the table allows in either direction. */
+  width: min(100cqw - 0.75rem, (100cqh - 0.75rem) * 100 / 95);
 }
 
 .htmf-board__watermark {
   position: absolute;
   inset: auto 12% 6%;
   z-index: 0;
-  color: rgb(255 255 255 / 72%);
-  font-size: clamp(0.7rem, 1.6vw, 0.95rem);
+  color: var(--htmf-foam);
+  font-size: 0.8125rem;
   font-weight: 600;
   text-align: center;
-  text-shadow: 0 1px 3px rgb(0 31 49 / 80%);
 }
+
+/* ── Tiles ─────────────────────────────────────────────────────────────── */
 
 .htmf-hex,
 .htmf-penguin {
   position: absolute;
-  z-index: 1;
   translate: -50% -50%;
 }
 
 .htmf-hex {
-  --htmf-hex-rim-gold: drop-shadow(0 -2px 0 #fff4a8) drop-shadow(1.73px -1px 0 #fff4a8)
-    drop-shadow(1.73px 1px 0 #fff4a8) drop-shadow(0 2px 0 #fff4a8)
-    drop-shadow(-1.73px 1px 0 #fff4a8) drop-shadow(-1.73px -1px 0 #fff4a8);
-  aspect-ratio: 1000 / 1156;
-  height: auto;
+  z-index: 1;
   display: grid;
   place-items: center;
-  border: 0;
   padding: 0;
+  border: 0;
+  background: none;
   clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
-  background: rgb(12 74 110 / 35%);
-  color: #13272d;
   cursor: pointer;
-  filter: drop-shadow(0 2px 1px rgb(0 36 48 / 70%));
   font-family: inherit;
   transition:
-    filter 120ms ease,
-    scale 120ms ease;
+    filter var(--dur-short) var(--ease-out),
+    scale var(--dur-short) var(--ease-out);
 }
 
 .htmf-hex:disabled {
   cursor: default;
 }
 
-.htmf-hex:hover:not(:disabled):not(.htmf-hex--legal),
-.htmf-hex:focus-visible:not(:disabled):not(.htmf-hex--legal),
-.htmf-hex--selected {
-  filter: var(--htmf-hex-rim-gold) drop-shadow(0 0 0.55rem #fff4a8)
-    drop-shadow(0 2px 1px rgb(0 36 48 / 70%));
-  outline: none;
-  scale: 1.06;
-  z-index: 3;
-}
-
-.htmf-hex--legal {
-  z-index: 2;
-}
-
-.htmf-hex--legal:hover,
-.htmf-hex--legal:focus-visible {
-  outline: none;
-  scale: 1.07;
-}
-
-.htmf-hex__legal {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: rgb(0 0 0 / 30%);
-}
-
-.htmf-hex--water {
-  filter: drop-shadow(0 1px 1px rgb(0 36 48 / 40%));
-}
-
 .htmf-hex__image {
+  width: 100%;
   height: 100%;
   object-fit: contain;
   pointer-events: none;
-  width: 100%;
+}
+
+/* Open water where a tile was taken. */
+.htmf-hex[data-water] {
+  z-index: 0;
+}
+
+.htmf-hex[data-water] .htmf-hex__image {
+  opacity: 0.55;
+  animation: htmf-melt var(--dur-long) var(--ease-out);
+}
+
+.htmf-hex[data-dim] {
+  filter: brightness(0.68);
+}
+
+.htmf-hex[data-legal] {
+  z-index: 2;
+}
+
+.htmf-hex[data-legal]:hover,
+.htmf-hex[data-legal]:focus-visible,
+.htmf-hex[data-selected] {
+  z-index: 3;
+  outline: none;
+  scale: 1.08;
+}
+
+.htmf-hex:focus-visible:not([data-legal]) {
+  outline: none;
+  filter: brightness(1.25);
+}
+
+/* Where the picked-up penguin may go. */
+.htmf-hex__mark {
+  position: absolute;
+  width: 20%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-pear);
+  box-shadow:
+    0 0 0 0.15em var(--color-accent-ink),
+    0 0 0.6em var(--color-pear);
+  animation: htmf-mark 1.6s var(--ease-in-out, ease-in-out) infinite;
+  pointer-events: none;
+}
+
+.htmf-hex[data-legal]:hover .htmf-hex__mark,
+.htmf-hex[data-legal]:focus-visible .htmf-hex__mark {
+  width: 32%;
+  animation: none;
 }
 
 .htmf-hex__label {
   position: absolute;
-  right: 22%;
   top: 20%;
+  right: 22%;
   z-index: 2;
   display: grid;
   width: 1.1rem;
   aspect-ratio: 1;
   place-items: center;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 88%);
-  box-shadow: 0 1px 2px rgb(0 34 45 / 55%);
-  font-size: clamp(0.45rem, 1vw, 0.63rem);
+  border-radius: 50%;
+  background: var(--htmf-foam);
+  color: var(--htmf-sea-deep);
+  font-size: 0.5625rem;
   font-weight: 800;
 }
 
+/* ── Penguins ──────────────────────────────────────────────────────────── */
+
 .htmf-penguin {
   z-index: 4;
-  aspect-ratio: 300 / 400;
-  height: auto;
-  object-fit: contain;
+  /* Feet near the middle of the tile, not the belly. */
+  margin-top: -1.2%;
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgb(0 20 32 / 55%));
+  transition:
+    left var(--htmf-walk-ms, 0ms) var(--ease-in-out, ease-in-out),
+    top var(--htmf-walk-ms, 0ms) var(--ease-in-out, ease-in-out);
 }
 
-.htmf-penguin--mine {
-  z-index: 5;
-  filter: drop-shadow(0 0 5px #e0f2fe) drop-shadow(0 0 12px #38bdf8)
-    drop-shadow(0 2px 2px rgb(0 20 32 / 55%));
-  animation: htmf-penguin-mine-glow 1.8s ease-in-out infinite;
+.htmf-penguin__image,
+.htmf-fly-penguin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.15em 0.12em var(--htmf-shadow));
+  transform-origin: 50% 90%;
+  transition:
+    translate var(--dur-short) var(--ease-out),
+    filter var(--dur-short) var(--ease-out);
 }
 
-.htmf-penguin--selected {
-  animation: none;
-  filter: drop-shadow(0 0 6px #fff4a8) drop-shadow(0 0 12px #fde047)
-    drop-shadow(0 2px 2px rgb(0 20 32 / 55%));
+.htmf-penguin__image[data-walking] {
+  animation: htmf-waddle 320ms ease-in-out;
+  animation-iteration-count: 4;
+}
+
+/* The penguins the viewer may pick up glow. */
+.htmf-penguin[data-pickable] .htmf-penguin__image {
+  animation: htmf-ready 1.6s var(--ease-in-out, ease-in-out) infinite;
+}
+
+.htmf-penguin[data-selected] {
   z-index: 6;
 }
 
-@keyframes htmf-penguin-mine-glow {
+.htmf-penguin[data-selected] .htmf-penguin__image {
+  animation: none;
+  filter: drop-shadow(0 0 0.3em var(--color-pear)) drop-shadow(0 0.5em 0.2em var(--htmf-shadow));
+  translate: 0 -14%;
+}
+
+/* ── In the air ────────────────────────────────────────────────────────── */
+
+.htmf-fly-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 0.5rem 0.5rem var(--htmf-shadow));
+}
+
+.htmf-fly-tile > img {
+  display: block;
+  width: 100%;
+}
+
+.htmf-fly-tile > .htmf-fly-tile__rider {
+  position: absolute;
+  top: 8%;
+  left: 20%;
+  width: 60%;
+}
+
+/* ── Seats ─────────────────────────────────────────────────────────────── */
+
+.htmf-seats__rail {
+  display: none;
+}
+
+.htmf-seats__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.htmf-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition:
+    box-shadow var(--dur-short) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+
+.htmf-seat[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.htmf-seat[data-out] {
+  opacity: 0.6;
+}
+
+.htmf-seat__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* An equipped nameplate paints the header band; content sits above its art. */
+.htmf-seat__head--framed {
+  position: relative;
+  overflow: hidden;
+  margin: -0.25rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
+}
+
+.htmf-seat__head--framed > :not(video) {
+  position: relative;
+  z-index: 2;
+}
+
+.htmf-seat__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.htmf-seat__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.htmf-seat__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.htmf-seat__you {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.htmf-seat__status {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.htmf-seat[data-active='true'] .htmf-seat__status {
+  color: var(--color-pear);
+}
+
+.htmf-seat__row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.htmf-colony {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.125rem;
+}
+
+.htmf-colony__penguin {
+  width: 1.5rem;
+  aspect-ratio: 300 / 400;
+  object-fit: contain;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+
+.htmf-colony__penguin[data-away] {
+  opacity: 0.25;
+}
+
+.htmf-seat__catch {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  margin: 0;
+  font-family: var(--font-label);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.htmf-seat__fish,
+.htmf-seat__tiles {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.htmf-seat__fish {
+  font-size: 1.375rem;
+}
+
+.htmf-seat__tiles {
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.htmf-bump {
+  display: inline-block;
+  animation: htmf-bump var(--dur-long) var(--ease-out);
+}
+
+.htmf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-label);
+  font-weight: 700;
+}
+
+.htmf-chip > img {
+  width: 1rem;
+  aspect-ratio: 300 / 400;
+  object-fit: contain;
+}
+
+@media (min-width: 64rem) {
+  .htmf-seats__strip {
+    display: none;
+  }
+
+  .htmf-seats__rail {
+    display: block;
+  }
+}
+
+/* ── Game over ─────────────────────────────────────────────────────────── */
+
+.htmf-end__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.htmf-end__reason {
+  margin: 0.25rem 0 0;
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.htmf-end .gk-standings {
+  margin-top: 1rem;
+  text-align: left;
+}
+
+.htmf-end__detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.htmf-end__detail > img {
+  width: 0.875rem;
+  aspect-ratio: 300 / 400;
+  object-fit: contain;
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes htmf-waddle {
   0%,
   100% {
-    filter: drop-shadow(0 0 4px #e0f2fe) drop-shadow(0 0 10px #38bdf8)
-      drop-shadow(0 2px 2px rgb(0 20 32 / 55%));
+    rotate: 0deg;
   }
+
+  25% {
+    rotate: -9deg;
+  }
+
+  75% {
+    rotate: 9deg;
+  }
+}
+
+@keyframes htmf-mark {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+
   50% {
-    filter: drop-shadow(0 0 8px #f0f9ff) drop-shadow(0 0 16px #7dd3fc)
-      drop-shadow(0 2px 2px rgb(0 20 32 / 55%));
+    opacity: 0.55;
+  }
+}
+
+@keyframes htmf-ready {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0.12em var(--color-pear))
+      drop-shadow(0 0.15em 0.12em var(--htmf-shadow));
+  }
+
+  50% {
+    filter: drop-shadow(0 0 0.45em var(--color-pear))
+      drop-shadow(0 0.15em 0.12em var(--htmf-shadow));
+  }
+}
+
+@keyframes htmf-melt {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes htmf-bump {
+  from {
+    scale: 1.5;
+    color: var(--color-pear);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .htmf-penguin--mine {
+  .htmf-penguin[data-pickable] .htmf-penguin__image {
+    filter: drop-shadow(0 0 0.3em var(--color-pear)) drop-shadow(0 0.15em 0.12em var(--htmf-shadow));
     animation: none;
   }
-}
 
-.htmf-penguin--clickable {
-  pointer-events: auto;
-  cursor: pointer;
+  .htmf-hex,
+  .htmf-penguin,
+  .htmf-penguin__image,
+  .htmf-seat,
+  .htmf-colony__penguin {
+    transition: none;
+  }
+
+  .htmf-hex[data-water] .htmf-hex__image,
+  .htmf-hex__mark,
+  .htmf-penguin__image[data-walking],
+  .htmf-bump {
+    animation: none;
+  }
 }
