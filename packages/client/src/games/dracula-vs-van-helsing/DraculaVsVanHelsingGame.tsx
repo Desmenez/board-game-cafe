@@ -160,7 +160,7 @@ export function DraculaVsVanHelsingGame({
         storageKey="dvh.player-status.compact"
       />
 
-      <section className="card space-y-3 p-3 sm:p-4" data-dvh-board>
+      <section className="card space-y-2 p-2.5 sm:space-y-3 sm:p-4" data-dvh-board>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className="font-semibold text-[var(--text-1)]">HP {view.draculaHp}</span>
@@ -288,51 +288,6 @@ export function DraculaVsVanHelsingGame({
               <DvhCardFace card={showDrawn} size="md" />
             </div>
           ) : null}
-
-          <div className="ml-auto flex flex-col justify-end gap-2">
-            {view.phase === 'turn' && view.canAct ? (
-              <>
-                <Button type="button" onClick={() => send({ type: 'draw' })}>
-                  จั่วการ์ด
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={!view.canCallEnd}
-                  onClick={() => send({ type: 'call_end' })}
-                >
-                  เรียกจบรอบ
-                </Button>
-              </>
-            ) : null}
-            {view.phase === 'drawn' && view.canAct ? (
-              <>
-                <Button
-                  type="button"
-                  disabled={!canDiscardDrawn}
-                  onClick={() => send({ type: 'discard_drawn' })}
-                >
-                  ทิ้งใบที่จั่ว
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={selectedSlot == null}
-                  onClick={() => {
-                    if (selectedSlot == null || !isDvhDistrictIndex(selectedSlot)) return;
-                    send({ type: 'swap_drawn', slot: selectedSlot });
-                  }}
-                >
-                  สลับกับช่องที่เลือกแล้วทิ้ง
-                </Button>
-              </>
-            ) : null}
-            {view.phase === 'resolving' && view.canAct ? (
-              <Button type="button" onClick={() => send({ type: 'ack_resolution' })}>
-                พร้อมรอบถัดไป
-              </Button>
-            ) : null}
-          </div>
         </div>
 
         {view.phase === 'resolving' || (isGameOver && view.resolution.length > 0) ? (
@@ -346,6 +301,53 @@ export function DraculaVsVanHelsingGame({
           </ul>
         ) : null}
       </section>
+
+      {view.canAct && !isGameOver ? (
+        <div className="sticky bottom-[calc(10.5rem+0.5rem)] z-20 flex flex-wrap justify-center gap-2 rounded-xl border border-[var(--border-1)] bg-[var(--bg-elevated)]/95 p-2 shadow-lg backdrop-blur md:static md:justify-start md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+          {view.phase === 'turn' ? (
+            <>
+              <Button type="button" onClick={() => send({ type: 'draw' })}>
+                จั่วการ์ด
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!view.canCallEnd}
+                onClick={() => send({ type: 'call_end' })}
+              >
+                เรียกจบรอบ
+              </Button>
+            </>
+          ) : null}
+          {view.phase === 'drawn' ? (
+            <>
+              <Button
+                type="button"
+                disabled={!canDiscardDrawn}
+                onClick={() => send({ type: 'discard_drawn' })}
+              >
+                ทิ้งใบที่จั่ว
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={selectedSlot == null}
+                onClick={() => {
+                  if (selectedSlot == null || !isDvhDistrictIndex(selectedSlot)) return;
+                  send({ type: 'swap_drawn', slot: selectedSlot });
+                }}
+              >
+                สลับช่องแล้วทิ้ง
+              </Button>
+            </>
+          ) : null}
+          {view.phase === 'resolving' ? (
+            <Button type="button" onClick={() => send({ type: 'ack_resolution' })}>
+              พร้อมรอบถัดไป
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {mySeat ? (
         <PlayerHand

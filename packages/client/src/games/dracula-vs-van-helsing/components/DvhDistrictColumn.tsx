@@ -41,7 +41,7 @@ export function DvhDistrictColumn({
   return (
     <div
       className={cn(
-        'dvh-district flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-lg px-0.5 py-1',
+        'dvh-district flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-0.5 py-0.5 sm:gap-1.5 sm:py-1',
         highlight && 'bg-[var(--bg-elevated)] ring-1 ring-[var(--border-1)]',
       )}
       data-dvh-district={index}
