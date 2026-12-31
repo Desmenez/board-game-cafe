@@ -6,6 +6,7 @@ import { GamesCatalogPage } from './pages/GamesCatalogPage';
 import { RoomPage } from './pages/RoomPage';
 import { AdminPage } from './pages/AdminPage';
 import { PlayerHandDemoPage } from './pages/PlayerHandDemoPage';
+import { GameKitDemoPage } from './pages/GameKitDemoPage';
 import { PlayerAvatarPreviewPage } from './pages/PlayerAvatarPreviewPage';
 import { SkyTeamLayoutDemoPage } from './pages/SkyTeamLayoutDemoPage';
 import { MarrakechLayoutDemoPage } from './pages/MarrakechLayoutDemoPage';
@@ -124,6 +125,7 @@ function App() {
               <Route path="/room/:code" element={<RoomPage socket={socketState} />} />
               {import.meta.env.DEV ? (
                 <>
+                  <Route path="/dev/kit" element={<GameKitDemoPage />} />
                   <Route path="/dev/player-hand" element={<PlayerHandDemoPage />} />
                   <Route path="/dev/player-avatar" element={<PlayerAvatarPreviewPage />} />
                   <Route path="/dev/sky-team-layout" element={<SkyTeamLayoutDemoPage />} />

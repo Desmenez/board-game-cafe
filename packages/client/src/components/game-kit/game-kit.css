@@ -1,0 +1,871 @@
+/*
+ * Game kit — the platform-owned pieces of every game screen.
+ * Colours, type and layers come from tokens.css only. Three breakpoints:
+ * phone (< 48rem), tablet (48–64rem), desktop (>= 64rem).
+ * Nothing here assumes a game has cards: seats, side panel, actions and dock
+ * are optional slots.
+ */
+
+/* ── GameTable: fixed zones around the table ───────────────────────────── */
+
+.gk-table {
+  --gk-gap: var(--space-xs, 0.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gk-gap);
+  height: 100dvh;
+  padding: var(--gk-gap);
+  padding-top: max(var(--gk-gap), env(safe-area-inset-top));
+  padding-bottom: max(var(--gk-gap), env(safe-area-inset-bottom));
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.gk-table__top,
+.gk-table__seats,
+.gk-table__side {
+  flex: none;
+  min-width: 0;
+}
+
+.gk-table__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gk-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.gk-table__surface {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  place-items: center;
+  padding: 1rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: radial-gradient(ellipse at 50% 35%, var(--color-table), var(--color-table-deep) 75%);
+}
+
+.gk-table__actions {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: var(--gk-gap);
+}
+
+.gk-table__actions > .gk-actions {
+  flex: 1;
+}
+
+.gk-table__dock {
+  flex: none;
+  min-width: 0;
+}
+
+.gk-table__side {
+  display: none;
+}
+
+/* The app's "connected" pill is fixed at the top centre and would cover the top bar.
+ * Inside a game table it only appears when the connection is lost. */
+body:has(.gk-table) .status-bar:not(:has(.status-dot.disconnected)) {
+  display: none;
+}
+
+.gk-table__side-toggle {
+  flex: none;
+}
+
+.gk-table__side-title {
+  margin-bottom: 0.25rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@media (min-width: 64rem) {
+  .gk-table {
+    --gk-gap: 0.75rem;
+    display: grid;
+    grid-template:
+      'top top top' auto
+      'seats main side' minmax(0, 1fr)
+      / minmax(13rem, 16rem) minmax(0, 1fr) minmax(16rem, 20rem);
+    padding: var(--gk-gap);
+  }
+
+  .gk-table[data-seats='false'] {
+    grid-template-areas:
+      'top top top'
+      'main main side';
+  }
+
+  .gk-table[data-side='false'] {
+    grid-template-areas:
+      'top top top'
+      'seats main main';
+  }
+
+  .gk-table[data-seats='false'][data-side='false'] {
+    grid-template-areas:
+      'top top top'
+      'main main main';
+  }
+
+  .gk-table__top {
+    grid-area: top;
+  }
+
+  .gk-table__seats {
+    grid-area: seats;
+    overflow-y: auto;
+  }
+
+  .gk-table__main {
+    grid-area: main;
+  }
+
+  .gk-table__side {
+    display: flex;
+    flex-direction: column;
+    grid-area: side;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1rem;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-card);
+    background: var(--color-paper-2);
+  }
+
+  .gk-table__side-toggle {
+    display: none;
+  }
+}
+
+/* ── GameTopBar ────────────────────────────────────────────────────────── */
+
+.gk-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-height: 3rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.gk-topbar__id {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.gk-topbar__title {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gk-topbar__meta {
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gk-topbar__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.gk-topbar__actions .btn {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+/* Phone: the turn banner gets its own full-width row under the title. */
+.gk-topbar__turn {
+  display: flex;
+  flex: 1 0 100%;
+  order: 3;
+  min-width: 0;
+}
+
+.gk-topbar__turn > .gk-turn {
+  flex: 1;
+}
+
+@media (min-width: 48rem) {
+  .gk-topbar__id {
+    flex: 0 1 auto;
+  }
+
+  .gk-topbar__turn {
+    flex: 1 1 auto;
+    order: 0;
+  }
+
+  .gk-topbar__turn > .gk-turn {
+    flex: 0 1 auto;
+  }
+}
+
+/* ── TurnBanner + CountdownChip ────────────────────────────────────────── */
+
+.gk-turn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.375rem 0.25rem 1rem;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.gk-turn__label {
+  overflow: hidden;
+  padding-right: 0.625rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gk-turn[data-tone='you'] {
+  background: var(--color-pear);
+  box-shadow: none;
+  color: var(--color-accent-ink);
+}
+
+.gk-turn[data-tone='waiting'] {
+  color: var(--color-ink-2);
+}
+
+.gk-countdown {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.25rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gk-turn[data-tone='you'] .gk-countdown {
+  background: var(--color-accent-ink);
+  box-shadow: none;
+  color: var(--color-ink);
+}
+
+.gk-countdown[data-urgent='true'],
+.gk-turn[data-tone='you'] .gk-countdown[data-urgent='true'] {
+  background: color-mix(in oklch, var(--color-error) 22%, var(--color-paper));
+  box-shadow: inset 0 0 0 1px var(--color-error);
+  color: color-mix(in oklch, var(--color-error) 45%, var(--color-ink));
+}
+
+/* ── ActionBar ─────────────────────────────────────────────────────────── */
+
+.gk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.gk-actions__hint {
+  flex: 1 1 100%;
+  min-width: 0;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.gk-actions__buttons {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.gk-actions__buttons > * {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+
+@media (min-width: 48rem) {
+  .gk-actions__hint {
+    flex: 1 1 10rem;
+  }
+
+  .gk-actions__buttons {
+    flex: none;
+  }
+
+  .gk-actions__buttons > * {
+    flex: none;
+  }
+}
+
+/* ── SeatList ──────────────────────────────────────────────────────────── */
+
+.gk-seats {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.gk-seat {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.375rem 0.75rem 0.375rem 0.375rem;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-paper-2);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+}
+
+button.gk-seat {
+  cursor: pointer;
+}
+
+.gk-seat[data-active='true'] {
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.gk-seat[data-muted='true'] > :not(.gk-seat__stat) {
+  opacity: 0.55;
+}
+
+.gk-seat__avatar {
+  display: grid;
+  flex: none;
+}
+
+.gk-seat__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.gk-seat__name {
+  overflow: hidden;
+  max-width: 9rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gk-seat__status {
+  display: none;
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gk-seat__stat {
+  flex: none;
+  font-family: var(--font-label);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+@media (min-width: 64rem) {
+  .gk-seats:not([data-layout='strip']) {
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow: visible;
+  }
+
+  .gk-seats:not([data-layout='strip']) .gk-seat {
+    flex: none;
+    gap: 0.75rem;
+    padding: 0.625rem 0.875rem 0.625rem 0.625rem;
+    border-radius: var(--radius-card);
+  }
+
+  .gk-seats:not([data-layout='strip']) .gk-seat__name {
+    max-width: none;
+    font-size: 0.9375rem;
+  }
+
+  .gk-seats:not([data-layout='strip']) .gk-seat__status {
+    display: block;
+  }
+}
+
+.gk-seats[data-layout='rail'] {
+  flex-direction: column;
+  overflow: visible;
+}
+
+.gk-seats[data-layout='rail'] .gk-seat {
+  flex: none;
+  border-radius: var(--radius-card);
+}
+
+.gk-seats[data-layout='rail'] .gk-seat__name {
+  max-width: none;
+}
+
+.gk-seats[data-layout='rail'] .gk-seat__status {
+  display: block;
+}
+
+/* ── EventFeed ─────────────────────────────────────────────────────────── */
+
+.gk-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gk-feed__item {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--color-rule) 60%, transparent);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.gk-feed__item:last-child {
+  border-bottom: 0;
+}
+
+.gk-feed__tag {
+  flex: none;
+  min-width: 2rem;
+  padding-top: 0.1875rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+}
+
+.gk-feed__empty,
+.gk-feed-latest {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.gk-feed-latest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Standings ─────────────────────────────────────────────────────────── */
+
+.gk-standings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gk-standings__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+}
+
+.gk-standings__row[data-top='true'] {
+  background: var(--color-paper-3);
+}
+
+.gk-standings__rank {
+  flex: none;
+  width: 1.5rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-weight: 700;
+}
+
+.gk-standings__row[data-top='true'] .gk-standings__rank {
+  color: var(--color-pear);
+}
+
+.gk-standings__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.gk-standings__name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gk-standings__detail {
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.gk-standings__value {
+  flex: none;
+  font-family: var(--font-label);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ── Notice ────────────────────────────────────────────────────────────── */
+
+.gk-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.gk-notice__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.gk-notice[data-tone='error'] {
+  background: color-mix(in oklch, var(--color-error) 14%, var(--color-paper-2));
+  box-shadow: inset 0 0 0 1px var(--color-error);
+}
+
+.gk-notice[data-tone='success'] {
+  background: color-mix(in oklch, var(--color-success) 13%, var(--color-paper-2));
+  box-shadow: inset 0 0 0 1px var(--color-success);
+}
+
+.gk-icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gk-icon-button:hover {
+  background: color-mix(in oklch, var(--color-ink) 10%, transparent);
+}
+
+/* ── GameDialog + Sheet (both sit on ui/Dialog) ────────────────────────── */
+
+.modal.gk-dialog {
+  width: 100%;
+  max-width: 28rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.modal.gk-dialog--lg {
+  max-width: 40rem;
+}
+
+.gk-dialog__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.modal.gk-dialog .gk-dialog__description {
+  margin: 0.375rem 0 0;
+  color: var(--color-ink-2);
+  line-height: 1.5;
+}
+
+.gk-dialog__body {
+  margin-top: 1rem;
+}
+
+.gk-dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.gk-dialog__footer > * {
+  min-height: 2.75rem;
+}
+
+.modal-overlay.gk-sheet-overlay {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.modal.gk-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 40rem;
+  max-height: 82dvh;
+  padding: 0;
+  border: 1px solid var(--color-rule);
+  border-bottom: 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-raised);
+}
+
+.gk-sheet__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 0.5rem 1.25rem;
+}
+
+.modal.gk-sheet .gk-sheet__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.gk-sheet__header .gk-icon-button {
+  margin: 0;
+}
+
+.gk-sheet__body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal.gk-sheet {
+    animation: gk-sheet-in var(--dur-short, 220ms) cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes gk-sheet-in {
+  from {
+    transform: translateY(2.5rem);
+    opacity: 0;
+  }
+}
+
+/* ── GameCard ──────────────────────────────────────────────────────────── */
+
+.gk-card {
+  --gk-card-w: 5rem;
+  --gk-card-r: calc(var(--gk-card-w) * 0.075);
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--gk-card-w);
+  aspect-ratio: 63 / 88;
+  padding: 0;
+  border: 0;
+  border-radius: var(--gk-card-r);
+  background: none;
+  color: inherit;
+  font: inherit;
+  perspective: 40rem;
+  transition: transform var(--dur-short, 220ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gk-card[data-size='sm'] {
+  --gk-card-w: 3.5rem;
+}
+
+.gk-card[data-size='lg'] {
+  --gk-card-w: 7.5rem;
+}
+
+button.gk-card {
+  cursor: pointer;
+}
+
+button.gk-card:disabled {
+  cursor: not-allowed;
+}
+
+.gk-card__flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform var(--dur-long, 420ms) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gk-card[data-face-down='true'] .gk-card__flip {
+  transform: rotateY(180deg);
+}
+
+.gk-card__side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--gk-card-r);
+  backface-visibility: hidden;
+  box-shadow:
+    0 1px 0 var(--color-shadow),
+    0 0.5rem 0.875rem -0.375rem var(--color-shadow);
+}
+
+.gk-card__side--front {
+  background: var(--color-die);
+  color: var(--color-accent-ink);
+}
+
+.gk-card__side--front > img,
+.gk-card__side--back > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gk-card__side--back {
+  transform: rotateY(180deg);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      color-mix(in oklch, var(--color-pear) 22%, transparent) 0 1px,
+      transparent 1px 8px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in oklch, var(--color-pear) 22%, transparent) 0 1px,
+      transparent 1px 8px
+    ),
+    var(--color-paper-3);
+  box-shadow:
+    inset 0 0 0 calc(var(--gk-card-w) * 0.055) var(--color-paper-2),
+    inset 0 0 0 calc(var(--gk-card-w) * 0.07)
+      color-mix(in oklch, var(--color-pear) 45%, transparent),
+    0 0.5rem 0.875rem -0.375rem var(--color-shadow);
+}
+
+.gk-card[data-selected='true'] {
+  transform: translateY(-8%);
+}
+
+.gk-card[data-selected='true'] .gk-card__side {
+  box-shadow:
+    0 0 0 3px var(--color-pear),
+    0 0.875rem 1.125rem -0.5rem var(--color-shadow);
+}
+
+.gk-card[data-disabled='true'] .gk-card__side {
+  filter: saturate(0.4) brightness(0.62);
+}
+
+@media (hover: hover) {
+  button.gk-card:not(:disabled):not([data-selected='true']):hover {
+    transform: translateY(-4%);
+  }
+}
+
+.gk-card:focus-visible,
+.gk-seat:focus-visible,
+.gk-icon-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-card,
+  .gk-card__flip {
+    transition: none;
+  }
+}
+
+/* ── Piece ─────────────────────────────────────────────────────────────── */
+
+.gk-piece {
+  --gk-piece: var(--color-pear);
+  --gk-piece-size: 2.75rem;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--gk-piece-size);
+  height: var(--gk-piece-size);
+  border-radius: 50%;
+  background: var(--gk-piece);
+  box-shadow:
+    inset 0 calc(var(--gk-piece-size) * -0.09) 0
+      color-mix(in oklch, var(--gk-piece) 72%, var(--color-accent-ink)),
+    0 0.3125rem 0.5625rem -0.1875rem var(--color-shadow);
+  color: var(--color-accent-ink);
+  font-family: var(--font-label);
+  font-size: calc(var(--gk-piece-size) * 0.4);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.gk-piece[data-shape='block'] {
+  border-radius: calc(var(--gk-piece-size) * 0.22);
+}

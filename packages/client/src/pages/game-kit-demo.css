@@ -1,0 +1,190 @@
+/* Dev-only page for /dev/kit. Demo content styles; the kit itself lives in components/game-kit. */
+
+.gkd-page {
+  min-height: 100dvh;
+  padding: 3.5rem 1rem 4rem;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+.gkd-head,
+.gkd-grid {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.gkd-head a:not(.btn) {
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}
+
+.gkd-head h1 {
+  margin-top: 0.75rem;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.gkd-head p {
+  max-width: 62ch;
+  margin-top: 0.625rem;
+  color: var(--color-ink-2);
+  line-height: 1.6;
+}
+
+.gkd-head code,
+.gkd-specimen h2 {
+  font-family: var(--font-label);
+}
+
+.gkd-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.gkd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.gkd-specimen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.gkd-specimen h2 {
+  color: var(--color-pear);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.gkd-specimen header p,
+.gkd-note {
+  margin-top: 0.25rem;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.gkd-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.gkd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.gkd-row--end {
+  align-items: flex-end;
+  padding-top: 0.5rem;
+}
+
+.gkd-face {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 8%;
+  text-align: left;
+}
+
+.gkd-face__rank {
+  font-family: var(--font-display);
+  font-size: calc(var(--gk-card-w) * 0.3);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gkd-face__name {
+  font-size: calc(var(--gk-card-w) * 0.15);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.gkd-felt {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.gkd-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+}
+
+.gkd-hand,
+.gkd-tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.5rem 0.25rem;
+}
+
+.gkd-tray {
+  padding: 0.625rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.gkd-tray__label {
+  margin-left: 0.75rem;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}
+
+.gkd-board-wrap {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  place-items: center;
+}
+
+.gkd-board {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3%;
+  aspect-ratio: 1;
+}
+
+.gkd-board__cell {
+  display: grid;
+  place-items: center;
+  border-radius: 12%;
+  background: var(--color-paper-4);
+  container-type: size;
+}
+
+.gkd-zoom {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  gap: 0.375rem;
+}
