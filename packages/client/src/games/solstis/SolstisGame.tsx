@@ -323,8 +323,8 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
 
       <section className="card mb-3 min-w-0 space-y-3 p-3 sm:p-4">
         <h3 className="text-sm font-semibold sm:text-base">แถวแสดง</h3>
-        {/* Mobile: swipe ~136px tiles; tablet 3-across; desktop 6-across. */}
-        <div className="-mx-1 flex gap-3 overflow-x-auto overscroll-x-contain px-1 pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6">
+        {/* Mobile: swipe ~108px tiles (fit above peek dock); tablet 3-across; desktop 6-across. */}
+        <div className="solstis-display -mx-1 flex gap-2.5 overflow-x-auto overscroll-x-contain px-1 pb-2 sm:gap-3 sm:pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6">
           {view.display.map((stack, i) => {
             const eligible =
               pendingCaptureIndexes.has(i) ||
@@ -339,7 +339,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
             return (
               <div
                 key={`${stack.faceUp}-${i}`}
-                className="relative w-[8.5rem] shrink-0 sm:w-[9rem] md:mx-auto md:w-full md:min-w-0"
+                className="solstis-display__tile relative w-[6.75rem] shrink-0 sm:w-[8.5rem] md:mx-auto md:w-full md:min-w-0"
                 style={{ maxWidth: `${layout.displayTileWidthRem}rem` }}
               >
                 {stack.hasFaceDown ? (
@@ -555,7 +555,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
           cards={view.you.hand}
           getCardId={(c) => c}
           dragMode="none"
-          dockPeek={false}
+          dockPeek
           selectedIds={selectedHand ? [selectedHand] : []}
           onSelectToggle={(id) => onHandSelect(id)}
           disabledCardIds={

@@ -1,8 +1,6 @@
 export type SolstisBoardLayout = {
-  /** Filled land / rainbow tile width (rem). Height follows 763∶1140. */
+  /** Land / rainbow tile width (rem). Empty and filled cells share this for column alignment. */
   tileWidthRem: number;
-  /** Empty panorama placeholder width (rem) — keeps empty boards short. */
-  emptyTileWidthRem: number;
   /** Keep near 0 so adjacent tiles (esp. split fire land-1-5 / land-1-6) abut. */
   tileGapRem: number;
   panoramaPadRem: number;
@@ -17,13 +15,12 @@ export type SolstisBoardLayout = {
   pileWidthRem: number;
 };
 
-/** Mobile-first defaults — tiles/piles large enough to read art, icons, and numbers. */
+/** Mobile-first defaults — uniform panorama grid; tiles stay readable when filled. */
 export const DEFAULT_SOLSTIS_LAYOUT: SolstisBoardLayout = {
-  tileWidthRem: 4.25,
-  emptyTileWidthRem: 1.55,
+  tileWidthRem: 3.75,
   tileGapRem: 0,
   panoramaPadRem: 0.35,
-  spiritSizeRem: 2.4,
+  spiritSizeRem: 2.35,
   displayTileWidthRem: 11,
   pileWidthRem: 6.1,
 };

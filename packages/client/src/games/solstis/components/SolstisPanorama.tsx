@@ -34,14 +34,6 @@ type Props = {
   className?: string;
 };
 
-type RowMetrics = {
-  cols: readonly number[];
-  widths: number[];
-  lefts: number[];
-  total: number;
-  rowHeight: number;
-};
-
 function litFireIds(panorama: Record<string, SolstisPanoramaCell>): Set<string> {
   const grid: SolstisPanoramaGrid = {};
   for (const [k, cell] of Object.entries(panorama)) {
@@ -67,44 +59,9 @@ function tileLit(tileId: string | undefined, lit: Set<string>): boolean {
   return false;
 }
 
-function cellWidthRem(
-  row: number,
-  column: number,
-  panorama: Record<string, SolstisPanoramaCell>,
-  highlightSet: Set<string>,
-  filledW: number,
-  emptyW: number,
-): number {
-  const key = positionKey(row, column);
-  return panorama[key] || highlightSet.has(key) ? filledW : emptyW;
-}
-
-function buildRowMetrics(
-  row: 1 | 2 | 3 | 4 | 5 | 6,
-  panorama: Record<string, SolstisPanoramaCell>,
-  highlightSet: Set<string>,
-  filledW: number,
-  emptyW: number,
-  gap: number,
-): RowMetrics {
-  const cols = SOLSTIS_ROW_COLUMNS[row];
-  const widths = cols.map((column) =>
-    cellWidthRem(row, column, panorama, highlightSet, filledW, emptyW),
-  );
-  const heights = widths.map((w) => w / SOLSTIS_LAND_ASPECT);
-  const lefts: number[] = [];
-  let x = 0;
-  for (let i = 0; i < widths.length; i++) {
-    lefts.push(x);
-    x += widths[i]! + (i < widths.length - 1 ? gap : 0);
-  }
-  return {
-    cols,
-    widths,
-    lefts,
-    total: x,
-    rowHeight: heights.length ? Math.max(...heights) : 0,
-  };
+function rowWidthRem(row: number, tile: number, gap: number): number {
+  const n = SOLSTIS_ROW_COLUMNS[row as 1 | 2 | 3 | 4 | 5 | 6].length;
+  return n * tile + Math.max(0, n - 1) * gap;
 }
 
 export function SolstisPanorama({
@@ -121,22 +78,10 @@ export function SolstisPanorama({
 }: Props) {
   const lit = litFireIds(panorama);
   const highlightSet = new Set(highlightPositions.map((p) => positionKey(p.row, p.column)));
-  const filledW = layout.tileWidthRem;
-  const emptyW = layout.emptyTileWidthRem;
+  const tile = layout.tileWidthRem;
   const gap = layout.tileGapRem;
-
-  const rows = ([1, 2, 3, 4, 5, 6] as const).map((row) =>
-    buildRowMetrics(row, panorama, highlightSet, filledW, emptyW, gap),
-  );
-  const maxW = Math.max(...rows.map((r) => r.total), 0);
-  const rowTops: number[] = [];
-  {
-    let y = 0;
-    for (const r of rows) {
-      rowTops.push(y);
-      y += r.rowHeight + gap;
-    }
-  }
+  const tileH = tile / SOLSTIS_LAND_ASPECT;
+  const maxW = rowWidthRem(6, tile, gap);
 
   return (
     <div className={cn('card min-w-0 space-y-2 p-3', className)}>
@@ -144,77 +89,57 @@ export function SolstisPanorama({
       <div className="-mx-1 max-w-full overflow-x-auto overscroll-x-contain px-1">
         <div className="relative mx-auto w-fit" style={{ padding: `${layout.panoramaPadRem}rem` }}>
           <div className="flex flex-col items-center" style={{ gap: `${gap}rem` }}>
-            {rows.map((metrics, rowIdx) => {
-              const row = (rowIdx + 1) as 1 | 2 | 3 | 4 | 5 | 6;
-              return (
-                <div
-                  key={row}
-                  className="flex items-end justify-center"
-                  style={{ gap: `${gap}rem`, width: `${metrics.total}rem` }}
-                >
-                  {metrics.cols.map((column, i) => {
-                    const key = positionKey(row, column);
-                    const cell = panorama[key];
-                    const isTarget = highlightSet.has(key);
-                    const w = metrics.widths[i]!;
-                    return (
-                      <div key={key} style={{ width: `${w}rem` }}>
-                        <SolstisTile
-                          cell={cell}
-                          row={row}
-                          column={column}
-                          validTarget={isTarget}
-                          litFire={tileLit(cell?.tileId, lit)}
-                          onClick={
-                            onCellClick && isTarget ? () => onCellClick(row, column) : undefined
-                          }
-                          onZoom={
-                            cell && onTileZoom
-                              ? () =>
-                                  onTileZoom({
-                                    kind: cell.kind,
-                                    tileId: cell.tileId,
-                                    label:
-                                      cell.kind === 'rainbow' ? 'สายรุ้ง' : (cell.tileId ?? key),
-                                  })
-                              : undefined
-                          }
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
+            {([1, 2, 3, 4, 5, 6] as const).map((row) => (
+              <div key={row} className="flex justify-center" style={{ gap: `${gap}rem` }}>
+                {SOLSTIS_ROW_COLUMNS[row].map((column) => {
+                  const key = positionKey(row, column);
+                  const cell = panorama[key];
+                  const isTarget = highlightSet.has(key);
+                  return (
+                    <div key={key} style={{ width: `${tile}rem` }}>
+                      <SolstisTile
+                        cell={cell}
+                        row={row}
+                        column={column}
+                        validTarget={isTarget}
+                        litFire={tileLit(cell?.tileId, lit)}
+                        onClick={
+                          onCellClick && isTarget ? () => onCellClick(row, column) : undefined
+                        }
+                        onZoom={
+                          cell && onTileZoom
+                            ? () =>
+                                onTileZoom({
+                                  kind: cell.kind,
+                                  tileId: cell.tileId,
+                                  label: cell.kind === 'rainbow' ? 'สายรุ้ง' : (cell.tileId ?? key),
+                                })
+                            : undefined
+                        }
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
           </div>
 
           {placedSpirits.map((ps) => {
             const parsed = parseSquareKey(ps.squareKey);
             if (!parsed) return null;
-            const topMetrics = rows[parsed.topRow - 1];
-            const nextMetrics = rows[parsed.topRow];
-            if (!topMetrics || !nextMetrics) return null;
-            const leftIndex = topMetrics.cols.indexOf(parsed.leftCol);
-            const nextLeftIndex = nextMetrics.cols.indexOf(parsed.leftCol);
-            if (leftIndex < 0 || nextLeftIndex < 0 || leftIndex + 1 >= topMetrics.cols.length) {
-              return null;
-            }
-
-            const topOffsetX = (maxW - topMetrics.total) / 2;
-            const nextOffsetX = (maxW - nextMetrics.total) / 2;
-            const topLeft = topOffsetX + topMetrics.lefts[leftIndex]!;
-            const topRight =
-              topOffsetX + topMetrics.lefts[leftIndex + 1]! + topMetrics.widths[leftIndex + 1]!;
-            const nextLeft = nextOffsetX + nextMetrics.lefts[nextLeftIndex]!;
-            const nextRight =
-              nextOffsetX +
-              (nextMetrics.lefts[nextLeftIndex + 1] != null
-                ? nextMetrics.lefts[nextLeftIndex + 1]! + nextMetrics.widths[nextLeftIndex + 1]!
-                : nextMetrics.lefts[nextLeftIndex]! + nextMetrics.widths[nextLeftIndex]!);
-            const cx = (topLeft + topRight + nextLeft + nextRight) / 4;
-            const topY = rowTops[parsed.topRow - 1]!;
-            const nextY = rowTops[parsed.topRow]!;
-            const cyMid = (topY + topMetrics.rowHeight / 2 + nextY + nextMetrics.rowHeight / 2) / 2;
+            const topCols = SOLSTIS_ROW_COLUMNS[parsed.topRow];
+            const leftIndex = topCols.indexOf(parsed.leftCol);
+            if (leftIndex < 0) return null;
+            const topRowW = rowWidthRem(parsed.topRow, tile, gap);
+            const nextRow = (parsed.topRow + 1) as 1 | 2 | 3 | 4 | 5 | 6;
+            const nextRowW = rowWidthRem(nextRow, tile, gap);
+            const topOffsetX = (maxW - topRowW) / 2;
+            const nextOffsetX = (maxW - nextRowW) / 2;
+            const nextLeftIndex = SOLSTIS_ROW_COLUMNS[nextRow].indexOf(parsed.leftCol);
+            const topLeftX = topOffsetX + leftIndex * (tile + gap);
+            const nextLeftX = nextOffsetX + nextLeftIndex * (tile + gap);
+            const cx = (topLeftX + nextLeftX) / 2 + tile;
+            const cy = (parsed.topRow - 1) * (tileH + gap) + tileH + gap / 2;
             const spiritW = layout.spiritSizeRem;
             const spiritH = spiritW / SOLSTIS_SPIRIT_ASPECT;
             const url = solstisSpiritUrl(ps.spiritId);
@@ -226,7 +151,7 @@ export function SolstisPanorama({
                   width: `${spiritW}rem`,
                   height: `${spiritH}rem`,
                   left: `calc(${layout.panoramaPadRem}rem + ${cx}rem - ${spiritW / 2}rem)`,
-                  top: `calc(${layout.panoramaPadRem}rem + ${cyMid}rem - ${spiritH / 2}rem)`,
+                  top: `calc(${layout.panoramaPadRem}rem + ${cy}rem - ${spiritH / 2}rem)`,
                 }}
                 title={solstisSpiritLabel(ps.spiritId)}
               >
@@ -248,16 +173,12 @@ export function SolstisPanorama({
           {highlightSquares.map((sk) => {
             const parsed = parseSquareKey(sk);
             if (!parsed || !onSquareClick) return null;
-            const topMetrics = rows[parsed.topRow - 1];
-            const nextMetrics = rows[parsed.topRow];
-            if (!topMetrics || !nextMetrics) return null;
-            const leftIndex = topMetrics.cols.indexOf(parsed.leftCol);
-            if (leftIndex < 0 || leftIndex + 1 >= topMetrics.cols.length) return null;
-            const topOffsetX = (maxW - topMetrics.total) / 2;
-            const left = topOffsetX + topMetrics.lefts[leftIndex]!;
-            const width = topMetrics.widths[leftIndex]! + gap + topMetrics.widths[leftIndex + 1]!;
-            const top = rowTops[parsed.topRow - 1]!;
-            const height = topMetrics.rowHeight + gap + nextMetrics.rowHeight;
+            const topCols = SOLSTIS_ROW_COLUMNS[parsed.topRow];
+            const leftIndex = topCols.indexOf(parsed.leftCol);
+            const topRowW = rowWidthRem(parsed.topRow, tile, gap);
+            const topOffsetX = (maxW - topRowW) / 2;
+            const left = topOffsetX + leftIndex * (tile + gap);
+            const top = (parsed.topRow - 1) * (tileH + gap);
             return (
               <button
                 key={`hit-${sk}`}
@@ -266,8 +187,8 @@ export function SolstisPanorama({
                 style={{
                   left: `calc(${layout.panoramaPadRem}rem + ${left}rem)`,
                   top: `calc(${layout.panoramaPadRem}rem + ${top}rem)`,
-                  width: `${width}rem`,
-                  height: `${height}rem`,
+                  width: `calc(${tile * 2 + gap}rem)`,
+                  height: `calc(${tileH * 2 + gap}rem)`,
                 }}
                 aria-label={`วางวิญญาณที่ ${sk}`}
                 onClick={() => onSquareClick(sk)}

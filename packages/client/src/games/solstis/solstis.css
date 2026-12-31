@@ -4,10 +4,10 @@
   /* Clear fixed top-center «เชื่อมต่อแล้ว» pill over the title. */
   --solstis-status-clearance: 2.75rem;
   /*
-   * Hand dock reserve: card ~86–108px wide × land aspect 763∶1140
-   * + hover lift room + dock bottom padding / safe-area.
+   * Peek dock collapsed reserve (~half card + padding). Full hand expands on
+   * tap/hover and may temporarily overlay content — same as other peek games.
    */
-  --solstis-hand-dock-reserve: 240px;
+  --solstis-hand-dock-reserve: 120px;
 }
 
 /*

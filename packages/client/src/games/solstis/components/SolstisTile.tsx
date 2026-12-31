@@ -89,7 +89,7 @@ export function SolstisTile({
       className={cn(
         'relative w-full overflow-hidden rounded-[0.2rem] border transition',
         empty
-          ? 'border-dashed border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--solstis-row)_14%,transparent)]'
+          ? 'border border-dashed border-[var(--border-subtle)]/55 bg-[color-mix(in_srgb,var(--solstis-row)_7%,transparent)] opacity-55'
           : 'border-transparent',
         selected && 'ring-2 ring-amber-400 ring-offset-1 ring-offset-[var(--bg-elevated)]',
         eligible && 'ring-2 ring-emerald-400',

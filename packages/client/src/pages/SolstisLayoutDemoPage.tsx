@@ -20,8 +20,7 @@ import { SolstisTile } from '../games/solstis/components/SolstisTile';
 type EditTarget = keyof SolstisBoardLayout;
 
 const TARGETS: { id: EditTarget; label: string; min: number; max: number; step: number }[] = [
-  { id: 'tileWidthRem', label: 'Filled panorama tile (rem)', min: 2.5, max: 7, step: 0.05 },
-  { id: 'emptyTileWidthRem', label: 'Empty panorama slot (rem)', min: 1, max: 5, step: 0.05 },
+  { id: 'tileWidthRem', label: 'Panorama tile width (rem)', min: 2.5, max: 7, step: 0.05 },
   { id: 'tileGapRem', label: 'Tile gap (rem)', min: 0, max: 0.5, step: 0.025 },
   { id: 'panoramaPadRem', label: 'Panorama pad (rem)', min: 0.1, max: 1.5, step: 0.05 },
   { id: 'spiritSizeRem', label: 'Spirit size (rem)', min: 1.5, max: 4.5, step: 0.1 },
@@ -143,11 +142,11 @@ export function SolstisLayoutDemoPage() {
 
           <div className="card min-w-0 space-y-3 p-3 sm:p-4">
             <h2 className="text-sm font-semibold">แถวแสดง (ตัวอย่าง)</h2>
-            <div className="-mx-1 flex gap-3 overflow-x-auto overscroll-x-contain px-1 pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6">
+            <div className="-mx-1 flex gap-2.5 overflow-x-auto overscroll-x-contain px-1 pb-2 sm:gap-3 sm:pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6">
               {DEMO_DISPLAY.map((tileId) => (
                 <div
                   key={tileId}
-                  className="relative w-[8.5rem] shrink-0 sm:w-[9rem] md:mx-auto md:w-full md:min-w-0"
+                  className="relative w-[6.75rem] shrink-0 sm:w-[8.5rem] md:mx-auto md:w-full md:min-w-0"
                   style={{ maxWidth: `${layout.displayTileWidthRem}rem` }}
                 >
                   <div className="relative">
