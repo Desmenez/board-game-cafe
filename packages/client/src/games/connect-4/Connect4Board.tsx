@@ -1,79 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Connect4Cell, Connect4CellCoord, Connect4Color, Connect4LastMove } from 'shared';
-import {
-  CONNECT_4_COLS,
-  CONNECT_4_ROWS,
-  connect4DropDurationMs,
-  connect4LowestEmptyRow,
-} from 'shared';
+import { CONNECT_4_COLS, CONNECT_4_ROWS, connect4LowestEmptyRow } from 'shared';
+import { flyAnchor } from '../../components/game-kit';
 import { cn } from '../../utils/cn';
+import { Connect4Disc } from './components/Connect4Disc';
+import { c4Anchor, c4DropMs, type C4MoveAnim } from './connect4View';
 
 const COLS = Array.from({ length: CONNECT_4_COLS }, (_, i) => i);
+/** Top row first: `board[0]` is the bottom row. */
 const DISPLAY_ROWS = Array.from({ length: CONNECT_4_ROWS }, (_, i) => CONNECT_4_ROWS - 1 - i);
 
 type Props = {
   board: Connect4Cell[][];
   lastMove: Connect4LastMove | null;
+  /** The move being shown right now, if any. Its disc is not settled yet. */
+  anim: C4MoveAnim | null;
   winningLine: Connect4CellCoord[] | null;
   legalColumns: number[];
   myColor: Connect4Color;
   canAct: boolean;
   onDrop: (col: number) => void;
-  onAnimatingChange?: (animating: boolean) => void;
+  /** The falling disc has come to rest. */
+  onDropEnd: () => void;
 };
-
-function moveKey(move: Connect4LastMove | null): string | null {
-  if (!move) return null;
-  return `${move.col}:${move.row}:${move.playerId}`;
-}
 
 export function Connect4Board({
   board,
   lastMove,
+  anim,
   winningLine,
   legalColumns,
   myColor,
   canAct,
   onDrop,
-  onAnimatingChange,
+  onDropEnd,
 }: Props) {
-  const reduceMotion = useReducedMotion();
-  const seenMoveKey = useRef<string | null | undefined>(undefined);
   const pendingTimer = useRef<number | null>(null);
-  const [dropping, setDropping] = useState<Connect4LastMove | null>(null);
   const [hoverCol, setHoverCol] = useState<number | null>(null);
   const [pendingCol, setPendingCol] = useState<number | null>(null);
-
-  const animating = dropping != null;
-  const lastMoveKey = moveKey(lastMove);
-  const lastMoveRef = useRef(lastMove);
-  lastMoveRef.current = lastMove;
-  const reduceMotionRef = useRef(reduceMotion);
-  reduceMotionRef.current = reduceMotion;
-
-  useEffect(() => {
-    onAnimatingChange?.(animating);
-  }, [animating, onAnimatingChange]);
-
-  useEffect(() => {
-    if (seenMoveKey.current === undefined) {
-      seenMoveKey.current = lastMoveKey;
-      return;
-    }
-    if (!lastMoveKey || lastMoveKey === seenMoveKey.current) return;
-    seenMoveKey.current = lastMoveKey;
-    setPendingCol(null);
-    const move = lastMoveRef.current;
-    if (reduceMotionRef.current || !move) {
-      setDropping(null);
-      return;
-    }
-    setDropping(move);
-    const ms = connect4DropDurationMs(move.row);
-    const timer = window.setTimeout(() => setDropping(null), ms);
-    return () => window.clearTimeout(timer);
-  }, [lastMoveKey]);
 
   useEffect(() => {
     if (!canAct) setPendingCol(null);
@@ -85,19 +49,32 @@ export function Connect4Board({
     };
   }, []);
 
-  const winSet = useMemo(() => {
-    if (animating || !winningLine?.length) return new Set<string>();
-    return new Set(winningLine.map((cell) => `${cell.row}:${cell.col}`));
-  }, [animating, winningLine]);
+  // The line is shown only once the last disc has landed.
+  const line = anim == null && winningLine && winningLine.length > 0 ? winningLine : null;
+  const winSet = useMemo(
+    () => new Set((line ?? []).map((cell) => `${cell.row}:${cell.col}`)),
+    [line],
+  );
+  const stroke = useMemo(() => {
+    if (!line) return null;
+    const sorted = [...line].sort((a, b) => a.col - b.col || a.row - b.row);
+    const a = sorted[0]!;
+    const b = sorted[sorted.length - 1]!;
+    return {
+      x1: a.col + 0.5,
+      y1: CONNECT_4_ROWS - 1 - a.row + 0.5,
+      x2: b.col + 0.5,
+      y2: CONNECT_4_ROWS - 1 - b.row + 0.5,
+    };
+  }, [line]);
 
   const legalSet = useMemo(() => new Set(legalColumns), [legalColumns]);
-  const previewCol = canAct && !animating ? (hoverCol ?? pendingCol) : null;
+  const locked = pendingCol != null;
+  const previewCol = canAct ? (pendingCol ?? hoverCol) : null;
   const previewRow =
     previewCol != null && legalSet.has(previewCol)
       ? connect4LowestEmptyRow(board, previewCol)
       : null;
-
-  const locked = animating || pendingCol != null;
 
   const drop = (col: number) => {
     if (!canAct || locked || !legalSet.has(col)) return;
@@ -111,45 +88,51 @@ export function Connect4Board({
   };
 
   return (
-    <div className="c4-board">
-      <div className="c4-preview" aria-hidden>
+    <div className="c4-board" data-over={line != null}>
+      <div className="c4-top" aria-hidden>
         {COLS.map((col) => (
-          <div key={col} className="c4-preview-cell">
-            {previewCol === col ? (
-              <span className={cn('c4-disc c4-disc--preview', `c4-disc--${myColor}`)} />
+          <div key={col} className="c4-top__cell" {...flyAnchor(c4Anchor.top(col))}>
+            {previewCol === col && previewRow != null ? (
+              <Connect4Disc color={myColor} className="c4-disc--held" />
             ) : null}
           </div>
         ))}
       </div>
 
-      <div className="c4-frame-wrap">
+      <div className="c4-frame">
         <div className="c4-slots">
           {DISPLAY_ROWS.flatMap((row) =>
             COLS.map((col) => {
               const color = board[row]![col];
-              const isDropTarget = dropping != null && dropping.row === row && dropping.col === col;
-              const settled = color && !isDropTarget;
-              const isWin = winSet.has(`${row}:${col}`);
-              const isPreview =
-                previewRow === row && previewCol === col && !settled && !isDropTarget;
-              const visualFromTop = CONNECT_4_ROWS - 1 - row;
+              const moving = anim != null && anim.move.row === row && anim.move.col === col;
+              const settled = color != null && !moving;
+              const isGhost = previewRow === row && previewCol === col && color == null;
+              const isLast =
+                settled && lastMove != null && lastMove.row === row && lastMove.col === col;
               return (
                 <div key={`${row}:${col}`} className="c4-slot">
                   {settled ? (
-                    <span className={cn('c4-disc', `c4-disc--${color}`, isWin && 'c4-disc--win')} />
+                    <Connect4Disc
+                      color={color}
+                      className={cn(
+                        winSet.has(`${row}:${col}`) && 'c4-disc--win',
+                        isLast && 'c4-disc--last',
+                      )}
+                    />
                   ) : null}
-                  {isPreview ? (
-                    <span className={cn('c4-disc c4-disc--ghost', `c4-disc--${myColor}`)} />
-                  ) : null}
-                  {isDropTarget && dropping ? (
+                  {isGhost ? <Connect4Disc color={myColor} className="c4-disc--ghost" /> : null}
+                  {moving && anim.stage === 'drop' && color != null ? (
                     <span
-                      className="c4-disc-fly"
-                      style={{
-                        ['--c4-drop-from' as string]: `calc(-${visualFromTop + 1} * 100%)`,
-                        ['--c4-drop-ms' as string]: `${connect4DropDurationMs(row)}ms`,
-                      }}
+                      className="c4-fall"
+                      onAnimationEnd={onDropEnd}
+                      style={
+                        {
+                          '--c4-fall-rows': CONNECT_4_ROWS - row,
+                          '--c4-fall-ms': `${c4DropMs(row)}ms`,
+                        } as CSSProperties
+                      }
                     >
-                      <span className={cn('c4-disc', `c4-disc--${board[row]![col]}`)} />
+                      <Connect4Disc color={color} />
                     </span>
                   ) : null}
                 </div>
@@ -158,11 +141,18 @@ export function Connect4Board({
           )}
         </div>
 
-        <div className="c4-mask" aria-hidden>
-          {DISPLAY_ROWS.flatMap((row) =>
-            COLS.map((col) => <div key={`${row}:${col}`} className="c4-hole" />),
-          )}
-        </div>
+        <div className="c4-mask" aria-hidden />
+
+        {stroke ? (
+          <svg
+            className="c4-line"
+            viewBox={`0 0 ${CONNECT_4_COLS} ${CONNECT_4_ROWS}`}
+            aria-hidden
+            focusable="false"
+          >
+            <line {...stroke} pathLength={1} />
+          </svg>
+        ) : null}
 
         <div className="c4-hit" onMouseLeave={() => setHoverCol(null)}>
           {COLS.map((col) => {

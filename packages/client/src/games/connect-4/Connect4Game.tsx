@@ -1,16 +1,38 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import type { Connect4Action, Connect4PlayerView } from 'shared';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerIdentity } from '../../components/player-avatar';
-import { PlayerStatusRail } from '../../components/player-status';
+import {
+  ActionBar,
+  GameTable,
+  GameTopBar,
+  Notice,
+  Standings,
+  TurnBanner,
+  fly,
+  seatAnchor,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { GameOverModal } from '../../components/game-shell';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { Connect4Board } from './Connect4Board';
-import { buildConnect4RosterSeats } from './components/connect4RosterSeats';
+import { Connect4Disc } from './components/Connect4Disc';
+import { Connect4Seats } from './components/Connect4Seats';
+import {
+  C4_COLOR_LABEL,
+  C4_FLY_MS,
+  c4Anchor,
+  c4CountDiscs,
+  c4DropMs,
+  c4LineLabel,
+  c4MoveKey,
+  type C4MoveAnim,
+} from './connect4View';
 import './connect-4.css';
 
-const COLOR_LABEL = { red: 'แดง', yellow: 'เหลือง' } as const;
-/** After the winning disc lands, keep the board visible so the line of 4 can be read. */
-const GAME_OVER_REVEAL_MS = 1500;
+const GAME_OVER_TITLE_ID = 'c4-game-over';
+/** After the last disc lands, leave the board up so the line of four can be read. */
+const WIN_REVEAL_MS = 2600;
+const DRAW_REVEAL_MS = 1400;
 
 type Props = {
   gameState: Connect4PlayerView;
@@ -22,132 +44,229 @@ type Props = {
 
 export function Connect4Game({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
   const view = gameState;
-  const isMyTurn = view.canAct && view.phase === 'playing';
-  useYourTurnToast(isMyTurn, view.phase !== 'game_over');
+  const reduceMotion = useReducedMotion();
 
-  const [dropAnimating, setDropAnimating] = useState(false);
+  // ── The move on show: carried from the seat (other players only), then dropped ──
+  const moveKey = c4MoveKey(view.lastMove);
+  const [seenKey, setSeenKey] = useState(moveKey);
+  const [anim, setAnim] = useState<C4MoveAnim | null>(null);
+  if (moveKey !== seenKey) {
+    // Derived during render, so the new disc is never drawn settled for a frame.
+    setSeenKey(moveKey);
+    setAnim(
+      view.lastMove && !reduceMotion
+        ? { move: view.lastMove, stage: view.lastMove.playerId === myId ? 'drop' : 'fly' }
+        : null,
+    );
+  }
+
+  const animMove = anim?.move;
+  const animStage = anim?.stage;
+  const animColor = animMove ? view.playerColors[animMove.playerId] : undefined;
+  useLayoutEffect(() => {
+    if (!animMove || !animStage) return;
+    const toDrop = () =>
+      setAnim((current) =>
+        current?.move === animMove ? { move: animMove, stage: 'drop' } : current,
+      );
+    const done = () => setAnim((current) => (current?.move === animMove ? null : current));
+
+    if (animStage === 'drop') {
+      // The board reports the landing; this only covers an animation that never ends.
+      const timer = window.setTimeout(done, c4DropMs(animMove.row) + 1500);
+      return () => window.clearTimeout(timer);
+    }
+    const flying =
+      animColor != null &&
+      fly({
+        node: (
+          <span className="c4-fly">
+            <Connect4Disc color={animColor} />
+          </span>
+        ),
+        from: [c4Anchor.stock(animMove.playerId), seatAnchor(animMove.playerId)],
+        to: c4Anchor.top(animMove.col),
+        size: 'to',
+        duration: C4_FLY_MS,
+        fade: false,
+        pulse: false,
+        onLand: toDrop,
+      });
+    if (!flying) {
+      toDrop();
+      return;
+    }
+    // The flight hands over when it lands; this only covers a flight that never finishes.
+    const timer = window.setTimeout(toDrop, C4_FLY_MS + 1500);
+    return () => window.clearTimeout(timer);
+  }, [animMove, animStage, animColor]);
+
+  // ── Game over: line first, modal after ──
+  const gameOver = view.phase === 'game_over';
+  const winners = view.result?.winners ?? [];
+  const isDraw = gameOver && winners.length === 0;
+  const iWon = winners.includes(myId);
+  const settled = anim == null;
   const [revealGameOver, setRevealGameOver] = useState(false);
-  const onAnimatingChange = useCallback((animating: boolean) => {
-    setDropAnimating(animating);
-  }, []);
-
   useEffect(() => {
-    if (view.phase !== 'game_over') {
+    if (!gameOver) {
       setRevealGameOver(false);
       return;
     }
-    // Wait for the disc to land, then 1.5s more. If the drop flag sticks, still reveal.
-    const delay = dropAnimating ? GAME_OVER_REVEAL_MS + 500 : GAME_OVER_REVEAL_MS;
-    const timer = window.setTimeout(() => setRevealGameOver(true), delay);
+    if (!settled) return;
+    const timer = window.setTimeout(
+      () => setRevealGameOver(true),
+      isDraw ? DRAW_REVEAL_MS : WIN_REVEAL_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [view.phase, dropAnimating]);
+  }, [gameOver, settled, isDraw]);
 
-  const rosterSeats = useMemo(() => buildConnect4RosterSeats(view), [view]);
-  const activePlayer = view.players.find((player) => player.id === view.currentPlayerId);
-  const iWon = Boolean(view.result?.winners.includes(myId));
-  const isDraw = view.phase === 'game_over' && (view.result?.winners.length ?? 0) === 0;
-  const showGameOver = view.phase === 'game_over' && revealGameOver;
+  const isMyTurn = view.canAct && view.phase === 'playing';
+  const canAct = isMyTurn && settled;
+  useYourTurnToast(canAct, !gameOver);
+
+  const playerOf = (id: string | undefined) => view.players.find((p) => p.id === id);
+  const mover = playerOf(animMove?.playerId);
+  const current = playerOf(view.currentPlayerId);
+  const winner = playerOf(winners[0]);
+  /** Subject of a sentence: "คุณ" joins the verb directly, a name needs a space. */
+  const subject = (id: string | undefined) =>
+    id === myId ? 'คุณ' : `${playerOf(id)?.name ?? 'ผู้เล่น'} `;
+
+  // While a disc is on its way, the table still belongs to whoever let it go.
+  const shownActiveId = animMove ? animMove.playerId : gameOver ? null : view.currentPlayerId;
+  const discsPlayed = c4CountDiscs(view.board, 'red') + c4CountDiscs(view.board, 'yellow');
+
+  const lineLabel = c4LineLabel(view.winningLine);
+  let tone: TurnBannerTone = 'other';
+  let turnText: string;
+  let hint: string;
+  if (animMove) {
+    turnText = `${subject(mover?.id)}หยอดคอลัมน์ ${animMove.col + 1}`;
+    hint = 'ตัวหมากกำลังตกลงช่อง…';
+  } else if (gameOver) {
+    tone = 'waiting';
+    turnText = isDraw
+      ? 'เสมอ — กระดานเต็ม'
+      : `${subject(winner?.id)}เรียงครบ 4${lineLabel ? ` ใน${lineLabel}` : ''}!`;
+    hint = view.result?.reason ?? 'เกมจบแล้ว';
+  } else if (isMyTurn) {
+    tone = 'you';
+    turnText = 'ตาของคุณ — เลือกคอลัมน์';
+    hint = 'แตะคอลัมน์เพื่อหยอดตัวหมาก';
+  } else {
+    turnText = `ตาของ ${current?.name ?? '…'}`;
+    hint = `รอ ${current?.name ?? 'คู่แข่ง'} หยอด`;
+  }
 
   const send = (action: Connect4Action) => sendAction(action);
 
-  const subtitle =
-    view.phase === 'game_over'
-      ? 'เกมจบแล้ว'
-      : isMyTurn
-        ? `ตาของคุณ · ${COLOR_LABEL[view.myColor]}`
-        : `ตาของ ${activePlayer?.name ?? '…'} · ${activePlayer ? COLOR_LABEL[activePlayer.color] : ''}`;
+  // Winner first; a draw keeps seat order.
+  const ranked = [...view.players].sort(
+    (a, b) => Number(winners.includes(b.id)) - Number(winners.includes(a.id)),
+  );
 
   return (
-    <GameShell className="c4-page">
-      <GamePlayHeader
-        title="Connect 4"
-        subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            {activePlayer && view.phase !== 'game_over' ? (
-              <PlayerIdentity
-                playerId={activePlayer.id}
-                name={activePlayer.name}
-                avatarSize={28}
-                secondary={isMyTurn ? 'ตาของคุณ' : undefined}
-              />
-            ) : (
-              <span>{subtitle}</span>
-            )}
-          </span>
+    <>
+      <GameTable
+        className="c4-page"
+        topBar={
+          <GameTopBar
+            title="Connect 4"
+            meta={gameOver ? `จบเกม · ${discsPlayed} ตา` : `ตาที่ ${discsPlayed + 1}`}
+            turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
         }
-        onLeave={onLeave}
-        onRestart={onRestart}
-        leaveLabel={view.phase === 'game_over' ? 'full' : 'short'}
-      />
-      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Connect 4" seats={rosterSeats} />
-      <section className="card space-y-3 p-4">
-        <p className="text-center text-sm text-ink-2">
-          {view.phase === 'game_over'
-            ? (view.result?.reason ?? 'เกมจบแล้ว')
-            : isMyTurn
-              ? 'คลิกคอลัมน์เพื่อหยอดตัวหมาก'
-              : `รอ ${activePlayer?.name ?? 'คู่แข่ง'} หยอด`}
-        </p>
-        <Connect4Board
-          board={view.board}
-          lastMove={view.lastMove}
-          winningLine={view.winningLine}
-          legalColumns={view.legalColumns}
-          myColor={view.myColor}
-          canAct={isMyTurn}
-          onDrop={(col) => send({ type: 'drop', col })}
-          onAnimatingChange={onAnimatingChange}
-        />
-      </section>
-      {showGameOver ? (
+        seats={
+          <Connect4Seats
+            players={view.players}
+            board={view.board}
+            myId={myId}
+            activePlayerId={shownActiveId}
+            winners={settled ? winners : []}
+          />
+        }
+        notice={
+          // A win is shown by the line itself; a notice here would sit on the bottom row.
+          isDraw && settled && !revealGameOver ? (
+            <Notice>กระดานเต็มแล้ว ไม่มีใครเรียงครบ 4 — เสมอ</Notice>
+          ) : undefined
+        }
+        actions={
+          <ActionBar
+            className="c4-actions"
+            hint={hint}
+            tray={
+              <span className="c4-mine">
+                <span className="c4-mine__disc">
+                  <Connect4Disc color={view.myColor} />
+                </span>
+                คุณเป็นสี{C4_COLOR_LABEL[view.myColor]}
+              </span>
+            }
+            inline
+            steady
+            ariaLabel="การกระทำในตานี้"
+          />
+        }
+      >
+        <div className="c4-fit">
+          <Connect4Board
+            board={view.board}
+            lastMove={view.lastMove}
+            anim={anim}
+            winningLine={view.winningLine}
+            legalColumns={view.legalColumns}
+            myColor={view.myColor}
+            canAct={canAct}
+            onDrop={(col) => send({ type: 'drop', col })}
+            onDropEnd={() => setAnim(null)}
+          />
+        </div>
+      </GameTable>
+
+      {gameOver && revealGameOver ? (
         <GameOverModal
-          titleId="c4-game-over"
+          titleId={GAME_OVER_TITLE_ID}
           gameId="connect-4"
           onLeave={onLeave}
           onRestart={onRestart}
           tone={isDraw ? 'default' : iWon ? 'win' : 'lose'}
+          panelClassName="c4-game-over-modal"
         >
-          <header className="text-center">
-            <p className="mt-2 text-xs tracking-wide text-ink-3 uppercase">เกมจบแล้ว</p>
-            <h2 id="c4-game-over" className="font-display text-2xl font-bold text-ink">
-              {isDraw ? 'เสมอ' : iWon ? 'ยินดีด้วย — คุณชนะ!' : 'คุณแพ้'}
+          <div className="c4-end">
+            <h2 id={GAME_OVER_TITLE_ID} className="c4-end__title">
+              {isDraw ? 'เสมอ' : iWon ? 'คุณชนะ!' : 'คุณแพ้'}
             </h2>
-            {view.result?.reason ? (
-              <p className="mt-1 text-sm text-ink-2">{view.result.reason}</p>
-            ) : null}
-          </header>
-          <ol className="mt-4 space-y-2 text-left">
-            {view.players.map((player) => {
-              const isWinner = view.result?.winners.includes(player.id) ?? false;
-              return (
-                <li
-                  key={player.id}
-                  className="flex flex-wrap items-center gap-3 rounded-lg border border-rule bg-paper-2 px-3 py-2"
-                >
-                  <span
-                    className={`c4-roster-swatch c4-roster-swatch--${player.color}`}
-                    aria-hidden
-                  />
-                  <PlayerIdentity
-                    playerId={player.id}
-                    name={player.name}
-                    avatarSize={36}
-                    secondary={
-                      player.id === myId ? 'คุณ' : isWinner ? 'ชนะ' : isDraw ? 'เสมอ' : undefined
-                    }
-                    className="min-w-0 flex-1"
-                    trailing={
-                      <span className="ml-2 text-sm font-semibold text-ink-2">
-                        {COLOR_LABEL[player.color]}
+            {view.result?.reason ? <p className="c4-end__reason">{view.result.reason}</p> : null}
+            <Standings
+              ariaLabel="ผลการแข่งขัน"
+              rows={ranked.map((player) => {
+                const won = winners.includes(player.id);
+                return {
+                  id: player.id,
+                  playerId: player.id,
+                  name: player.name,
+                  rank: isDraw || won ? 1 : 2,
+                  isMe: player.id === myId,
+                  value: isDraw ? 'เสมอ' : won ? 'ชนะ' : 'แพ้',
+                  detail: (
+                    <span className="c4-end__detail">
+                      <span className="c4-end__disc">
+                        <Connect4Disc color={player.color} />
                       </span>
-                    }
-                  />
-                </li>
-              );
-            })}
-          </ol>
+                      สี{C4_COLOR_LABEL[player.color]} · หยอด{' '}
+                      {c4CountDiscs(view.board, player.color)} เม็ด
+                    </span>
+                  ),
+                };
+              })}
+            />
+          </div>
         </GameOverModal>
       ) : null}
-    </GameShell>
+    </>
   );
 }
