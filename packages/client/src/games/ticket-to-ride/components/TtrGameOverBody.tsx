@@ -1,5 +1,6 @@
 import type { TtrFinalScoreRow, TtrMapDefinition, TtrStationAssignment } from 'shared';
 import { ttrCityName } from 'shared';
+import { Standings } from '../../../components/game-kit';
 
 type Props = {
   titleId: string;
@@ -19,6 +20,8 @@ function assignmentLabel(map: TtrMapDefinition, assignment: TtrStationAssignment
   return `${city} → ยืม ${ttrCityName(map, route.a)} – ${ttrCityName(map, route.b)}`;
 }
 
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
 export function TtrGameOverBody({ titleId, map, iWon, reason, rows, winners, myId }: Props) {
   const showStations = rows.some(
     (row) => row.stationBonus > 0 || row.stationsUsed > 0 || row.stationAssignments.length > 0,
@@ -29,81 +32,69 @@ export function TtrGameOverBody({ titleId, map, iWon, reason, rows, winners, myI
   const assignmentRows = showStations
     ? rows.filter((row) => row.stationAssignments.length > 0)
     : [];
+  const sorted = [...rows].sort(
+    (a, b) =>
+      Number(winners.has(b.playerId)) - Number(winners.has(a.playerId)) || b.total - a.total,
+  );
 
   return (
-    <div className="ttr-end-body">
-      <h2 id={titleId} className="ttr-end-title">
+    <div className="ttr-end">
+      <h2 id={titleId} className="ttr-end__title">
         {iWon ? 'คุณชนะ!' : 'เกมจบ'}
       </h2>
-      <p className="ttr-end-reason">{reason}</p>
-      {rows.length > 0 ? (
-        <div className="ttr-end-table-wrap">
-          <table className="ttr-end-table">
-            <thead>
-              <tr>
-                <th>ผู้เล่น</th>
-                <th>เส้นทาง</th>
-                <th>ตั๋วสำเร็จ</th>
-                <th>ตั๋วไม่สำเร็จ</th>
-                <th>{longestLabel}</th>
-                {showMandala ? <th>Mandala</th> : null}
-                {showBulletTrain ? <th>Bullet Train</th> : null}
-                {showStations ? <th>สถานี</th> : null}
-                <th>รวม</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr
-                  key={row.playerId}
-                  className={winners.has(row.playerId) ? 'is-winner' : undefined}
-                >
-                  <td>
-                    {row.playerName}
-                    {row.playerId === myId ? ' (คุณ)' : ''}
-                  </td>
-                  <td>+{row.routePoints}</td>
-                  <td>
-                    +{row.completedTicketPoints}
-                    <span className="ttr-end-subvalue"> ({row.completedTicketCount} ใบ)</span>
-                  </td>
-                  <td>{row.failedTicketPenalty}</td>
-                  <td>{row.longestPathBonus > 0 ? `+${row.longestPathBonus}` : '0'}</td>
-                  {showMandala ? (
-                    <td>
-                      {row.mandalaBonus > 0 ? `+${row.mandalaBonus}` : '0'}
-                      <span className="ttr-end-subvalue"> ({row.mandalaTicketCount} ใบ)</span>
-                    </td>
-                  ) : null}
-                  {showBulletTrain ? (
-                    <td>
-                      {row.bulletTrainBonus > 0
-                        ? `+${row.bulletTrainBonus}`
-                        : `${row.bulletTrainBonus}`}
-                      <span className="ttr-end-subvalue"> ({row.bulletTrainProgression})</span>
-                    </td>
-                  ) : null}
-                  {showStations ? (
-                    <td>
-                      {row.stationBonus > 0 ? `+${row.stationBonus}` : '0'}
-                      <span className="ttr-end-subvalue"> (ใช้ {row.stationsUsed} หลัง)</span>
-                    </td>
-                  ) : null}
-                  <td className="ttr-end-total">{row.total}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <p className="ttr-end__reason">{reason}</p>
+      {sorted.length > 0 ? (
+        <Standings
+          ariaLabel="คะแนนสุดท้าย"
+          rows={sorted.map((row, i) => ({
+            id: row.playerId,
+            playerId: row.playerId,
+            name: row.playerName,
+            rank: winners.has(row.playerId) ? 1 : i + 1,
+            isMe: row.playerId === myId,
+            value: row.total,
+            detail: (
+              <span className="ttr-end__detail">
+                <span>เส้นทาง {signed(row.routePoints)}</span>
+                <span>
+                  ตั๋วสำเร็จ {signed(row.completedTicketPoints)} ({row.completedTicketCount} ใบ)
+                </span>
+                {row.failedTicketPenalty !== 0 ? (
+                  <span>ตั๋วไม่สำเร็จ {signed(row.failedTicketPenalty)}</span>
+                ) : null}
+                {row.longestPathBonus > 0 ? (
+                  <span>
+                    {longestLabel} {signed(row.longestPathBonus)}
+                  </span>
+                ) : null}
+                {showMandala ? (
+                  <span>
+                    Mandala {signed(row.mandalaBonus)} ({row.mandalaTicketCount} ใบ)
+                  </span>
+                ) : null}
+                {showBulletTrain ? (
+                  <span>
+                    Bullet Train {signed(row.bulletTrainBonus)} ({row.bulletTrainProgression})
+                  </span>
+                ) : null}
+                {showStations ? (
+                  <span>
+                    สถานี {signed(row.stationBonus)} (ใช้ {row.stationsUsed} หลัง)
+                  </span>
+                ) : null}
+              </span>
+            ),
+          }))}
+        />
       ) : null}
 
       {assignmentRows.length > 0 ? (
-        <div className="ttr-end-stations">
-          <h3 className="ttr-end-stations__title">สถานีที่วางไว้</h3>
-          <ul className="ttr-end-stations__list">
+        <div className="ttr-end__stations">
+          <h3>สถานีที่วางไว้</h3>
+          <ul>
             {assignmentRows.map((row) => (
               <li key={`stations-${row.playerId}`}>
-                <span className="ttr-end-stations__name">{row.playerName}</span>{' '}
+                <strong>{row.playerName}</strong>{' '}
                 {row.stationAssignments.map((a) => assignmentLabel(map, a)).join(' · ')}
               </li>
             ))}

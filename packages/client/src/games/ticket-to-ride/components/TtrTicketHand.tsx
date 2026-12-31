@@ -1,6 +1,6 @@
+import { Check } from 'lucide-react';
 import type { TtrDestinationTicket, TtrMapDefinition, TtrMapId } from 'shared';
 import { ttrCityName } from 'shared';
-import { cn } from '../../../utils/cn';
 import { ttrMapPresentation } from '../maps';
 import { TtrDestinationCard } from './TtrDestinationCard';
 
@@ -10,54 +10,45 @@ type Props = {
   completedIds: ReadonlySet<string>;
   selectedTicketId: string | null;
   onSelect: (ticketId: string) => void;
-  /** `dock` is the compact strip in the fixed hand dock. */
-  variant?: 'panel' | 'dock';
 };
 
-export function TtrTicketHand({
-  map,
-  tickets,
-  completedIds,
-  selectedTicketId,
-  onSelect,
-  variant = 'panel',
-}: Props) {
-  const presentation = ttrMapPresentation(map.id as TtrMapId);
-  const aspectRatio = presentation.destinationCard.layout.aspectRatio;
-  const portrait = aspectRatio < 1;
+/** The viewer's destination tickets. Selecting one lights its two cities on the map. */
+export function TtrTicketHand({ map, tickets, completedIds, selectedTicketId, onSelect }: Props) {
+  const aspectRatio = ttrMapPresentation(map.id as TtrMapId).destinationCard.layout.aspectRatio;
 
   if (tickets.length === 0) {
-    return <p className="muted">ยังไม่มีตั๋วปลายทาง</p>;
+    return (
+      <div className="ttr-hand__cards">
+        <p className="ttr-hand__empty">ยังไม่มีตั๋วปลายทาง</p>
+      </div>
+    );
   }
-  const compact = variant === 'dock';
   return (
-    <div className={compact ? 'ttr-hand-dock__card-row' : 'ttr-my-ticket-grid'}>
+    <div className="ttr-hand__cards">
       {tickets.map((t) => {
         const done = completedIds.has(t.id);
-        const cityA = ttrCityName(map, t.a);
-        const cityB = ttrCityName(map, t.b);
+        const label = `${ttrCityName(map, t.a)} – ${ttrCityName(map, t.b)} (${t.points} แต้ม)`;
         return (
           <button
             key={t.id}
             type="button"
-            className={cn(
-              'ttr-my-ticket-card',
-              compact && 'ttr-my-ticket-card--quick ttr-quick-inline-card',
-              portrait && 'ttr-my-ticket-card--portrait',
-              selectedTicketId === t.id && 'is-selected',
-              done && 'is-completed',
-            )}
+            className="ttr-ticket"
+            data-portrait={aspectRatio < 1}
+            data-selected={selectedTicketId === t.id}
+            data-done={done}
             style={{ aspectRatio: String(aspectRatio) }}
             disabled={done}
-            title={`${cityA} - ${cityB} (${t.points})`}
+            aria-pressed={selectedTicketId === t.id}
+            aria-label={done ? `${label} · ทำสำเร็จแล้ว` : label}
+            title={label}
             onClick={() => onSelect(t.id)}
           >
+            <TtrDestinationCard map={map} a={t.a} b={t.b} points={t.points} />
             {done ? (
-              <span className="ttr-my-ticket-card__done-badge" aria-label="ทำสำเร็จแล้ว">
-                ✓
+              <span className="ttr-ticket__done" aria-hidden>
+                <Check size={18} strokeWidth={3} />
               </span>
             ) : null}
-            <TtrDestinationCard map={map} a={t.a} b={t.b} points={t.points} />
           </button>
         );
       })}

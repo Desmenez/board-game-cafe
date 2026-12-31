@@ -1,57 +1,19 @@
 import { useRef } from 'react';
+import { Maximize2, Minus, Plus } from 'lucide-react';
 import {
   TransformComponent,
   TransformWrapper,
   type ReactZoomPanPinchContentRef,
 } from 'react-zoom-pan-pinch';
-import { Button } from '../../../components/ui';
-import { cn } from '../../../utils/cn';
 import { TicketToRideBoard, type TicketToRideBoardProps } from './TicketToRideBoard';
 
-type Props = TicketToRideBoardProps & { hint: string };
-
 /** Pan/zoom viewport around the printed board. Track and city hits are excluded from panning. */
-export function TtrBoardStage({ hint, ...boardProps }: Props) {
+export function TtrBoardStage(boardProps: TicketToRideBoardProps) {
   const transformRef = useRef<ReactZoomPanPinchContentRef>(null);
-  const india = boardProps.map.id === 'india';
 
   return (
-    <div className={cn('card ttr-board-stage p-3', india && 'ttr-board-stage--india')}>
-      <div className="ttr-board-stage__toolbar">
-        <p className="ttr-board-stage__hint">{hint}</p>
-        <div className="ttr-board-stage__zoom">
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => transformRef.current?.zoomOut(0.15)}
-            aria-label="ซูมออก"
-          >
-            −
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => transformRef.current?.resetTransform()}
-          >
-            รีเซ็ตมุมมอง
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => transformRef.current?.zoomIn(0.15)}
-            aria-label="ซูมเข้า"
-          >
-            +
-          </Button>
-        </div>
-      </div>
-      <div
-        className="ttr-board-stage__viewport"
-        style={{ aspectRatio: boardProps.layout.aspectRatio }}
-      >
+    <div className="ttr-board-stage">
+      <div className="ttr-board-stage__viewport">
         <TransformWrapper
           ref={transformRef}
           minScale={1}
@@ -69,6 +31,32 @@ export function TtrBoardStage({ hint, ...boardProps }: Props) {
             <TicketToRideBoard {...boardProps} />
           </TransformComponent>
         </TransformWrapper>
+      </div>
+      <div className="ttr-zoom" role="group" aria-label="ซูมแผนที่ (Ctrl + ล้อเมาส์)">
+        <button
+          type="button"
+          className="ttr-zoom__btn"
+          aria-label="ซูมเข้า"
+          onClick={() => transformRef.current?.zoomIn(0.25)}
+        >
+          <Plus size={16} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="ttr-zoom__btn"
+          aria-label="ซูมออก"
+          onClick={() => transformRef.current?.zoomOut(0.25)}
+        >
+          <Minus size={16} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="ttr-zoom__btn"
+          aria-label="รีเซ็ตมุมมอง"
+          onClick={() => transformRef.current?.resetTransform()}
+        >
+          <Maximize2 size={15} aria-hidden />
+        </button>
       </div>
     </div>
   );

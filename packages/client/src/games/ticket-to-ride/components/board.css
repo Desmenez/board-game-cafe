@@ -1,12 +1,5 @@
 /* Overlays on printed Ticket to Ride board art. All geometry comes from boardGeometry.ts. */
 
-/* Portrait India board: cap width so the full map fits the viewport better. */
-.ttr-board-stage--india {
-  width: 100%;
-  max-width: min(680px, 100%);
-  margin-inline: auto;
-}
-
 .ttr-board-art {
   position: relative;
   width: 100%;
@@ -27,35 +20,10 @@
   -webkit-user-drag: none;
 }
 
-.ttr-board-stage__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-}
-
-.ttr-board-stage__hint {
-  flex: 1;
-  min-width: 160px;
-  margin: 0;
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: var(--text-secondary);
-}
-
-.ttr-board-stage__zoom {
-  display: flex;
-  flex-shrink: 0;
-  gap: 4px;
-}
-
 .ttr-board-stage__viewport {
   position: relative;
-  width: 100%;
   overflow: hidden;
   border-radius: 10px;
-  background: rgb(20 22 46 / 0.92);
   touch-action: none;
   user-select: none;
 }

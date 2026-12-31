@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { TtrMapDefinition, TtrRouteView } from 'shared';
 import { ttrCityName } from 'shared';
+import { flyAnchor } from '../../../components/game-kit';
 import { PlayerAvatar } from '../../../components/player-avatar';
 import { cn } from '../../../utils/cn';
 import {
@@ -17,6 +18,7 @@ import {
   type TtrPoint,
   type TtrRouteSlot,
 } from '../boardGeometry';
+import { ttrAnchor } from '../ttrFlights';
 import './board.css';
 
 export type TicketToRideBoardProps = {
@@ -216,7 +218,13 @@ export function TicketToRideBoard({
             ) : null;
           if (!interactive) {
             return (
-              <div key={key} className={classes} style={slotStyle(slot)} title={title}>
+              <div
+                key={key}
+                className={classes}
+                style={slotStyle(slot)}
+                title={title}
+                {...flyAnchor(ttrAnchor.slot(route.id, index))}
+              >
                 {avatar}
               </div>
             );
@@ -229,6 +237,7 @@ export function TicketToRideBoard({
               style={slotStyle(slot)}
               title={title}
               aria-label={title}
+              {...flyAnchor(ttrAnchor.slot(route.id, index))}
               onClick={() => onRouteSelect?.(route.id)}
             >
               {avatar}
@@ -310,6 +319,7 @@ export function TicketToRideBoard({
                 title={`สถานีของ ${ownerName} · ${cityName}`}
                 aria-label={`สถานีของ ${ownerName} ที่ ${cityName}`}
                 role="img"
+                {...flyAnchor(ttrAnchor.station(cityId))}
               >
                 <span className="ttr-station__avatar-wrap" aria-hidden>
                   <PlayerAvatar

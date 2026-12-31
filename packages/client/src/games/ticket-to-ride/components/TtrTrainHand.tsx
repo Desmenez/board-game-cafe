@@ -1,104 +1,85 @@
 import { useDroppable } from '@dnd-kit/core';
 import type { TtrTrainColor } from 'shared';
 import { TTR_TRAIN_COLORS } from 'shared';
+import { flyAnchor } from '../../../components/game-kit';
 import { imageMap } from '../../../imageMap';
 import { cn } from '../../../utils/cn';
+import { ttrAnchor } from '../ttrFlights';
 import { TTR_TRAIN_COLOR_LABEL } from '../ttrLabels';
 
 type Props = {
   dropId: string;
   hand: Record<TtrTrainColor, number>;
   canDrop: boolean;
-  compact?: boolean;
-  cardsClassName?: string;
-  /** When set, only these colors with count &gt; 0 are shown. */
+  /** When set, only these colours are shown (the ones that can pay for the route). */
   visibleColors?: ReadonlySet<TtrTrainColor>;
-  /** How many of each color are currently selected (claim mode). */
+  /** How many of each colour are picked to pay. */
   selectedCounts?: Partial<Record<TtrTrainColor, number>>;
-  /** Tap a stack to adjust claim payment. */
+  /** Tap a stack to change the payment. */
   onCardTap?: (color: TtrTrainColor) => void;
-  /** Override empty-state copy (default: drag-to-draw hint). */
   emptyHint?: string;
 };
 
-/** Train cards on hand, doubling as the drop target for drag-to-draw. */
+/** Train cards on hand as one stack per colour. Also the drop target for drag-to-draw. */
 export function TtrTrainHand({
   dropId,
   hand,
   canDrop,
-  compact,
-  cardsClassName,
   visibleColors,
   selectedCounts,
   onCardTap,
-  emptyHint = 'ลากการ์ดรถไฟมาวางที่นี่เพื่อจั่วเข้ามือ',
+  emptyHint = 'ยังไม่มีการ์ดรถไฟ — แตะหรือลากการ์ดจากกองมาที่นี่',
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: dropId, disabled: !canDrop });
-  const owned = TTR_TRAIN_COLORS.filter((c) => {
-    if (hand[c] <= 0) return false;
-    if (visibleColors && !visibleColors.has(c)) return false;
-    return true;
-  });
-  const interactive = typeof onCardTap === 'function';
+  const owned = TTR_TRAIN_COLORS.filter(
+    (c) => hand[c] > 0 && (visibleColors == null || visibleColors.has(c)),
+  );
 
   return (
     <div
       ref={setNodeRef}
-      className={cn(
-        'ttr-train-hand-drop',
-        compact && 'ttr-train-hand-drop--compact',
-        isOver && 'is-over',
-        !canDrop && 'is-disabled',
-      )}
-      aria-label="วางการ์ดรถไฟที่นี่เพื่อจั่ว"
+      className="ttr-hand__cards"
+      data-over={isOver}
+      aria-label="การ์ดรถไฟบนมือ — วางการ์ดที่นี่เพื่อจั่ว"
     >
-      {owned.length === 0 ? <p className="ttr-train-hand-drop__hint">{emptyHint}</p> : null}
-      <div className={cn('ttr-train-hand-drop__cards', cardsClassName)}>
-        {owned.map((c) => {
-          const selected = selectedCounts?.[c] ?? 0;
-          const body = (
-            <>
-              <img
-                src={imageMap.ticketToRide.trainCards[c]}
-                alt={TTR_TRAIN_COLOR_LABEL[c]}
-                loading="lazy"
-              />
-              {compact ? null : (
-                <span className="ttr-train-hand-card__label">{TTR_TRAIN_COLOR_LABEL[c]}</span>
-              )}
-              <span className="ttr-train-hand-card__count">
-                {selected > 0 ? `${selected}/${hand[c]}` : `x${hand[c]}`}
-              </span>
-            </>
-          );
-          if (!interactive) {
-            return (
-              <div
-                key={c}
-                className={cn('ttr-train-hand-card', compact && 'ttr-train-hand-card--mini')}
-              >
-                {body}
-              </div>
-            );
-          }
-          return (
-            <button
-              key={c}
-              type="button"
-              className={cn(
-                'ttr-train-hand-card',
-                compact && 'ttr-train-hand-card--mini',
-                selected > 0 && 'is-selected',
-              )}
-              aria-pressed={selected > 0}
-              aria-label={`${TTR_TRAIN_COLOR_LABEL[c]} บนมือ ${hand[c]} ใบ${selected > 0 ? ` · เลือก ${selected}` : ''}`}
-              onClick={() => onCardTap(c)}
-            >
-              {body}
-            </button>
-          );
-        })}
-      </div>
+      {owned.length === 0 ? <p className="ttr-hand__empty">{emptyHint}</p> : null}
+      {owned.map((c) => {
+        const selected = selectedCounts?.[c] ?? 0;
+        const body = (
+          <>
+            <img src={imageMap.ticketToRide.trainCards[c]} alt="" draggable={false} />
+            <span className="ttr-hand-card__count" aria-hidden>
+              {selected > 0 ? `${selected}/${hand[c]}` : `×${hand[c]}`}
+            </span>
+          </>
+        );
+        const shared = {
+          className: cn('ttr-hand-card', hand[c] > 1 && 'ttr-hand-card--stack'),
+          'data-selected': selected > 0,
+          ...flyAnchor(ttrAnchor.handColor(c)),
+        };
+        return onCardTap ? (
+          <button
+            key={c}
+            type="button"
+            {...shared}
+            aria-pressed={selected > 0}
+            aria-label={`${TTR_TRAIN_COLOR_LABEL[c]} บนมือ ${hand[c]} ใบ${selected > 0 ? ` · เลือก ${selected}` : ''}`}
+            onClick={() => onCardTap(c)}
+          >
+            {body}
+          </button>
+        ) : (
+          <div
+            key={c}
+            {...shared}
+            role="img"
+            aria-label={`${TTR_TRAIN_COLOR_LABEL[c]} ${hand[c]} ใบ`}
+          >
+            {body}
+          </div>
+        );
+      })}
     </div>
   );
 }

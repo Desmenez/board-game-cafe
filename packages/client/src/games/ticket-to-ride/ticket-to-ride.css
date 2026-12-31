@@ -1,436 +1,10 @@
-.ttr-page {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+/*
+ * Ticket to Ride — Charcoal chrome on the game kit. The printed map and its overlays
+ * live in components/board.css; train cards, tickets and seat (train) colours are game
+ * art and keep their own palette. Everything else uses tokens.
+ */
 
-.ttr-body {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-}
-
-.ttr-main-column {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  flex: 1;
-}
-
-.ttr-player-bar__meta {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ttr-player-bar__event {
-  font-size: 0.82rem;
-  line-height: 1.35;
-  word-break: break-word;
-}
-
-.ttr-draw-toast {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: min(320px, calc(100vw - 28px));
-  padding: 9px 11px;
-  border: 1px solid color-mix(in srgb, var(--color-pear) 45%, var(--color-rule));
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--color-paper-2) 94%, transparent);
-  color: var(--color-ink);
-  box-shadow: var(--shadow-card);
-  opacity: 0;
-  transform: translateX(-24px);
-  transition:
-    opacity 180ms var(--ease-out),
-    transform 240ms var(--ease-out);
-  pointer-events: none;
-}
-
-.ttr-draw-toast__avatar {
-  flex-shrink: 0;
-  border-radius: 999px;
-}
-
-.ttr-draw-toast.is-visible {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.ttr-draw-toast__cards {
-  display: flex;
-  flex-shrink: 0;
-  padding-right: 5px;
-}
-
-.ttr-draw-toast__card {
-  width: 74px;
-  aspect-ratio: 621 / 379;
-  object-fit: cover;
-  border: 1px solid rgb(255 255 255 / 0.32);
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
-}
-
-.ttr-draw-toast__card + .ttr-draw-toast__card {
-  margin-left: -52px;
-  transform: translate(8px, 5px) rotate(4deg);
-}
-
-.ttr-draw-toast__copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  font-size: 0.82rem;
-  line-height: 1.3;
-}
-
-.ttr-draw-toast__copy strong,
-.ttr-draw-toast__detail {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ttr-draw-toast__detail {
-  color: var(--color-ink-2);
-  font-size: 0.75rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ttr-draw-toast {
-    transform: none;
-    transition-duration: 0.01ms;
-  }
-}
-
-/* Space for fixed docks so lower panels stay reachable when scrolling */
-.ttr-page.ttr-page--ticket-dock-open {
-  padding-bottom: min(38vh, 300px);
-}
-
-/* India portrait tickets are shorter — reserve less scroll padding. */
-.ttr-page.ttr-page--ticket-dock-open.ttr-page--india-tickets {
-  padding-bottom: min(28vh, 220px);
-}
-
-.ttr-page.ttr-page--hand-dock {
-  padding-bottom: min(38vh, 300px);
-}
-
-.ttr-hand-dock {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 35;
-  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgb(8 10 16 / 0.55) 18%,
-    rgb(10 12 18 / 0.94) 100%
-  );
-  backdrop-filter: blur(12px) saturate(1.1);
-  border-top: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.45);
-}
-
-.ttr-hand-dock__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.ttr-hand-dock__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-  min-height: 36px;
-}
-
-.ttr-hand-dock__tabs {
-  display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.06);
-  border: 1px solid rgb(255 255 255 / 0.1);
-}
-
-.ttr-hand-dock__tab {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 6px 14px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.ttr-hand-dock__tab.is-active {
-  background: rgb(255 255 255 / 0.12);
-  color: var(--text-primary);
-}
-
-.ttr-hand-dock__tab:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.ttr-hand-dock__stats {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  align-self: center;
-}
-
-.ttr-hand-dock__claim-meta {
-  flex: 1 1 160px;
-  min-width: 0;
-}
-
-.ttr-hand-dock__claim-title {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: clamp(0.9rem, 0.5vw + 0.78rem, 1.05rem);
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.ttr-hand-dock__claim-sub {
-  margin: 2px 0 0;
-  font-size: 0.74rem;
-  color: var(--text-secondary);
-}
-
-.ttr-hand-dock__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-
-.ttr-hand-dock__hint {
-  margin: 0 0 6px;
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-  min-height: 1.2em;
-}
-
-.ttr-hand-dock__body {
-  /* Same height for train/ticket tabs (card ~152×93 + drop pad). */
-  height: 128px;
-}
-
-.ttr-hand-dock__card-row {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  height: 100%;
-  padding-bottom: 2px;
-  align-items: center;
-  -webkit-overflow-scrolling: touch;
-}
-
-.ttr-hand-dock .ttr-train-hand-drop {
-  height: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  overflow: hidden;
-  border-color: rgb(255 255 255 / 0.22);
-  background: rgb(255 255 255 / 0.03);
-}
-
-.ttr-hand-dock .ttr-train-hand-drop--compact {
-  min-height: 0;
-  padding: 8px 10px;
-}
-
-/* Beat .ttr-train-hand-drop__cards { flex-wrap: wrap } so narrow screens scroll X. */
-.ttr-hand-dock .ttr-train-hand-drop__cards {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  overflow-x: auto;
-  overflow-y: hidden;
-  min-width: 0;
-  width: 100%;
-  -webkit-overflow-scrolling: touch;
-}
-
-.ttr-hand-dock .ttr-train-hand-card--mini {
-  width: 152px;
-  flex: 0 0 auto;
-}
-
-.ttr-hand-dock .ttr-my-ticket-card--quick,
-.ttr-hand-dock .ttr-quick-inline-card {
-  width: 152px !important;
-  min-width: 152px !important;
-}
-
-/* India (portrait) tickets: size by dock height so the map stays readable. */
-.ttr-hand-dock .ttr-my-ticket-card--portrait {
-  width: auto !important;
-  min-width: 0 !important;
-  height: 112px;
-}
-
-.ttr-ticket-choice-dock {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 40;
-  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgb(8 10 16 / 0.55) 18%,
-    rgb(10 12 18 / 0.94) 100%
-  );
-  backdrop-filter: blur(12px) saturate(1.1);
-  border-top: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow: 0 -12px 40px rgb(0 0 0 / 0.45);
-}
-
-.ttr-ticket-choice-dock__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.ttr-ticket-choice-dock__header {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-}
-
-.ttr-ticket-choice-dock__title {
-  margin: 0;
-  font-size: clamp(0.95rem, 0.6vw + 0.78rem, 1.12rem);
-  font-weight: 800;
-  line-height: 1.25;
-  max-width: min(100%, 520px);
-}
-
-.ttr-ticket-choice-dock__actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-
-.ttr-ticket-choice-dock__progress {
-  margin: 0;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.ttr-ticket-choice-dock__list {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding: 2px 4px 6px;
-  scroll-snap-type: x proximity;
-  -webkit-overflow-scrolling: touch;
-}
-
-.ttr-ticket-choice--dock {
-  flex: 0 0 auto;
-  width: min(168px, 42vw);
-  max-width: 180px;
-  scroll-snap-align: start;
-}
-
-/* India only (portrait destination art): keep cards narrow so the map stays visible. */
-.ttr-ticket-choice--dock.ttr-ticket-choice--portrait {
-  width: min(100px, 24vw);
-  max-width: 100px;
-  height: auto;
-}
-
-.ttr-ticket-choice--dock:focus-visible {
-  outline: 2px solid rgb(255 210 72 / 0.98);
-  outline-offset: 3px;
-}
-
-.ttr-ticket-choice--locked {
-  cursor: default;
-}
-
-.ttr-ticket-choice--locked:hover {
-  transform: none;
-}
-
-.ttr-ticket-choice__lock-badge {
-  position: absolute;
-  z-index: 3;
-  top: 6px;
-  left: 6px;
-  right: 6px;
-  padding: 3px 6px;
-  border-radius: 999px;
-  background: rgb(20 24 36 / 0.82);
-  color: rgb(255 236 170);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-align: center;
-  pointer-events: none;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
-}
-
-.ttr-topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ttr-topbar-title h1 {
-  margin: 0;
-}
-
-.ttr-topbar-title p {
-  margin: 4px 0 0;
-  color: var(--text-secondary);
-}
-
-.ttr-topbar-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Player seat colors: shared by map owner underlay + lobby swatch (--ttr-seat). */
+/* Player train colours: shared by the map overlay, seats, flights and the layout lab. */
 .ttr-owner-seat-0 {
   --ttr-seat: #e53935;
 }
@@ -450,267 +24,6 @@
   --ttr-seat: #fb8c00;
 }
 
-.ttr-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.ttr-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ttr-panel {
-  padding: 12px;
-}
-.ttr-draw-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.ttr-draw-block {
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 10px;
-  padding: 10px;
-  background: rgb(255 255 255 / 0.03);
-}
-
-.ttr-draw-block h4 {
-  margin: 0 0 10px;
-}
-
-.ttr-draw-block--destination {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.ttr-train-draw-area {
-  display: grid;
-  grid-template-columns: 170px 1fr;
-  gap: 32px;
-  align-items: center;
-}
-
-.ttr-faceup-row {
-  padding-left: 12px;
-  border-left: 1px dashed rgb(255 255 255 / 0.2);
-}
-
-.ttr-train-back-deck,
-.ttr-faceup-card,
-.ttr-destination-draw-deck {
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-primary);
-  cursor: grab;
-  overflow: visible;
-}
-
-.ttr-train-back-deck {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding-top: 6px;
-}
-
-.ttr-train-back-deck img,
-.ttr-faceup-card img,
-.ttr-destination-draw-deck img,
-.ttr-drag-overlay img {
-  width: 100%;
-  aspect-ratio: 621 / 379;
-  display: block;
-  object-fit: cover;
-}
-
-.ttr-deck-stack {
-  position: relative;
-  width: 150px;
-  height: 106px;
-  margin-inline: auto;
-}
-
-.ttr-deck-stack__layer {
-  position: absolute;
-  width: 136px;
-  border-radius: 10px;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.28);
-}
-
-.ttr-faceup-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(140px, 1fr));
-  grid-template-rows: repeat(2, minmax(0, auto));
-  gap: 10px;
-}
-
-.ttr-destination-draw-deck {
-  width: min(220px, 100%);
-  margin: 0 auto;
-  padding: 8px 6px 10px;
-}
-
-.ttr-destination-draw-caption {
-  text-align: center;
-  margin: 8px 0 0;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-}
-
-.ttr-train-hand-drop {
-  border: 1px dashed rgb(255 255 255 / 0.35);
-  border-radius: 10px;
-  min-height: 162px;
-  padding: 14px;
-  text-align: center;
-  color: var(--text-secondary);
-  margin-bottom: 10px;
-}
-
-.ttr-train-hand-drop__hint {
-  margin: 0 0 10px;
-}
-
-.ttr-train-hand-drop__cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-}
-
-.ttr-train-hand-drop.is-over {
-  border-color: rgb(122 234 188 / 0.95);
-  background: rgb(122 234 188 / 0.1);
-  color: rgb(197 248 226);
-}
-
-.ttr-train-hand-drop.is-disabled {
-  opacity: 0.6;
-}
-
-.ttr-train-hand-drop--compact {
-  min-height: 0;
-  margin-bottom: 0;
-  padding: 6px 8px;
-  text-align: left;
-}
-
-.ttr-train-hand-drop--compact .ttr-train-hand-drop__hint {
-  margin: 0 0 6px;
-  font-size: 0.68rem;
-  line-height: 1.3;
-}
-
-.ttr-train-hand-drop--compact .ttr-train-hand-drop__cards {
-  justify-content: flex-start;
-}
-
-.ttr-my-ticket-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-}
-
-.ttr-my-ticket-card {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 621 / 379;
-  border: 2px solid rgb(255 255 255 / 0.12);
-  border-radius: 10px;
-  padding: 0;
-  background: rgb(255 255 255 / 0.03);
-  text-align: left;
-  overflow: hidden;
-  cursor: pointer;
-  transition:
-    border-color 0.22s ease,
-    box-shadow 0.22s ease;
-}
-
-.ttr-my-ticket-card--quick {
-  width: 120px;
-  min-width: 120px;
-  flex: 0 0 auto;
-}
-
-.ttr-quick-inline-card {
-  width: 120px !important;
-  min-width: 120px !important;
-}
-.ttr-my-ticket-card.is-selected {
-  border-color: rgb(255 210 72);
-  box-shadow:
-    0 0 0 2px rgb(255 210 72 / 0.55),
-    0 0 0 4px rgb(255 210 72 / 0.2),
-    0 4px 18px rgb(255 180 40 / 0.28);
-}
-
-.ttr-my-ticket-card.is-completed {
-  opacity: 0.72;
-  cursor: not-allowed;
-  border-color: rgb(82 207 130 / 0.9);
-  box-shadow: 0 0 0 2px rgb(82 207 130 / 0.24);
-}
-
-.ttr-my-ticket-card__done-badge {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.1rem;
-  font-weight: 900;
-  color: rgb(116 245 168 / 0.96);
-  text-shadow: 0 2px 8px rgb(0 0 0 / 0.66);
-  pointer-events: none;
-}
-
-.ttr-drag-overlay {
-  width: 180px;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.24);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-}
-
-/* Roster seat marker: turn order in the number, player train color in the ring. */
-.ttr-roster-seat-index {
-  /* Corner size from .player-roster__leading > *; keep seat color ring */
-  background: color-mix(in srgb, var(--ttr-seat, #888) 35%, var(--bg-secondary));
-  border: 2px solid var(--ttr-seat, rgb(255 255 255 / 0.3));
-  border-radius: 0 0 0 0.7rem;
-}
-
-/* TTR: turn is the card chrome + "ตา" badge — don't recolor the seat number gold. */
-.ttr-player-bar .player-roster__seat--active .player-roster__leading > .ttr-roster-seat-index {
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--ttr-seat, #888) 35%, var(--bg-secondary));
-  border-block-end-color: var(--ttr-seat, rgb(255 255 255 / 0.3));
-  border-inline-start-color: var(--ttr-seat, rgb(255 255 255 / 0.3));
-}
-
-.ttr-roster-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px 10px;
-  padding: 4px;
-}
-
-.ttr-roster-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-variant-numeric: tabular-nums;
-}
-
 .ttr-player-swatch {
   width: 10px;
   height: 10px;
@@ -721,286 +34,836 @@
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2) inset;
 }
 
-.ttr-destination-draw-action {
-  margin-top: 6px;
-}
-.ttr-chip-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ttr-train-hand-card {
-  position: relative;
-  width: 128px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 10px;
-  overflow: hidden;
-  background: rgb(255 255 255 / 0.04);
-  color: var(--text-primary);
-  padding: 0;
-  cursor: default;
-  text-align: left;
-}
-
-button.ttr-train-hand-card {
-  cursor: pointer;
-}
-
-.ttr-train-hand-card--mini {
-  width: 94px;
-  flex: 0 0 auto;
-}
-
-.ttr-train-hand-card.is-selected {
-  box-shadow:
-    0 0 0 2px rgb(68 207 121 / 0.92),
-    0 0 0 6px rgb(68 207 121 / 0.2);
-  border-color: rgb(68 207 121 / 0.95);
-  background: rgb(35 94 58 / 0.38);
-}
-
-.ttr-train-hand-card img {
-  width: 100%;
-  aspect-ratio: 621 / 379;
+/* One train car in a player's colour, striped like the cars on the map. */
+.ttr-car,
+.ttr-fly-car {
+  --ttr-car-dark: color-mix(in srgb, var(--ttr-seat, #888) 58%, black);
   display: block;
-  object-fit: cover;
+  border: 1px solid color-mix(in srgb, var(--ttr-seat, #888) 70%, white);
+  border-radius: 3px;
+  background: repeating-linear-gradient(
+    -50deg,
+    var(--ttr-seat, #888) 0 4px,
+    var(--ttr-car-dark) 4px 8px
+  );
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
-.ttr-train-hand-card__label {
-  display: block;
-  text-align: center;
-  font-size: 0.72rem;
-  padding: 4px 6px 6px;
+.ttr-car {
+  flex: none;
+  width: 2.25rem;
+  height: 0.875rem;
 }
 
-.ttr-train-hand-card__count {
+.ttr-car--sm {
+  width: 1.125rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}
+
+/* ── Flights ───────────────────────────────────────────────────────────── */
+
+.ttr-fly-car {
   position: absolute;
-  right: 6px;
-  top: 6px;
-  border-radius: 999px;
-  padding: 1px 6px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  background: rgb(20 18 15 / 0.68);
-  color: rgb(255 247 228);
-}
-.ttr-chip {
-  appearance: none;
-  border-radius: 999px;
-  padding: 3px 8px;
-  font-size: 0.76rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.04);
-  color: var(--text-primary);
+  top: 50%;
+  left: 50%;
+  box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.5);
 }
 
-.ttr-chip-selected {
-  box-shadow: 0 0 0 2px rgb(68 207 121 / 0.92);
+.ttr-fly-station {
+  display: block;
+  width: 72%;
+  aspect-ratio: 1;
+  margin: 14%;
+  transform: rotate(45deg);
+  border: 1.5px solid rgb(255 255 255 / 0.95);
+  border-radius: 2px;
+  background: var(--ttr-seat, #888);
+  box-shadow: 0 0.25rem 0.5rem rgb(0 0 0 / 0.5);
 }
 
-.ttr-chip.red {
-  background: rgb(214 69 57 / 0.22);
-}
-.ttr-chip.blue {
-  background: rgb(47 126 216 / 0.22);
-}
-.ttr-chip.green {
-  background: rgb(76 175 80 / 0.22);
-}
-.ttr-chip.yellow {
-  background: rgb(242 204 59 / 0.22);
-}
-.ttr-chip.black {
-  background: rgb(43 43 43 / 0.3);
-}
-.ttr-chip.white {
-  background: rgb(242 242 242 / 0.2);
-}
-.ttr-chip.orange {
-  background: rgb(234 139 44 / 0.22);
-}
-.ttr-chip.purple {
-  background: rgb(176 106 200 / 0.22);
-}
-.ttr-chip.locomotive {
-  background: rgb(255 255 255 / 0.28);
-}
-.ttr-chip-picked-1 {
-  box-shadow: 0 0 0 2px rgb(122 234 188 / 0.9);
-}
-.ttr-chip-picked-2 {
-  box-shadow: 0 0 0 2px rgb(248 210 124 / 0.9);
-}
-
-.ttr-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ttr-claim-hand-builder {
-  margin: 10px 0;
-  padding: 10px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.03);
-}
-
-.ttr-claim-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 0.82rem;
-}
-
-.ttr-mini-stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ttr-mini-stepper span {
-  min-width: 1.6em;
-  text-align: center;
-  font-weight: 700;
-}
-
-.ttr-claim-builder-hint {
-  margin: 6px 0 0;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-.ttr-draw-quick {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.ttr-draw-plan {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.ttr-actions label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.82rem;
-}
-
-.ttr-actions input,
-.ttr-actions select {
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  background: rgb(8 9 14 / 0.65);
-  color: var(--text-primary);
-  padding: 4px 8px;
-}
-
-.ttr-ticket-list {
-  margin: 0;
-  padding-left: 16px;
-}
-
-.ttr-ticket-modal {
-  max-width: 1200px !important;
-  width: calc(100vw - 32px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.ttr-ticket-choice-list {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
-  margin-bottom: 12px;
-  width: 100%;
-}
-
-.ttr-ticket-choice {
-  position: relative;
+.ttr-fly-card,
+.ttr-drag-card {
   display: block;
   width: 100%;
   aspect-ratio: 621 / 379;
-  perspective: 1100px;
-  text-align: left;
-  border-radius: 10px;
-  padding: 0;
-  border: 2px solid rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.04);
-  color: var(--text-primary);
-  cursor: pointer;
+  object-fit: cover;
+  border-radius: 0.375rem;
+  box-shadow: var(--shadow-raised);
+}
+
+.ttr-drag-card {
+  width: 8rem;
+}
+
+/* ── Top bar ───────────────────────────────────────────────────────────── */
+
+.ttr-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.ttr-meta__text {
   overflow: hidden;
-  transition:
-    transform 0.22s ease,
-    border-color 0.22s ease,
-    box-shadow 0.22s ease;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.ttr-ticket-choice:hover {
-  transform: translateY(-2px);
+/* ── Table: map and card supply fitted with container units ────────────── */
+
+.ttr-page .gk-table__surface {
+  padding: 0.5rem;
 }
 
-.ttr-ticket-choice.picked {
-  border-color: rgb(255 210 72);
-  box-shadow:
-    0 0 0 2px rgb(255 210 72 / 0.55),
-    0 0 0 4px rgb(255 210 72 / 0.2),
-    0 4px 18px rgb(255 180 40 / 0.28);
+.ttr-fit {
+  container: ttrfit / size;
+  display: grid;
+  place-self: stretch;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
 }
 
-.ttr-ticket-flip {
+/* Portrait: the supply is a 4 × 2 block above the map, clear of any notice. */
+.ttr-stage {
+  --ttr-gap: 0.5rem;
+  --ttr-card-ar: 621 / 379;
+  --ttr-mk-w: min(6rem, (100cqw - 3 * var(--ttr-gap)) / 4);
+  --ttr-mk-h: calc(var(--ttr-mk-w) * 379 / 621 * 2 + var(--ttr-gap));
+  --ttr-board-w: max(
+    14rem,
+    min(100cqw, (100cqh - var(--ttr-mk-h) - var(--ttr-gap)) * var(--ttr-ar, 1.5))
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ttr-gap);
+}
+
+.ttr-market {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, var(--ttr-mk-w));
+  gap: var(--ttr-gap);
+}
+
+.ttr-mk-card--tickets {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.ttr-mk-card {
   position: relative;
+  display: block;
+  width: var(--ttr-mk-w);
+  aspect-ratio: var(--ttr-card-ar);
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--color-paper-3);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    transform var(--dur-micro) var(--ease-out),
+    box-shadow var(--dur-micro) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+
+.ttr-mk-card img {
+  display: block;
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* A pile reads as several cards deep. */
+.ttr-mk-card--pile {
+  box-shadow:
+    0 1px 0 var(--color-paper-3),
+    0 2px 0 var(--color-rule),
+    0 3px 0 var(--color-paper-3),
+    0 4px 0 var(--color-rule),
+    0 6px 8px var(--color-shadow);
+}
+
+.ttr-mk-card:disabled {
+  cursor: default;
+}
+
+.ttr-market[data-live='false'] .ttr-mk-card--face,
+.ttr-mk-card--face:disabled {
+  opacity: 0.72;
+}
+
+.ttr-mk-card:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 2px var(--color-pear),
+    0 6px 12px var(--color-shadow);
+}
+
+.ttr-mk-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.ttr-mk-card[data-dragging='true'] {
+  opacity: 0.35;
+}
+
+/* A card newly turned face up. */
+.ttr-mk-card--face img {
+  animation: ttr-card-in 0.5s var(--ease-out) both;
+}
+
+.ttr-mk-card__count,
+.ttr-mk-card__tag {
+  position: absolute;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.ttr-mk-card__count {
+  right: 0.1875rem;
+  bottom: 0.1875rem;
+}
+
+.ttr-mk-card__tag {
+  top: 0.1875rem;
+  left: 0.1875rem;
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+/* ── Map viewport ──────────────────────────────────────────────────────── */
+
+.ttr-board-stage {
+  position: relative;
+  flex: none;
+  width: var(--ttr-board-w);
+}
+
+.ttr-board-stage__viewport {
+  width: 100%;
+  aspect-ratio: var(--ttr-ar, 1.5);
+  box-shadow: var(--shadow-card);
+}
+
+.ttr-zoom {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ttr-zoom__btn {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: color-mix(in oklch, var(--color-paper) 86%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background var(--dur-micro) linear;
+}
+
+.ttr-zoom__btn:hover {
+  background: var(--color-paper-3);
+}
+
+.ttr-zoom__btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+/* Landscape: the supply becomes a column beside the map. */
+@container ttrfit (min-aspect-ratio: 5 / 4) {
+  .ttr-stage {
+    --ttr-mk-w: min(7rem, (100cqh - 6 * var(--ttr-gap) - 0.5rem) / 7 * 621 / 379);
+    --ttr-board-w: max(
+      14rem,
+      min(100cqw - var(--ttr-mk-w) - var(--ttr-gap), 100cqh * var(--ttr-ar, 1.5))
+    );
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+
+  .ttr-market {
+    grid-template-columns: var(--ttr-mk-w);
+  }
+
+  .ttr-mk-card--tickets {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}
+
+/* ── Seats ─────────────────────────────────────────────────────────────── */
+
+.ttr-seats__rail {
+  display: none;
+}
+
+.ttr-seats__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ttr-seat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.ttr-seat-chip__score {
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  text-align: center;
+}
+
+.ttr-seat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  box-shadow: inset 3px 0 0 var(--ttr-seat);
+}
+
+.gk-sheet .ttr-seat {
+  background: var(--color-paper-3);
+}
+
+.ttr-seat[data-active='true'] {
+  background: var(--color-paper-3);
+  box-shadow:
+    inset 3px 0 0 var(--ttr-seat),
+    inset 0 0 0 2px var(--color-pear);
+}
+
+.ttr-seat__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* An equipped nameplate paints the header band; content sits above its art. */
+.ttr-seat__head--framed {
+  position: relative;
+  overflow: hidden;
+  margin: -0.25rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
+}
+
+.ttr-seat__head--framed > :not(video) {
+  position: relative;
+  z-index: 2;
+}
+
+.ttr-seat__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.ttr-seat__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.ttr-seat__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ttr-seat__you {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.ttr-seat__meta {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.ttr-seat__turn {
+  color: var(--color-pear);
+  font-weight: 600;
+}
+
+.ttr-seat__score {
+  flex: none;
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ttr-seat__trains {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.ttr-seat__trains strong {
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.ttr-seat__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ttr-seat__stats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+@media (min-width: 64rem) {
+  .ttr-seats__strip {
+    display: none;
+  }
+
+  .ttr-seats__rail {
+    display: block;
+  }
+
+  .ttr-page .gk-table__surface {
+    padding: 0.75rem;
+  }
+}
+
+/* ── Actions ───────────────────────────────────────────────────────────── */
+
+.ttr-actions {
+  padding-inline: 0.25rem;
+}
+
+.ttr-route-hint {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.ttr-route-hint strong {
+  color: var(--color-ink);
+}
+
+.ttr-count {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ttr-count span {
+  color: var(--color-ink-2);
+  font-weight: 400;
+}
+
+.ttr-count[data-ok='true'] {
+  color: var(--color-pear);
+}
+
+/* ── Notices ───────────────────────────────────────────────────────────── */
+
+.ttr-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ttr-notice__cards {
+  display: flex;
+  flex: none;
+  gap: 0.1875rem;
+}
+
+.ttr-notice__cards img {
+  width: 2.75rem;
+  aspect-ratio: 621 / 379;
+  object-fit: cover;
+  border-radius: 0.1875rem;
+}
+
+.ttr-notice__ticket {
+  flex: none;
+  width: 5.5rem;
+  overflow: hidden;
+  border-radius: 0.25rem;
+}
+
+/* ── Dock: the viewer's hand ───────────────────────────────────────────── */
+
+.ttr-hand {
+  --ttr-hand-w: 4.75rem;
+  --ttr-ticket-h: 4.5rem;
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.ttr-hand__tabs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ttr-hand__tab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 3rem;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--dur-micro) linear,
+    color var(--dur-micro) linear;
+}
+
+.ttr-hand__tab-label {
+  display: none;
+}
+
+.ttr-hand__tab-n {
+  margin-left: auto;
+  font-family: var(--font-label);
+  font-weight: 700;
+}
+
+.ttr-hand__tab[aria-selected='true'] {
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+}
+
+.ttr-hand__tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ttr-hand__tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.ttr-hand__title {
+  flex: none;
+  align-self: center;
+  width: 4.5rem;
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.ttr-hand__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ttr-hand__cards {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: calc(var(--ttr-ticket-h) + 0.75rem);
+  padding: 0.375rem 0.375rem 0.375rem 0.25rem;
+  overflow-x: auto;
+  border-radius: var(--radius-input);
+  scrollbar-width: thin;
+  transition: box-shadow var(--dur-micro) linear;
+}
+
+.ttr-hand__cards[data-over='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.ttr-hand__empty {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.ttr-hand-card {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--ttr-hand-w);
+  aspect-ratio: 621 / 379;
+  padding: 0;
+  border: 0;
+  border-radius: 0.3125rem;
+  background: var(--color-paper-3);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  transition:
+    transform var(--dur-micro) var(--ease-out),
+    box-shadow var(--dur-micro) var(--ease-out);
+}
+
+/* More than one of a colour: the stack shows its depth. */
+.ttr-hand-card--stack {
+  box-shadow:
+    3px 2px 0 -1px var(--color-paper-3),
+    3px 2px 0 0 var(--color-rule),
+    0 1px 3px var(--color-shadow);
+}
+
+button.ttr-hand-card {
+  cursor: pointer;
+}
+
+.ttr-hand-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.ttr-hand-card__count {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  min-width: 1.375rem;
+  padding: 0 0.3125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+.ttr-hand-card[data-selected='true'] {
+  transform: translateY(-0.25rem);
+  box-shadow:
+    0 0 0 2px var(--color-pear),
+    0 6px 10px var(--color-shadow);
+}
+
+.ttr-hand-card[data-selected='true'] .ttr-hand-card__count {
+  background: var(--color-pear);
+  box-shadow: none;
+  color: var(--color-accent-ink);
+}
+
+button.ttr-hand-card:focus-visible,
+.ttr-ticket:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ── Destination tickets ───────────────────────────────────────────────── */
+
+.ttr-ticket {
+  position: relative;
+  display: block;
+  flex: none;
+  height: var(--ttr-ticket-h);
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--color-paper-3);
+  box-shadow: 0 1px 3px var(--color-shadow);
+  cursor: pointer;
+  transition:
+    transform var(--dur-micro) var(--ease-out),
+    box-shadow var(--dur-micro) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+
+/* Portrait ticket art (India) needs more height to stay readable. */
+.ttr-ticket[data-portrait='true'] {
+  height: calc(var(--ttr-ticket-h) * 1.5);
+}
+
+.ttr-ticket .ttr-dest-card {
+  position: absolute;
+  inset: 0;
+  width: auto;
+}
+
+.ttr-ticket[data-selected='true'] {
+  transform: translateY(-0.25rem);
+  box-shadow:
+    0 0 0 2px var(--color-pear),
+    0 6px 10px var(--color-shadow);
+}
+
+.ttr-ticket[data-done='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ttr-ticket__done {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--color-success);
+  color: var(--color-paper);
+}
+
+.ttr-ticket--choice {
+  perspective: 60rem;
+}
+
+.ttr-ticket--choice:not([data-selected='true']) {
+  opacity: 0.78;
+}
+
+.ttr-ticket[data-locked='true'] {
+  cursor: default;
+}
+
+.ttr-ticket__lock {
+  position: absolute;
+  top: -0.375rem;
+  left: -0.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.ttr-ticket__flip {
+  position: absolute;
+  inset: 0;
   transform-style: preserve-3d;
 }
 
-.ttr-ticket-flip-face {
+.ttr-ticket__face {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  border-radius: 0.375rem;
   backface-visibility: hidden;
-  border-radius: 10px;
-  transition: transform 0.66s cubic-bezier(0.22, 0.8, 0.24, 1);
+  transition: transform 0.7s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
-.ttr-ticket-flip-front {
-  overflow: hidden;
-  background: transparent;
+.ttr-ticket__face--front {
   transform: rotateY(180deg);
 }
 
-.ttr-my-ticket-card .ttr-dest-card,
-.ttr-ticket-flip-front .ttr-dest-card {
-  position: absolute;
-  inset: 0;
+.ttr-ticket__face--back img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.ttr-ticket-flip-back {
-  background: rgb(0 0 0 / 0.2);
-  transform: rotateY(0deg);
-}
-
-.ttr-ticket-flip.is-revealed .ttr-ticket-flip-back {
+.ttr-ticket__flip[data-revealed='true'] .ttr-ticket__face--back {
   transform: rotateY(-180deg);
 }
 
-.ttr-ticket-flip.is-revealed .ttr-ticket-flip-front {
+.ttr-ticket__flip[data-revealed='true'] .ttr-ticket__face--front {
   transform: rotateY(0deg);
 }
 
-.ttr-ticket-choice-back-img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
+@media (min-width: 48rem) {
+  .ttr-hand {
+    --ttr-hand-w: 6rem;
+    --ttr-ticket-h: 5.25rem;
+  }
+
+  .ttr-hand__tab-label {
+    display: inline;
+  }
+
+  .ttr-hand__tab {
+    min-width: 6.5rem;
+  }
+
+  .ttr-hand__title {
+    width: 6.5rem;
+    font-size: 0.8125rem;
+  }
 }
 
 /* Printed destination ticket front (template art + overlays). */
@@ -1074,512 +937,236 @@ button.ttr-train-hand-card {
   justify-content: center;
 }
 
-.ttr-dest-card--modal {
-  width: min(100%, 320px);
-  margin-inline: auto;
-}
+/* ── Paying: station and tunnel dialogs ────────────────────────────────── */
 
-.ttr-ticket-modal--waiting {
-  max-width: 500px !important;
-  text-align: center;
-}
-
-.ttr-ticket-waiting-copy {
-  margin: 4px 0 8px;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.ttr-faceup-reset-modal {
-  max-width: min(440px, 94vw) !important;
-}
-
-.ttr-faceup-reset-loco-visual {
-  margin: 4px 0 2px;
-}
-
-.ttr-faceup-reset-loco-visual__row {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 0;
-  padding: 10px 12px 18px;
-  min-height: 104px;
-}
-
-.ttr-faceup-reset-loco-visual__card {
-  position: relative;
-  width: min(30vw, 116px);
-  flex-shrink: 0;
-  margin-left: -26px;
-  border-radius: 10px;
-  filter: drop-shadow(0 8px 20px rgb(0 0 0 / 0.5));
-}
-
-.ttr-faceup-reset-loco-visual__card:first-child {
-  margin-left: 0;
-  transform: rotate(-11deg) translateY(6px);
-  z-index: 1;
-}
-
-.ttr-faceup-reset-loco-visual__card:nth-child(2) {
-  transform: translateY(-8px) scale(1.04);
-  z-index: 2;
-}
-
-.ttr-faceup-reset-loco-visual__card:nth-child(3) {
-  transform: rotate(11deg) translateY(6px);
-  z-index: 3;
-}
-
-.ttr-faceup-reset-loco-visual__card img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 621 / 379;
-  object-fit: cover;
-  border-radius: 10px;
-  border: 2px solid rgb(255 255 255 / 0.38);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 0 0 1px rgb(0 0 0 / 0.2);
-}
-
-.ttr-faceup-reset-loco-visual__tag {
-  margin: 0 0 6px;
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  color: rgb(255 236 200);
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
-}
-
-.ttr-faceup-reset-loco-visual__times {
-  margin-left: 0.4em;
-  padding: 0.1em 0.5em 0.12em;
-  border-radius: 999px;
-  font-size: 0.85em;
-  font-weight: 900;
-  background: linear-gradient(180deg, rgb(255 214 130 / 0.42), rgb(160 100 36 / 0.5));
-  border: 1px solid rgb(255 228 170 / 0.55);
-}
-
-.ttr-ticket-waiting-copy.ttr-faceup-reset-copy {
-  margin-top: 12px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
-
-@media (width >=900px) {
-  .ttr-ticket-choice-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-}
-
-@media (width < 980px) {
-  .ttr-draw-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .ttr-train-draw-area {
-    grid-template-columns: 1fr;
-  }
-
-  .ttr-faceup-row {
-    grid-template-columns: repeat(2, minmax(120px, 1fr));
-  }
-}
-
-@media (width >=1240px) {
-  .ttr-ticket-choice-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.ttr-game-over-modal {
-  width: min(1200px, 96vw) !important;
-  max-width: min(1200px, 96vw) !important;
-}
-
-.ttr-end-title {
-  margin: 0 0 4px;
-  text-align: center;
-  font-size: 1.3rem;
-  font-weight: 800;
-}
-
-.ttr-end-reason {
-  margin: 2px 0 10px;
-  text-align: center;
-  color: rgb(232 225 209);
-}
-
-.ttr-end-table-wrap {
-  overflow-x: auto;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.03);
-  margin-bottom: 12px;
-}
-
-.ttr-end-table {
-  width: 100%;
-  border-collapse: collapse;
-  min-width: 620px;
-}
-
-.ttr-end-table th,
-.ttr-end-table td {
-  padding: 8px 10px;
-  text-align: center;
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  font-size: 0.86rem;
-}
-
-.ttr-end-table th:first-child,
-.ttr-end-table td:first-child {
-  text-align: left;
-}
-
-.ttr-end-table thead th {
-  color: rgb(220 242 230);
-  font-weight: 700;
-}
-
-.ttr-end-table tbody tr.is-winner {
-  background: linear-gradient(90deg, rgb(64 140 95 / 0.3), rgb(64 140 95 / 0.08));
-}
-
-.ttr-end-total {
-  font-weight: 800;
-  color: rgb(145 243 178);
-}
-
-.ttr-claim-box {
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 10px;
-  padding: 8px;
-  background: rgb(255 255 255 / 0.03);
-}
-
-.ttr-claim-title {
-  margin: 0 0 8px;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-}
-
-.ttr-claim-options {
+.ttr-pay-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.5rem;
 }
 
-.ttr-claim-option {
-  border: 1px solid rgb(255 255 255 / 0.2);
-  background: rgb(255 255 255 / 0.05);
-  color: var(--text-primary);
-  border-radius: 999px;
-  padding: 4px 10px;
-  font-size: 0.76rem;
-}
-
-.ttr-claim-option.selected {
-  border-color: rgb(122 234 188 / 0.9);
-  box-shadow: 0 0 0 2px rgb(122 234 188 / 0.25);
-}
-
-.ttr-hint-ok {
-  margin: 0;
-  color: rgb(122 234 188);
-  font-size: 0.8rem;
-}
-
-.ttr-hint-bad {
-  margin: 0;
-  color: rgb(238 149 149);
-  font-size: 0.8rem;
-}
-
-/* Europe: station action + tunnel reveal */
-
-.ttr-station-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.ttr-station-bar__meta {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.ttr-tunnel-modal {
-  width: min(560px, calc(100vw - 28px)) !important;
-  max-width: 560px !important;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 14px;
-  padding: 22px 20px 16px;
-  text-align: center;
-}
-
-.ttr-tunnel-modal__header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.ttr-tunnel-modal__eyebrow {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.ttr-tunnel-modal__title {
-  margin: 0;
-  font-size: clamp(1.15rem, 0.6vw + 1rem, 1.4rem);
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.ttr-tunnel-modal__actor {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.ttr-tunnel-modal__waiting {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: rgb(255 255 255 / 0.04);
-  border: 1px solid rgb(255 255 255 / 0.1);
-}
-
-.ttr-tunnel-modal__status {
-  margin: 6px 0 0;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.ttr-tunnel-modal__status--warn {
-  color: rgb(255 220 150);
-  background: rgb(120 70 10 / 0.35);
-  border: 1px solid rgb(255 190 90 / 0.45);
-}
-
-.ttr-tunnel-modal__status--ok {
-  color: rgb(170 245 200);
-  background: rgb(20 90 50 / 0.35);
-  border: 1px solid rgb(90 210 140 / 0.45);
-}
-
-.ttr-tunnel-modal__reveal {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: 12px;
-  padding: 12px 8px;
-  border-radius: 14px;
-  background: rgb(0 0 0 / 0.28);
-  border: 1px solid rgb(255 255 255 / 0.08);
-  overflow-x: auto;
-}
-
-.ttr-tunnel-modal__card {
-  position: relative;
-  flex: 0 0 auto;
-  width: min(132px, 28vw);
-  border-radius: 10px;
-  overflow: hidden;
-  border: 2px solid rgb(255 255 255 / 0.18);
-  box-shadow: 0 8px 22px rgb(0 0 0 / 0.4);
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease,
-    transform 0.18s ease;
-}
-
-.ttr-tunnel-modal__card.is-match {
-  border-color: rgb(255 210 110 / 0.95);
-  box-shadow:
-    0 0 0 3px rgb(255 200 90 / 0.28),
-    0 8px 22px rgb(0 0 0 / 0.4);
-  transform: translateY(-2px);
-}
-
-.ttr-tunnel-modal__card img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 621 / 379;
-  object-fit: cover;
-}
-
-.ttr-tunnel-modal__card-badge {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: rgb(40 24 4);
-  background: rgb(255 214 120 / 0.95);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
-}
-
-.ttr-tunnel-modal__ledger {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.04);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  text-align: left;
-}
-
-.ttr-tunnel-modal__ledger-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 0.88rem;
-}
-
-.ttr-tunnel-modal__ledger-row--extra {
-  padding-top: 6px;
-  border-top: 1px dashed rgb(255 255 255 / 0.12);
-  color: rgb(255 220 150);
-}
-
-.ttr-tunnel-modal__ledger-label {
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
-.ttr-tunnel-modal__ledger-value {
-  font-weight: 800;
-  text-align: right;
-}
-
-.ttr-tunnel-modal__options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-
-.ttr-tunnel-modal__option {
+.ttr-pay-option {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: min(100%, 220px);
-  padding: 10px 14px 10px 10px;
-  border-radius: 12px;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  background: rgb(255 255 255 / 0.06);
-  color: var(--text-primary);
-  text-align: left;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
-  transition:
-    border-color 0.16s ease,
-    background 0.16s ease,
-    transform 0.16s ease;
+  transition: box-shadow var(--dur-micro) linear;
 }
 
-.ttr-tunnel-modal__option:hover {
-  border-color: rgb(255 255 255 / 0.4);
-  background: rgb(255 255 255 / 0.1);
-  transform: translateY(-1px);
+.ttr-pay-option:not(:disabled):hover {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
 }
 
-.ttr-tunnel-modal__option-art {
-  width: 72px;
+.ttr-pay-option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ttr-pay-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.ttr-pay-option img {
+  width: 3rem;
   aspect-ratio: 621 / 379;
   object-fit: cover;
-  border-radius: 7px;
-  border: 1px solid rgb(255 255 255 / 0.2);
-  flex-shrink: 0;
+  border-radius: 0.1875rem;
 }
 
-.ttr-tunnel-modal__option-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  font-size: 0.92rem;
-  line-height: 1.25;
-}
-
-.ttr-tunnel-modal__option-copy strong {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.ttr-tunnel-modal__confirm {
-  min-width: min(100%, 220px);
-}
-
-.ttr-tunnel-modal__broke {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 0.86rem;
+.ttr-tunnel__status {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-input);
+  font-size: 0.875rem;
   font-weight: 600;
-  color: rgb(255 190 180);
-  background: rgb(90 30 24 / 0.4);
-  border: 1px solid rgb(220 90 70 / 0.4);
 }
 
-.ttr-tunnel-modal__footer {
-  margin-top: 2px;
-  padding-top: 4px;
-  border-top: 1px solid rgb(255 255 255 / 0.08);
+.ttr-tunnel__status[data-tone='warn'] {
+  background: color-mix(in oklch, var(--color-error) 14%, var(--color-paper-2));
+  box-shadow: inset 0 0 0 1px var(--color-error);
 }
 
-.ttr-end-subvalue {
-  font-size: 0.72rem;
-  color: var(--text-secondary);
+.ttr-tunnel__status[data-tone='ok'] {
+  background: color-mix(in oklch, var(--color-success) 13%, var(--color-paper-2));
+  box-shadow: inset 0 0 0 1px var(--color-success);
 }
 
-.ttr-end-stations {
-  margin-bottom: 12px;
+.ttr-tunnel__reveal {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ttr-tunnel__card {
+  position: relative;
+  border-radius: 0.375rem;
+  box-shadow: 0 1px 3px var(--color-shadow);
+  animation: ttr-card-in 0.6s var(--ease-out) both;
+}
+
+.ttr-tunnel__card:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.ttr-tunnel__card:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+.ttr-tunnel__card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 621 / 379;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.ttr-tunnel__card[data-match='true'] {
+  box-shadow:
+    0 0 0 2px var(--color-error),
+    0 1px 3px var(--color-shadow);
+}
+
+.ttr-tunnel__badge {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.25rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-error);
+  color: var(--color-paper);
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.ttr-tunnel__ledger {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0;
+  font-size: 0.875rem;
+}
+
+.ttr-tunnel__ledger > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ttr-tunnel__ledger dt {
+  color: var(--color-ink-2);
+}
+
+.ttr-tunnel__ledger dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* ── Game over ─────────────────────────────────────────────────────────── */
+
+.modal.game-over-modal.ttr-game-over-modal {
+  width: min(36rem, 96vw);
+  max-width: min(36rem, 96vw);
+}
+
+.ttr-end__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.5625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.ttr-end__reason {
+  margin: 0.25rem 0 1rem;
+  color: var(--color-ink-2);
+  text-align: center;
+}
+
+.ttr-end .gk-standings {
   text-align: left;
 }
 
-.ttr-end-stations__title {
-  margin: 0 0 4px;
-  font-size: 0.86rem;
+.ttr-end__detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.ttr-end__stations {
+  margin-top: 1rem;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.ttr-end__stations h3 {
+  margin: 0 0 0.25rem;
+  color: var(--color-ink);
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
-.ttr-end-stations__list {
+.ttr-end__stations ul {
+  display: grid;
+  gap: 0.25rem;
   margin: 0;
-  padding-left: 18px;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+  padding: 0;
+  list-style: none;
 }
 
-.ttr-end-stations__name {
-  font-weight: 700;
-  color: var(--text-primary);
+.ttr-end__stations strong {
+  color: var(--color-ink);
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes ttr-card-in {
+  from {
+    opacity: 0;
+    transform: perspective(30rem) rotateY(80deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(30rem) rotateY(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ttr-mk-card--face img,
+  .ttr-tunnel__card {
+    animation: none;
+  }
+
+  .ttr-mk-card,
+  .ttr-hand-card,
+  .ttr-ticket,
+  .ttr-ticket__face,
+  .ttr-zoom__btn,
+  .ttr-hand__tab,
+  .ttr-pay-option {
+    transition: none;
+  }
+}
+
+/* Dealt tickets are the thing being read: show them larger than the hand. */
+@media (min-width: 48rem) {
+  .ttr-hand__cards--choice {
+    --ttr-ticket-h: 6.5rem;
+  }
 }

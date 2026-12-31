@@ -6,9 +6,10 @@ import type {
   TtrTrainColor,
 } from 'shared';
 import { ttrCityName } from 'shared';
+import { GameDialog } from '../../../components/game-kit';
 import { Button } from '../../../components/ui';
 import { imageMap } from '../../../imageMap';
-import { cn } from '../../../utils/cn';
+import { ttrDistinctOptions, ttrOptionLabel } from '../ttrClaim';
 import { TTR_TRAIN_COLOR_LABEL } from '../ttrLabels';
 
 type Props = {
@@ -20,15 +21,6 @@ type Props = {
   onAccept: (option: TtrClaimOption | null) => void;
   onRefuse: () => void;
 };
-
-function optionLabel(option: TtrClaimOption): string {
-  const parts: string[] = [];
-  if (option.colorCards > 0)
-    parts.push(`${TTR_TRAIN_COLOR_LABEL[option.color]} ×${option.colorCards}`);
-  if (option.locomotives > 0)
-    parts.push(`${TTR_TRAIN_COLOR_LABEL.locomotive} ×${option.locomotives}`);
-  return parts.join(' + ');
-}
 
 function paidSummary(tunnel: TtrPendingTunnel): string {
   const parts = [`${TTR_TRAIN_COLOR_LABEL[tunnel.color]} ×${tunnel.colorCards}`];
@@ -57,114 +49,90 @@ export function TtrTunnelModal({ map, tunnel, myId, playerNameById, onAccept, on
   const actorName = playerNameById[tunnel.playerId] ?? tunnel.playerId;
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal aria-label={`อุโมงค์ ${title}`}>
-      <div className="modal ttr-tunnel-modal">
-        <header className="ttr-tunnel-modal__header">
-          <p className="ttr-tunnel-modal__eyebrow">อุโมงค์</p>
-          <h2 className="ttr-tunnel-modal__title">{title}</h2>
-          <p className="ttr-tunnel-modal__actor">
-            {isActor ? 'ตาคุณต้องตอบรับ' : `รอ ${actorName} ตอบรับ`}
-          </p>
-          <p
-            className={cn(
-              'ttr-tunnel-modal__status',
-              needsExtra ? 'ttr-tunnel-modal__status--warn' : 'ttr-tunnel-modal__status--ok',
-            )}
-          >
-            {needsExtra
-              ? `ตรงสี ${tunnel.extraRequired} ใบ · ต้องจ่ายเพิ่ม ${tunnel.extraRequired} ใบ`
-              : 'ไม่ตรงสี · ลงอุโมงค์ได้เลย'}
-          </p>
-        </header>
-
-        <section className="ttr-tunnel-modal__reveal" aria-label="ไพ่ที่เปิดจากกองอุโมงค์">
-          {tunnel.revealed.map((color, i) => {
-            const matched = isTunnelMatch(color, tunnel.color, tunnel.colorCards);
-            return (
-              <div
-                key={`${color}-${i}`}
-                className={cn('ttr-tunnel-modal__card', matched && 'is-match')}
-              >
-                <img
-                  src={imageMap.ticketToRide.trainCards[color]}
-                  alt={TTR_TRAIN_COLOR_LABEL[color]}
-                  loading="eager"
-                  decoding="async"
-                />
-                {matched ? <span className="ttr-tunnel-modal__card-badge">ตรง</span> : null}
-              </div>
-            );
-          })}
-        </section>
-
-        <div className="ttr-tunnel-modal__ledger" aria-label="สรุปการจ่าย">
-          <div className="ttr-tunnel-modal__ledger-row">
-            <span className="ttr-tunnel-modal__ledger-label">จ่ายไปแล้ว</span>
-            <span className="ttr-tunnel-modal__ledger-value">{paidSummary(tunnel)}</span>
-          </div>
-          {needsExtra ? (
-            <div className="ttr-tunnel-modal__ledger-row ttr-tunnel-modal__ledger-row--extra">
-              <span className="ttr-tunnel-modal__ledger-label">ต้องจ่ายเพิ่ม</span>
-              <span className="ttr-tunnel-modal__ledger-value">{tunnel.extraRequired} ใบ</span>
-            </div>
-          ) : null}
-        </div>
-
-        {isActor ? (
-          needsExtra ? (
-            canPay ? (
-              <div className="ttr-tunnel-modal__options" aria-label="เลือกวิธีจ่ายเพิ่ม">
-                {tunnel.extraOptions.map((option) => (
-                  <button
-                    key={`${option.color}-${option.locomotives}`}
-                    type="button"
-                    className="ttr-tunnel-modal__option"
-                    onClick={() => onAccept(option)}
-                  >
-                    <img
-                      className="ttr-tunnel-modal__option-art"
-                      src={
-                        imageMap.ticketToRide.trainCards[
-                          option.colorCards > 0 ? option.color : 'locomotive'
-                        ]
-                      }
-                      alt=""
-                      loading="lazy"
-                    />
-                    <span className="ttr-tunnel-modal__option-copy">
-                      <strong>จ่ายเพิ่ม</strong>
-                      <span>{optionLabel(option)}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="ttr-tunnel-modal__broke">การ์ดบนมือไม่พอจ่ายเพิ่ม — ต้องยกเลิก</p>
-            )
-          ) : (
-            <div className="ttr-tunnel-modal__options">
-              <Button
-                type="button"
-                size="lg"
-                className="ttr-tunnel-modal__confirm"
-                onClick={() => onAccept(null)}
-              >
+    <GameDialog
+      open
+      onClose={() => undefined}
+      dismissible={false}
+      className="ttr-tunnel"
+      title={`อุโมงค์ · ${title}`}
+      description={isActor ? 'เปิดการ์ด 3 ใบ — สีที่ตรงต้องจ่ายเพิ่ม' : `รอ ${actorName} ตอบรับ`}
+      actions={
+        isActor ? (
+          <>
+            <Button type="button" variant="ghost" onClick={onRefuse}>
+              ไม่ลง — จบตา
+            </Button>
+            {!needsExtra ? (
+              <Button type="button" onClick={() => onAccept(null)}>
                 ลงอุโมงค์
               </Button>
-            </div>
-          )
-        ) : (
-          <p className="ttr-tunnel-modal__waiting">รอผู้เล่นคนนั้นเลือกจ่ายเพิ่มหรือยกเลิก</p>
-        )}
+            ) : null}
+          </>
+        ) : undefined
+      }
+    >
+      <p className="ttr-tunnel__status" data-tone={needsExtra ? 'warn' : 'ok'}>
+        {needsExtra
+          ? `ตรงสี ${tunnel.extraRequired} ใบ · ต้องจ่ายเพิ่ม ${tunnel.extraRequired} ใบ`
+          : 'ไม่ตรงสี · ลงอุโมงค์ได้เลย'}
+      </p>
 
-        {isActor ? (
-          <div className="ttr-tunnel-modal__footer">
-            <Button type="button" variant="ghost" size="sm" onClick={onRefuse}>
-              ยกเลิก — ไม่ลงเส้นนี้และจบตา
-            </Button>
+      <ul className="ttr-tunnel__reveal" aria-label="การ์ดที่เปิดจากกอง">
+        {tunnel.revealed.map((color, i) => {
+          const matched = isTunnelMatch(color, tunnel.color, tunnel.colorCards);
+          return (
+            <li key={`${color}-${i}`} className="ttr-tunnel__card" data-match={matched}>
+              <img
+                src={imageMap.ticketToRide.trainCards[color]}
+                alt={TTR_TRAIN_COLOR_LABEL[color]}
+              />
+              {matched ? <span className="ttr-tunnel__badge">ตรง</span> : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      <dl className="ttr-tunnel__ledger">
+        <div>
+          <dt>จ่ายไปแล้ว</dt>
+          <dd>{paidSummary(tunnel)}</dd>
+        </div>
+        {needsExtra ? (
+          <div data-extra>
+            <dt>ต้องจ่ายเพิ่ม</dt>
+            <dd>{tunnel.extraRequired} ใบ</dd>
           </div>
         ) : null}
-      </div>
-    </div>
+      </dl>
+
+      {isActor && needsExtra ? (
+        canPay ? (
+          <div className="ttr-pay-options" aria-label="เลือกวิธีจ่ายเพิ่ม">
+            {ttrDistinctOptions(tunnel.extraOptions).map((option) => (
+              <button
+                key={`${option.color}-${option.locomotives}`}
+                type="button"
+                className="ttr-pay-option"
+                onClick={() => onAccept(option)}
+              >
+                <img
+                  src={
+                    imageMap.ticketToRide.trainCards[
+                      option.colorCards > 0 ? option.color : 'locomotive'
+                    ]
+                  }
+                  alt=""
+                />
+                <span>จ่ายเพิ่ม {ttrOptionLabel(option)}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="ttr-tunnel__status" data-tone="warn">
+            การ์ดบนมือไม่พอจ่ายเพิ่ม — ต้องยกเลิก
+          </p>
+        )
+      ) : null}
+    </GameDialog>
   );
 }
