@@ -1,26 +1,41 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { IdCard, Moon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import type { CsFilesAction, CsFilesPlayerView } from 'shared';
 import { CS_FILES_ROLE_LABEL_TH } from 'shared';
-import { Button } from '../../components/ui';
-import { PlayerStatusRail } from '../../components/player-status';
 import {
-  GamePlayHeader,
-  GameShell,
-  GamePhasePanel,
-  GameWaitingState,
-} from '../../components/game-shell';
-import { useDeadlineCountdown } from '../../hooks/useDeadlineCountdown';
+  ActionBar,
+  GameDialog,
+  GameTable,
+  GameTopBar,
+  TurnBanner,
+  fly,
+  seatAnchor,
+  useFlightsOnChange,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { PlayerAvatar } from '../../components/player-avatar';
+import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { CsFilesBoard } from './components/CsFilesBoard';
+import { CsFilesAttempt, CsFilesCaseLog } from './components/CsFilesCaseLog';
+import { CsFilesCardFace } from './components/CsFilesCard';
 import { CsFilesCompositionStage } from './components/CsFilesCompositionStage';
 import { CsFilesGameOver } from './components/CsFilesGameOver';
-import { CsFilesNightCrime } from './components/CsFilesNightCrime';
-import { CsFilesPinSummary } from './components/CsFilesPinSummary';
 import { CsFilesRoleReveal } from './components/CsFilesRoleReveal';
-import { CsFilesScenePanel } from './components/CsFilesScenePanel';
-import { CsFilesSolveModal } from './components/CsFilesSolveModal';
-import { CsFilesWrongSolveModal } from './components/CsFilesWrongSolveModal';
+import { CsFilesScene } from './components/CsFilesScene';
+import { CsFilesSeats } from './components/CsFilesSeats';
+import { CsFilesSuspects, type CsFilesPicking } from './components/CsFilesSuspects';
 import { CsFilesWitnessHunt } from './components/CsFilesWitnessHunt';
+import { csFilesBadgeAnchor, csFilesSuspectAnchor } from './lib/csFilesAnchors';
+import {
+  CS_FILES_MAX_ROUNDS,
+  EMPTY_PICK,
+  findCsFilesCard,
+  pickCard,
+  type CsFilesPick,
+} from './lib/csFilesCards';
+import { buildCsFilesSeats } from './lib/csFilesSeats';
+import { CS_FILES_BADGE_URL, ROLE_REVEAL_META, csFilesRoleCardUrl } from './lib/roleMeta';
+import './cs-files.css';
 
 interface Props {
   gameState: CsFilesPlayerView;
@@ -30,301 +45,531 @@ interface Props {
   onRestart?: () => void;
 }
 
+const BADGE_FLY_MS = 1300;
+
+/** An accusation: the accuser's badge is thrown onto the accused's board. */
+function csFilesFlights(
+  prev: CsFilesPlayerView,
+  next: CsFilesPlayerView,
+  onLand: (attempts: number) => void,
+) {
+  const before = prev.solveHistory?.length ?? 0;
+  const history = next.solveHistory ?? [];
+  if (history.length <= before) return;
+  const attempt = history[history.length - 1]!;
+  const landed = () => onLand(history.length);
+  const flew = fly({
+    node: <img className="csf-fly-badge" src={CS_FILES_BADGE_URL} alt="" />,
+    from: [csFilesBadgeAnchor(attempt.playerId), seatAnchor(attempt.playerId)],
+    to: csFilesSuspectAnchor(attempt.targetPlayerId),
+    size: 'from',
+    duration: BADGE_FLY_MS,
+    onLand: landed,
+  });
+  if (!flew) landed();
+}
+
+/** The pair a solving player has picked so far, shown beside the confirm button. */
+function PickTray({ gameState: gs, pick }: { gameState: CsFilesPlayerView; pick: CsFilesPick }) {
+  const evidence = findCsFilesCard(gs, pick.evidenceId);
+  const means = findCsFilesCard(gs, pick.meansId);
+  return (
+    <div className="csf-tray">
+      <span className="csf-tray__slot" data-kind="evidence" data-empty={!evidence || undefined}>
+        {evidence ? <CsFilesCardFace card={evidence.card} kind="evidence" /> : 'หลักฐาน'}
+      </span>
+      <span className="csf-tray__slot" data-kind="means" data-empty={!means || undefined}>
+        {means ? <CsFilesCardFace card={means.card} kind="means" /> : 'วิธีฆ่า'}
+      </span>
+    </div>
+  );
+}
+
 export function CsFilesGame({ gameState: gs, myId, sendAction, onLeave, onRestart }: Props) {
+  const send = sendAction;
+
+  const [roleOpen, setRoleOpen] = useState(false);
+  // On a phone the clues start folded to their pinned answers, so the cards are in reach.
+  const [sceneFolded, setSceneFolded] = useState(
+    () => typeof matchMedia === 'function' && matchMedia('(max-width: 40rem)').matches,
+  );
+  // The murderer's answer while it is being chosen; the server keeps a copy for the accomplice.
+  const [crimePick, setCrimePick] = useState<CsFilesPick>(() => ({
+    ownerId: myId,
+    evidenceId: gs.crimeDraft?.evidenceCardId ?? null,
+    meansId: gs.crimeDraft?.meansCardId ?? null,
+  }));
+  // An accusation being put together, tied to the round it was started in.
+  const [solving, setSolving] = useState<{ round: number; pick: CsFilesPick } | null>(null);
+  const [huntPick, setHuntPick] = useState<string | null>(() => gs.witnessHuntDraft ?? null);
+  // Accusations made before this screen opened are not announced again.
+  const [seenAttempts, setSeenAttempts] = useState(() => gs.solveHistory?.length ?? 0);
+  // …and a new one is announced once its badge has landed.
+  const [landedAttempts, setLandedAttempts] = useState(() => gs.solveHistory?.length ?? 0);
+
   const finished = gs.phase === 'game_over' && gs.gameResult != null;
-  const [solveOpen, setSolveOpen] = useState(false);
-  const [wrongSolveOpen, setWrongSolveOpen] = useState(false);
-  const seenSolveKey = useRef<string | null>(null);
+  const inIntro = gs.phase === 'composition' || gs.phase === 'role_reveal';
+  const night = gs.phase === 'night_crime';
+  const investigating = gs.phase === 'investigation';
+  const hunting = gs.phase === 'witness_hunt';
+  const sub = investigating ? gs.investigationSubPhase : undefined;
+  const round = gs.investigationRound ?? 0;
 
-  const send = useCallback((a: CsFilesAction) => sendAction(a), [sendAction]);
-
-  const inComposition = gs.phase === 'composition';
-  const inRoleReveal = gs.phase === 'role_reveal';
-  const inIntro = inComposition || inRoleReveal;
   const isForensic = gs.myRole === 'forensic';
   const isMurderer = gs.myRole === 'murderer';
-  const mySeat = gs.seats.find((s) => s.id === myId);
-  const isMyTurn = gs.investigationSubPhase === 'presenting' && gs.currentSpeakerId === myId;
-  const canSolve =
-    gs.phase === 'investigation' &&
-    gs.investigationSubPhase === 'presenting' &&
-    isMyTurn &&
-    !isForensic &&
-    Boolean(mySeat?.hasBadge);
+  const mySeat = gs.seats.find((seat) => seat.id === myId);
+  const nameOf = (id: string | null | undefined) =>
+    gs.players.find((player) => player.id === id)?.name ?? '';
+  const forensicName = nameOf(gs.forensicId);
+  const speakerName = nameOf(gs.currentSpeakerId);
+
+  const isMyTurn = sub === 'presenting' && gs.currentSpeakerId === myId;
+  const canSolve = isMyTurn && !isForensic && Boolean(mySeat?.hasBadge);
   const mustSolve = Boolean(gs.mustSolveThisTurn);
+  const solvePick = solving && solving.round === round && canSolve ? solving.pick : null;
 
-  const csFilesNeedsMe = useMemo(() => {
-    if (finished || inIntro) return false;
-    if (gs.phase === 'night_crime' && isMurderer) return true;
-    if (gs.phase === 'witness_hunt' && isMurderer) return true;
-    if (gs.phase === 'investigation') {
-      if (
-        isForensic &&
-        (gs.investigationSubPhase === 'placing_pins' ||
-          gs.investigationSubPhase === 'replacing_situation')
-      ) {
-        return true;
-      }
-      if (gs.investigationSubPhase === 'presenting' && gs.currentSpeakerId === myId) {
-        return true;
-      }
+  const forensicActs = isForensic && (sub === 'placing_pins' || sub === 'replacing_situation');
+  const needsMe =
+    !finished && ((night && isMurderer) || (hunting && isMurderer) || forensicActs || isMyTurn);
+
+  useYourTurnToast(needsMe, !finished);
+  useFlightsOnChange(gs, (prev, next) => csFilesFlights(prev, next, setLandedAttempts));
+
+  // ── Whose move, in a few words ────────────────────────────────────────
+  let tone: TurnBannerTone = 'waiting';
+  let turnText = 'จบเกม';
+  let endsAtMs: number | null = null;
+  if (gs.phase === 'composition') {
+    turnText = 'ดูบทบาทที่มีในเกมนี้';
+  } else if (gs.phase === 'role_reveal') {
+    turnText = 'ดูบทบาทของคุณ';
+  } else if (night) {
+    tone = isMurderer ? 'you' : 'waiting';
+    turnText = isMurderer ? 'เลือกหลักฐานและวิธีฆ่า' : 'ช่วงก่อเหตุ — ฆาตกรกำลังเลือก';
+  } else if (sub === 'placing_pins' || sub === 'replacing_situation') {
+    tone = isForensic ? 'you' : 'other';
+    const what = sub === 'placing_pins' ? 'วางหมุด' : 'เปลี่ยนแผ่นสถานการณ์';
+    turnText = isForensic ? `ตาคุณ — ${what}` : `${forensicName} กำลัง${what}`;
+  } else if (sub === 'discussion') {
+    turnText = 'อภิปราย';
+    endsAtMs = gs.discussionEndsAtMs ?? null;
+  } else if (sub === 'presenting') {
+    tone = isMyTurn ? 'you' : 'other';
+    turnText = isMyTurn
+      ? mustSolve
+        ? 'ตาคุณ — รอบสุดท้าย ต้องไขคดี'
+        : 'ตาคุณ — ไขคดีหรือผ่าน'
+      : `ตา ${speakerName}`;
+    endsAtMs = gs.turnEndsAtMs ?? null;
+  } else if (hunting) {
+    tone = isMurderer ? 'you' : 'other';
+    turnText = isMurderer ? 'ตาคุณ — ชี้ตัวพยาน' : 'ฆาตกรกำลังชี้ตัวพยาน';
+  }
+
+  const meta = inIntro
+    ? 'เตรียมเกม'
+    : [
+        round > 0 ? `รอบ ${round}/${CS_FILES_MAX_ROUNDS}` : 'ช่วงก่อเหตุ',
+        `คุณคือ${CS_FILES_ROLE_LABEL_TH[gs.myRole]}`,
+      ].join(' · ');
+
+  // ── Choosing a pair on the boards ─────────────────────────────────────
+  let picking: CsFilesPicking | null = null;
+  if (night && isMurderer) {
+    picking = {
+      pick: crimePick,
+      canPickFrom: (seatId) => seatId === myId,
+      actionLabel: 'เลือกเป็นคำตอบ',
+      onPick: (seatId, kind, cardId) => {
+        const next = pickCard(crimePick, seatId, kind, cardId);
+        setCrimePick(next);
+        send({
+          type: 'murderer_set_crime_draft',
+          evidenceCardId: next.evidenceId,
+          meansCardId: next.meansId,
+        });
+      },
+    };
+  } else if (solvePick) {
+    picking = {
+      pick: solvePick,
+      canPickFrom: (seatId) => seatId !== myId,
+      actionLabel: 'เลือกไขคดี',
+      onPick: (seatId, kind, cardId) =>
+        setSolving({ round, pick: pickCard(solvePick, seatId, kind, cardId) }),
+    };
+  }
+
+  const canPinCards = !isForensic && (investigating || hunting) && picking == null;
+  const tiles = gs.sceneTiles ?? [];
+  const needing = gs.tilesNeedingPin ?? [];
+  const pinsPlaced = needing.filter(
+    (id) => tiles.find((tile) => tile.id === id)?.pinIndex != null,
+  ).length;
+  // The forensic scientist always works on the open tiles.
+  const sceneOpen = forensicActs || !sceneFolded;
+
+  // ── The action bar ────────────────────────────────────────────────────
+  let hint: string | null = null;
+  let tray: ReactNode = null;
+  let buttons: ReactNode = null;
+
+  if (night) {
+    if (isMurderer) {
+      const ready = crimePick.evidenceId != null && crimePick.meansId != null;
+      hint = 'เลือกหลักฐาน 1 ใบ และวิธีฆ่า 1 ใบ จากการ์ดของคุณ';
+      tray = <PickTray gameState={gs} pick={crimePick} />;
+      buttons = (
+        <Button
+          variant="primary"
+          size="lg"
+          disabled={!ready}
+          onClick={() => {
+            if (crimePick.evidenceId && crimePick.meansId) {
+              send({
+                type: 'murderer_select_solution',
+                evidenceCardId: crimePick.evidenceId,
+                meansCardId: crimePick.meansId,
+              });
+            }
+          }}
+        >
+          ยืนยันคำตอบ
+        </Button>
+      );
+    } else if (gs.myRole === 'accomplice') {
+      hint = `${nameOf(gs.murdererId)} คือฆาตกร — ดูว่าเขาเลือกใบไหนเป็นคำตอบ`;
+    } else {
+      hint = 'ทุกคนหลับตา — รอฆาตกรเลือกคำตอบ';
     }
-    return false;
-  }, [
-    finished,
-    gs.currentSpeakerId,
-    gs.investigationSubPhase,
-    gs.phase,
-    inIntro,
-    isForensic,
-    isMurderer,
-    myId,
-  ]);
+  } else if (sub === 'placing_pins') {
+    if (isForensic) {
+      hint =
+        round === 1
+          ? `วางหมุดบนทุกแผ่น (${pinsPlaced}/${needing.length})`
+          : `วางหมุดบนแผ่นใหม่ (${pinsPlaced}/${needing.length})`;
+      buttons = (
+        <Button
+          variant="primary"
+          size="lg"
+          disabled={pinsPlaced < needing.length}
+          onClick={() => send({ type: 'forensic_confirm_pins' })}
+        >
+          ยืนยันหมุด
+        </Button>
+      );
+    } else {
+      hint = `รอ ${forensicName} วางหมุด`;
+    }
+  } else if (sub === 'replacing_situation') {
+    hint = isForensic
+      ? 'เลือกแผ่นสถานการณ์เก่า 1 แผ่นที่จะเอาออก แล้ววางหมุดบนแผ่นใหม่'
+      : `รอ ${forensicName} เลือกแผ่นสถานการณ์ที่จะเอาออก`;
+  } else if (sub === 'discussion') {
+    hint = isForensic
+      ? 'คุณเป็นนักนิติฯ — ห้ามพูดหรือใบ้เพิ่ม'
+      : 'คุยกันได้เลย แตะการ์ดเพื่อตัดใบที่คิดว่าไม่ใช่';
+    buttons = (
+      <Button variant="secondary" size="lg" onClick={() => send({ type: 'advance_to_presenting' })}>
+        เริ่มรอบสืบสวน
+      </Button>
+    );
+  } else if (sub === 'presenting') {
+    if (solvePick) {
+      const ready =
+        solvePick.ownerId != null && solvePick.evidenceId != null && solvePick.meansId != null;
+      hint = solvePick.ownerId
+        ? `กล่าวหา ${nameOf(solvePick.ownerId)} — เลือกหลักฐานและวิธีฆ่าของคนเดียวกัน`
+        : 'แตะหลักฐาน 1 ใบ และวิธีฆ่า 1 ใบ ของผู้เล่นคนเดียวกัน';
+      tray = <PickTray gameState={gs} pick={solvePick} />;
+      buttons = (
+        <>
+          <Button variant="secondary" size="lg" onClick={() => setSolving(null)}>
+            ยกเลิก
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            disabled={!ready}
+            onClick={() => {
+              if (solvePick.ownerId && solvePick.evidenceId && solvePick.meansId) {
+                send({
+                  type: 'solve_attempt',
+                  targetPlayerId: solvePick.ownerId,
+                  evidenceCardId: solvePick.evidenceId,
+                  meansCardId: solvePick.meansId,
+                });
+                setSolving(null);
+              }
+            }}
+          >
+            ยืนยันไขคดี
+          </Button>
+        </>
+      );
+    } else if (isMyTurn) {
+      hint = !canSolve
+        ? 'คุณใช้สิทธิ์ไขคดีไปแล้ว'
+        : mustSolve
+          ? 'รอบสุดท้าย — ต้องไขคดี ผ่านไม่ได้'
+          : 'ไขคดีได้ครั้งเดียวทั้งเกม ถ้ายังไม่แน่ใจให้ผ่าน';
+      buttons = (
+        <>
+          {!mustSolve ? (
+            <Button variant="secondary" size="lg" onClick={() => send({ type: 'pass_turn' })}>
+              ผ่าน
+            </Button>
+          ) : null}
+          {canSolve ? (
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => setSolving({ round, pick: EMPTY_PICK })}
+            >
+              ขอไขคดี
+            </Button>
+          ) : null}
+        </>
+      );
+    } else {
+      hint = `รอ ${speakerName} ตัดสินใจ`;
+    }
+  } else if (hunting) {
+    if (isMurderer) {
+      hint = 'เลือกผู้เล่นที่คิดว่าเป็นพยาน';
+      buttons = (
+        <Button
+          variant="primary"
+          size="lg"
+          disabled={huntPick == null}
+          onClick={() => huntPick && send({ type: 'murderer_accuse_witness', targetId: huntPick })}
+        >
+          ยืนยันเป้าหมาย
+        </Button>
+      );
+    } else {
+      hint = 'รอฆาตกรชี้ตัวพยาน';
+    }
+  }
 
-  useYourTurnToast(csFilesNeedsMe, !finished);
+  // ── A wrong accusation is announced to the table ──────────────────────
+  const history = gs.solveHistory ?? [];
+  const lastAttempt = history[history.length - 1] ?? null;
+  const announce =
+    !finished &&
+    lastAttempt &&
+    !lastAttempt.correct &&
+    history.length > seenAttempts &&
+    landedAttempts >= history.length
+      ? lastAttempt
+      : null;
 
-  const deadlineMs = useMemo(() => {
-    if (gs.investigationSubPhase === 'discussion') return gs.discussionEndsAtMs ?? null;
-    if (gs.investigationSubPhase === 'presenting') return gs.turnEndsAtMs ?? null;
-    return null;
-  }, [gs.discussionEndsAtMs, gs.investigationSubPhase, gs.turnEndsAtMs]);
+  // The forensic scientist keeps the answer in sight while choosing clues.
+  const answer = gs.solution
+    ? {
+        owner: nameOf(gs.solution.ownerId),
+        evidence: findCsFilesCard(gs, gs.solution.evidenceCardId),
+        means: findCsFilesCard(gs, gs.solution.meansCardId),
+      }
+    : null;
 
-  const { label: remainLabel } = useDeadlineCountdown(deadlineMs);
-
-  const speakerName =
-    gs.currentSpeakerId != null
-      ? (gs.players.find((p) => p.id === gs.currentSpeakerId)?.name ?? '')
-      : '';
-
-  useEffect(() => {
-    const r = gs.lastSolveResult;
-    if (!r || r.correct) return;
-    const key = `${r.playerId}:${r.evidenceCardId}:${r.meansCardId}`;
-    if (seenSolveKey.current === key) return;
-    seenSolveKey.current = key;
-    setWrongSolveOpen(true);
-  }, [gs.lastSolveResult]);
+  const roleMeta = ROLE_REVEAL_META[gs.myRole];
+  const showTable = night || investigating || hunting || finished;
 
   return (
-    <GameShell className={inIntro || gs.phase === 'night_crime' ? 'max-w-5xl' : undefined}>
-      <GamePlayHeader title="CS Files" onLeave={onLeave} onRestart={onRestart} leaveLabel="full" />
-
-      <PlayerStatusRail
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น CS Files"
-        seats={gs.players.map((p) => ({
-          id: p.id,
-          name: p.name,
-          active: gs.phase === 'investigation' && p.id === gs.currentSpeakerId,
-        }))}
-      />
-
-      {!finished && !inIntro ? (
-        <p className="mb-3 text-sm text-ink-2">
-          คุณคือ <strong>{CS_FILES_ROLE_LABEL_TH[gs.myRole]}</strong>
-          {gs.forensicId ? (
-            <span> · นักนิติฯ: {gs.players.find((p) => p.id === gs.forensicId)?.name ?? '—'}</span>
+    <>
+      <GameTable
+        className="csf-page"
+        topBar={
+          <GameTopBar
+            title="CS Files"
+            meta={meta}
+            turn={
+              <TurnBanner tone={tone} endsAtMs={finished ? null : endsAtMs}>
+                {turnText}
+              </TurnBanner>
+            }
+            actions={
+              !inIntro ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label="บทบาทของฉัน"
+                  onClick={() => setRoleOpen(true)}
+                >
+                  <IdCard size={16} aria-hidden />
+                  <span className="gk-topbar__label">บทบาท</span>
+                </Button>
+              ) : undefined
+            }
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
+        }
+        seats={
+          <CsFilesSeats
+            seats={buildCsFilesSeats(gs, myId)}
+            myId={myId}
+            showBadges={!inIntro}
+            log={<CsFilesCaseLog gameState={gs} />}
+          />
+        }
+        actions={
+          inIntro || finished ? undefined : (
+            <ActionBar steady hint={hint} tray={tray}>
+              {buttons}
+            </ActionBar>
+          )
+        }
+      >
+        <div className="csf-stage" data-intro={inIntro || undefined}>
+          {gs.phase === 'composition' && gs.compositionAcknowledgeProgress ? (
+            <CsFilesCompositionStage
+              rolesInPlay={gs.roleRevealAllRoles ?? []}
+              hasAcknowledged={gs.hasAcknowledgedComposition ?? false}
+              progress={gs.compositionAcknowledgeProgress}
+              onAcknowledge={() => send({ type: 'acknowledge_composition' })}
+            />
           ) : null}
-          {remainLabel ? (
-            <span className="ml-2 font-semibold text-pear">เหลือ {remainLabel}</span>
+
+          {gs.phase === 'role_reveal' && gs.roleAcknowledgeProgress ? (
+            <CsFilesRoleReveal
+              myRole={gs.myRole}
+              knownInfo={gs.knownInfo}
+              hasAcknowledged={gs.hasAcknowledgedRole ?? false}
+              progress={gs.roleAcknowledgeProgress}
+              onAcknowledge={() => send({ type: 'acknowledge_role' })}
+            />
           ) : null}
-          {gs.lastEvent ? <span className="block text-ink-3">{gs.lastEvent}</span> : null}
-        </p>
-      ) : null}
 
-      {finished ? <CsFilesGameOver gameState={gs} onLeave={onLeave} onRestart={onRestart} /> : null}
-
-      {inComposition && gs.compositionAcknowledgeProgress ? (
-        <CsFilesCompositionStage
-          rolesInPlay={gs.roleRevealAllRoles ?? []}
-          hasAcknowledged={gs.hasAcknowledgedComposition ?? false}
-          progress={gs.compositionAcknowledgeProgress}
-          onAcknowledge={() => send({ type: 'acknowledge_composition' })}
-        />
-      ) : null}
-
-      {inRoleReveal && gs.roleAcknowledgeProgress ? (
-        <CsFilesRoleReveal
-          myRole={gs.myRole}
-          knownInfo={gs.knownInfo}
-          hasAcknowledged={gs.hasAcknowledgedRole ?? false}
-          progress={gs.roleAcknowledgeProgress}
-          onAcknowledge={() => send({ type: 'acknowledge_role' })}
-        />
-      ) : null}
-
-      {gs.phase === 'night_crime' ? (
-        <CsFilesNightCrime
-          gameState={gs}
-          myId={myId}
-          onDraftChange={(evidenceCardId, meansCardId) =>
-            send({ type: 'murderer_set_crime_draft', evidenceCardId, meansCardId })
-          }
-          onSelect={(evidenceCardId, meansCardId) =>
-            send({ type: 'murderer_select_solution', evidenceCardId, meansCardId })
-          }
-        />
-      ) : null}
-
-      {gs.phase === 'witness_hunt' ? (
-        <CsFilesWitnessHunt
-          gameState={gs}
-          myId={myId}
-          onDraftChange={(targetId) => send({ type: 'murderer_set_witness_draft', targetId })}
-          onAccuse={(targetId) => send({ type: 'murderer_accuse_witness', targetId })}
-        />
-      ) : null}
-
-      {gs.phase === 'investigation' ? (
-        <div className={isMyTurn ? 'grid min-w-0 gap-4 pb-28' : 'grid min-w-0 gap-4'}>
-          {gs.myRole === 'witness' && gs.evilPairIds && gs.evilPairIds.length === 2 ? (
-            <p className="rounded-input border border-rule bg-paper-3 px-3 py-2 text-sm text-ink-2">
-              ฝ่ายร้ายที่คุณเห็น (ฆาตกร + สมรู้ร่วมคิด — ไม่แยกว่าใครเป็นใคร):{' '}
-              {gs.evilPairIds
-                .map((id) => gs.players.find((p) => p.id === id)?.name ?? id)
-                .join(' และ ')}{' '}
-              · คุณไม่รู้การ์ดคำตอบ
+          {night && !isMurderer ? (
+            <p className="csf-night">
+              <Moon size={20} aria-hidden />
+              {gs.myRole === 'accomplice'
+                ? 'ฆาตกรกำลังเลือกคำตอบ — ใบที่เขาเลือกจะสว่างขึ้นบนการ์ดของเขา'
+                : 'ช่วงก่อเหตุ — ฆาตกรกำลังเลือกหลักฐานและวิธีฆ่าของตัวเอง'}
             </p>
           ) : null}
 
-          <CsFilesScenePanel
-            gameState={gs}
-            isForensic={isForensic}
-            onPlacePin={(tileId, optionIndex) =>
-              send({ type: 'forensic_place_pin', tileId, optionIndex })
-            }
-            onConfirmPins={() => send({ type: 'forensic_confirm_pins' })}
-            onReplaceSituation={(tileId) => send({ type: 'forensic_replace_situation', tileId })}
-          />
-
-          {gs.investigationSubPhase === 'replacing_situation' ? (
-            <GamePhasePanel
-              title={`รอบที่ ${gs.investigationRound} — แทนที่แผ่นสถานการณ์`}
-              description={
-                isForensic
-                  ? 'เลือกแผ่นสถานการณ์เก่าที่จะเอาออก แล้ววางหมุดบนแผ่นใหม่'
-                  : 'รอนักนิติวิทยาศาสตร์เลือกแผ่นสถานการณ์ที่จะแทนที่'
-              }
-            >
-              {!isForensic ? <GameWaitingState>รอนักนิติวิทยาศาสตร์</GameWaitingState> : null}
-            </GamePhasePanel>
+          {hunting ? (
+            <CsFilesWitnessHunt
+              gameState={gs}
+              myId={myId}
+              targetId={isMurderer ? huntPick : (gs.witnessHuntDraft ?? null)}
+              onPick={(targetId) => {
+                setHuntPick(targetId);
+                send({ type: 'murderer_set_witness_draft', targetId });
+              }}
+            />
           ) : null}
 
-          {gs.investigationSubPhase === 'placing_pins' ? (
-            <GamePhasePanel
-              title={`รอบที่ ${gs.investigationRound} — วางหมุด`}
-              description={
-                isForensic
-                  ? gs.investigationRound === 1
-                    ? 'วางหมุดบนแผ่นสถานการณ์ทุกแผ่น แล้วกดยืนยัน'
-                    : 'วางหมุดบนแผ่นสถานการณ์ใหม่ แล้วกดยืนยัน'
-                  : 'รอนักนิติวิทยาศาสตร์วางหมุด'
-              }
-            >
-              {!isForensic ? (
-                <GameWaitingState>รอนักนิติวิทยาศาสตร์วางหมุด</GameWaitingState>
-              ) : null}
-            </GamePhasePanel>
+          {isForensic && answer && !finished ? (
+            <section className="csf-answer" aria-label="คำตอบของคดี">
+              <div className="csf-answer__cards">
+                {answer.evidence ? (
+                  <CsFilesCardFace card={answer.evidence.card} kind="evidence" />
+                ) : null}
+                {answer.means ? <CsFilesCardFace card={answer.means.card} kind="means" /> : null}
+              </div>
+              <p className="csf-answer__text">
+                <span className="csf-answer__label">คำตอบของคดี · การ์ดของ {answer.owner}</span>
+                <strong>
+                  {answer.evidence?.card.label} + {answer.means?.card.label}
+                </strong>
+              </p>
+            </section>
           ) : null}
 
-          {gs.investigationSubPhase === 'discussion' ? (
-            <GamePhasePanel
-              title={`รอบที่ ${gs.investigationRound} — อภิปราย`}
-              description={
-                isForensic
-                  ? 'คุณเป็นนักนิติฯ — ไม่ร่วมอภิปราย รอจบเวลาหรือกดเริ่มรอบสืบสวน'
-                  : `พูดคุย — เหลือ ${remainLabel ?? '…'}`
+          {tiles.length > 0 && showTable ? (
+            <CsFilesScene
+              gameState={gs}
+              isForensic={isForensic}
+              open={sceneOpen}
+              onToggleOpen={() => setSceneFolded((folded) => !folded)}
+              onPlacePin={(tileId, optionIndex) =>
+                send({ type: 'forensic_place_pin', tileId, optionIndex })
               }
-              actions={
-                <Button variant="primary" onClick={() => send({ type: 'advance_to_presenting' })}>
-                  เริ่มรอบสืบสวน
-                </Button>
-              }
-            >
-              {isForensic ? <GameWaitingState>รอผู้อื่นอภิปราย</GameWaitingState> : null}
-            </GamePhasePanel>
+              onReplaceSituation={(tileId) => send({ type: 'forensic_replace_situation', tileId })}
+            />
           ) : null}
 
-          {gs.investigationSubPhase === 'presenting' ? (
-            <GamePhasePanel
-              title={`รอบที่ ${gs.investigationRound} — รอบสืบสวน`}
-              description={
-                mustSolve && isMyTurn
-                  ? `ถึงตาคุณ — รอบสุดท้ายต้องไขคดี (เหลือ ${remainLabel ?? '…'})`
-                  : isMyTurn
-                    ? `ถึงตาคุณ — ไขคดีหรือผ่าน (เหลือ ${remainLabel ?? '…'})`
-                    : `ถึงตา ${speakerName} (เหลือ ${remainLabel ?? '…'})`
+          {showTable ? (
+            <CsFilesSuspects
+              gameState={gs}
+              myId={myId}
+              picking={picking}
+              draft={
+                night && gs.myRole === 'accomplice'
+                  ? (gs.crimeDraft ?? { evidenceCardId: null, meansCardId: null })
+                  : null
               }
-            >
-              {!isMyTurn ? <GameWaitingState>รอ {speakerName} ตัดสินใจ</GameWaitingState> : null}
-            </GamePhasePanel>
-          ) : null}
-
-          <CsFilesPinSummary gameState={gs} />
-
-          <CsFilesBoard
-            gameState={gs}
-            myId={myId}
-            highlightSeatId={gs.currentSpeakerId}
-            onToggleCardPin={
-              !isForensic && (gs.phase === 'investigation' || gs.phase === 'witness_hunt')
-                ? (cardId) => send({ type: 'toggle_card_pin', cardId })
-                : undefined
-            }
-          />
-
-          {gs.solution && (isForensic || gs.myRole === 'murderer' || gs.myRole === 'accomplice') ? (
-            <p className="text-center text-xs text-ink-3">(คุณรู้คำตอบของคดี — อย่าเปิดเผยตรงๆ)</p>
+              onTogglePin={
+                canPinCards ? (cardId) => send({ type: 'toggle_card_pin', cardId }) : undefined
+              }
+            />
           ) : null}
         </div>
-      ) : null}
+      </GameTable>
 
-      {solveOpen ? (
-        <CsFilesSolveModal
-          open={solveOpen}
-          onClose={() => setSolveOpen(false)}
-          gameState={gs}
-          myId={myId}
-          onSubmit={(targetPlayerId, evidenceCardId, meansCardId) =>
-            send({ type: 'solve_attempt', targetPlayerId, evidenceCardId, meansCardId })
+      {/* Dialogs sit outside the table; this scope keeps its button styles on them. */}
+      <div className="app-night-page csf-overlays">
+        <GameDialog
+          open={announce != null}
+          onClose={() => setSeenAttempts(history.length)}
+          title="ไขคดีไม่สำเร็จ"
+          description={
+            announce ? `ไม่ใช่คู่นี้ — ${announce.playerName} หมดสิทธิ์ไขคดีแล้ว` : undefined
           }
-        />
-      ) : null}
-
-      {wrongSolveOpen && gs.lastSolveResult && !gs.lastSolveResult.correct ? (
-        <CsFilesWrongSolveModal gameState={gs} onClose={() => setWrongSolveOpen(false)} />
-      ) : null}
-
-      {isMyTurn && !solveOpen ? (
-        <div
-          role="region"
-          aria-label="แอคชันรอบสืบสวน"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-linear-to-t from-[var(--color-paper)] via-[color-mix(in_srgb,var(--color-paper)_90%,transparent)] to-transparent px-3 pt-10 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          actions={
+            <Button variant="primary" onClick={() => setSeenAttempts(history.length)}>
+              รับทราบ
+            </Button>
+          }
         >
-          <div className="pointer-events-auto mx-auto flex max-w-md flex-wrap justify-center gap-2 rounded-card border border-rule bg-paper-2/95 p-3 shadow-lg backdrop-blur-md">
-            {canSolve ? (
-              <Button
-                variant="danger"
-                size="lg"
-                className="min-w-36 flex-1"
-                onClick={() => setSolveOpen(true)}
-              >
-                ขอไขคดี
-              </Button>
-            ) : null}
-            {!mustSolve ? (
-              <Button
-                variant="secondary"
-                size="lg"
-                className="min-w-28 flex-1"
-                onClick={() => send({ type: 'pass_turn' })}
-              >
-                ผ่าน
-              </Button>
-            ) : null}
+          {announce ? <CsFilesAttempt gameState={gs} attempt={announce} large /> : null}
+        </GameDialog>
+
+        <GameDialog
+          open={roleOpen && !inIntro}
+          onClose={() => setRoleOpen(false)}
+          title={roleMeta.title}
+          description={roleMeta.affiliation}
+          actions={
+            <Button variant="primary" onClick={() => setRoleOpen(false)}>
+              ปิด
+            </Button>
+          }
+        >
+          <div className="csf-role">
+            <img className="csf-role__art" src={csFilesRoleCardUrl(gs.myRole)} alt="" />
+            <div className="csf-role__text">
+              <p>{roleMeta.hint}</p>
+              {gs.knownInfo && gs.knownInfo.length > 0 ? (
+                <ul className="csf-role__known" aria-label="ข้อมูลที่คุณรู้">
+                  {gs.knownInfo.map((known) => (
+                    <li key={`${known.id}-${known.detail}`}>
+                      <PlayerAvatar playerId={known.id} name={known.name} size={24} decorative />
+                      <span className="csf-role__known-name">{known.name}</span>
+                      <span className="csf-tag" data-tone="evil">
+                        {known.detail}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {gs.solution ? (
+                <p className="csf-role__note">
+                  คุณรู้คำตอบของคดี — การ์ดที่ติดป้าย “คำตอบ” บนโต๊ะ อย่าเปิดเผยตรงๆ
+                </p>
+              ) : null}
+            </div>
           </div>
-        </div>
-      ) : null}
-    </GameShell>
+        </GameDialog>
+
+        {finished ? (
+          <CsFilesGameOver gameState={gs} myId={myId} onLeave={onLeave} onRestart={onRestart} />
+        ) : null}
+      </div>
+    </>
   );
 }

@@ -62,6 +62,3 @@ export { csFilesRoleCardUrl };
 
 export const CS_FILES_ROLE_BACK_URL = imageMap.csFiles.roleBack;
 export const CS_FILES_BADGE_URL = imageMap.csFiles.badge;
-
-/** Evidence (brown) / means (blue) card art — 457 × 745 */
-export const CS_FILES_CARD_ASPECT_CLASS = 'aspect-[457/745]';

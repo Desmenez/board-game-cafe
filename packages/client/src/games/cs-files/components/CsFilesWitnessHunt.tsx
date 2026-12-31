@@ -1,124 +1,67 @@
-import { useState } from 'react';
 import { Target } from 'lucide-react';
 import { CS_FILES_ROLE_LABEL_TH, type CsFilesPlayerView } from 'shared';
-import { Badge, Button } from '../../../components/ui';
-import { GamePhasePanel, GameWaitingState } from '../../../components/game-shell';
 import { PlayerChoiceGrid, type PlayerChoice } from '../../../components/player-choice';
 
 type Props = {
   gameState: CsFilesPlayerView;
   myId: string;
-  onAccuse: (targetId: string) => void;
-  onDraftChange: (targetId: string | null) => void;
+  /** The murderer's current choice; everyone watches it move. */
+  targetId: string | null;
+  onPick: (targetId: string) => void;
 };
 
-function buildCandidates(
-  gs: CsFilesPlayerView,
-  murdererId: string,
-  opts: { showAccompliceTag: boolean; blockKnownRoles: boolean },
-): PlayerChoice[] {
+/** Who the murderer may point at. The forensic scientist and the accomplice cannot be the witness. */
+function csFilesWitnessCandidates(gs: CsFilesPlayerView, myId: string): PlayerChoice[] {
+  const iAmMurderer = gs.myRole === 'murderer';
+  const murdererId = gs.murdererId ?? (iAmMurderer ? myId : null);
+  const showAccomplice = iAmMurderer || gs.myRole === 'forensic' || gs.myRole === 'accomplice';
+
   return gs.players
-    .filter((p) => p.id !== murdererId)
+    .filter((player) => player.id !== murdererId)
     .map((player) => {
       const isForensic = player.id === gs.forensicId;
       const isAccomplice = gs.accompliceId != null && player.id === gs.accompliceId;
-      const blocked = opts.blockKnownRoles && (isForensic || isAccomplice);
-
       return {
         ...player,
-        disabled: blocked,
+        disabled: iAmMurderer && (isForensic || isAccomplice),
         badge: isForensic ? (
-          <Badge size="sm" variant="info">
+          <span className="csf-tag" data-tone="neutral">
             {CS_FILES_ROLE_LABEL_TH.forensic}
-          </Badge>
-        ) : opts.showAccompliceTag && isAccomplice ? (
-          <Badge size="sm" variant="danger">
+          </span>
+        ) : showAccomplice && isAccomplice ? (
+          <span className="csf-tag" data-tone="evil">
             {CS_FILES_ROLE_LABEL_TH.accomplice}
-          </Badge>
+          </span>
         ) : null,
       };
     });
 }
 
-export function CsFilesWitnessHunt({ gameState: gs, myId, onAccuse, onDraftChange }: Props) {
-  const draft = gs.witnessHuntDraft ?? null;
-  const [target, setTarget] = useState<string | null>(() => draft);
-  const isMurderer = gs.myRole === 'murderer';
-  const murdererId = gs.murdererId ?? (isMurderer ? myId : null);
-
-  const showAccompliceTag =
-    gs.myRole === 'murderer' || gs.myRole === 'forensic' || gs.myRole === 'accomplice';
-
-  if (!isMurderer) {
-    const spectators = murdererId
-      ? buildCandidates(gs, murdererId, {
-          showAccompliceTag,
-          blockKnownRoles: false,
-        })
-      : gs.players.map((p) => ({ ...p }));
-
-    return (
-      <GamePhasePanel
-        tone="danger"
-        title={
-          <span className="inline-flex items-center gap-2">
-            <Target size={21} aria-hidden />
-            ฆาตกรชี้พยาน
-          </span>
-        }
-        description="ไขคดีสำเร็จแล้ว — ดูว่าฆาตกรกำลังชี้ใครอยู่"
-      >
-        {!draft ? <GameWaitingState>รอฆาตกรเริ่มเลือกเป้าหมาย</GameWaitingState> : null}
-        <PlayerChoiceGrid
-          ariaLabel="เป้าหมายที่ฆาตกรกำลังเลือก"
-          players={spectators}
-          selectedIds={draft ? [draft] : []}
-          onToggle={() => {}}
-          disabled
-        />
-      </GamePhasePanel>
-    );
-  }
-
-  const candidates = buildCandidates(gs, myId, {
-    showAccompliceTag: true,
-    blockKnownRoles: true,
-  });
-
-  const canConfirm = target != null && !candidates.find((c) => c.id === target)?.disabled;
-
-  const pickTarget = (id: string) => {
-    setTarget(id);
-    onDraftChange(id);
-  };
+/** The case is solved; the murderer gets one guess at who the witness is. */
+export function CsFilesWitnessHunt({ gameState: gs, myId, targetId, onPick }: Props) {
+  const iAmMurderer = gs.myRole === 'murderer';
+  const candidates = csFilesWitnessCandidates(gs, myId);
 
   return (
-    <GamePhasePanel
-      tone="danger"
-      title={
-        <span className="inline-flex items-center gap-2">
-          <Target size={21} aria-hidden />
-          ชี้ตัวพยาน
-        </span>
-      }
-      description="เลือกผู้เล่นที่คุณคิดว่าเป็นพยาน หากชี้ถูก ฝ่ายร้ายชนะ — นักนิติฯ และผู้สมรู้ร่วมคิดเลือกไม่ได้"
-      actions={
-        <Button
-          variant="danger"
-          size="lg"
-          disabled={!canConfirm}
-          onClick={() => target && canConfirm && onAccuse(target)}
-        >
-          <Target size={18} aria-hidden /> ยืนยันเป้าหมาย
-        </Button>
-      }
-    >
+    <section className="csf-hunt" aria-label="ชี้ตัวพยาน">
+      <header className="csf-hunt__head">
+        <Target size={22} aria-hidden />
+        <div>
+          <h2 className="csf-hunt__title">{iAmMurderer ? 'ชี้ตัวพยาน' : 'ฆาตกรกำลังชี้ตัวพยาน'}</h2>
+          <p className="csf-hunt__text">
+            {iAmMurderer
+              ? 'คดีถูกไขแล้ว — ถ้าชี้พยานถูก ฝ่ายร้ายพลิกกลับมาชนะ'
+              : 'คดีถูกไขแล้ว — ถ้าฆาตกรชี้พยานถูก ฝ่ายร้ายพลิกกลับมาชนะ'}
+          </p>
+        </div>
+      </header>
       <PlayerChoiceGrid
-        ariaLabel="เลือกพยาน"
+        ariaLabel={iAmMurderer ? 'เลือกพยาน' : 'เป้าหมายที่ฆาตกรกำลังเลือก'}
         players={candidates}
-        selectedIds={target ? [target] : []}
-        onToggle={pickTarget}
+        selectedIds={targetId ? [targetId] : []}
+        onToggle={iAmMurderer ? onPick : () => {}}
+        disabled={!iAmMurderer}
       />
-    </GamePhasePanel>
+    </section>
   );
 }

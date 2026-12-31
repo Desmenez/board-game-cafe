@@ -1,0 +1,1201 @@
+/* CS Files — a case file on the table: the forensic scientist's clues above every
+   suspect's eight cards. Chrome comes from tokens; the card and tile colours are the
+   game's own. */
+
+.csf-page {
+  --csf-evidence: #c98a3a;
+  --csf-means: #4d8fd1;
+  --csf-location: #4caf7d;
+  --csf-cause: #e0607e;
+  --csf-situation: #e08a3c;
+  --csf-pin: #e5484d;
+}
+
+.csf-overlays {
+  display: contents;
+}
+
+.csf-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  place-self: start stretch;
+  width: 100%;
+  min-width: 0;
+}
+
+.csf-stage[data-intro] {
+  place-self: center stretch;
+}
+
+/* ── Tags ──────────────────────────────────────────────────────────────── */
+
+.csf-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-4);
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.csf-tag[data-tone='evil'] {
+  background: color-mix(in srgb, var(--color-error) 18%, transparent);
+  color: var(--color-error);
+}
+
+.csf-tag[data-tone='good'] {
+  background: color-mix(in srgb, var(--color-success) 18%, transparent);
+  color: var(--color-success);
+}
+
+/* ── Night ─────────────────────────────────────────────────────────────── */
+
+.csf-night {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.csf-night svg {
+  flex: none;
+  color: var(--color-pear);
+  animation: csf-wait 2.4s var(--ease-in-out) infinite;
+}
+
+/* ── The answer, for the forensic scientist ────────────────────────────── */
+
+.csf-answer {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-error) 14%, var(--color-paper-2));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-error) 45%, transparent),
+    0 0.5rem 1.25rem var(--color-shadow);
+}
+
+.csf-answer__cards {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, 1.75rem);
+  gap: 0.25rem;
+}
+
+.csf-answer__cards .csf-card__art {
+  border-radius: 0.1875rem;
+}
+
+.csf-answer__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.csf-answer__label {
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+}
+
+/* ── Scene: the forensic scientist's clues ─────────────────────────────── */
+
+.csf-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+/* Folded, it stays in view while the suspects scroll under it. */
+.csf-scene[data-open='false'] {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  box-shadow: 0 0.5rem 1.25rem var(--color-shadow);
+}
+
+.csf-scene__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.csf-scene__title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.csf-scene__round {
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.csf-scene__toggle,
+.csf-tile__replace {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
+.csf-scene__toggle:hover,
+.csf-tile__replace:hover {
+  background: var(--color-paper-4);
+  color: var(--color-ink);
+}
+
+.csf-scene__toggle:focus-visible,
+.csf-tile__replace:focus-visible,
+.csf-tile__option:focus-visible,
+.csf-card--press:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.csf-scene__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.5rem;
+}
+
+.csf-tile {
+  --kind: var(--csf-situation);
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
+  background: color-mix(in srgb, var(--kind) 13%, var(--color-paper-3));
+  box-shadow: inset 0 0.1875rem 0 var(--kind);
+  animation: csf-tile-in 0.9s var(--ease-out) backwards;
+}
+
+.csf-tile[data-kind='location'] {
+  --kind: var(--csf-location);
+}
+
+.csf-tile[data-kind='causeOfDeath'] {
+  --kind: var(--csf-cause);
+}
+
+.csf-tile[data-needs] {
+  box-shadow:
+    inset 0 0.1875rem 0 var(--kind),
+    0 0 0 2px var(--color-pear);
+}
+
+.csf-tile[data-incoming] {
+  background: transparent;
+  box-shadow: none;
+  outline: 2px dashed var(--kind);
+  outline-offset: -2px;
+}
+
+.csf-tile__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+
+.csf-tile__title {
+  margin: 0;
+  color: color-mix(in srgb, var(--kind) 70%, var(--color-ink));
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.csf-tile__new {
+  flex: none;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.csf-tile__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.125rem 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csf-tile__option {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  height: 100%;
+  min-height: 1.625rem;
+  padding: 0.125rem 0.375rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+button.csf-tile__option {
+  min-height: 2rem;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+button.csf-tile__option:hover {
+  background: color-mix(in srgb, var(--kind) 22%, transparent);
+}
+
+.csf-tile__option[data-pinned] {
+  background: color-mix(in srgb, var(--kind) 30%, transparent);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.csf-tile__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.csf-tile__hole,
+.csf-pin {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+.csf-tile__hole {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--kind) 45%, transparent);
+}
+
+/* The pin drops onto its option. */
+.csf-pin {
+  background: radial-gradient(circle at 35% 30%, #ffb3b5, var(--csf-pin) 55%, #8f1d22);
+  box-shadow: 0 0.125rem 0.25rem var(--color-shadow);
+  animation: csf-pin-drop 0.9s var(--ease-out) backwards;
+}
+
+.csf-tile__replace {
+  align-self: stretch;
+  margin-top: auto;
+  background: color-mix(in srgb, var(--color-error) 16%, var(--color-paper-3));
+  color: var(--color-ink);
+}
+
+.csf-scene__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csf-clue {
+  --kind: var(--csf-situation);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--kind) 13%, var(--color-paper-3));
+  box-shadow: inset 0.1875rem 0 0 var(--kind);
+  line-height: 1.3;
+}
+
+.csf-clue[data-kind='location'] {
+  --kind: var(--csf-location);
+}
+
+.csf-clue[data-kind='causeOfDeath'] {
+  --kind: var(--csf-cause);
+}
+
+.csf-clue__label {
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+}
+
+.csf-clue__value {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* ── Suspects ──────────────────────────────────────────────────────────── */
+
+.csf-suspects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+}
+
+.csf-suspect {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition:
+    box-shadow var(--dur-short) var(--ease-out),
+    opacity var(--dur-long) var(--ease-out);
+}
+
+.csf-suspect[data-speaking] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.csf-suspect[data-known='murderer'],
+.csf-suspect[data-known='accomplice'],
+.csf-suspect[data-known='evil'] {
+  background: color-mix(in srgb, var(--color-error) 7%, var(--color-paper-2));
+}
+
+.csf-suspect[data-accused] {
+  box-shadow: inset 0 0 0 2px var(--color-error);
+}
+
+.csf-suspect[data-dim] {
+  opacity: 0.45;
+}
+
+.csf-suspect__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
+.csf-suspect__avatar,
+.csf-seat__avatar,
+.csf-end__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+
+.csf-suspect__name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.csf-suspect__you,
+.csf-seat__you {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.csf-suspect__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 2rem;
+}
+
+.csf-suspect__badge img,
+.csf-fly-badge {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0.1875rem;
+}
+
+.csf-suspect__spent {
+  display: grid;
+  place-items: center;
+  color: var(--color-ink-2);
+  opacity: 0.6;
+}
+
+.csf-suspect__row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── A card ────────────────────────────────────────────────────────────── */
+
+.csf-card {
+  --kind: var(--csf-evidence);
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  transition:
+    translate var(--dur-short) var(--ease-out),
+    opacity var(--dur-long) var(--ease-out);
+}
+
+.csf-card[data-kind='means'],
+.csf-card__face[data-kind='means'],
+.csf-tray__slot[data-kind='means'] {
+  --kind: var(--csf-means);
+}
+
+.csf-card--press {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .csf-card--press:hover {
+    translate: 0 -0.125rem;
+  }
+}
+
+.csf-card__face {
+  --kind: var(--csf-evidence);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.csf-card__art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 457 / 745;
+  object-fit: cover;
+  border-radius: 0.375rem;
+  background: var(--color-paper-3);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--kind) 55%, transparent);
+  transition:
+    box-shadow var(--dur-short) var(--ease-out),
+    filter var(--dur-long) var(--ease-out);
+}
+
+.csf-card__caption {
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ruled out by someone: it steps back; the viewer's own marks step back further. */
+.csf-card[data-pinned] .csf-card__art {
+  filter: saturate(0.55) brightness(0.8);
+}
+
+.csf-card[data-mine] .csf-card__art {
+  filter: grayscale(0.9) brightness(0.5);
+}
+
+.csf-card[data-mine]::after {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 457 / 745;
+  border-radius: 0.375rem;
+  background: linear-gradient(
+      to top right,
+      transparent calc(50% - 1.5px),
+      var(--color-ink-2) calc(50% - 1.5px),
+      var(--color-ink-2) calc(50% + 1.5px),
+      transparent calc(50% + 1.5px)
+    )
+    center / 100% 100% no-repeat;
+  content: '';
+  opacity: 0.8;
+  pointer-events: none;
+  animation: csf-strike 0.5s var(--ease-out) backwards;
+}
+
+.csf-card[data-solution] .csf-card__art {
+  box-shadow:
+    0 0 0 2px var(--color-error),
+    0 0 0.75rem color-mix(in srgb, var(--color-error) 55%, transparent);
+}
+
+.csf-card[data-picked] .csf-card__art {
+  box-shadow:
+    0 0 0 3px var(--color-pear),
+    0 0.375rem 1rem var(--color-shadow);
+}
+
+.csf-card[data-picked] {
+  translate: 0 -0.1875rem;
+}
+
+.csf-card__tag {
+  position: absolute;
+  top: 0.1875rem;
+  left: 50%;
+  z-index: 1;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+  translate: -50% 0;
+  animation: csf-pop 0.5s var(--ease-out) backwards;
+}
+
+.csf-card__tag--solution {
+  background: var(--color-error);
+  color: var(--color-paper);
+}
+
+.csf-card__tag--picked {
+  top: auto;
+  bottom: 1.25rem;
+  background: var(--color-pear);
+  color: var(--color-accent-ink);
+}
+
+.csf-card__pins {
+  position: absolute;
+  right: 0.125rem;
+  bottom: 1.125rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.csf-card__pin {
+  display: grid;
+  margin-left: -0.375rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--color-paper-2);
+  animation: csf-pop 0.5s var(--ease-out) backwards;
+}
+
+.csf-card__pin:first-child {
+  margin-left: 0;
+}
+
+.csf-card__pin-more {
+  margin-left: 0.125rem;
+  padding: 0 0.1875rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+/* ── The pair being confirmed ──────────────────────────────────────────── */
+
+.csf-tray {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.csf-tray__slot {
+  --kind: var(--csf-evidence);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  aspect-ratio: 457 / 745;
+  border-radius: 0.25rem;
+  color: var(--color-ink-2);
+  font-size: 0;
+}
+
+.csf-tray__slot[data-empty] {
+  outline: 1.5px dashed color-mix(in srgb, var(--kind) 70%, transparent);
+  outline-offset: -1.5px;
+}
+
+.csf-tray__slot .csf-card__art {
+  border-radius: 0.25rem;
+}
+
+/* ── Witness hunt ──────────────────────────────────────────────────────── */
+
+.csf-hunt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-error) 8%, var(--color-paper-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-error) 40%, transparent);
+}
+
+.csf-hunt__head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--color-error);
+}
+
+.csf-hunt__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.csf-hunt__text {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}
+
+/* ── Seats ─────────────────────────────────────────────────────────────── */
+
+.csf-seats__rail {
+  display: none;
+}
+
+.csf-seats__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csf-seat {
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+
+.csf-seat[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+}
+
+.csf-seat__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* An equipped nameplate paints the header band; content sits above its art. */
+.csf-seat__head--framed {
+  position: relative;
+  overflow: hidden;
+  margin: -0.25rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--radius-card) - 0.25rem);
+}
+
+.csf-seat__head--framed > :not(video) {
+  position: relative;
+  z-index: 2;
+}
+
+.csf-seat__who {
+  flex: 1;
+  min-width: 0;
+}
+
+.csf-seat__name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.csf-seat__status {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.csf-seat__status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csf-seat[data-active='true'] .csf-seat__status-text {
+  color: var(--color-pear);
+}
+
+.csf-seat__mark,
+.csf-chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-ink-2);
+}
+
+.csf-seat__mark[data-tone='forensic'],
+.csf-chip[data-tone='forensic'] {
+  color: var(--color-pear);
+}
+
+.csf-seat__mark[data-tone='spent'],
+.csf-chip[data-tone='spent'] {
+  opacity: 0.55;
+}
+
+.csf-mark__badge {
+  display: block;
+  width: auto;
+  border-radius: 0.125rem;
+}
+
+/* ── Case log ──────────────────────────────────────────────────────────── */
+
+.csf-log {
+  margin-top: 0.75rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+/* Two classes: a sheet styles bare h2s as dialog titles. */
+.csf-log .csf-log__title {
+  margin: 0 0 0.375rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.csf-log__empty {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.csf-log__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csf-attempt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--color-error) 9%, var(--color-paper-3));
+}
+
+.csf-attempt[data-correct='true'] {
+  background: color-mix(in srgb, var(--color-success) 12%, var(--color-paper-3));
+}
+
+.csf-attempt__who {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+.csf-attempt__who > svg {
+  flex: none;
+}
+
+.csf-attempt__player {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--color-ink);
+}
+
+.csf-attempt__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csf-attempt__verdict {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-error);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.csf-attempt[data-correct='true'] .csf-attempt__verdict {
+  color: var(--color-success);
+}
+
+.csf-attempt__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 3.25rem));
+  gap: 0.375rem;
+}
+
+.csf-attempt[data-large] {
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem;
+}
+
+.csf-attempt[data-large] .csf-attempt__who {
+  font-size: 1rem;
+}
+
+.csf-attempt[data-large] .csf-attempt__verdict {
+  display: none;
+}
+
+.csf-attempt[data-large] .csf-attempt__cards {
+  grid-template-columns: repeat(2, minmax(0, 6.5rem));
+  gap: 0.75rem;
+}
+
+/* ── Role dialog ───────────────────────────────────────────────────────── */
+
+.csf-role {
+  display: flex;
+  gap: 0.875rem;
+}
+
+.csf-role__art {
+  flex: none;
+  width: 6.5rem;
+  height: auto;
+  align-self: flex-start;
+  border-radius: 0.5rem;
+}
+
+.csf-role__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.csf-role__text p {
+  margin: 0;
+}
+
+.csf-role__known {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csf-role__known li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.csf-role__known-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csf-role__note {
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+}
+
+/* ── Game over ─────────────────────────────────────────────────────────── */
+
+.csf-end {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.csf-end__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.csf-end__icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-error) 16%, transparent);
+  color: var(--color-error);
+}
+
+.csf-end__head[data-good='true'] .csf-end__icon {
+  background: color-mix(in srgb, var(--color-success) 16%, transparent);
+  color: var(--color-success);
+}
+
+.csf-end__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.csf-end__reason {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.9375rem;
+}
+
+.csf-end__label {
+  margin: 0 0 0.5rem;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.csf-end__label[data-tone='win'] {
+  color: var(--color-success);
+}
+
+.csf-end__answer {
+  padding: 0.75rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  text-align: center;
+}
+
+.csf-end__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 6rem));
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.csf-end__players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csf-end__player {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.375rem;
+  border-radius: 0.625rem;
+  background: var(--color-paper-3);
+  box-shadow: inset 0.1875rem 0 0 var(--color-success);
+}
+
+.csf-end__player[data-team='evil'] {
+  box-shadow: inset 0.1875rem 0 0 var(--color-error);
+}
+
+.csf-end__role-art {
+  flex: none;
+  width: 2rem;
+  height: auto;
+  border-radius: 0.25rem;
+}
+
+.csf-end__who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.csf-end__role {
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+/* ── Desktop ───────────────────────────────────────────────────────────── */
+
+@media (min-width: 64rem) {
+  .csf-seats__strip {
+    display: none;
+  }
+
+  .csf-seats__rail {
+    display: block;
+  }
+}
+
+/* ── Phone ─────────────────────────────────────────────────────────────── */
+
+@media (max-width: 40rem) {
+  /* The table's own padding is too dear here; the stage takes half of it back. */
+  .csf-stage {
+    width: calc(100% + 1rem);
+    margin: -0.5rem;
+  }
+
+  .csf-scene[data-open='false'] {
+    top: -0.5rem;
+  }
+
+  .csf-role__art {
+    width: 4.5rem;
+  }
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes csf-wait {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes csf-tile-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.75rem;
+  }
+}
+
+@keyframes csf-pin-drop {
+  0% {
+    opacity: 0;
+    scale: 2.6;
+    translate: 0 -1.25rem;
+  }
+
+  60% {
+    opacity: 1;
+    scale: 0.85;
+    translate: 0 0;
+  }
+}
+
+@keyframes csf-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@keyframes csf-strike {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csf-night svg,
+  .csf-tile,
+  .csf-pin,
+  .csf-card__tag,
+  .csf-card__pin,
+  .csf-card[data-mine]::after {
+    animation: none;
+  }
+
+  .csf-card,
+  .csf-card__art,
+  .csf-suspect,
+  .csf-seat {
+    transition: none;
+  }
+}

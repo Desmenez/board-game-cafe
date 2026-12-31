@@ -2,165 +2,134 @@ import { useCallback } from 'react';
 import { Skull, Trophy } from 'lucide-react';
 import type { CsFilesPlayerView, CsFilesRole } from 'shared';
 import { getTeamForCsFilesRole } from 'shared';
-import { Badge } from '../../../components/ui';
+import { usePlayerDecoration } from '../../../components/game-kit';
 import { GameOverModal } from '../../../components/game-shell';
-import { PlayerIdentity } from '../../../components/player-avatar';
-import { csFilesCardUrl, csFilesRoleCardUrl } from '../../../imageMap';
-import { cn } from '../../../utils/cn';
+import {
+  PlayerAvatar,
+  PlayerAvatarIconBadge,
+  PlayerNameplate,
+} from '../../../components/player-avatar';
+import { csFilesRoleCardUrl } from '../../../imageMap';
 import { startWinCelebrationLoop } from '../../../utils/winCelebration';
-import { CS_FILES_CARD_ASPECT_CLASS, ROLE_REVEAL_META } from '../lib/roleMeta';
+import { findCsFilesCard } from '../lib/csFilesCards';
+import { ROLE_REVEAL_META } from '../lib/roleMeta';
+import { CsFilesCardFace } from './CsFilesCard';
 
 type Props = {
   gameState: CsFilesPlayerView;
+  myId: string;
   onLeave: () => void;
   onRestart?: () => void;
 };
 
+const TITLE_ID = 'cs-files-game-over-title';
+const AVATAR = 28;
+
 function RoleRow({ playerId, name, role }: { playerId: string; name: string; role: CsFilesRole }) {
   const meta = ROLE_REVEAL_META[role];
-  const team = getTeamForCsFilesRole(role);
+  const deco = usePlayerDecoration(playerId);
   return (
-    <li
-      className={cn(
-        'flex items-center gap-3 rounded-input border bg-paper-2 p-2',
-        team === 'evil' ? 'border-error/45' : 'border-success/35',
-      )}
-    >
-      <img
-        src={csFilesRoleCardUrl(role)}
-        alt={meta.title}
-        className="h-14 w-auto rounded-sm object-cover"
-      />
-      <div className="min-w-0 flex-1">
-        <PlayerIdentity playerId={playerId} name={name} avatarSize={28} />
-        <div className="mt-1 flex flex-wrap gap-1">
-          <Badge size="sm" variant={team === 'evil' ? 'danger' : 'success'}>
-            {team === 'evil' ? 'ฝ่ายร้าย' : 'ฝ่ายดี'}
-          </Badge>
-          <Badge size="sm" variant="outline">
-            {meta.title}
-          </Badge>
-        </div>
-      </div>
+    <li className="csf-end__player" data-team={getTeamForCsFilesRole(role)}>
+      <img className="csf-end__role-art" src={csFilesRoleCardUrl(role)} alt="" />
+      <span className="csf-end__avatar">
+        <PlayerAvatar playerId={playerId} name={name} size={AVATAR} decorative />
+        <PlayerAvatarIconBadge iconId={deco.iconId} avatarSize={AVATAR} />
+      </span>
+      <span className="csf-end__who">
+        <PlayerNameplate
+          name={name}
+          nameplateId={deco.nameplateId}
+          titleId={deco.titleId}
+          chipId={deco.chipId}
+          surface="text"
+          className="min-w-0"
+        />
+        <span className="csf-end__role">{meta.title}</span>
+      </span>
     </li>
   );
 }
 
-export function CsFilesGameOver({ gameState: gs, onLeave, onRestart }: Props) {
+export function CsFilesGameOver({ gameState: gs, myId, onLeave, onRestart }: Props) {
   const reveal = gs.gameOverReveal;
-  const reason = gs.gameResult?.reason ?? '';
-  const goodWins = Boolean(
-    gs.gameResult?.winners.some((id) => {
-      const role = reveal?.roles[id];
-      return role && getTeamForCsFilesRole(role) === 'good';
-    }),
-  );
-
+  const result = gs.gameResult;
   const startCelebration = useCallback(() => startWinCelebrationLoop(), []);
 
-  if (!reveal || !gs.gameResult) return null;
+  if (!reveal || !result) return null;
 
-  const solutionSeat = gs.seats.find((s) => s.id === reveal.solution.ownerId);
-  const evidence = solutionSeat?.brownCards.find((c) => c.id === reveal.solution.evidenceCardId);
-  const means = solutionSeat?.blueCards.find((c) => c.id === reveal.solution.meansCardId);
-
-  const winners = gs.players.filter((p) => {
-    const role = reveal.roles[p.id];
-    return role && gs.gameResult!.winners.includes(p.id);
+  const goodWins = result.winners.some((id) => {
+    const role = reveal.roles[id];
+    return role != null && getTeamForCsFilesRole(role) === 'good';
   });
-  const losers = gs.players.filter((p) => {
-    const role = reveal.roles[p.id];
-    return role && !gs.gameResult!.winners.includes(p.id);
-  });
+  const iWon = result.winners.includes(myId);
+  const owner = gs.players.find((player) => player.id === reveal.solution.ownerId);
+  const evidence = findCsFilesCard(gs, reveal.solution.evidenceCardId);
+  const means = findCsFilesCard(gs, reveal.solution.meansCardId);
+  const withRole = gs.players.filter((player) => reveal.roles[player.id] != null);
+  const winners = withRole.filter((player) => result.winners.includes(player.id));
+  const losers = withRole.filter((player) => !result.winners.includes(player.id));
 
   return (
     <GameOverModal
-      titleId="cs-files-game-over-title"
+      titleId={TITLE_ID}
+      gameId="cs-files"
+      tone={iWon ? 'win' : 'lose'}
       onLeave={onLeave}
       onRestart={onRestart}
+      celebrate={iWon}
       startCelebration={startCelebration}
-      panelClassName={cn(goodWins ? 'border-success/50' : 'border-error/50')}
     >
-      <header className="mb-5 text-center">
-        <div
-          className={cn(
-            'mx-auto mb-2 flex size-12 items-center justify-center rounded-full',
-            goodWins ? 'bg-success/15 text-success' : 'bg-error/15 text-error',
-          )}
-        >
-          {goodWins ? <Trophy size={28} /> : <Skull size={28} />}
-        </div>
-        <p className="text-xs tracking-wide text-ink-3 uppercase">เกมจบแล้ว</p>
-        <h2 id="cs-files-game-over-title" className="font-display text-2xl font-bold text-ink">
-          {goodWins ? 'ฝ่ายนักสืบชนะ' : 'ฝ่ายฆาตกรชนะ'}
-        </h2>
-        <p className="mt-2 text-sm text-ink-2">{reason}</p>
-      </header>
+      <div className="csf-end">
+        <header className="csf-end__head" data-good={goodWins}>
+          <span className="csf-end__icon">
+            {goodWins ? <Trophy size={26} aria-hidden /> : <Skull size={26} aria-hidden />}
+          </span>
+          <h2 id={TITLE_ID} className="csf-end__title">
+            {goodWins ? 'ฝ่ายนักสืบชนะ' : 'ฝ่ายฆาตกรชนะ'}
+          </h2>
+          <p className="csf-end__reason">{result.reason}</p>
+        </header>
 
-      {(evidence || means) && (
-        <section className="mb-5 rounded-card border border-rule bg-paper-3 p-4">
-          <h3 className="mb-3 text-center text-sm font-semibold text-ink">คำตอบของคดี</h3>
-          <div className="flex flex-wrap items-end justify-center gap-4">
-            {evidence ? (
-              <figure className="min-w-0 max-w-30 text-center">
-                <img
-                  src={csFilesCardUrl(evidence.publicId, evidence.version)}
-                  alt={evidence.label}
-                  className={cn(
-                    CS_FILES_CARD_ASPECT_CLASS,
-                    'w-full rounded-sm border border-amber-700/50 object-cover',
-                  )}
-                />
-                <figcaption className="mt-1.5 text-xs text-ink-2">
-                  หลักฐาน · {evidence.label}
-                </figcaption>
-              </figure>
-            ) : null}
-            {means ? (
-              <figure className="min-w-0 max-w-30 text-center">
-                <img
-                  src={csFilesCardUrl(means.publicId, means.version)}
-                  alt={means.label}
-                  className={cn(
-                    CS_FILES_CARD_ASPECT_CLASS,
-                    'w-full rounded-sm border border-sky-700/50 object-cover',
-                  )}
-                />
-                <figcaption className="mt-1.5 text-xs text-ink-2">
-                  วิธีฆ่า · {means.label}
-                </figcaption>
-              </figure>
-            ) : null}
-          </div>
-          <p className="mt-3 text-center text-sm text-ink-2">
-            เจ้าของการ์ด: <strong className="text-ink">{solutionSeat?.name ?? '—'}</strong>
-          </p>
+        {evidence || means ? (
+          <section className="csf-end__answer" aria-label="คำตอบของคดี">
+            <h3 className="csf-end__label">คำตอบของคดี · การ์ดของ {owner?.name ?? '—'}</h3>
+            <div className="csf-end__cards">
+              {evidence ? <CsFilesCardFace card={evidence.card} kind="evidence" caption /> : null}
+              {means ? <CsFilesCardFace card={means.card} kind="means" caption /> : null}
+            </div>
+          </section>
+        ) : null}
+
+        <section aria-label="ฝ่ายชนะ">
+          <h3 className="csf-end__label" data-tone="win">
+            ฝ่ายชนะ
+          </h3>
+          <ul className="csf-end__players">
+            {winners.map((player) => (
+              <RoleRow
+                key={player.id}
+                playerId={player.id}
+                name={player.name}
+                role={reveal.roles[player.id]!}
+              />
+            ))}
+          </ul>
         </section>
-      )}
 
-      <section className="mb-4">
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-success">
-          <Trophy size={16} aria-hidden /> ฝ่ายชนะ
-        </h3>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {winners.map((p) => {
-            const role = reveal.roles[p.id] as CsFilesRole;
-            return <RoleRow key={p.id} playerId={p.id} name={p.name} role={role} />;
-          })}
-        </ul>
-      </section>
-
-      <section>
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-error">
-          <Skull size={16} aria-hidden /> ฝ่ายแพ้
-        </h3>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {losers.map((p) => {
-            const role = reveal.roles[p.id] as CsFilesRole;
-            return <RoleRow key={p.id} playerId={p.id} name={p.name} role={role} />;
-          })}
-        </ul>
-      </section>
+        <section aria-label="ฝ่ายแพ้">
+          <h3 className="csf-end__label">ฝ่ายแพ้</h3>
+          <ul className="csf-end__players">
+            {losers.map((player) => (
+              <RoleRow
+                key={player.id}
+                playerId={player.id}
+                name={player.name}
+                role={reveal.roles[player.id]!}
+              />
+            ))}
+          </ul>
+        </section>
+      </div>
     </GameOverModal>
   );
 }
