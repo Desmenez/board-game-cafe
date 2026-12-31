@@ -1,85 +1,21 @@
-/* Dracula vs Van Helsing — compact play surface above fixed PlayerHand dock */
+/* Dracula vs Van Helsing — both players' cards sit in district columns 1–5 */
 
 .dvh-page {
   --dvh-status-clearance: 2.75rem;
-  /* Readable faces on mobile while keeping 5 districts across */
-  --dvh-district-card-w: 4.15rem;
-  --dvh-district-card-h: 5.8rem;
+  /* Compact faces so opp + own rows fit a 390×844 viewport without scroll */
+  --dvh-district-card-w: 3.55rem;
+  --dvh-district-card-h: 4.95rem;
 }
 
-/* Tighten vertical rhythm so board + in-flow hand fit a 390×844 viewport */
 .dvh-page.game-shell__content,
 .game-shell__content.dvh-page {
-  gap: 0.55rem !important;
-  padding-bottom: 0.75rem !important;
-}
-
-/*
- * In-flow hand (not fixed). Districts, piles and actions stay fully visible/tappable;
- * the five slot cards sit below the board in normal document order.
- */
-.dvh-page .player-hand-dock {
-  position: relative;
-  left: auto;
-  right: auto;
-  bottom: auto;
-  z-index: 1;
-  padding: 0.25rem 0 calc(8px + env(safe-area-inset-bottom, 0px));
-}
-
-/* Compact hand so five district slots fit without cutting off cards 4–5. */
-.dvh-page .player-hand-dock__inner {
-  --ph-card-width: clamp(58px, 15.5vw, 92px);
-  --ph-card-height: calc(var(--ph-card-width) * 88 / 63);
-  --ph-lift-room: 4px;
-}
-
-.dvh-page .player-hand-fan {
-  --ph-overlap: clamp(2px, 1vw, 10px);
-  min-height: calc(var(--ph-card-height) + var(--ph-lift-room));
-  padding-inline: max(4px, env(safe-area-inset-left, 0px)) max(4px, env(safe-area-inset-right, 0px));
-  padding-top: var(--ph-lift-room);
-  padding-bottom: 4px;
-  justify-content: center;
-}
-
-/* Soften hover lift so slots stay card-sized */
-.dvh-page .player-hand-card--lifted,
-.dvh-page
-  .player-hand-fan__item:hover
-  .player-hand-card--interactive:not(.player-hand-card--disabled) {
-  transform: translateY(-6px) scale(1.06);
-}
-
-/* Hand face fills the slot — % height fails when parent only has aspect-ratio. */
-.dvh-page .player-hand-card__face {
-  position: relative;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  overflow: visible;
-}
-
-.dvh-page .player-hand-card__face .dvh-card--fill {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
-  overflow: hidden;
-}
-
-/* Show full face art (corner indices) — cover was clipping top badges */
-.dvh-page .player-hand-card__face .dvh-card--fill img {
-  object-fit: contain;
-  object-position: center center;
-  background: #1a1218;
+  gap: 0.4rem !important;
+  padding-bottom: 0.5rem !important;
 }
 
 /* —— Header: one compact row —— */
 .dvh-play-header {
-  padding: 0.45rem 0.65rem !important;
+  padding: 0.4rem 0.65rem !important;
 }
 
 .dvh-play-header .game-play-header__top {
@@ -90,7 +26,6 @@
 }
 
 .dvh-play-header .game-play-header__brand {
-  /* Flatten title / round / sound into the same row as session actions */
   display: contents;
 }
 
@@ -128,7 +63,6 @@
 @media (max-width: 639px) {
   .dvh-page.game-shell__content,
   .game-shell__content.dvh-page {
-    /* Leave a clear band under the centered status-bar pill */
     padding-top: 0.35rem !important;
   }
 
@@ -136,12 +70,10 @@
     margin-top: var(--dvh-status-clearance);
   }
 
-  /* Keep title clear of the centered connection pill */
   .dvh-play-header .game-play-header__title {
     max-width: min(8.5rem, 32vw);
   }
 
-  /* Icon-only restart / leave — fits title + round + sound on one row */
   .dvh-play-header .game-play-header__actions button {
     font-size: 0;
     line-height: 0;
@@ -153,6 +85,25 @@
     width: 1rem;
     height: 1rem;
   }
+
+  .dvh-page [data-dvh-board].card {
+    padding: 0.45rem !important;
+    gap: 0.4rem !important;
+  }
+
+  .dvh-piles {
+    gap: 0.35rem !important;
+  }
+
+  .dvh-actions {
+    gap: 0.35rem !important;
+    padding-top: 0.4rem !important;
+  }
+
+  .dvh-actions button {
+    padding-block: 0.4rem;
+    font-size: 0.85rem;
+  }
 }
 
 /* —— District board cards —— */
@@ -161,27 +112,14 @@
   height: var(--dvh-district-card-h);
 }
 
-.dvh-district__own-slot {
-  width: var(--dvh-district-card-w);
-  height: var(--dvh-district-card-h);
-}
-
 @media (max-width: 480px) {
   .dvh-page {
-    --dvh-district-card-w: 4.05rem;
-    --dvh-district-card-h: 5.65rem;
-  }
-
-  .dvh-page .player-hand-dock__inner {
-    --ph-card-width: clamp(56px, 16.5vw, 68px);
+    --dvh-district-card-w: 3.45rem;
+    --dvh-district-card-h: 4.8rem;
   }
 
   .dvh-district {
-    gap: 0.3rem;
-  }
-
-  .dvh-page .player-hand-dock {
-    padding-top: 0;
+    gap: 0.25rem;
   }
 }
 
@@ -190,15 +128,17 @@
     --dvh-district-card-w: 4.5rem;
     --dvh-district-card-h: 6.3rem;
   }
+
+  .dvh-page.game-shell__content,
+  .game-shell__content.dvh-page {
+    gap: 0.55rem !important;
+    padding-bottom: 0.75rem !important;
+  }
 }
 
 @media (min-width: 1024px) {
   .dvh-page {
     --dvh-district-card-w: 4.75rem;
     --dvh-district-card-h: 6.65rem;
-  }
-
-  .dvh-page .player-hand-dock__inner {
-    --ph-card-width: clamp(72px, 6.5vw, 92px);
   }
 }

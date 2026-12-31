@@ -8,7 +8,6 @@ import {
   type DvhColor,
   type DvhDistrictIndex,
   type DvhPlayerView,
-  type DvhViewCard,
 } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import {
@@ -17,7 +16,6 @@ import {
   GamePlayHeader,
   GameShell,
 } from '../../components/game-shell';
-import { PlayerHand } from '../../components/player-hand';
 import { PlayerStatusRail } from '../../components/player-status';
 import { Button, Dialog } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -31,7 +29,6 @@ import {
   dvhColorTokenUrl,
   dvhHpTokenUrl,
   dvhImgOnError,
-  dvhViewCardImage,
 } from './art';
 import { DvhCardFace } from './components/DvhCardFace';
 import { DvhDistrictColumn } from './components/DvhDistrictColumn';
@@ -74,12 +71,6 @@ export function DraculaVsVanHelsingGame({
   const oppSeat = view.seats.find((s) => s.id !== myId);
   const rosterSeats = useMemo(() => buildDvhRosterSeats(view), [view]);
 
-  const mySlots = mySeat?.slots ?? null;
-  const handCards = useMemo(() => {
-    if (!mySlots) return [] as Array<DvhViewCard & { slot: DvhDistrictIndex }>;
-    return mySlots.map((card, i) => ({ ...card, slot: i as DvhDistrictIndex }));
-  }, [mySlots]);
-
   const drawn = view.drawnCard;
   const drawnPublic = view.drawnCardPublic;
   const showDrawn = drawn ?? (drawnPublic && view.currentPlayerId !== myId ? drawnPublic : null);
@@ -92,7 +83,7 @@ export function DraculaVsVanHelsingGame({
     if (isGameOver) return 'เกมจบแล้ว';
     if (view.phase === 'resolving') return `สรุปเขต · รอบ ${view.round}`;
     if (view.phase === 'drawn' && view.currentPlayerId === myId) {
-      return 'ทิ้งการ์ดที่จั่ว หรือสลับกับช่องแล้วทิ้งใบเดิม';
+      return 'ทิ้งการ์ดที่จั่ว หรือแตะการ์ดในเขตแล้วสลับ';
     }
     if (view.phase === 'effect' && view.pendingEffectPlayerId === myId) {
       if (pe?.kind === 'reveal_own') return 'เลือกเปิดการ์ดของตัวเอง';
@@ -109,24 +100,6 @@ export function DraculaVsVanHelsingGame({
     const waiter = view.seats.find((s) => s.id === view.currentPlayerId);
     return `ตาของ ${waiter?.name ?? '…'}`;
   })();
-
-  const onHandSelect = (id: string) => {
-    const entry = handCards.find((c) => c.id === id);
-    if (!entry) return;
-    const slot = entry.slot;
-
-    if (view.phase === 'drawn' && view.canAct) {
-      setSelectedSlot((prev) => (prev === slot ? null : slot));
-      return;
-    }
-    if (view.phase === 'effect' && view.pendingEffectPlayerId === myId) {
-      if (pe?.kind === 'reveal_own' || pe?.kind === 'swap_own') {
-        send({ type: 'choose_own_slot', slot });
-      } else if (pe?.kind === 'swap_district') {
-        send({ type: 'choose_district', district: slot });
-      }
-    }
-  };
 
   const canDiscardDrawn =
     view.phase === 'drawn' &&
@@ -241,7 +214,6 @@ export function DraculaVsVanHelsingGame({
                 district={view.districts[idx]!}
                 opponentCard={oppCard}
                 ownCard={ownCard}
-                showOwnOnBoard={view.phase === 'resolving' || view.phase === 'game_over'}
                 selected={selectedSlot === idx}
                 opponentSelected={
                   pe?.kind === 'reveal_opponent' && view.pendingEffectPlayerId === myId
@@ -334,7 +306,6 @@ export function DraculaVsVanHelsingGame({
           </ul>
         ) : null}
 
-        {/* Actions live in-flow above the hand spacer — never under the dock. */}
         {view.canAct && !isGameOver ? (
           <div className="dvh-actions flex flex-wrap justify-center gap-2 border-t border-[var(--border-1)] pt-2 sm:justify-start">
             {view.phase === 'turn' ? (
@@ -382,28 +353,6 @@ export function DraculaVsVanHelsingGame({
           </div>
         ) : null}
       </section>
-
-      {mySeat ? (
-        <PlayerHand
-          cards={handCards}
-          getCardId={(c) => c.id}
-          selectedIds={
-            selectedSlot != null ? ([handCards[selectedSlot]?.id].filter(Boolean) as string[]) : []
-          }
-          onSelectToggle={onHandSelect}
-          dragMode="none"
-          dockPeek={false}
-          aria-label="ที่วางการ์ดของคุณ (เขต 1–5)"
-          renderCard={({ card, isSelected }) => (
-            <DvhCardFace card={card} size="fill" selected={isSelected} />
-          )}
-          getPreview={(card) => ({
-            src: dvhViewCardImage(card),
-            alt: dvhCardAlt(card),
-            caption: `เขต ${card.slot + 1}`,
-          })}
-        />
-      ) : null}
 
       <GameCardActionModal
         open={effectModalOpen && pe?.kind === 'swap_trump'}

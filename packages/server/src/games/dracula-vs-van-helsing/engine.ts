@@ -491,7 +491,10 @@ function handleDraw(state: DvhState, playerId: string): DvhState {
       ? `${name} จั่วการ์ดที่เปิดอยู่ (${dvhCardLabel(card)})`
       : `${name} จั่วการ์ด 1 ใบ`,
   );
-  setMotion(next, next.lastEvent, [{ kind: 'draw', playerId, cardId: card.id }]);
+  // Face-down draws must not publish the real card id to either player via motion.
+  setMotion(next, next.lastEvent, [
+    card.revealed ? { kind: 'draw', playerId, cardId: card.id } : { kind: 'draw', playerId },
+  ]);
   return next;
 }
 
@@ -568,8 +571,11 @@ function handleSwapDrawn(state: DvhState, playerId: string, slot: DvhDistrictInd
     `${name} สลับเข้าเขต ${slot + 1} แล้วทิ้ง ${dvhCardLabel(outgoing)}` +
       (drawn.revealed ? ` (การ์ดที่สลับเข้ายังเปิดอยู่)` : ''),
   );
+  // Drawn id is public only when the card was already face-up; outgoing is discarded face-up.
   setMotion(next, next.lastEvent, [
-    { kind: 'swap', playerId, district: slot, cardId: drawn.id },
+    drawn.revealed
+      ? { kind: 'swap', playerId, district: slot, cardId: drawn.id }
+      : { kind: 'swap', playerId, district: slot },
     { kind: 'discard', playerId, cardId: outgoing.id },
   ]);
   applyDiscardEffect(next, playerId, outgoing);
@@ -750,11 +756,23 @@ function onAction(state: DvhState, playerId: string, action: DvhAction): DvhStat
   }
 }
 
-function toViewCard(card: DvhCard, opts: { revealAll: boolean; isOwner: boolean }): DvhViewCard {
+/** Opaque id for opponent face-down slots — never the real deck id (`color-value`). */
+export function dvhHiddenSlotId(seatId: string, slot: DvhDistrictIndex): string {
+  return `hidden-${seatId}-${slot}`;
+}
+
+function toViewCard(
+  card: DvhCard,
+  opts: { revealAll: boolean; isOwner: boolean; seatId: string; slot: DvhDistrictIndex },
+): DvhViewCard {
   if (opts.revealAll || opts.isOwner || card.revealed) {
     return { ...card };
   }
-  const hidden: DvhHiddenCard = { id: card.id, revealed: false, hidden: true };
+  const hidden: DvhHiddenCard = {
+    id: dvhHiddenSlotId(opts.seatId, opts.slot),
+    revealed: false,
+    hidden: true,
+  };
   return hidden;
 }
 
@@ -765,12 +783,62 @@ function toPublicSeat(seat: DvhSeat, viewerId: string, revealAll: boolean): DvhP
     name: seat.name,
     role: seat.role,
     slots: [
-      toViewCard(seat.slots[0]!, { revealAll, isOwner }),
-      toViewCard(seat.slots[1]!, { revealAll, isOwner }),
-      toViewCard(seat.slots[2]!, { revealAll, isOwner }),
-      toViewCard(seat.slots[3]!, { revealAll, isOwner }),
-      toViewCard(seat.slots[4]!, { revealAll, isOwner }),
+      toViewCard(seat.slots[0]!, { revealAll, isOwner, seatId: seat.id, slot: 0 }),
+      toViewCard(seat.slots[1]!, { revealAll, isOwner, seatId: seat.id, slot: 1 }),
+      toViewCard(seat.slots[2]!, { revealAll, isOwner, seatId: seat.id, slot: 2 }),
+      toViewCard(seat.slots[3]!, { revealAll, isOwner, seatId: seat.id, slot: 3 }),
+      toViewCard(seat.slots[4]!, { revealAll, isOwner, seatId: seat.id, slot: 4 }),
     ],
+  };
+}
+
+/** True when `cardId` is already public knowledge for this viewer (or is not a deck id). */
+function isCardIdPublicToViewer(state: DvhState, viewerId: string, cardId: string): boolean {
+  if (cardId.startsWith('hidden-')) return true;
+
+  const revealAll = state.phase === 'resolving' || state.phase === 'game_over';
+  if (revealAll) return true;
+
+  for (const seatId of state.playerOrder) {
+    const seat = state.seats[seatId]!;
+    for (let slot = 0; slot < seat.slots.length; slot += 1) {
+      const card = seat.slots[slot]!;
+      if (card.id !== cardId) continue;
+      if (seatId === viewerId || card.revealed) return true;
+      return false;
+    }
+  }
+
+  if (state.drawnCard?.id === cardId) {
+    if (state.currentPlayerId === viewerId) return true;
+    if (state.drawnCard.revealed) return true;
+    return false;
+  }
+
+  if (state.discard.some((c) => c.id === cardId)) return true;
+  if (state.revealedDeckTop && state.deck[0]?.id === cardId) return true;
+
+  // Unknown / already-moved id: strip rather than leak.
+  return false;
+}
+
+function sanitizeMotionForViewer(
+  state: DvhState,
+  viewerId: string,
+  motion: DvhMotionEvent | null,
+): DvhMotionEvent | null {
+  if (!motion) return null;
+  return {
+    ...motion,
+    moves: motion.moves.map((move) => {
+      if (!move.cardId) return move;
+      if (isCardIdPublicToViewer(state, viewerId, move.cardId)) return move;
+      return {
+        kind: move.kind,
+        ...(move.playerId != null ? { playerId: move.playerId } : {}),
+        ...(move.district != null ? { district: move.district } : {}),
+      };
+    }),
   };
 }
 
@@ -840,7 +908,7 @@ function getPlayerView(state: DvhState, playerId: string): DvhPlayerView {
     resolutionAcks: [...state.resolutionAcks],
     log: state.log.map((e) => ({ ...e })),
     lastEvent: state.lastEvent,
-    motion: state.motion ? structuredClone(state.motion) : null,
+    motion: sanitizeMotionForViewer(state, playerId, state.motion),
     result: state.result ? structuredClone(state.result) : null,
   };
 }

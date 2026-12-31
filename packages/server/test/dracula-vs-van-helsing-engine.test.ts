@@ -131,6 +131,89 @@ describe('Dracula vs Van Helsing — hidden info', () => {
     assert.equal('deck' in v0, false);
   });
 
+  it('uses slot-based ids for opponent hidden cards (no real id/color/value in serialized view)', () => {
+    const state = setupManual('p0');
+    const realOpponentIds = state.seats.p1!.slots.map((c) => c.id);
+    const realOpponentColors = state.seats.p1!.slots.map((c) => c.color);
+    const realOpponentValues = state.seats.p1!.slots.map((c) => c.value);
+    assert.ok(realOpponentIds.every((id) => /^[a-z]+-\d+$/.test(id)));
+
+    const v0 = view(state, 'p0');
+    const oppSlots = v0.seats.find((s) => s.id === 'p1')!.slots;
+    for (let i = 0; i < 5; i += 1) {
+      const slot = oppSlots[i]!;
+      assert.equal(slot.id, `hidden-p1-${i}`);
+      assert.ok('hidden' in slot && slot.hidden === true);
+      assert.equal(slot.revealed, false);
+    }
+
+    const serialized = JSON.stringify(v0);
+    for (const id of realOpponentIds) {
+      assert.equal(
+        serialized.includes(JSON.stringify(id)) || serialized.includes(`"${id}"`),
+        false,
+        `opponent real id ${id} must not appear in p0 view`,
+      );
+    }
+    // Color/value strings may appear in ranking/discard context — assert they are absent
+    // from each hidden slot object specifically (already checked), and that no slot carries them.
+    for (const slot of oppSlots) {
+      assert.equal('color' in slot, false);
+      assert.equal('value' in slot, false);
+    }
+    void realOpponentColors;
+    void realOpponentValues;
+
+    // Own cards keep real ids for animation keys.
+    const mySlots = v0.seats.find((s) => s.id === 'p0')!.slots;
+    for (let i = 0; i < 5; i += 1) {
+      assert.equal(mySlots[i]!.id, state.seats.p0!.slots[i]!.id);
+    }
+  });
+
+  it('serialized opponent view never contains a face-down drawn card id (incl. motion/log)', () => {
+    let state = setupManual('p0');
+    // Ensure top of deck is face-down.
+    assert.equal(state.deck[0]!.revealed, false);
+    const drawnId = state.deck[0]!.id;
+    assert.match(drawnId, /^[a-z]+-\d+$/);
+
+    state = act(state, 'p0', { type: 'draw' });
+    assert.equal(state.drawnCard?.id, drawnId);
+    assert.equal(state.drawnCard?.revealed, false);
+
+    const opponentView = view(state, 'p1');
+    assert.equal(opponentView.drawnCard, null);
+    assert.equal(opponentView.drawnCardPublic, null);
+
+    const serialized = JSON.stringify(opponentView);
+    assert.equal(
+      serialized.includes(`"${drawnId}"`),
+      false,
+      `drawn hidden id ${drawnId} must not appear in opponent view JSON (motion/log included)`,
+    );
+
+    // Drawer still sees the real card locally; motion for drawer also omits face-down cardId.
+    const drawerView = view(state, 'p0');
+    assert.equal(drawerView.drawnCard?.id, drawnId);
+    const drawerMotionIds = (drawerView.motion?.moves ?? []).map((m) => m.cardId).filter(Boolean);
+    assert.ok(!drawerMotionIds.includes(drawnId));
+
+    // Swap face-down drawn into a non-8 slot — opponent still must not see the drawn id.
+    const swapSlot = state.seats.p0!.slots.findIndex((c) => c.value !== 8);
+    assert.ok(swapSlot >= 0 && swapSlot <= 4);
+    const swappedInId = drawnId;
+    state = act(state, 'p0', { type: 'swap_drawn', slot: swapSlot as 0 | 1 | 2 | 3 | 4 });
+    assert.equal(state.seats.p0!.slots[swapSlot]!.id, swappedInId);
+    const afterSwapOpp = JSON.stringify(view(state, 'p1'));
+    // Outgoing discard is public; drawn-into-slot id must stay secret while unrevealed.
+    assert.equal(
+      afterSwapOpp.includes(`"${swappedInId}"`),
+      false,
+      `swapped-in hidden id ${swappedInId} must not appear in opponent view after swap_drawn`,
+    );
+  });
+
   it('shows revealed opponent cards and keeps them revealed after effect 6 swap', () => {
     let state = setupManual('p0', 11);
     // Force a known reveal + swap path via direct state mutation for unit focus.
