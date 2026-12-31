@@ -12,11 +12,7 @@ import {
 } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import {
-  PLAYER_HAND_DOCK_RESERVE_PX,
-  PlayerHand,
-  useHandOrder,
-} from '../../components/player-hand';
+import { PlayerHand, useHandOrder } from '../../components/player-hand';
 import { PlayerIdentity } from '../../components/player-avatar';
 import { PlayerStatusRail } from '../../components/player-status';
 import type { RosterSeat } from '../../components/player-roster';
@@ -42,6 +38,7 @@ import { SolstisPile } from './components/SolstisPile';
 import { SolstisSpiritCard } from './components/SolstisSpiritCard';
 import { SolstisTile } from './components/SolstisTile';
 import { useSolstisMotion } from './useSolstisMotion';
+import './solstis.css';
 
 type Props = {
   gameState: SolstisPlayerView;
@@ -196,29 +193,35 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
             : '';
 
   return (
-    <GameShell
-      className="solstis-page min-w-0 overflow-x-clip"
-      style={{ paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX }}
-    >
+    <GameShell className="solstis-page min-w-0 overflow-x-clip">
       <GamePlayHeader
         title={SOLSTIS_TITLE}
         subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             {currentSeat ? (
-              <PlayerIdentity
-                playerId={currentSeat.id}
-                name={currentSeat.name}
-                avatarSize={28}
-                secondary={awaitingMe ? 'ตาของคุณ' : undefined}
-              />
+              <>
+                <span className="truncate sm:hidden">
+                  {currentSeat.name}
+                  {awaitingMe ? ' · ตาคุณ' : ''}
+                </span>
+                <span className="hidden sm:inline-flex">
+                  <PlayerIdentity
+                    playerId={currentSeat.id}
+                    name={currentSeat.name}
+                    avatarSize={28}
+                    secondary={awaitingMe ? 'ตาของคุณ' : undefined}
+                  />
+                </span>
+              </>
             ) : null}
-            <span>
-              {SOLSTIS_UI_TITLE_TH} · {PHASE_LABEL[view.phase] ?? view.phase}
+            <span className="truncate text-[var(--text-muted)] sm:text-[var(--text-secondary)]">
+              <span className="hidden sm:inline">{SOLSTIS_UI_TITLE_TH} · </span>
+              {PHASE_LABEL[view.phase] ?? view.phase}
             </span>
           </span>
         }
         trailing={
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 sm:gap-2">
             <Button
               type="button"
               size="sm"
@@ -228,7 +231,11 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
               คู่มือวิญญาณ
             </Button>
             <GameSoundButton sound={motion.sound} mute={motion.mute} />
-            <p className="max-w-xs text-xs opacity-70 line-clamp-2">{view.lastEvent}</p>
+            {view.lastEvent ? (
+              <p className="hidden max-w-xs text-xs opacity-70 line-clamp-2 sm:block">
+                {view.lastEvent}
+              </p>
+            ) : null}
           </span>
         }
         onLeave={onLeave}
@@ -280,7 +287,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
         </div>
       ) : null}
 
-      <div className="mb-3 flex flex-wrap items-end gap-5">
+      <div className="solstis-piles mb-3">
         <SolstisPile
           kind="land"
           count={view.landDrawCount}
@@ -293,7 +300,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
           count={view.spiritDrawCount}
           backUrl={solstisSpiritBack()}
           label="กองวิญญาณ"
-          widthRem={layout.pileWidthRem * 0.88}
+          widthRem={layout.pileWidthRem}
         />
         <SolstisPile
           kind="rainbow"
@@ -303,10 +310,14 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
           widthRem={layout.pileWidthRem}
         />
         {view.deerDrawBonus ? (
-          <span className="text-sm text-[var(--text-muted)]">กวาง: จั่ว 2 ท้ายเทิร์น</span>
+          <span className="shrink-0 self-center text-xs text-[var(--text-muted)] sm:text-sm">
+            กวาง: จั่ว 2 ท้ายเทิร์น
+          </span>
         ) : null}
         {view.marmotExtraTurn ? (
-          <span className="text-sm text-[var(--text-muted)]">มาร์มอต: เทิร์นพิเศษรออยู่</span>
+          <span className="shrink-0 self-center text-xs text-[var(--text-muted)] sm:text-sm">
+            มาร์มอต: เทิร์นพิเศษรออยู่
+          </span>
         ) : null}
       </div>
 

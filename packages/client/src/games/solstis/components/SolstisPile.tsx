@@ -14,7 +14,7 @@ type Props = {
 export function SolstisPile({ kind, count, backUrl, label, className, widthRem = 5.5 }: Props) {
   const aspect = kind === 'spirit' ? SOLSTIS_SPIRIT_ASPECT : SOLSTIS_LAND_ASPECT;
   return (
-    <div className={cn('flex flex-col items-center gap-1.5', className)}>
+    <div className={cn('flex shrink-0 flex-col items-center gap-1', className)}>
       <div
         className="relative overflow-hidden rounded-md border border-[var(--border-subtle)] shadow-sm"
         style={{ width: `${widthRem}rem`, aspectRatio: String(aspect) }}
@@ -30,11 +30,14 @@ export function SolstisPile({ kind, count, backUrl, label, className, widthRem =
             draggable={false}
           />
         ) : null}
-        <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1.5 py-1 text-center text-sm font-semibold tabular-nums text-white">
+        <span className="absolute inset-x-0 bottom-0 bg-black/55 px-1 py-0.5 text-center text-xs font-semibold tabular-nums text-white sm:px-1.5 sm:py-1 sm:text-sm">
           {count}
         </span>
       </div>
-      <span className="max-w-[6.5rem] text-center text-xs leading-snug text-[var(--text-muted)]">
+      <span
+        className="text-center text-[0.65rem] leading-snug text-[var(--text-muted)] sm:text-xs"
+        style={{ maxWidth: `${widthRem}rem` }}
+      >
         {label}
       </span>
     </div>

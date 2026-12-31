@@ -20,7 +20,8 @@ import { SolstisTile } from '../games/solstis/components/SolstisTile';
 type EditTarget = keyof SolstisBoardLayout;
 
 const TARGETS: { id: EditTarget; label: string; min: number; max: number; step: number }[] = [
-  { id: 'tileWidthRem', label: 'Panorama tile width (rem)', min: 2.5, max: 7, step: 0.05 },
+  { id: 'tileWidthRem', label: 'Filled panorama tile (rem)', min: 2.5, max: 7, step: 0.05 },
+  { id: 'emptyTileWidthRem', label: 'Empty panorama slot (rem)', min: 1, max: 5, step: 0.05 },
   { id: 'tileGapRem', label: 'Tile gap (rem)', min: 0, max: 0.5, step: 0.025 },
   { id: 'panoramaPadRem', label: 'Panorama pad (rem)', min: 0.1, max: 1.5, step: 0.05 },
   { id: 'spiritSizeRem', label: 'Spirit size (rem)', min: 1.5, max: 4.5, step: 0.1 },
@@ -115,7 +116,7 @@ export function SolstisLayoutDemoPage() {
         <div className="min-w-0 space-y-4">
           <div className="card space-y-3 p-3 sm:p-4">
             <h2 className="text-sm font-semibold">กอง (ตัวอย่าง)</h2>
-            <div className="flex flex-wrap items-end gap-5">
+            <div className="flex flex-nowrap items-end gap-2 overflow-x-auto sm:gap-5">
               <SolstisPile
                 kind="land"
                 count={30}
@@ -128,7 +129,7 @@ export function SolstisLayoutDemoPage() {
                 count={14}
                 backUrl={solstisSpiritBack()}
                 label="กองวิญญาณ"
-                widthRem={layout.pileWidthRem * 0.88}
+                widthRem={layout.pileWidthRem}
               />
               <SolstisPile
                 kind="rainbow"
