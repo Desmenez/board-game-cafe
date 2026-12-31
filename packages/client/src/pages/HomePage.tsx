@@ -21,7 +21,7 @@ import {
   Input,
 } from '../components/ui';
 import { BrowseRow, GameTile, SiteNav } from '../components/site';
-import { PlayerAvatar, PlayerAvatarIconBadge } from '../components/player-avatar';
+import { PlayerAvatar } from '../components/player-avatar';
 import { catalogCoverImgOnError, getCatalogThumb, getGameCoverById } from '../gameCatalogDisplay';
 import { PlayerProfileModal } from '../components/PlayerProfileModal';
 import { usePlayerRoomFlow } from '../hooks/usePlayerRoomFlow';
@@ -31,7 +31,7 @@ import { cn } from '../utils/cn';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { useRevealOnScroll } from '../hooks/useRevealOnScroll';
 import { mergeHomeRoomSessions } from '../utils/savedRooms';
-import { NotificationSettingsControl } from '../notifications';
+import { NotificationSettingsControl, useNotificationSettings } from '../notifications';
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
 const FRIEND_ROOMS_REFRESH_MS = 20_000;
@@ -94,6 +94,7 @@ export function HomePage({ socket }: Props) {
   const [accountRoomsError, setAccountRoomsError] = useState<string | null>(null);
   const [friendRooms, setFriendRooms] = useState<FriendLiveRoom[]>([]);
   const [notifSettingsOpen, setNotifSettingsOpen] = useState(false);
+  const { settings: notifSettings } = useNotificationSettings();
 
   useEffect(() => {
     const name = normalizePlayerDisplayName(playerName);
@@ -215,35 +216,35 @@ export function HomePage({ socket }: Props) {
         variant="overlay"
         actions={
           <>
-            <NotificationSettingsControl compact className="inline-flex items-center gap-0.5" />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="hidden sm:inline-flex"
-              onClick={() => setNotifSettingsOpen(true)}
-            >
-              แจ้งเตือน
-            </Button>
-            <AuthNavControls />
             <button
               type="button"
-              className="site-nav-profile"
-              onClick={() => (user ? navigate('/profile') : openProfileEditor())}
-              aria-label={user ? 'ไปหน้าโปรไฟล์' : 'แก้ไขชื่อและ avatar'}
-              title={profileLabel}
+              className="site-nav-icon"
+              onClick={() => setNotifSettingsOpen(true)}
+              aria-label="ตั้งค่าการแจ้งเตือน"
+              title="ตั้งค่าการแจ้งเตือน"
             >
-              <PlayerAvatar
-                playerId={profileUserId ?? 'home-profile'}
-                name={playerName.trim() || 'คุณ'}
-                avatar={playerAvatar}
-                avatarUrl={playerAvatarUrl}
-                avatarDisplay={playerAvatarDisplay}
-                size={36}
-                decorative
-              />
-              {user ? <PlayerAvatarIconBadge iconId={equippedIconId} avatarSize={36} /> : null}
+              <Icon name={notifSettings.enabled ? 'bell' : 'bellOff'} size={18} />
             </button>
+            <AuthNavControls />
+            {user ? null : (
+              <button
+                type="button"
+                className="site-nav-profile"
+                onClick={openProfileEditor}
+                aria-label="แก้ไขชื่อและ avatar"
+                title={profileLabel}
+              >
+                <PlayerAvatar
+                  playerId={profileUserId ?? 'home-profile'}
+                  name={playerName.trim() || 'คุณ'}
+                  avatar={playerAvatar}
+                  avatarUrl={playerAvatarUrl}
+                  avatarDisplay={playerAvatarDisplay}
+                  size={36}
+                  decorative
+                />
+              </button>
+            )}
           </>
         }
       />

@@ -34,7 +34,7 @@ import {
   Input,
 } from '../components/ui';
 import { AvatarEditor } from '../components/player-avatar/AvatarEditor';
-import { CosmeticSeat } from '../components/player-avatar';
+import { CosmeticSeat, PlayerAvatar } from '../components/player-avatar';
 import { CosmeticsPicker } from '../components/profile/CosmeticsPicker';
 import { CosmeticsLobbyPreview } from '../components/profile/CosmeticsLobbyPreview';
 import {
@@ -72,6 +72,9 @@ type Props = {
   socket: SocketState;
 };
 
+/** Friends shown before "show all"; enough for two or three rows of cards. */
+const FRIENDS_PREVIEW = 12;
+
 export function ProfilePage({ socket }: Props) {
   const actionButtonSize = useResponsiveSize({ base: 'sm', md: 'md' });
   const navigate = useNavigate();
@@ -97,6 +100,8 @@ export function ProfilePage({ socket }: Props) {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [friendQuery, setFriendQuery] = useState('');
+  const [showAllFriends, setShowAllFriends] = useState(false);
   const [cosmeticsOpen, setCosmeticsOpen] = useState(false);
   const [draftTitleId, setDraftTitleId] = useState(NO_TITLE_ID);
   const [draftIconId, setDraftIconId] = useState(NO_ICON_ID);
@@ -201,7 +206,20 @@ export function ProfilePage({ socket }: Props) {
   const friendCode = profile?.handle ?? '';
   const pendingIn = friendItems.filter((i) => i.status === 'pending' && i.incoming);
   const pendingOut = friendItems.filter((i) => i.status === 'pending' && !i.incoming);
-  const accepted = friendItems.filter((i) => i.status === 'accepted');
+  const accepted = friendItems
+    .filter((i) => i.status === 'accepted')
+    .sort((a, b) => a.other.display_name.localeCompare(b.other.display_name, 'th'));
+  const friendNeedle = friendQuery.trim().toLowerCase();
+  const matchedFriends = friendNeedle
+    ? accepted.filter(
+        (i) =>
+          i.other.display_name.toLowerCase().includes(friendNeedle) ||
+          i.other.handle.toLowerCase().includes(friendNeedle),
+      )
+    : accepted;
+  // A long list stays short until asked for; searching always shows every match.
+  const friendsCollapsed = !friendNeedle && !showAllFriends && accepted.length > FRIENDS_PREVIEW;
+  const shownFriends = friendsCollapsed ? matchedFriends.slice(0, FRIENDS_PREVIEW) : matchedFriends;
   const activeInvites = invites.filter((i) => !i.expired);
 
   const copyFriendCode = () => {
@@ -219,74 +237,72 @@ export function ProfilePage({ socket }: Props) {
   return (
     <div className="page app-night-page stream-page">
       <SiteNav />
-      <div className="mx-auto w-full max-w-shell px-4 pt-6 pb-32 sm:px-6 lg:px-16">
-        <header className="mb-10">
-          <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
-                บัญชีของคุณ
-              </span>
-              <h1 className="mt-3 mb-2 max-w-[18ch] [overflow-wrap:anywhere] font-display text-[clamp(1.953rem,4vw,2.441rem)] leading-[1.08] font-extrabold tracking-[-0.045em] text-ink">
-                โปรไฟล์
-              </h1>
-              <p className="m-0 max-w-[58ch] leading-7 text-ink-2">
-                ตั้งชื่อกับหน้าตัวละคร แชร์รหัสเพื่อน แล้วจัดการเพื่อนจากโต๊ะเดียวกัน
-              </p>
-              {user.email ? (
-                <p className="mt-2 mb-0 font-label text-xs text-ink-2">Google · {user.email}</p>
-              ) : null}
-            </div>
-
-            <div className="flex shrink-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-              <Button
-                type="button"
-                variant="secondary"
-                size={actionButtonSize}
-                className="w-full sm:w-auto"
-                onClick={() => navigate('/history')}
-              >
+      <header className="profile-hero">
+        <div className="profile-hero-id">
+          {avatar ? (
+            <PlayerAvatar
+              playerId={user.id}
+              name={displayName}
+              avatar={avatar}
+              avatarUrl={avatarUrl}
+              avatarDisplay={avatarDisplay}
+              size={112}
+              decorative
+              className="profile-hero-avatar"
+            />
+          ) : null}
+          <div className="min-w-0">
+            <p className="billboard-kicker">โปรไฟล์ของคุณ</p>
+            <h1>{displayName.trim() || 'โปรไฟล์'}</h1>
+            <p className="billboard-meta">
+              <span>เล่น {matchStats.matchesPlayed} เกม</span>
+              <span>ชนะ {matchStats.wins}</span>
+              <span>เพื่อน {accepted.length} คน</span>
+            </p>
+            {user.email ? <p className="profile-hero-account">Google · {user.email}</p> : null}
+            <div className="billboard-cta">
+              <button type="button" className="btn btn-veil" onClick={() => navigate('/history')}>
                 <History size={17} aria-hidden />
                 ประวัติการเล่น
-              </Button>
-              {friendCode ? (
-                <button
-                  type="button"
-                  className="inline-flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-pill border border-pear bg-pear px-4 py-2 font-label text-lg font-bold tracking-[0.16em] text-accent-ink transition duration-150 ease-out motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-focus-inverse)] sm:w-auto"
-                  onClick={copyFriendCode}
-                  title="คลิกเพื่อคัดลอกรหัสเพื่อน"
-                  aria-label={`คัดลอกรหัสเพื่อน ${friendCode}`}
-                >
-                  <span>{friendCode}</span>
-                  {copiedCode ? (
-                    <Check size={17} strokeWidth={2.25} aria-hidden />
-                  ) : (
-                    <Copy size={17} strokeWidth={2.25} aria-hidden />
-                  )}
-                </button>
-              ) : null}
+              </button>
             </div>
           </div>
-        </header>
+        </div>
+        {friendCode ? (
+          <div className="billboard-join">
+            <span className="billboard-join-label">รหัสเพื่อน</span>
+            <button
+              type="button"
+              className="btn btn-accent room-code-btn"
+              onClick={copyFriendCode}
+              title="คลิกเพื่อคัดลอกรหัสเพื่อน"
+              aria-label={`คัดลอกรหัสเพื่อน ${friendCode}`}
+            >
+              <span>{friendCode}</span>
+              {copiedCode ? (
+                <Check size={17} strokeWidth={2.25} aria-hidden />
+              ) : (
+                <Copy size={17} strokeWidth={2.25} aria-hidden />
+              )}
+            </button>
+          </div>
+        ) : null}
+      </header>
 
-        <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(19rem,5fr)]">
+      <div className="site-body">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,38rem)_minmax(0,1fr)] lg:gap-10">
           <main className="grid min-w-0 gap-6">
             <section
-              className="min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
+              className="min-w-0 rounded-card bg-paper-2 p-4 sm:p-6"
               aria-labelledby="profile-identity-heading"
             >
               <div className="mb-6">
-                <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
-                  ตัวตนบนโต๊ะ
-                </span>
                 <h2
-                  className="mt-2 mb-0 font-display text-lg md:text-2xl font-extrabold tracking-[-0.035em] text-ink"
+                  className="m-0 font-display text-lg font-bold text-ink"
                   id="profile-identity-heading"
                 >
                   ชื่อและหน้าตัวละคร
                 </h2>
-                <p className="mt-2 mb-0 max-w-[48ch] text-sm leading-6 text-ink-2">
-                  รหัสเพื่อนสุ่มตอนสมัครและแก้ไม่ได้ — แจ้งให้เพื่อนใส่ในคอลัมน์ขวา
-                </p>
               </div>
 
               <form
@@ -356,26 +372,28 @@ export function ProfilePage({ socket }: Props) {
                     .finally(() => setSaving(false));
                 }}
               >
-                <label className="flex flex-col gap-2">
-                  <span className="text-sm font-bold text-ink">ชื่อที่แสดงในเกม</span>
-                  <Input
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    maxLength={48}
-                    required
-                    autoComplete="nickname"
-                  />
-                </label>
+                <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                  <label className="flex min-w-0 flex-1 basis-56 flex-col gap-2">
+                    <span className="text-sm font-bold text-ink">ชื่อที่แสดงในเกม</span>
+                    <Input
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      maxLength={48}
+                      required
+                      autoComplete="nickname"
+                    />
+                  </label>
 
-                <label className="flex cursor-pointer items-center gap-3 text-sm text-ink">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-[var(--color-pear)]"
-                    checked={showOnLeaderboard}
-                    onChange={(e) => setShowOnLeaderboard(e.target.checked)}
-                  />
-                  แสดงบน leaderboard
-                </label>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-[var(--color-pear)]"
+                      checked={showOnLeaderboard}
+                      onChange={(e) => setShowOnLeaderboard(e.target.checked)}
+                    />
+                    แสดงบน leaderboard
+                  </label>
+                </div>
 
                 {avatar ? (
                   <div>
@@ -438,7 +456,7 @@ export function ProfilePage({ socket }: Props) {
 
                 {formError ? <p className="m-0 text-sm text-error">{formError}</p> : null}
 
-                <div className="flex flex-wrap gap-3 border-t border-rule pt-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <Button type="submit" size={actionButtonSize} disabled={saving}>
                     {saving ? 'กำลังบันทึก…' : 'บันทึก'}
                   </Button>
@@ -457,26 +475,17 @@ export function ProfilePage({ socket }: Props) {
             </section>
           </main>
 
-          <aside className="grid min-w-0 scroll-mt-24 gap-6" id="friends">
+          <aside className="grid min-w-0 scroll-mt-24 gap-8" id="friends">
             <section
-              className="min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
+              className="min-w-0 rounded-card bg-paper-2 p-4"
               aria-labelledby="profile-add-friend-heading"
             >
-              <div className="mb-5">
-                <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
-                  วงเพื่อน
-                </span>
-                <h2
-                  className="mt-2 mb-0 font-display text-lg md:text-2xl font-extrabold tracking-[-0.035em] text-ink"
-                  id="profile-add-friend-heading"
-                >
-                  เพิ่มเพื่อน
-                </h2>
-                <p className="mt-2 mb-0 text-sm leading-6 text-ink-2">ใส่รหัส 6 ตัวของเพื่อน</p>
-              </div>
+              <h2 className="sr-only" id="profile-add-friend-heading">
+                เพิ่มเพื่อน
+              </h2>
 
               <form
-                className="flex flex-col gap-3"
+                className="flex flex-wrap items-center gap-3"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (!user || sendingFriend) return;
@@ -504,7 +513,11 @@ export function ProfilePage({ socket }: Props) {
                     .finally(() => setSendingFriend(false));
                 }}
               >
+                <label htmlFor="profile-friend-code" className="text-sm font-bold text-ink">
+                  เพิ่มเพื่อนด้วยรหัส
+                </label>
                 <Input
+                  id="profile-friend-code"
                   value={friendCodeInput}
                   onChange={(e) =>
                     setFriendCodeInput(normalizeFriendCode(e.target.value).slice(0, 6))
@@ -512,7 +525,7 @@ export function ProfilePage({ socket }: Props) {
                   maxLength={6}
                   placeholder="เช่น K7H2MP"
                   aria-label="รหัสเพื่อน"
-                  className="font-mono tracking-wider uppercase"
+                  className="min-w-0 flex-1 basis-40 font-label tracking-[0.14em] uppercase"
                   autoComplete="off"
                   spellCheck={false}
                 />
@@ -531,12 +544,9 @@ export function ProfilePage({ socket }: Props) {
             </section>
 
             {activeInvites.length > 0 ? (
-              <section
-                className="min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
-                aria-labelledby="profile-invites-heading"
-              >
+              <section className="min-w-0" aria-labelledby="profile-invites-heading">
                 <h2
-                  className="mt-0 mb-4 font-display text-lg font-extrabold tracking-[-0.03em] text-ink"
+                  className="mt-0 mb-4 font-display text-lg font-bold text-ink"
                   id="profile-invites-heading"
                 >
                   คำเชิญเข้าห้อง
@@ -601,12 +611,9 @@ export function ProfilePage({ socket }: Props) {
             ) : null}
 
             {pendingIn.length > 0 ? (
-              <section
-                className="min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
-                aria-labelledby="profile-pending-in-heading"
-              >
+              <section className="min-w-0" aria-labelledby="profile-pending-in-heading">
                 <h2
-                  className="mt-0 mb-4 font-display text-lg font-extrabold tracking-[-0.03em] text-ink"
+                  className="mt-0 mb-4 font-display text-lg font-bold text-ink"
                   id="profile-pending-in-heading"
                 >
                   คำขอที่ได้รับ
@@ -637,12 +644,9 @@ export function ProfilePage({ socket }: Props) {
             ) : null}
 
             {pendingOut.length > 0 ? (
-              <section
-                className="min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
-                aria-labelledby="profile-pending-out-heading"
-              >
+              <section className="min-w-0" aria-labelledby="profile-pending-out-heading">
                 <h2
-                  className="mt-0 mb-4 font-display text-lg font-extrabold tracking-[-0.03em] text-ink"
+                  className="mt-0 mb-4 font-display text-lg font-bold text-ink"
                   id="profile-pending-out-heading"
                 >
                   คำขอที่ส่งไป
@@ -663,13 +667,10 @@ export function ProfilePage({ socket }: Props) {
               </section>
             ) : null}
 
-            <section
-              className="min-w-0 rounded-card border border-rule bg-paper-2 p-4 sm:p-6"
-              aria-labelledby="profile-friends-list-heading"
-            >
-              <div className="mb-4 flex items-baseline justify-between gap-3">
+            <section className="min-w-0" aria-labelledby="profile-friends-list-heading">
+              <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <h2
-                  className="m-0 font-display text-lg font-extrabold tracking-[-0.03em] text-ink"
+                  className="m-0 font-display text-lg font-bold text-ink"
                   id="profile-friends-list-heading"
                 >
                   เพื่อนของคุณ
@@ -679,6 +680,16 @@ export function ProfilePage({ socket }: Props) {
                 ) : (
                   <span className="font-label text-xs text-ink-2">{accepted.length} คน</span>
                 )}
+                {accepted.length > FRIENDS_PREVIEW ? (
+                  <Input
+                    type="search"
+                    value={friendQuery}
+                    onChange={(e) => setFriendQuery(e.target.value)}
+                    placeholder="ค้นหาชื่อหรือรหัสเพื่อน"
+                    aria-label="ค้นหาเพื่อน"
+                    className="ml-auto w-full sm:w-64"
+                  />
+                ) : null}
               </div>
               {!fetchingFriends && accepted.length === 0 ? (
                 <p className="m-0 text-sm leading-6 text-ink-2">
@@ -686,7 +697,7 @@ export function ProfilePage({ socket }: Props) {
                 </p>
               ) : (
                 <FriendRows
-                  items={accepted}
+                  items={shownFriends}
                   onView={(item, anchor) => {
                     setViewingFriend(item);
                     setViewingAnchor(anchor);
@@ -702,6 +713,25 @@ export function ProfilePage({ socket }: Props) {
                   }}
                 />
               )}
+              {friendNeedle && matchedFriends.length === 0 ? (
+                <p className="m-0 text-sm leading-6 text-ink-2">
+                  ไม่พบเพื่อนที่ตรงกับ “{friendQuery.trim()}”
+                </p>
+              ) : null}
+              {friendsCollapsed ||
+              (showAllFriends && !friendNeedle && accepted.length > FRIENDS_PREVIEW) ? (
+                <div className="mt-4 flex justify-center">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size={actionButtonSize}
+                    aria-expanded={showAllFriends}
+                    onClick={() => setShowAllFriends((v) => !v)}
+                  >
+                    {showAllFriends ? 'แสดงน้อยลง' : `แสดงทั้งหมด ${accepted.length} คน`}
+                  </Button>
+                </div>
+              ) : null}
             </section>
           </aside>
         </div>
@@ -926,9 +956,9 @@ function FriendRows({
 }) {
   const actionButtonSize = useResponsiveSize({ base: 'xs', md: 'sm' });
   return (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3 p-0">
       {items.map((item) => (
-        <li key={item.friendshipId}>
+        <li key={item.friendshipId} className="friend-card min-w-0">
           <CosmeticSeat
             playerId={item.other.id}
             name={item.other.display_name}
@@ -1005,7 +1035,8 @@ function FriendRows({
                   <Button
                     type="button"
                     size={actionButtonSize}
-                    variant="danger"
+                    variant="ghost"
+                    className="friend-card-remove"
                     onClick={() => onRemove(item.friendshipId)}
                   >
                     เลิกเป็นเพื่อน
