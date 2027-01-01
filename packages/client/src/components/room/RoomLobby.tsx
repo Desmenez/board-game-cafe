@@ -701,10 +701,10 @@ export function RoomLobby({
 
           <aside className="grid min-w-0 gap-6 lg:sticky lg:top-20">
             <section
-              className="room-options-panel min-w-0 rounded-card bg-paper-2 p-4 sm:p-6"
+              className="room-options-panel min-w-0 rounded-card bg-paper-2 p-4 sm:p-6 pb-24 sm:pb-6"
               aria-label="ตัวเลือกเกม"
             >
-              <div className="mb-6">
+              <div className="mb-4">
                 <h2 className="m-0 font-display text-lg font-bold text-ink">ตัวเลือกก่อนเริ่ม</h2>
               </div>
               <LobbyOptionsComponent
@@ -718,7 +718,7 @@ export function RoomLobby({
               />
             </section>
 
-            <div className="grid gap-3 room-start rounded-card bg-paper-3 p-4 sticky bottom-0">
+            <div className="grid gap-3 room-start rounded-card bg-paper-3 p-4 sticky bottom-0 z-10">
               {isHost && skyTeamLobbyErrors.length > 0 && (
                 <p className="m-0 text-sm text-danger">{skyTeamLobbyErrors[0]}</p>
               )}

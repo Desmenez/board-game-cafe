@@ -1,7 +1,13 @@
 /* Dixit — board geometry and card faces only. Colours from tokens.css. */
 
 .dx-page {
-  --dx-card-ratio: 63 / 88;
+  --dx-card-ratio: 2 / 3;
+}
+
+.dx-page .gk-table__actions {
+  z-index: 4;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 0.35rem var(--color-paper);
 }
 
 .dx-score-chip {
@@ -10,36 +16,60 @@
   color: var(--color-pear);
 }
 
+.dx-score-delta {
+  margin-left: 0.35rem;
+  color: var(--color-action);
+  font-weight: 700;
+}
+
 .dx-table {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
+  justify-content: flex-start;
   gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
   min-height: 100%;
-  padding: 0.5rem;
+  padding: 0.35rem;
+  overflow-x: hidden;
 }
 
 .dx-clue-banner {
   margin: 0;
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-pill);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-rule);
   background: var(--color-paper-3);
   color: var(--color-ink);
-  font-size: 0.95rem;
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  font-weight: 600;
+  line-height: 1.35;
   text-align: center;
-  max-width: 40rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.dx-clue-banner strong {
+  font-weight: 800;
 }
 
 .dx-hidden-hand {
   margin: 0;
   color: var(--color-ink-2);
   font-size: 0.9rem;
+  text-align: center;
 }
 
 .dx-empty {
   text-align: center;
   color: var(--color-ink-2);
+  margin: auto 0;
 }
 
 .dx-empty__meta {
@@ -48,29 +78,49 @@
   font-size: 0.8rem;
 }
 
+.dx-pick-preview {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.dx-pick-preview .dx-card {
+  width: min(42vw, 11rem);
+}
+
+@media (min-width: 48rem) {
+  .dx-pick-preview .dx-card {
+    width: min(28vw, 13rem);
+  }
+}
+
+/* Wrapping grid: 2 cols phone, 3 tablet, 3–4 desktop. No horizontal scroll. */
 .dx-table-cards {
   display: grid;
-  grid-template-columns: repeat(var(--dx-count, 3), minmax(4.75rem, 6.5rem));
-  gap: 0.65rem;
-  width: max-content;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 0.65rem;
+  width: 100%;
   max-width: 100%;
-  margin-inline: auto;
-  justify-items: center;
+  margin: 0;
+  justify-items: stretch;
   align-items: start;
-  overflow-x: auto;
-  padding-bottom: 0.25rem;
+  overflow-x: hidden;
 }
 
 @media (min-width: 48rem) {
   .dx-table-cards {
-    grid-template-columns: repeat(var(--dx-count, 3), minmax(6rem, 8rem));
-    gap: 0.85rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem 0.85rem;
   }
 }
 
 @media (min-width: 64rem) {
   .dx-table-cards {
-    grid-template-columns: repeat(var(--dx-count, 3), minmax(7rem, 9rem));
+    grid-template-columns: repeat(var(--dx-cols, 3), minmax(0, 1fr));
+    gap: 1rem;
+    max-width: min(100%, 56rem);
+    margin-inline: auto;
   }
 }
 
@@ -78,34 +128,25 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
-  width: var(--dx-card-w, 5.75rem);
+  align-items: stretch;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .dx-card--sm {
-  --dx-card-w: 4.5rem;
+  max-width: 6.5rem;
 }
+
 .dx-card--md {
-  --dx-card-w: 5.75rem;
-}
-.dx-card--lg {
-  --dx-card-w: 6.75rem;
+  /* used inside PlayerHand; width comes from the hand */
+  width: 100%;
 }
 
-@media (min-width: 48rem) {
-  .dx-card--md {
-    --dx-card-w: 6.5rem;
-  }
-  .dx-card--lg {
-    --dx-card-w: 8rem;
-  }
-}
-
-@media (min-width: 64rem) {
-  .dx-card--lg {
-    --dx-card-w: 9.25rem;
-  }
+.dx-card--lg,
+.dx-card--table {
+  width: 100%;
 }
 
 .dx-card__face {
@@ -121,7 +162,8 @@
   cursor: pointer;
   transition:
     transform 160ms ease,
-    border-color 160ms ease;
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .dx-card__face:focus-visible {
@@ -131,7 +173,18 @@
 
 .dx-card--selected .dx-card__face {
   border-color: var(--color-pear);
-  transform: translateY(-4px);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-pear) 55%, transparent);
+  transform: translateY(-3px);
+}
+
+.dx-card--storyteller .dx-card__face {
+  border-color: var(--color-pear);
+  border-width: 3px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-pear) 40%, transparent);
+}
+
+.dx-card--trapped .dx-card__face {
+  border-color: var(--color-danger, #c44);
 }
 
 .dx-card--disabled .dx-card__face {
@@ -149,43 +202,77 @@
 
 .dx-card__slot {
   position: absolute;
-  top: 0.3rem;
-  left: 0.3rem;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  padding: 0 0.25rem;
-  border-radius: 999px;
-  background: var(--color-action);
-  color: var(--color-action-ink);
+  top: 0.35rem;
+  left: 0.35rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-input);
+  background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule);
   font-family: var(--font-label);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
   display: grid;
   place-items: center;
+  pointer-events: none;
+}
+
+.dx-card__story {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  left: auto;
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-input);
+  background: var(--color-pear);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: 0.68rem;
+  font-weight: 800;
+  pointer-events: none;
+  max-width: calc(100% - 2.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dx-card__story--trap {
+  background: var(--color-danger, #c44);
+  color: var(--color-paper);
 }
 
 .dx-card__badge {
   position: absolute;
-  bottom: 0.3rem;
+  bottom: 0.35rem;
   left: 50%;
   transform: translateX(-50%);
-  padding: 0.1rem 0.4rem;
-  border-radius: 999px;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-input);
   background: var(--color-scrim);
   color: var(--color-paper);
-  font-size: 0.65rem;
+  font-size: 0.68rem;
   white-space: nowrap;
+  pointer-events: none;
 }
 
 .dx-card__zoom {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.3rem;
   appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--color-ink-2);
-  font-size: 0.75rem;
-  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--color-paper) 92%, transparent);
+  color: var(--color-ink);
   cursor: pointer;
-  text-decoration: underline;
+  z-index: 2;
 }
 
 .dx-card__zoom:focus-visible {
@@ -193,13 +280,56 @@
   outline-offset: 2px;
 }
 
+.dx-card__owner {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.dx-card__voters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.dx-card__voter {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.dx-card__voter-n {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.15rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.2rem;
+  border-radius: 999px;
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  font-family: var(--font-label);
+  font-size: 0.6rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
 .dx-hand-space {
-  height: 7.5rem;
+  height: 9.5rem;
 }
 
 @media (min-width: 48rem) {
   .dx-hand-space {
-    height: 8.5rem;
+    height: 11rem;
   }
 }
 
@@ -247,30 +377,20 @@
   font-size: 0.8rem;
 }
 
-.dx-score {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.dx-score__table {
+.dx-score-summary {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.35rem 0.75rem;
   justify-content: center;
-}
-
-.dx-score__st {
-  margin: 0;
-  text-align: center;
-  color: var(--color-ink-2);
-  font-size: 0.9rem;
-}
-
-.dx-score__gains {
-  margin: 0;
-  padding-left: 1.1rem;
+  font-size: 0.85rem;
   color: var(--color-ink);
+}
+
+.dx-score-summary strong {
+  color: var(--color-action);
 }
 
 .dx-over {
@@ -323,6 +443,10 @@
   color: var(--color-action-ink);
   cursor: pointer;
   font: inherit;
+}
+
+.dx-lobby-options {
+  padding-bottom: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

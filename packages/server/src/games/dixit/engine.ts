@@ -931,11 +931,13 @@ function toPublicPlayer(state: DixitState, pid: string): DixitPublicPlayer {
 function viewTableCards(state: DixitState, viewerId: string): DixitViewTableCard[] | null {
   if (!state.tableCards) return null;
   const revealOwners = state.phase === 'score' || state.phase === 'game_over';
-  const voteCounts = new Map<number, number>();
+  const votersBySlot = new Map<number, string[]>();
   if (revealOwners || state.phase === 'trap') {
     for (const pid of state.playerOrder) {
       for (const slot of state.players[pid]!.voteSlotNumbers) {
-        voteCounts.set(slot, (voteCounts.get(slot) ?? 0) + 1);
+        const list = votersBySlot.get(slot) ?? [];
+        list.push(pid);
+        votersBySlot.set(slot, list);
       }
     }
   }
@@ -948,6 +950,7 @@ function viewTableCards(state: DixitState, viewerId: string): DixitViewTableCard
       state.mode === 'teams'
         ? (teamOf(state, viewerId)?.memberIds.includes(c.ownerId) ?? false)
         : c.ownerId === viewerId;
+    const voterIds = showVotes ? (votersBySlot.get(c.slotNumber) ?? []) : null;
     return {
       slotNumber: c.slotNumber,
       slotId: `slot-${c.slotNumber}`,
@@ -956,7 +959,8 @@ function viewTableCards(state: DixitState, viewerId: string): DixitViewTableCard
       ownerId: revealOwners ? c.ownerId : null,
       ownerName: revealOwners ? (state.players[c.ownerId]?.name ?? null) : null,
       isStorytellerCard: revealOwners ? c.isStorytellerCard : null,
-      voteCount: showVotes ? (voteCounts.get(c.slotNumber) ?? 0) : null,
+      voteCount: voterIds ? voterIds.length : null,
+      voterIds,
       isTrapped:
         revealOwners || state.phase === 'trap' ? state.trappedSlotNumber === c.slotNumber : null,
     };

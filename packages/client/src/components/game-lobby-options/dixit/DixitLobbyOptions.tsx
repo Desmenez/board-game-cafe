@@ -72,7 +72,7 @@ export function DixitLobbyOptions({
   };
 
   return (
-    <div style={{ marginBottom: 0 }}>
+    <div className="dx-lobby-options" style={{ marginBottom: 0 }}>
       <h3 style={{ marginBottom: 8 }}>
         {isHost ? 'ตั้งค่า Dixit' : 'ตั้งค่า Dixit (ตั้งโดยหัวห้อง)'}
       </h3>

@@ -21,7 +21,7 @@ import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import { DIXIT_UI_TITLE, dixitCardAlt, dixitCardFaceSrc } from './art';
 import { DixitCardFace } from './DixitCardFace';
-import { DixitGameOver, DixitScoreDialog } from './DixitEndings';
+import { DixitGameOver } from './DixitEndings';
 import { DixitZoom } from './DixitZoom';
 import './dixit.css';
 
@@ -39,6 +39,27 @@ const TURN_STEPS = [
   { id: 'vote', label: 'โหวต' },
   { id: 'score', label: 'คะแนน' },
 ] as const;
+
+function desktopCols(count: number): number {
+  if (count <= 3) return count;
+  if (count <= 6) return 3;
+  return 4;
+}
+
+function roundGainByPlayer(view: DixitPlayerView): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const g of view.scoreGains) {
+    if (g.teamId) {
+      const team = view.teams?.find((t) => t.id === g.teamId);
+      for (const id of team?.memberIds ?? []) {
+        map.set(id, (map.get(id) ?? 0) + g.points);
+      }
+    } else {
+      map.set(g.playerId, (map.get(g.playerId) ?? 0) + g.points);
+    }
+  }
+  return map;
+}
 
 export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestart }: Props) {
   const send = (action: DixitAction) => sendAction(action);
@@ -73,6 +94,11 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
 
   const needSubmit = view.submitsNeeded;
   const needVotes = view.votesNeeded;
+  const gains = useMemo(
+    () =>
+      view.phase === 'score' || gameOver ? roundGainByPlayer(view) : new Map<string, number>(),
+    [view, gameOver],
+  );
 
   const togglePick = (id: string) => {
     if (!(view.phase === 'clue' || view.phase === 'submit') || !view.canAct) return;
@@ -94,7 +120,6 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
     }
     setVoteSlots((prev) => {
       if (needVotes === 1) return prev[0] === slot ? [] : [slot];
-      // Odyssey: up to 2, may repeat same slot
       if (prev.length >= 2) return [slot];
       return [...prev, slot];
     });
@@ -181,6 +206,8 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
   /* ── Actions ── */
   let hint: ReactNode = null;
   let buttons: ReactNode = null;
+  const meAcked = view.players.find((p) => p.id === myId)?.scoreAcked ?? false;
+  const waitingAck = view.players.filter((p) => !p.scoreAcked).map((p) => p.name);
 
   if (view.phase === 'clue' && view.canAct) {
     hint =
@@ -207,8 +234,8 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
   } else if (view.phase === 'vote' && view.canAct) {
     hint =
       needVotes === 2
-        ? `แตะช่องเพื่อโหวต (${voteSlots.length}/2) — แตะช่องเดิมซ้ำได้`
-        : 'แตะช่องที่คิดว่าเป็นไพ่ของผู้เล่า';
+        ? `แตะไพ่เพื่อโหวต (${voteSlots.length}/2) — แตะช่องเดิมซ้ำได้ · ปุ่มแว่นขยายเพื่อขยาย`
+        : 'แตะไพ่ที่คิดว่าเป็นของผู้เล่า · ปุ่มแว่นขยายเพื่อขยาย';
     buttons = (
       <Button type="button" size="lg" disabled={voteSlots.length !== needVotes} onClick={castVotes}>
         ยืนยันโหวต
@@ -216,13 +243,25 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
     );
   } else if (view.phase === 'trap' && view.canAct) {
     hint = 'แตะไพ่ใบใดก็ได้เพื่อวางกับดัก';
+  } else if (view.phase === 'score') {
+    hint = meAcked
+      ? `รอ ${waitingAck.length > 0 ? waitingAck.join(', ') : 'ผู้เล่นอื่น'}…`
+      : 'ดูผลรอบนี้แล้วกดรอบถัดไป';
+    buttons = (
+      <Button
+        type="button"
+        size="lg"
+        disabled={meAcked}
+        onClick={() => send({ type: 'ack_score' })}
+      >
+        {meAcked ? 'รอผู้เล่นอื่น…' : 'รอบถัดไป'}
+      </Button>
+    );
   } else if (view.phase === 'submit') {
     const left = view.players.filter((p) => !p.hasSubmitted && p.id !== view.storytellerId).length;
-    hint = `คำใบ้: «${view.clue ?? '…'}» · รอส่งไพ่เหลือ ${left} คน`;
+    hint = `รอส่งไพ่เหลือ ${left} คน`;
   } else if (view.phase === 'vote') {
-    const left = view.players.filter((p) => !p.hasVoted).length;
-    hint = `คำใบ้: «${view.clue ?? '…'}» · รอโหวต`;
-    if (left > 0 && !isStoryteller) hint = `รอผู้เล่นโหวต · เหลือประมาณ ${left} คน`;
+    hint = isStoryteller ? 'รอผู้เล่นโหวต' : 'รอผู้เล่นอื่นโหวต';
   }
 
   const seatStatus = (p: DixitPlayerView['players'][number]): string => {
@@ -237,6 +276,25 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
     const mode = dixitModeLabel(view.mode);
     return `${mode} · รอบ ${view.turnNo} · เป้า ${view.targetScore}`;
   }, [view.mode, view.turnNo, view.targetScore]);
+
+  const tableCount = view.tableCards?.length ?? 0;
+  const showClueBanner = Boolean(view.clue) && view.phase !== 'clue';
+  const previewId =
+    showHand && view.canAct && pickedIds.length > 0 ? pickedIds[pickedIds.length - 1]! : null;
+
+  const gainSummary =
+    view.phase === 'score' ? (
+      <ul className="dx-score-summary" aria-label="คะแนนรอบนี้">
+        {view.players.map((p) => {
+          const pts = gains.get(p.id) ?? 0;
+          return (
+            <li key={p.id}>
+              {p.name} <strong>+{pts}</strong>
+            </li>
+          );
+        })}
+      </ul>
+    ) : null;
 
   return (
     <>
@@ -255,13 +313,23 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
         seats={
           <SeatList
             myId={myId}
-            seats={view.players.map((p) => ({
-              id: p.id,
-              name: p.name,
-              active: p.id === view.storytellerId && !gameOver,
-              status: seatStatus(p),
-              trailing: <span className="dx-score-chip">{p.score}</span>,
-            }))}
+            seats={view.players.map((p) => {
+              const delta = gains.get(p.id) ?? 0;
+              return {
+                id: p.id,
+                name: p.name,
+                active: p.id === view.storytellerId && !gameOver,
+                status: seatStatus(p),
+                trailing: (
+                  <span className="dx-score-chip">
+                    {p.score}
+                    {view.phase === 'score' ? (
+                      <span className="dx-score-delta">+{delta}</span>
+                    ) : null}
+                  </span>
+                ),
+              };
+            })}
           />
         }
         notice={notice ? <Notice tone="error">{notice}</Notice> : undefined}
@@ -285,7 +353,7 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
             {buttons}
           </ActionBar>
         }
-        dock={showHand ? <div className="dx-hand-space" /> : undefined}
+        dock={showHand ? <div className="dx-hand-space" aria-hidden /> : undefined}
         side={
           view.teams ? (
             <div className="dx-teams">
@@ -308,53 +376,74 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
         sideLabel={view.teams ? 'ทีม' : undefined}
       >
         <div className="dx-table">
-          {view.clue && view.phase !== 'clue' ? (
+          {showClueBanner ? (
             <p className="dx-clue-banner" aria-live="polite">
               คำใบ้: <strong>«{view.clue}»</strong>
             </p>
           ) : null}
 
+          {gainSummary}
+
           {view.handHidden ? (
             <p className="dx-hidden-hand">มือของคุณถูกคว่ำไว้ — รอคำใบ้ก่อนค่อยเปิดดู</p>
+          ) : null}
+
+          {previewId ? (
+            <div className="dx-pick-preview" aria-label="ไพ่ที่เลือก">
+              <DixitCardFace
+                cardId={previewId}
+                cardSets={view.cardSets}
+                size="lg"
+                selected
+                onZoom={() => setZoomId(previewId)}
+              />
+            </div>
           ) : null}
 
           {view.tableCards && view.tableCards.length > 0 ? (
             <div
               className="dx-table-cards"
-              style={{ '--dx-count': view.tableCards.length } as CSSProperties}
+              style={
+                {
+                  '--dx-cols': desktopCols(tableCount),
+                } as CSSProperties
+              }
             >
               {view.tableCards.map((c) => {
                 const selectedVotes = voteSlots.filter((s) => s === c.slotNumber).length;
+                const reveal = view.phase === 'score' || view.phase === 'trap' || gameOver;
+                const voters =
+                  reveal && c.voterIds
+                    ? c.voterIds.map((id) => ({
+                        id,
+                        name: view.players.find((p) => p.id === id)?.name ?? id,
+                      }))
+                    : null;
                 return (
                   <DixitCardFace
                     key={c.slotId}
                     cardId={c.artKey}
                     cardSets={view.cardSets}
                     slotNumber={c.slotNumber}
-                    size="lg"
+                    size="table"
                     selected={selectedVotes > 0}
                     disabled={
                       (view.phase === 'vote' && !view.canAct) ||
                       (view.phase === 'vote' && view.mode !== 'party' && c.isMine)
                     }
+                    storyteller={Boolean(reveal && c.isStorytellerCard)}
+                    trapped={Boolean(reveal && c.isTrapped)}
+                    ownerLabel={reveal ? (c.ownerName ?? undefined) : undefined}
+                    voters={voters}
+                    showVoteMarks={view.mode === 'odyssey'}
                     badge={
-                      view.phase === 'score' || view.phase === 'trap'
-                        ? c.isStorytellerCard
-                          ? 'ผู้เล่า'
-                          : c.isTrapped
-                            ? 'กับดัก'
-                            : c.voteCount != null
-                              ? `${c.voteCount}`
-                              : selectedVotes > 0
-                                ? `×${selectedVotes}`
-                                : undefined
-                        : selectedVotes > 0
-                          ? needVotes === 2
-                            ? `โหวต ×${selectedVotes}`
-                            : 'เลือกแล้ว'
-                          : c.isMine
-                            ? 'ไพ่คุณ'
-                            : undefined
+                      !reveal && selectedVotes > 0
+                        ? needVotes === 2
+                          ? `โหวต ×${selectedVotes}`
+                          : 'เลือกแล้ว'
+                        : !reveal && c.isMine
+                          ? 'ไพ่คุณ'
+                          : undefined
                     }
                     onClick={() => {
                       if (view.phase === 'vote' && view.canAct) toggleVote(c.slotNumber);
@@ -366,11 +455,13 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
                 );
               })}
             </div>
-          ) : (
+          ) : !previewId ? (
             <div className="dx-empty">
               <p>
                 {view.phase === 'clue'
-                  ? 'ผู้เล่าเรื่องกำลังคิดคำใบ้…'
+                  ? isStoryteller && view.canAct
+                    ? 'เลือกไพ่ด้านล่าง แล้วพิมพ์คำใบ้'
+                    : 'ผู้เล่าเรื่องกำลังคิดคำใบ้…'
                   : view.phase === 'submit'
                     ? 'กำลังรวบรวมไพ่จากผู้เล่น…'
                     : 'โต๊ะว่าง'}
@@ -379,7 +470,7 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
                 กองจั่ว {view.drawCount} · ทิ้ง {view.discardCount}
               </p>
             </div>
-          )}
+          ) : null}
         </div>
       </GameTable>
 
@@ -388,6 +479,7 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
           cards={view.hand}
           getCardId={(id) => id}
           dragMode="none"
+          layout="flat"
           selectedIds={pickedIds}
           onSelectToggle={togglePick}
           getPreview={(id) => ({
@@ -404,15 +496,6 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
             />
           )}
           aria-label="มือของคุณ"
-        />
-      ) : null}
-
-      {view.phase === 'score' ? (
-        <DixitScoreDialog
-          view={view}
-          myId={myId}
-          onAck={() => send({ type: 'ack_score' })}
-          onZoom={setZoomId}
         />
       ) : null}
 

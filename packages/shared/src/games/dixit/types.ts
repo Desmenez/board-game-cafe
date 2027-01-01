@@ -260,6 +260,11 @@ export interface DixitViewTableCard {
   isStorytellerCard: boolean | null;
   /** Aggregated vote counts after reveal. */
   voteCount: number | null;
+  /**
+   * After reveal (trap / score / game_over): seat ids that voted this slot,
+   * one entry per vote (Odyssey may list the same id twice).
+   */
+  voterIds: string[] | null;
   /** Party: whether this card was trapped. */
   isTrapped: boolean | null;
 }
