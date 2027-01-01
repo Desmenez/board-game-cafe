@@ -163,6 +163,7 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
     <>
       <GameTable
         className="n9-page"
+        sideLabel="การ์ด"
         topBar={
           <GameTopBar
             title="NMBR 9"
@@ -258,18 +259,6 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
           <ActionBar hint={hint} steady>
             {editingOwnBoard ? (
               <>
-                <div className="n9-level-picks" role="group" aria-label="เลือกชั้น">
-                  {levelChoices.map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      className={cn('n9-chip', level === l && 'n9-chip--on')}
-                      onClick={() => setLevel(l)}
-                    >
-                      ชั้น {l}
-                    </button>
-                  ))}
-                </div>
                 <Button variant="secondary" size="lg" onClick={rotate}>
                   หมุน ↻
                 </Button>
@@ -282,6 +271,32 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
         }
       >
         <div className="n9-table">
+          <div className="n9-table__hud">
+            {current != null ? (
+              <div className="n9-table__card-compact">
+                <img src={nmbr9CardUrl(current)} alt={`การ์ด ${current}`} />
+                <div className="n9-table__card-meta">
+                  <span className="n9-table__card-num">{current}</span>
+                  <span>เหลือ {view.deckRemaining}</span>
+                  <span>{me?.score ?? 0} แต้ม</span>
+                </div>
+              </div>
+            ) : null}
+            {editingOwnBoard ? (
+              <div className="n9-level-picks" role="group" aria-label="เลือกชั้น">
+                {levelChoices.map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    className={cn('n9-chip', level === l && 'n9-chip--on')}
+                    onClick={() => setLevel(l)}
+                  >
+                    ชั้น {l}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
           <div className="n9-table__board-wrap">
             <p className="n9-table__viewer">
               กระดานของ {viewing?.id === myId ? 'คุณ' : (viewing?.name ?? '—')}
