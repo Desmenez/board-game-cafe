@@ -4,14 +4,6 @@
   --dx-card-ratio: 2 / 3;
 }
 
-/* Keep clue/submit controls above the fixed PlayerHand dock (z-index 90). */
-.dx-page .gk-table__actions {
-  position: relative;
-  z-index: 95;
-  background: var(--color-paper);
-  box-shadow: 0 0.75rem 0 0.75rem var(--color-paper);
-}
-
 .dx-score-chip {
   font-family: var(--font-label);
   font-size: 0.85rem;
@@ -367,17 +359,13 @@
   place-items: center;
 }
 
+/* Room under the action bar for the fixed PlayerHand dock (see player-hand.md). */
 .dx-hand-space {
-  height: 12.5rem;
+  flex: none;
+  height: calc(var(--dx-hand-reserve, 168px) + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
 }
 
-@media (min-width: 48rem) {
-  .dx-hand-space {
-    height: 14rem;
-  }
-}
-
-/* Slightly tighter flat-hand cards so the row clears the action bar. */
 .dx-page ~ .player-hand-dock,
 body:has(.dx-page) .player-hand-dock {
   --ph-card-width: min(clamp(96px, 14vw, 140px), calc(28dvh * 2 / 3));
