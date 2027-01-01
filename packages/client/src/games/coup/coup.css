@@ -42,12 +42,105 @@
   flex: 0 1 auto;
 }
 
+.coup-action--blocked {
+  opacity: 0.48;
+}
+
+/* ── Seats: fit 2 across on phone; no horizontal page scroll ── */
+
+.coup-page .coup-seats.gk-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  overflow-x: hidden;
+}
+
+.coup-page .coup-seats .gk-seat {
+  flex: unset;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 0.35rem;
+  padding: 0.3rem 0.45rem 0.3rem 0.3rem;
+  box-sizing: border-box;
+}
+
+.coup-page .coup-seats .gk-seat__name {
+  max-width: 5.5rem;
+  font-size: 0.78rem;
+}
+
+.coup-page .coup-seats .gk-seat__you {
+  font-size: 0.7rem;
+}
+
+.coup-page .coup-seats .gk-seat__stat {
+  min-width: 0;
+  max-width: 46%;
+}
+
+.coup-seat-card--targetable {
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-pear) 55%, transparent);
+}
+
+.coup-seat-card--selected,
+.coup-seat-card--selected[data-active='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-pear);
+  background: var(--color-paper-3);
+}
+
+.coup-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.coup-seat__coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 1.75rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-paper-3) 80%, transparent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--color-pear, var(--color-ink));
+  font-size: 0.9rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.coup-seat__coin-mark {
+  font-size: 0.55rem;
+  opacity: 0.85;
+}
+
+.coup-seat__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+.coup-seat__out {
+  font-size: 0.65rem;
+  color: var(--color-ink-2, var(--color-ink));
+}
+
 .coup-table {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.85rem;
+  gap: 0.75rem;
   min-height: 100%;
   padding: 0.5rem;
 }
@@ -59,7 +152,8 @@
   gap: 0.35rem;
 }
 
-.coup-court__label {
+.coup-court__label,
+.coup-court__count {
   margin: 0;
   font-size: 0.8rem;
   color: var(--color-ink-2, var(--color-ink));
@@ -83,6 +177,67 @@
 }
 .coup-court__stack .coup-card:nth-child(2) {
   transform: translate(-2px, 1px) rotate(-1.5deg);
+}
+
+/* Current declaration — fills the empty table centre on desktop */
+.coup-declaration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem 1.5rem;
+  width: min(100%, 42rem);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-card, 0.75rem);
+  background: color-mix(in srgb, var(--color-paper-2) 88%, transparent);
+}
+
+.coup-declaration__copy {
+  flex: 1 1 12rem;
+  min-width: 0;
+  text-align: left;
+}
+
+.coup-declaration__eyebrow {
+  margin: 0 0 0.25rem;
+  color: var(--color-ink-2, var(--color-ink));
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+.coup-declaration__title {
+  margin: 0 0 0.35rem;
+  color: var(--color-ink);
+  font-size: clamp(1.05rem, 2.4vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.coup-declaration__meta {
+  margin: 0.15rem 0 0;
+  color: var(--color-ink-2, var(--color-ink));
+  font-size: 0.88rem;
+}
+
+.coup-declaration__art {
+  flex: none;
+  width: clamp(5.5rem, 16vw, 8.5rem);
+  aspect-ratio: var(--coup-card-ratio);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-ink) 28%, transparent);
+}
+
+.coup-declaration__art--deck {
+  position: relative;
+}
+
+.coup-declaration__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .coup-event {
@@ -118,38 +273,17 @@
 }
 
 .coup-card--seat {
-  width: 2.35rem;
+  width: 1.65rem;
   aspect-ratio: var(--coup-card-ratio);
+}
+
+.coup-card--seat.coup-card--revealed {
+  width: 2.1rem;
 }
 
 .coup-card--table {
   width: 100%;
   height: 100%;
-}
-
-.coup-seat {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.2rem;
-}
-
-.coup-seat__coins {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: var(--color-pear, var(--color-ink));
-  font-size: 0.95rem;
-}
-
-.coup-seat__cards {
-  display: flex;
-  gap: 0.2rem;
-  align-items: flex-end;
-}
-
-.coup-seat__out {
-  font-size: 0.7rem;
-  color: var(--color-ink-2, var(--color-ink));
 }
 
 .coup-exchange {
@@ -204,7 +338,8 @@
   color: var(--color-ink-2, var(--color-ink));
 }
 
-@media (max-width: 480px) {
+/* Phone strip: keep 2 columns even for 3–6 */
+@media (max-width: 47.99rem) {
   .coup-page,
   .coup-hand,
   .coup-hand .player-hand-dock__inner,
@@ -212,12 +347,69 @@
     --coup-hand-card-width: clamp(64px, 18vw, 88px);
   }
 
+  .coup-page .coup-seats.gk-seats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .coup-page .coup-seats--n1.gk-seats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .coup-card--seat {
-    width: 2rem;
+    width: 1.45rem;
+  }
+
+  .coup-card--seat.coup-card--revealed {
+    width: 1.85rem;
   }
 
   .coup-page .gk-actions__buttons .btn {
-    font-size: 0.85rem;
-    padding-inline: 0.7rem;
+    font-size: 0.8rem;
+    padding-inline: 0.65rem;
+  }
+
+  .coup-declaration {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .coup-declaration__copy {
+    text-align: center;
+  }
+}
+
+/* Desktop rail: larger revealed influence, roomier seats */
+@media (min-width: 64rem) {
+  .coup-page .coup-seats.gk-seats:not([data-layout='strip']) {
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    overflow: visible;
+  }
+
+  .coup-page .coup-seats.gk-seats:not([data-layout='strip']) .gk-seat {
+    width: auto;
+  }
+
+  .coup-page .coup-seats .gk-seat__name {
+    max-width: none;
+    font-size: 0.9rem;
+  }
+
+  .coup-card--seat {
+    width: 2.35rem;
+  }
+
+  .coup-card--seat.coup-card--revealed {
+    width: 3.35rem;
+  }
+
+  .coup-seat__coins {
+    font-size: 1rem;
+    padding: 0.1rem 0.4rem;
+  }
+
+  .coup-declaration__art {
+    width: clamp(7rem, 12vw, 10rem);
   }
 }
