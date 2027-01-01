@@ -263,9 +263,15 @@
   touch-action: pan-x pan-y;
 }
 
-/* Desktop: tiny hover bridge above peek (anti-flicker at the edge) */
+/* Desktop: only the cards open the hand. The strip beside them must not, or the hand
+   folds (nothing under the cursor once it is open), reopens, and so on for ever.
+   Once open, a tiny bridge above the cards keeps it from flickering at the edge. */
 @media (hover: hover) and (pointer: fine) {
-  .player-hand-dock--play-peek .player-hand-dock__peel::before {
+  .player-hand-dock--play-peek .player-hand-dock__peel {
+    pointer-events: none;
+  }
+
+  .player-hand-dock--play-peek.player-hand-dock--revealed .player-hand-dock__peel::before {
     content: '';
     position: absolute;
     left: 0;
