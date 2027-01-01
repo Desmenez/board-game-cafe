@@ -251,12 +251,28 @@
 }
 
 .crypt-page .gk-actions__buttons {
-  flex-wrap: wrap;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  width: 100%;
 }
 
 .crypt-page .gk-actions__buttons > * {
-  flex: 1 1 auto;
-  min-width: 4.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .crypt-page .gk-actions__buttons {
+    display: flex !important;
+    flex-wrap: wrap;
+  }
+
+  .crypt-page .gk-actions__buttons > * {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 5rem;
+  }
 }
 
 @media (min-width: 48rem) {
