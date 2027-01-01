@@ -1,5 +1,11 @@
 import { useEffect, useReducer } from 'react';
-import type { CamelUpDesertTileOnTrack, CamelUpLastRoll, CamelUpPlayerView } from 'shared';
+import {
+  CAMEL_UP_TRACK_LENGTH,
+  type CamelUpDesertEffect,
+  type CamelUpDesertTileOnTrack,
+  type CamelUpLastRoll,
+  type CamelUpPlayerView,
+} from 'shared';
 import {
   buildCamelMovePath,
   extractMovingStack,
@@ -13,6 +19,8 @@ import {
 export const CAMEL_DIE_MS = 1300;
 /** One space of walking. */
 export const CAMEL_STEP_MS = 560;
+/** Extra time the stack stands on a desert tile, so the tile is seen to send it on. */
+export const CAMEL_DESERT_PAUSE_MS = 450;
 /** More rolls than this waiting to be shown: skip ahead instead of falling behind. */
 const MAX_WAITING = 3;
 
@@ -22,6 +30,8 @@ export type MovingStackState = {
   pathIndex: number;
   path: number[];
   finalTrack: CamelTrackView;
+  /** The desert tile this walk lands on, and the step of `path` that reaches it. */
+  desert: { space: number; effect: CamelUpDesertEffect; pathIndex: number } | null;
 };
 
 type Update = {
@@ -68,6 +78,10 @@ function planMove(settled: CamelTrackView, update: Update) {
   const path = buildCamelMovePath(extracted.fromSpace, roll.value, desertTiles);
   if (path.length <= 1) return null;
 
+  const landing = Math.min(extracted.fromSpace + roll.value, CAMEL_UP_TRACK_LENGTH);
+  const tile = desertTiles.find((desert) => desert.space === landing);
+  const landingIndex = path.indexOf(landing, 1);
+
   return {
     display: trackWithoutMovingStack(settled, extracted.fromSpace, extracted.staying),
     moving: {
@@ -76,6 +90,10 @@ function planMove(settled: CamelTrackView, update: Update) {
       pathIndex: 0,
       path,
       finalTrack: track,
+      desert:
+        tile && landingIndex > 0
+          ? { space: landing, effect: tile.effect, pathIndex: landingIndex }
+          : null,
     } satisfies MovingStackState,
   };
 }
@@ -122,7 +140,7 @@ function reduce(state: State, action: Action): State {
 
 /**
  * Shows each roll as a walk: the rolled camel and its riders leave their stack, step
- * space by space (and once more for a desert tile) and settle. Rolls that arrive
+ * space by space, pause on a desert tile before it sends them one more space, and settle. Rolls that arrive
  * while a stack is still walking wait their turn.
  */
 export function useCamelTrackAnimation(
@@ -146,14 +164,16 @@ export function useCamelTrackAnimation(
 
   const walking = state.moving !== null;
   const pathIndex = state.moving?.pathIndex ?? 0;
+  const onDesert = state.moving?.desert?.pathIndex === pathIndex;
   useEffect(() => {
     if (!walking) return undefined;
+    const wait = pathIndex === 0 ? CAMEL_DIE_MS : CAMEL_STEP_MS;
     const timer = window.setTimeout(
       () => dispatch({ type: 'step' }),
-      pathIndex === 0 ? CAMEL_DIE_MS : CAMEL_STEP_MS,
+      onDesert ? wait + CAMEL_DESERT_PAUSE_MS : wait,
     );
     return () => window.clearTimeout(timer);
-  }, [walking, pathIndex, state.moving?.finalTrack]);
+  }, [walking, pathIndex, onDesert, state.moving?.finalTrack]);
 
   return {
     displayTrack: state.display,

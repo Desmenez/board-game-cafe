@@ -34,6 +34,11 @@ export function CamelUpBoard({
   onPickSpace,
 }: Props) {
   const nameOf = (id: string) => players.find((player) => player.id === id)?.name ?? '';
+  // The tile the walking stack has reached: it flashes and says which way it sends them.
+  const hit =
+    movingStack?.desert && movingStack.pathIndex >= movingStack.desert.pathIndex
+      ? movingStack.desert
+      : null;
 
   return (
     <section className="cu-board" aria-label="สนามแข่ง" data-placing={placing != null || undefined}>
@@ -57,6 +62,7 @@ export function CamelUpBoard({
               <span
                 className="cu-desert"
                 data-mine={desert.playerId === myId || undefined}
+                data-hit={hit?.space === space || undefined}
                 title={`${DESERT_LABEL[desert.effect]} ของ ${nameOf(desert.playerId)}`}
                 {...flyAnchor(camelDesertAnchor(space))}
               >
@@ -97,6 +103,11 @@ export function CamelUpBoard({
             } as CSSProperties
           }
         >
+          {hit ? (
+            <span className="cu-bounce" data-effect={hit.effect} aria-hidden>
+              {hit.effect === 'oasis' ? '+1' : '−1'}
+            </span>
+          ) : null}
           <CamelStack colors={movingStack.colors} />
         </div>
       ) : null}
