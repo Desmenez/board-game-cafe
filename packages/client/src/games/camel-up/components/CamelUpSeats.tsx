@@ -1,5 +1,5 @@
 import { Coins, Layers, Pyramid } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { CamelUpPlayerView, CamelUpPublicPlayer } from 'shared';
 import {
   SeatList,
@@ -22,8 +22,6 @@ import { Camel } from './CamelToken';
 type Props = {
   gameState: CamelUpPlayerView;
   myId: string;
-  /** What has happened so far; sits under the seats. */
-  log: ReactNode;
 };
 
 const AVATAR = 36;
@@ -151,31 +149,25 @@ function SeatPanel({
  * Everyone at the table: money, rolls left, this leg's bet and their desert tile.
  * Desktop: a rail. Below that: a strip; tapping it opens a sheet.
  */
-export function CamelUpSeats({ gameState: gs, myId, log }: Props) {
+export function CamelUpSeats({ gameState: gs, myId }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const live = gs.phase !== 'game_over';
   const winners = gs.result?.winners ?? [];
 
   const panels = (
-    <>
-      <ul className="cu-seats__list">
-        {gs.players.map((player) => (
-          <li key={player.id}>
-            <SeatPanel
-              player={player}
-              isMe={player.id === myId}
-              active={gs.phase === 'leg_play' && player.id === gs.activePlayerId}
-              won={live ? null : winners.includes(player.id)}
-              desert={gs.desertTiles.find((tile) => tile.playerId === player.id)}
-            />
-          </li>
-        ))}
-      </ul>
-      <section className="cu-log" aria-label="บันทึก">
-        <h2 className="cu-log__title">บันทึก</h2>
-        {log}
-      </section>
-    </>
+    <ul className="cu-seats__list">
+      {gs.players.map((player) => (
+        <li key={player.id}>
+          <SeatPanel
+            player={player}
+            isMe={player.id === myId}
+            active={gs.phase === 'leg_play' && player.id === gs.activePlayerId}
+            won={live ? null : winners.includes(player.id)}
+            desert={gs.desertTiles.find((tile) => tile.playerId === player.id)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 
   return (

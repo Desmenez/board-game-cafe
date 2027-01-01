@@ -18,7 +18,6 @@ import {
 } from 'shared';
 import {
   ActionBar,
-  EventFeed,
   GameTable,
   GameTopBar,
   Notice,
@@ -928,25 +927,7 @@ export function SurviveTheIslandGame({
             onRestart={onRestart}
           />
         }
-        seats={
-          <StiSeats
-            seats={seats}
-            myId={myId}
-            log={
-              <EventFeed
-                events={events.log.map((event) => ({
-                  id: event.id,
-                  text: (
-                    <>
-                      <strong>{event.title}</strong> — {event.detail}
-                    </>
-                  ),
-                }))}
-                emptyText="ยังไม่มีอะไรเกิดขึ้น"
-              />
-            }
-          />
-        }
+        seats={<StiSeats seats={seats} myId={myId} />}
         notice={
           events.notice ? (
             <Notice

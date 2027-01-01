@@ -812,22 +812,6 @@
   border-radius: 0.1875rem;
 }
 
-.cu-log {
-  margin-top: 0.75rem;
-  padding: 0.625rem;
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-}
-
-.cu-log .cu-log__title {
-  margin: 0 0 0.375rem;
-  color: var(--color-ink-2);
-  font-family: var(--font-label);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
 /* ── Leg end and result ────────────────────────────────────────────────── */
 
 .cu-tag {

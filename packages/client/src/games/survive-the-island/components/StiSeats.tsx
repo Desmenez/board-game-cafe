@@ -1,5 +1,5 @@
 import { Gem, LifeBuoy, Skull } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import type { SurviveTheIslandColor, SurviveTheIslandPublicPlayer } from 'shared';
 import {
   SeatList,
@@ -32,8 +32,6 @@ export type StiSeatInfo = {
 type Props = {
   seats: StiSeatInfo[];
   myId: string;
-  /** What has happened so far; sits under the seats. */
-  log: ReactNode;
 };
 
 const AVATAR = 36;
@@ -145,23 +143,17 @@ function SeatPanel({ seat }: { seat: StiSeatInfo }) {
  * Everyone at the table: who they are, their treasure, and how their adventurers
  * are doing. Desktop: a rail. Below that: a strip; tapping it opens the panels in a sheet.
  */
-export function StiSeats({ seats, myId, log }: Props) {
+export function StiSeats({ seats, myId }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const panels = (
-    <>
-      <ul className="sti-seats__list">
-        {seats.map((seat) => (
-          <li key={seat.player.id}>
-            <SeatPanel seat={seat} />
-          </li>
-        ))}
-      </ul>
-      <section className="sti-log" aria-label="บันทึก">
-        <h2 className="sti-log__title">บันทึก</h2>
-        {log}
-      </section>
-    </>
+    <ul className="sti-seats__list">
+      {seats.map((seat) => (
+        <li key={seat.player.id}>
+          <SeatPanel seat={seat} />
+        </li>
+      ))}
+    </ul>
   );
 
   return (

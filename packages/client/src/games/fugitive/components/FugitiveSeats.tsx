@@ -1,5 +1,5 @@
 import { Footprints, Hand, Shield } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   SeatList,
   Sheet,
@@ -19,8 +19,6 @@ import { FUGITIVE_ROLE_LABEL, type FugitiveSeatInfo } from '../lib/fugitiveSeats
 type Props = {
   seats: FugitiveSeatInfo[];
   myId: string;
-  /** What has happened so far; sits under the seats. */
-  log: ReactNode;
 };
 
 const AVATAR = 36;
@@ -95,23 +93,17 @@ function SeatPanel({ seat }: { seat: FugitiveSeatInfo }) {
  * The two players: who runs, who hunts, and how many cards each holds.
  * Desktop: a rail. Below that: a strip; tapping it opens a sheet.
  */
-export function FugitiveSeats({ seats, myId, log }: Props) {
+export function FugitiveSeats({ seats, myId }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const panels = (
-    <>
-      <ul className="fug-seats__list">
-        {seats.map((seat) => (
-          <li key={seat.player.id}>
-            <SeatPanel seat={seat} />
-          </li>
-        ))}
-      </ul>
-      <section className="fug-log" aria-label="บันทึก">
-        <h2 className="fug-log__title">บันทึก</h2>
-        {log}
-      </section>
-    </>
+    <ul className="fug-seats__list">
+      {seats.map((seat) => (
+        <li key={seat.player.id}>
+          <SeatPanel seat={seat} />
+        </li>
+      ))}
+    </ul>
   );
 
   return (

@@ -17,7 +17,6 @@ import type {
 import { SIMILO_MAX_ROUNDS, similoDeckLabel } from 'shared';
 import {
   ActionBar,
-  EventFeed,
   GameDialog,
   GameTable,
   GameTopBar,
@@ -27,7 +26,6 @@ import {
   flyAnchor,
   seatAnchor,
   useFlightsOnChange,
-  type GameEvent,
   type StandingsRow,
   type TurnBannerTone,
 } from '../../components/game-kit';
@@ -229,9 +227,6 @@ export function SimiloGame({ gameState: gs, myId, sendAction, onLeave, onRestart
   }
 
   const seats = buildSimiloSeats(gs, myId, viewedGuesser?.id ?? null);
-  const log: GameEvent[] = [...gs.eventLog]
-    .map((text, index) => ({ id: `${index}`, text }))
-    .reverse();
 
   // ── Results ────────────────────────────────────────────────────────────
 
@@ -291,7 +286,6 @@ export function SimiloGame({ gameState: gs, myId, sendAction, onLeave, onRestart
             seats={seats}
             myId={myId}
             onView={isClueGiver ? setPickedViewId : undefined}
-            log={<EventFeed events={log} emptyText="ยังไม่มีอะไรเกิดขึ้น" />}
           />
         }
         actions={

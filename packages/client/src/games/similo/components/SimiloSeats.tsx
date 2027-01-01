@@ -1,5 +1,5 @@
 import { Check, Eye, Lightbulb, Search, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   SeatList,
   Sheet,
@@ -21,8 +21,6 @@ type Props = {
   myId: string;
   /** The clue giver picks whose marks the board shows. */
   onView?: (playerId: string) => void;
-  /** What has happened so far; sits under the seats. */
-  log: ReactNode;
 };
 
 const AVATAR = 36;
@@ -109,23 +107,17 @@ function SeatPanel({ seat, onView }: { seat: SimiloSeatInfo; onView?: (id: strin
  * Everyone at the table: who gives the clues, who guesses and where each stands this
  * round. Desktop: a rail. Below that: a strip; tapping it opens a sheet.
  */
-export function SimiloSeats({ seats, myId, onView, log }: Props) {
+export function SimiloSeats({ seats, myId, onView }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const panels = (
-    <>
-      <ul className="similo-seats__list">
-        {seats.map((seat) => (
-          <li key={seat.player.id}>
-            <SeatPanel seat={seat} onView={onView} />
-          </li>
-        ))}
-      </ul>
-      <section className="similo-log" aria-label="บันทึก">
-        <h2 className="similo-log__title">บันทึก</h2>
-        {log}
-      </section>
-    </>
+    <ul className="similo-seats__list">
+      {seats.map((seat) => (
+        <li key={seat.player.id}>
+          <SeatPanel seat={seat} onView={onView} />
+        </li>
+      ))}
+    </ul>
   );
 
   return (

@@ -11,13 +11,11 @@ import { sprintValue } from 'shared';
 import { Siren } from 'lucide-react';
 import {
   ActionBar,
-  EventFeed,
   GameTable,
   GameTopBar,
   Notice,
   TurnBanner,
   useFlightsOnChange,
-  type GameEvent,
   type TurnBannerTone,
 } from '../../components/game-kit';
 import {
@@ -379,9 +377,6 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
   }
 
   const seats = buildFugitiveSeats(gs, myId);
-  const log: GameEvent[] = [...gs.eventLog]
-    .map((text, index) => ({ id: `${index}`, text }))
-    .reverse();
 
   const marshalName = gs.players.find((player) => player.id === gs.marshalId)?.name ?? 'Marshal';
   const showHand = live && hand.length > 0;
@@ -427,13 +422,7 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
             onRestart={onRestart}
           />
         }
-        seats={
-          <FugitiveSeats
-            seats={seats}
-            myId={myId}
-            log={<EventFeed events={log} emptyText="ยังไม่มีอะไรเกิดขึ้น" />}
-          />
-        }
+        seats={<FugitiveSeats seats={seats} myId={myId} />}
         notice={notice}
         actions={
           <ActionBar steady hint={hint}>

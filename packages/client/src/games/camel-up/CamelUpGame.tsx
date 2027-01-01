@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import type { CamelUpColor, CamelUpDesertEffect, CamelUpPlayerView } from 'shared';
 import {
   ActionBar,
-  EventFeed,
   GameTable,
   GameTopBar,
   TurnBanner,
@@ -236,13 +235,7 @@ export function CamelUpGame({ gameState: gs, myId, sendAction, onLeave, onRestar
             onRestart={onRestart}
           />
         }
-        seats={
-          <CamelUpSeats
-            gameState={gs}
-            myId={myId}
-            log={<EventFeed events={events} emptyText="ยังไม่มีอะไรเกิดขึ้น" />}
-          />
-        }
+        seats={<CamelUpSeats gameState={gs} myId={myId} />}
         actions={
           <ActionBar steady hint={hint} tray={tray}>
             {isMyTurn && choice ? (

@@ -614,23 +614,7 @@
   color: var(--color-ink);
 }
 
-.similo-log {
-  margin-top: 0.75rem;
-  padding: 0.625rem;
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-}
-
 /* Two classes: the log also opens inside the phone sheet, where `.modal h2` would win. */
-.similo-log .similo-log__title {
-  margin: 0 0 0.375rem;
-  color: var(--color-ink-2);
-  font-family: var(--font-label);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
 /* ── Dialogs ───────────────────────────────────────────────────────────── */
 
 .similo-clue-view {
