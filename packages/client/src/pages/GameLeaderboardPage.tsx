@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+/**
+ * Game leaderboard: podium for ranks 1–3 (tap a pedestal to cheer), rows for the rest.
+ * nav: SiteNav · footer: none
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import confetti from 'canvas-confetti';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { GameMeta } from 'shared';
 import { normalizePlayerAvatar, normalizePlayerAvatarDisplay } from 'shared';
-import { ArrowLeft, Pencil, Trophy } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { fetchGameLeaderboard, type LeaderboardEntry } from '../auth/leaderboardApi';
 import {
@@ -18,9 +22,10 @@ import {
   type PlayerPublicProfileIdentity,
   type ProfileAnchorRect,
 } from '../components/profile/PlayerPublicProfileDialog';
-import { Button } from '../components/ui';
+import { SiteNav } from '../components/site';
+import { Badge, Button, Icon } from '../components/ui';
 import { cn } from '../utils/cn';
-import { startLeaderboardPodiumCelebrationLoop } from '../utils/winCelebration';
+import './leaderboard.css';
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
 
@@ -28,11 +33,85 @@ type PodiumRank = 1 | 2 | 3;
 
 type RankedEntry = LeaderboardEntry & { rank: number };
 
-/** Classic podium column order: silver · gold · bronze */
-const PODIUM_ORDER: PodiumRank[] = [2, 1, 3];
+const PODIUM_RANKS: PodiumRank[] = [1, 2, 3];
 
-function formatWinRate(rate: number): string {
-  return `${Math.round(rate * 100)}%`;
+/** Confetti colour per medal, read from the design tokens at burst time. */
+const MEDAL_TOKEN: Record<PodiumRank, string> = {
+  1: '--color-pear',
+  2: '--color-ink-2',
+  3: '--color-card-back',
+};
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** canvas-confetti only takes hex, so paint the token on a 1px canvas and read it back. */
+function tokenHex(token: string): string | null {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!value || !ctx) return null;
+  ctx.fillStyle = value;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return `#${[r, g, b].map((n) => (n ?? 0).toString(16).padStart(2, '0')).join('')}`;
+}
+
+function burstFrom(el: Element, tokens: string[], particleCount: number): void {
+  const rect = el.getBoundingClientRect();
+  const colors = tokens.map(tokenHex).filter((c): c is string => c != null);
+  const layer = Number.parseInt(
+    getComputedStyle(document.documentElement).getPropertyValue('--z-rail'),
+    10,
+  );
+  void confetti({
+    particleCount,
+    spread: 70,
+    startVelocity: 32,
+    gravity: 1,
+    ticks: 160,
+    scalar: 0.9,
+    origin: {
+      x: (rect.left + rect.width / 2) / window.innerWidth,
+      y: rect.top / window.innerHeight,
+    },
+    ...(colors.length > 0 ? { colors } : {}),
+    ...(Number.isFinite(layer) ? { zIndex: layer } : {}),
+    disableForReducedMotion: true,
+  });
+}
+
+/** Counts up to `value` once, after `delayMs`; shows the value at once with reduced motion. */
+function CountUp({ value, delayMs = 0 }: { value: number; delayMs?: number }) {
+  const [shown, setShown] = useState(() => (prefersReducedMotion() ? value : 0));
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      setShown(value);
+      return undefined;
+    }
+    const duration = 900;
+    let frame = 0;
+    const timer = window.setTimeout(() => {
+      const start = performance.now();
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / duration);
+        setShown(Math.round(value * (1 - (1 - t) ** 3)));
+        if (t < 1) frame = window.requestAnimationFrame(tick);
+      };
+      frame = window.requestAnimationFrame(tick);
+    }, delayMs);
+    return () => {
+      window.clearTimeout(timer);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [value, delayMs]);
+
+  return <>{shown}</>;
+}
+
+function winRatePercent(rate: number): number {
+  return Math.round(rate * 100);
 }
 
 function sameStanding(a: LeaderboardEntry, b: LeaderboardEntry): boolean {
@@ -77,78 +156,180 @@ function entryToIdentity(entry: LeaderboardEntry): PlayerPublicProfileIdentity {
 function PodiumCard({
   entry,
   rank,
-  tied,
+  big,
+  isMe,
   onSelect,
 }: {
   entry: RankedEntry;
   rank: PodiumRank;
-  tied: boolean;
+  big: boolean;
+  isMe: boolean;
   onSelect: (entry: RankedEntry, anchor: ProfileAnchorRect) => void;
 }) {
-  const avatarSize = rank === 1 && !tied ? 64 : 48;
+  const avatarSize = big ? 64 : 48;
   const frame = nameplateFrameProps(entry.equippedNameplateId);
+  const rate = winRatePercent(entry.winRate);
+  const countDelay = 1100 - rank * 150;
 
   return (
     <button
       type="button"
-      className={cn(
-        'lb-podium__card relative overflow-hidden cursor-pointer text-left transition duration-150 ease-out motion-safe:hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-        frame.className,
-        frame.hasArt && 'lb-podium__card--has-plate',
-      )}
-      style={frame.style}
-      aria-label={`ดูโปรไฟล์ ${entry.displayName}`}
+      className="lb-card"
+      aria-label={`ดูโปรไฟล์ ${entry.displayName}${isMe ? ' (คุณ)' : ''} ชนะ ${entry.wins} จาก ${entry.gamesPlayed} แมตช์ อัตราชนะ ${rate}%`}
       onClick={(e) => onSelect(entry, e.currentTarget.getBoundingClientRect())}
     >
-      <NameplateFrameVideo nameplateId={entry.equippedNameplateId} />
-      <Trophy
-        className="lb-podium__trophy relative z-1"
-        size={rank === 1 && !tied ? 28 : 20}
-        aria-hidden
-        strokeWidth={1.75}
-      />
-      <span className="lb-podium__rank relative z-1">
-        {rank}
-        {tied ? <span className="lb-podium__tie"> ร่วม</span> : null}
-      </span>
-      <span className="relative z-1 shrink-0">
-        <PlayerAvatar
-          playerId={entry.userId}
-          name={entry.displayName}
-          avatar={normalizePlayerAvatar(entry.avatarConfig, entry.userId)}
-          avatarUrl={entry.avatarUrl}
-          avatarDisplay={normalizePlayerAvatarDisplay(entry.avatarDisplay)}
-          size={avatarSize}
-          decorative
-        />
-        <PlayerAvatarIconBadge iconId={entry.equippedIconId} avatarSize={avatarSize} />
-      </span>
-      <div className="lb-podium__identity relative z-1">
+      <span className={cn('lb-card__plate', frame.className)} style={frame.style}>
+        <NameplateFrameVideo nameplateId={entry.equippedNameplateId} />
+        <span className="lb-card__medal">
+          <Icon name={rank === 1 ? 'crown' : 'trophy'} size={big ? 28 : 20} />
+        </span>
+        <span className="lb-card__avatar">
+          <PlayerAvatar
+            playerId={entry.userId}
+            name={entry.displayName}
+            avatar={normalizePlayerAvatar(entry.avatarConfig, entry.userId)}
+            avatarUrl={entry.avatarUrl}
+            avatarDisplay={normalizePlayerAvatarDisplay(entry.avatarDisplay)}
+            size={avatarSize}
+            decorative
+          />
+          <PlayerAvatarIconBadge iconId={entry.equippedIconId} avatarSize={avatarSize} />
+        </span>
         <PlayerNameplate
           name={entry.displayName}
           nameplateId={entry.equippedNameplateId}
           titleId={entry.equippedTitleId}
           chipId={entry.equippedChipId}
           surface="text"
-          className="lb-podium__name mx-auto min-w-0"
-          nameClassName="font-extrabold"
+          className="lb-card__name"
+          nameClassName="font-bold"
         />
-      </div>
-      <dl className="lb-podium__stats relative z-1">
-        <div>
-          <dt>ชนะ</dt>
-          <dd>{entry.wins}</dd>
-        </div>
-        <div>
-          <dt>แมตช์</dt>
-          <dd>{entry.gamesPlayed}</dd>
-        </div>
-        <div>
-          <dt>อัตรา</dt>
-          <dd>{formatWinRate(entry.winRate)}</dd>
-        </div>
-      </dl>
+        {isMe ? (
+          <Badge variant="accent" size="sm" className="lb-card__you">
+            คุณ
+          </Badge>
+        ) : null}
+      </span>
+      <span className="lb-card__stats" aria-hidden>
+        <span className="lb-card__wins">
+          <b>
+            <CountUp value={entry.wins} delayMs={countDelay} />
+          </b>
+          ชนะ
+        </span>
+        <span className="lb-card__sub">
+          <CountUp value={entry.gamesPlayed} delayMs={countDelay} /> แมตช์ ·{' '}
+          <CountUp value={rate} delayMs={countDelay} />%
+        </span>
+      </span>
     </button>
+  );
+}
+
+interface CheerFloat {
+  id: number;
+  x: number;
+  tilt: number;
+}
+
+/** One podium step: the player cards, and a pedestal that is the cheer button. */
+function PodiumSlot({
+  rank,
+  group,
+  myUserId,
+  onSelect,
+}: {
+  rank: PodiumRank;
+  group: RankedEntry[];
+  myUserId: string | null;
+  onSelect: (entry: RankedEntry, anchor: ProfileAnchorRect) => void;
+}) {
+  const tied = group.length > 1;
+  const names = group.map((e) => e.displayName).join(', ');
+  const stackRef = useRef<HTMLDivElement>(null);
+  const nextFloatId = useRef(0);
+  const [cheers, setCheers] = useState(0);
+  const [floats, setFloats] = useState<CheerFloat[]>([]);
+
+  const cheer = () => {
+    const next = cheers + 1;
+    setCheers(next);
+    const stack = stackRef.current;
+    if (!stack || prefersReducedMotion()) return;
+
+    // Every tenth cheer is a bigger jump and a bigger burst.
+    const big = next % 10 === 0;
+    const lift = big ? -34 : -18;
+    stack.animate(
+      [
+        { transform: 'translateY(0) rotate(0deg) scale(1)' },
+        { transform: `translateY(${lift}px) rotate(-3deg) scale(1.04)`, offset: 0.3 },
+        { transform: 'translateY(0) rotate(0deg) scale(1.03, 0.96)', offset: 0.6 },
+        { transform: `translateY(${lift / 4}px) rotate(2deg) scale(1)`, offset: 0.8 },
+        { transform: 'translateY(0) rotate(0deg) scale(1)' },
+      ],
+      { duration: big ? 700 : 480, easing: 'ease-out' },
+    );
+    burstFrom(stack, [MEDAL_TOKEN[rank], '--color-ink'], big ? 90 : 26);
+    setFloats((list) => [
+      ...list.slice(-7),
+      {
+        id: nextFloatId.current++,
+        x: Math.round((Math.random() - 0.5) * 40) / 10,
+        tilt: Math.round((Math.random() - 0.5) * 50),
+      },
+    ]);
+  };
+
+  return (
+    <li className={cn('lb-slot', `lb-slot--${rank}`, tied && 'lb-slot--tied')}>
+      <div className="lb-slot__stack" ref={stackRef}>
+        {group.map((entry) => (
+          <PodiumCard
+            key={entry.userId}
+            entry={entry}
+            rank={rank}
+            big={rank === 1 && !tied}
+            isMe={entry.userId === myUserId}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
+      <button
+        type="button"
+        className="lb-pedestal"
+        aria-label={`เชียร์อันดับ ${rank}${tied ? ' ร่วม' : ''} ${names} — เชียร์แล้ว ${cheers} ครั้ง`}
+        onClick={cheer}
+      >
+        <span className="lb-pedestal__rank">
+          {rank}
+          {tied ? <span className="lb-pedestal__tie">ร่วม</span> : null}
+        </span>
+        <span className={cn('lb-pedestal__cheer', cheers > 0 && 'is-cheered')}>
+          <Icon name="heart" size={14} animated={false} active={cheers > 0} />
+          {cheers > 0 ? (
+            <span key={cheers} className="lb-pedestal__count">
+              {cheers}
+            </span>
+          ) : (
+            'เชียร์'
+          )}
+        </span>
+        {floats.map((f) => (
+          <span
+            key={f.id}
+            className="lb-float"
+            style={
+              { '--lb-float-x': `${f.x}rem`, '--lb-float-tilt': `${f.tilt}deg` } as CSSProperties
+            }
+            onAnimationEnd={() => setFloats((list) => list.filter((x) => x.id !== f.id))}
+            aria-hidden
+          >
+            <Icon name="heart" size={18} animated={false} active />
+          </span>
+        ))}
+      </button>
+    </li>
   );
 }
 
@@ -161,6 +342,7 @@ export function GameLeaderboardPage() {
   const [fetching, setFetching] = useState(false);
   const [viewingEntry, setViewingEntry] = useState<LeaderboardEntry | null>(null);
   const [viewingAnchor, setViewingAnchor] = useState<ProfileAnchorRect | null>(null);
+  const podiumRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     fetch(`${SERVER_URL}/api/games`)
@@ -183,22 +365,17 @@ export function GameLeaderboardPage() {
   const game = useMemo(() => games.find((g) => g.id === gameId), [games, gameId]);
   const title = game?.name ?? gameId;
   const coverUrl = game?.thumbnail?.trim() || '';
+  const myUserId = user?.id ?? null;
 
   const ranked = useMemo(() => withCompetitionRanks(entries), [entries]);
-  const podiumGroups = useMemo(() => {
-    const byRank = new Map<PodiumRank, RankedEntry[]>();
-    for (const entry of ranked) {
-      if (entry.rank !== 1 && entry.rank !== 2 && entry.rank !== 3) continue;
-      const medal = entry.rank as PodiumRank;
-      const list = byRank.get(medal) ?? [];
-      list.push(entry);
-      byRank.set(medal, list);
-    }
-    return PODIUM_ORDER.flatMap((rank) => {
-      const group = byRank.get(rank);
-      return group?.length ? [{ rank, entries: group }] : [];
-    });
-  }, [ranked]);
+  const podiumGroups = useMemo(
+    () =>
+      PODIUM_RANKS.flatMap((rank) => {
+        const group = ranked.filter((e) => e.rank === rank);
+        return group.length > 0 ? [{ rank, entries: group }] : [];
+      }),
+    [ranked],
+  );
   const rest = useMemo(() => ranked.filter((e) => e.rank > 3), [ranked]);
   const tiedRankNumbers = useMemo(() => {
     const counts = new Map<number, number>();
@@ -208,15 +385,21 @@ export function GameLeaderboardPage() {
     return new Set([...counts.entries()].filter(([, n]) => n > 1).map(([r]) => r));
   }, [ranked]);
 
+  // One burst from the winner's step as it lands; cheering is up to the visitor after that.
+  const hasEntries = entries.length > 0;
   useEffect(() => {
-    if (entries.length === 0) return undefined;
-    return startLeaderboardPodiumCelebrationLoop();
-  }, [entries.length]);
+    if (!hasEntries) return undefined;
+    const timer = window.setTimeout(() => {
+      const winner = podiumRef.current?.querySelector('.lb-slot--1 .lb-slot__stack');
+      if (winner) burstFrom(winner, ['--color-pear', '--color-ink', '--color-card-back'], 80);
+    }, 950);
+    return () => window.clearTimeout(timer);
+  }, [hasEntries, gameId]);
 
-  const openProfile = (entry: LeaderboardEntry, anchor: ProfileAnchorRect) => {
+  const openProfile = useCallback((entry: LeaderboardEntry, anchor: ProfileAnchorRect) => {
     setViewingEntry(entry);
     setViewingAnchor(anchor);
-  };
+  }, []);
 
   const closeProfile = () => {
     setViewingEntry(null);
@@ -226,7 +409,7 @@ export function GameLeaderboardPage() {
   const viewingIsMe = Boolean(user && viewingEntry && user.id === viewingEntry.userId);
 
   return (
-    <div className={`page app-night-page lb-page${coverUrl ? ' lb-page--has-cover' : ''}`}>
+    <div className="page app-night-page stream-page lb-page">
       {coverUrl ? (
         <div className="lb-page__backdrop" aria-hidden>
           <img className="lb-page__cover" src={coverUrl} alt="" decoding="async" />
@@ -234,140 +417,128 @@ export function GameLeaderboardPage() {
         </div>
       ) : null}
 
-      <div className="lb-shell relative z-10 mx-auto w-full max-w-shell px-4 pt-10 pb-24 sm:px-6 lg:px-16 lg:pt-16">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="mb-6 inline-flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-ink-2 no-underline hover:text-ink"
-        >
-          <ArrowLeft size={20} aria-hidden />
-          กลับ
-        </button>
+      <SiteNav />
 
-        <header className="lb-hero mb-8">
-          <span className="block font-label text-xs font-bold tracking-[0.05em] text-pear">
-            อันดับผู้เล่น
-          </span>
-          <h1 className="mt-3 mb-2 flex flex-wrap items-center gap-3 font-display text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold tracking-tight text-ink">
-            <Trophy size={28} className="text-pear" aria-hidden />
-            {title}
-          </h1>
-          <p className="m-0 max-w-[58ch] text-ink-2">
+      <main className="lb-column">
+        <header className="lb-hero">
+          <p className="lb-hero__kicker">อันดับผู้เล่น</p>
+          <h1>{title}</h1>
+          <p className="lb-hero__lede">
             นับเฉพาะบัญชีที่ล็อกอินตอนจบเกม และเปิดแสดงบน leaderboard ในโปรไฟล์ — guest
             ไม่ขึ้นกระดาน
           </p>
+          {hasEntries ? (
+            <p className="lb-hero__count">
+              <Icon name="users" size={16} animated={false} />
+              {entries.length} ผู้เล่น · เรียงตามจำนวนชนะ
+            </p>
+          ) : null}
         </header>
 
         {!configured ? (
-          <p className="text-ink-2">
-            ยังไม่ได้ตั้งค่า Supabase — leaderboard ใช้ไม่ได้ในโหมด guest-only
-          </p>
+          <div className="lb-empty">
+            <span className="lb-empty__icon">
+              <Icon name="unplug" size={32} />
+            </span>
+            <p>ยังไม่ได้ตั้งค่า Supabase — leaderboard ใช้ไม่ได้ในโหมด guest-only</p>
+          </div>
         ) : null}
 
-        {configured && fetching ? <p className="text-ink-2">กำลังโหลดอันดับ…</p> : null}
-
-        {configured && !fetching && entries.length === 0 ? (
-          <p className="text-ink-2">ยังไม่มีสถิติสำหรับเกมนี้ — เล่นให้จบขณะล็อกอินแล้วกลับมาดู</p>
+        {configured && fetching ? (
+          <div role="status" aria-label="กำลังโหลดอันดับ…" className="lb-skeleton">
+            <span />
+            <span />
+            <span />
+          </div>
         ) : null}
 
-        {entries.length > 0 ? (
+        {configured && !fetching && !hasEntries ? (
+          <div className="lb-empty">
+            <span className="lb-empty__icon">
+              <Icon name="trophy" size={32} />
+            </span>
+            <p>ยังไม่มีสถิติสำหรับเกมนี้ — เล่นให้จบขณะล็อกอินแล้วกลับมาดู</p>
+          </div>
+        ) : null}
+
+        {hasEntries && !fetching ? (
           <div className="lb-board">
-            <div className="lb-podium" role="list" aria-label="อันดับ 1 ถึง 3">
-              {podiumGroups.map(({ rank, entries: group }) => {
-                const tied = group.length > 1;
-                return (
-                  <div
+            <div>
+              <ol className="lb-podium" ref={podiumRef} aria-label="อันดับ 1 ถึง 3">
+                {podiumGroups.map(({ rank, entries: group }) => (
+                  <PodiumSlot
                     key={rank}
-                    className={`lb-podium__slot lb-podium__slot--${rank}${tied ? ' lb-podium__slot--tied' : ''}`}
-                    role="listitem"
-                    aria-label={
-                      tied
-                        ? `อันดับ ${rank} ร่วม ${group.map((e) => e.displayName).join(', ')}`
-                        : `อันดับ ${rank} ${group[0]!.displayName}`
-                    }
-                  >
-                    <div className="lb-podium__stack">
-                      {group.map((entry) => (
-                        <PodiumCard
-                          key={entry.userId}
-                          entry={entry}
-                          rank={rank}
-                          tied={tied}
-                          onSelect={openProfile}
-                        />
-                      ))}
-                    </div>
-                    <div className="lb-podium__pedestal" aria-hidden />
-                  </div>
-                );
-              })}
+                    rank={rank}
+                    group={group}
+                    myUserId={myUserId}
+                    onSelect={openProfile}
+                  />
+                ))}
+              </ol>
+              <p className="lb-hint">แตะแท่นเพื่อเชียร์ · แตะการ์ดเพื่อดูโปรไฟล์</p>
             </div>
 
             {rest.length > 0 ? (
-              <div className="overflow-x-auto rounded-card border border-rule bg-paper-2">
-                <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-rule font-label text-xs tracking-wide text-ink-2">
-                      <th className="px-4 py-3 font-bold">#</th>
-                      <th className="px-4 py-3 font-bold">ผู้เล่น</th>
-                      <th className="px-4 py-3 font-bold tabular-nums">ชนะ</th>
-                      <th className="px-4 py-3 font-bold tabular-nums">แมตช์</th>
-                      <th className="px-4 py-3 font-bold tabular-nums">อัตราชนะ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rest.map((entry) => (
-                      <tr key={entry.userId} className="border-b border-rule/60 last:border-0">
-                        <td className="px-4 py-3 font-label tabular-nums text-ink-2">
-                          {entry.rank}
-                          {tiedRankNumbers.has(entry.rank) ? (
-                            <span className="ml-1 text-[0.65rem] font-bold tracking-wide text-ink-2">
-                              ร่วม
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="px-4 py-3">
-                          <CosmeticSeat
-                            playerId={entry.userId}
-                            name={entry.displayName}
-                            avatar={normalizePlayerAvatar(entry.avatarConfig, entry.userId)}
-                            avatarUrl={entry.avatarUrl}
-                            avatarDisplay={normalizePlayerAvatarDisplay(entry.avatarDisplay)}
-                            nameplateId={entry.equippedNameplateId}
-                            titleId={entry.equippedTitleId}
-                            iconId={entry.equippedIconId}
-                            chipId={entry.equippedChipId}
-                            avatarSize={36}
-                            emptyBg="transparent"
-                            className="cursor-pointer border-0 px-2 py-1.5 transition hover:border-pear/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                            role="button"
-                            tabIndex={0}
-                            aria-label={`ดูโปรไฟล์ ${entry.displayName}`}
-                            onClick={(e) =>
-                              openProfile(entry, e.currentTarget.getBoundingClientRect())
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                openProfile(entry, e.currentTarget.getBoundingClientRect());
-                              }
-                            }}
-                          />
-                        </td>
-                        <td className="px-4 py-3 tabular-nums font-bold text-ink">{entry.wins}</td>
-                        <td className="px-4 py-3 tabular-nums text-ink-2">{entry.gamesPlayed}</td>
-                        <td className="px-4 py-3 tabular-nums text-ink-2">
-                          {formatWinRate(entry.winRate)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ol className="lb-rows" aria-label="อันดับ 4 ลงไป">
+                {rest.map((entry, i) => {
+                  const isMe = entry.userId === myUserId;
+                  return (
+                    <li
+                      key={entry.userId}
+                      className={cn('lb-row', isMe && 'is-me')}
+                      style={{ '--lb-i': Math.min(i, 12) } as CSSProperties}
+                    >
+                      <span className="lb-row__rank" aria-label={`อันดับ ${entry.rank}`}>
+                        {entry.rank}
+                        {tiedRankNumbers.has(entry.rank) ? <small>ร่วม</small> : null}
+                      </span>
+                      <CosmeticSeat
+                        playerId={entry.userId}
+                        name={entry.displayName}
+                        avatar={normalizePlayerAvatar(entry.avatarConfig, entry.userId)}
+                        avatarUrl={entry.avatarUrl}
+                        avatarDisplay={normalizePlayerAvatarDisplay(entry.avatarDisplay)}
+                        nameplateId={entry.equippedNameplateId}
+                        titleId={entry.equippedTitleId}
+                        iconId={entry.equippedIconId}
+                        chipId={entry.equippedChipId}
+                        avatarSize={36}
+                        showYouLabel={isMe}
+                        emptyBg="transparent"
+                        className="lb-row__seat border-0 px-2 py-1.5"
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`ดูโปรไฟล์ ${entry.displayName}`}
+                        onClick={(e) => openProfile(entry, e.currentTarget.getBoundingClientRect())}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openProfile(entry, e.currentTarget.getBoundingClientRect());
+                          }
+                        }}
+                      />
+                      <dl className="lb-row__stats">
+                        <div>
+                          <dt>ชนะ</dt>
+                          <dd>{entry.wins}</dd>
+                        </div>
+                        <div>
+                          <dt>แมตช์</dt>
+                          <dd>{entry.gamesPlayed}</dd>
+                        </div>
+                        <div>
+                          <dt>อัตราชนะ</dt>
+                          <dd>{winRatePercent(entry.winRate)}%</dd>
+                        </div>
+                      </dl>
+                    </li>
+                  );
+                })}
+              </ol>
             ) : null}
           </div>
         ) : null}
-      </div>
+      </main>
 
       <PlayerPublicProfileDialog
         open={viewingEntry != null}
@@ -388,7 +559,7 @@ export function GameLeaderboardPage() {
                     navigate('/profile');
                   }}
                 >
-                  <Pencil size={16} aria-hidden />
+                  <Icon name="edit" size={16} />
                   แก้ไขโปรไฟล์
                 </Button>
               ) : null}
