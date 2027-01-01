@@ -1,8 +1,8 @@
-import { Trophy } from 'lucide-react';
-import { useMemo } from 'react';
-import type { CupTheCrabCard, CupTheCrabPlayerView } from 'shared';
+import type { CupTheCrabPlayerView } from 'shared';
+import { Standings } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { startCupTheCrabWinCelebrationLoop } from '../../utils/winCelebration';
+import { cupScoreOf } from './cardMeta';
 
 type Props = {
   gameState: CupTheCrabPlayerView;
@@ -11,105 +11,57 @@ type Props = {
   onRestart?: () => void;
 };
 
-function cupScoreFromPile(pile: CupTheCrabCard[]): number {
-  return pile.filter((c) => c.kind === 'cup').reduce((sum, c) => sum + (c.value ?? 0), 0);
-}
-
-const PLACE_MEDAL: Record<number, string> = {
-  1: '🥇',
-  2: '🥈',
-  3: '🥉',
-};
-
 export function CtcGameOverModal({ gameState, myId, onLeave, onRestart }: Props) {
   const piles = gameState.allScorePiles ?? { [myId]: gameState.myScorePile };
-  const winners = new Set(gameState.result?.winners ?? []);
-  const iWon = winners.has(myId);
+  const winners = gameState.result?.winners ?? [];
+  const iWon = winners.includes(myId);
 
-  const leaderboard = useMemo(() => {
-    return gameState.players
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        score: cupScoreFromPile(piles[p.id] ?? []),
-        isWinner: winners.has(p.id),
-        isMe: p.id === myId,
-      }))
-      .sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        return a.name.localeCompare(b.name, 'th');
-      })
-      .map((row, index) => ({ ...row, place: index + 1 }));
-  }, [gameState.players, myId, piles, winners]);
+  const scored = gameState.players
+    .map((p) => {
+      const pile = piles[p.id] ?? [];
+      return { ...p, score: cupScoreOf(pile), cups: pile.filter((c) => c.kind === 'cup').length };
+    })
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'th'));
 
-  const winnerNames = useMemo(
-    () =>
-      (gameState.result?.winners ?? [])
-        .map((id) => gameState.players.find((p) => p.id === id)?.name ?? id)
-        .join(' · '),
-    [gameState.players, gameState.result?.winners],
-  );
+  const rows = scored.map((p) => ({
+    id: p.id,
+    playerId: p.id,
+    name: p.name,
+    isMe: p.id === myId,
+    rank: scored.filter((o) => o.score > p.score).length + 1,
+    value: p.score,
+    detail: `${p.cups} ถ้วย`,
+  }));
+
+  const winnerNames = winners
+    .map((id) => gameState.players.find((p) => p.id === id)?.name ?? id)
+    .join(' · ');
 
   return (
     <GameOverModal
       titleId="ctc-game-over-title"
-      panelClassName="ctc-game-over-modal"
+      gameId="cup-the-crab"
       onLeave={onLeave}
       onRestart={onRestart}
+      tone={iWon ? 'win' : 'default'}
       startCelebration={startCupTheCrabWinCelebrationLoop}
     >
-      <div className="ctc-game-over-hero">
-        <Trophy
-          className={['ctc-game-over-trophy', iWon ? 'ctc-game-over-trophy--me' : ''].join(' ')}
-          size={48}
-          strokeWidth={1.6}
-          aria-hidden
-        />
-        <p className="ctc-game-over-kicker">เกมจบแล้ว</p>
-        <h2
-          id="ctc-game-over-title"
-          className={['ctc-game-over-title', iWon ? 'ctc-game-over-title--win' : ''].join(' ')}
-        >
+      <div className="ctc-end">
+        <p className="ctc-end__kicker">เกมจบแล้ว</p>
+        <h2 id="ctc-game-over-title" className="ctc-end__title">
           {iWon ? 'ยินดีด้วย — คุณชนะ!' : 'สรุปผลการแข่งขัน'}
         </h2>
         {winnerNames ? (
-          <p className="ctc-game-over-winners">
+          <p className="ctc-end__reason">
             ผู้ชนะ: <strong>{winnerNames}</strong>
           </p>
         ) : null}
         {gameState.result?.reason ? (
-          <p className="ctc-game-over-reason">{gameState.result.reason}</p>
+          <p className="ctc-end__reason">{gameState.result.reason}</p>
         ) : null}
+        <Standings ariaLabel="อันดับคะแนนถ้วย" rows={rows} />
+        <p className="ctc-end__note">นับเฉพาะถ้วยในกองคะแนน</p>
       </div>
-
-      <h3 className="ctc-game-over-board-title">อันดับคะแนนถ้วย</h3>
-      <p className="ctc-game-over-board-note">นับเฉพาะถ้วยในกองคะแนน</p>
-      <ol className="ctc-game-over-board" aria-label="อันดับผู้เล่น">
-        {leaderboard.map((row) => (
-          <li
-            key={row.id}
-            className={[
-              'ctc-game-over-row',
-              row.isWinner ? 'ctc-game-over-row--winner' : '',
-              row.isMe ? 'ctc-game-over-row--me' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            <span className="ctc-game-over-row__place" aria-label={`อันดับ ${row.place}`}>
-              {PLACE_MEDAL[row.place] ?? row.place}
-            </span>
-            <span className="ctc-game-over-row__name">
-              {row.name}
-              {row.isMe ? <span className="ctc-game-over-row__you">คุณ</span> : null}
-            </span>
-            <span className="ctc-game-over-row__score">
-              <span className="ctc-game-over-row__score-value">{row.score}</span>
-              <span className="ctc-game-over-row__score-unit">แต้ม</span>
-            </span>
-          </li>
-        ))}
-      </ol>
     </GameOverModal>
   );
 }
