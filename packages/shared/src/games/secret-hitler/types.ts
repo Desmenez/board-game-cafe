@@ -102,11 +102,19 @@ export interface SecretHitlerState {
   vetoUnlocked: boolean;
   /** Chancellor requested veto; waiting for President yes/no. */
   vetoRequested: boolean;
+  /**
+   * President already rejected a veto in this legislative session —
+   * Chancellor must enact and cannot request veto again until the next session.
+   */
+  vetoUsedThisSession: boolean;
   /** Most recently enacted policy (for UI / chaos banner). */
   lastEnactedPolicy: SecretHitlerPolicy | null;
   /** Last election passed? */
   lastElectionPassed: boolean | null;
-  /** Chaos just fired (for banner). Cleared on next nomination. */
+  /**
+   * Chaos just fired (for banner). Kept through the following nomination;
+   * cleared when the next policy is enacted or the next vote resolves.
+   */
   chaosJustOccurred: boolean;
   /** Rebalance lobby option (default off). */
   rebalance: boolean;
@@ -171,6 +179,8 @@ export interface SecretHitlerPlayerView {
   discardPileCount: number;
   vetoUnlocked: boolean;
   vetoRequested: boolean;
+  /** True after the President rejects a veto in this legislative session. */
+  vetoUsedThisSession: boolean;
   lastEnactedPolicy: SecretHitlerPolicy | null;
   lastElectionPassed: boolean | null;
   chaosJustOccurred: boolean;

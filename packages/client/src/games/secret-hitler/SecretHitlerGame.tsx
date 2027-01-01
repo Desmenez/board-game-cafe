@@ -257,7 +257,7 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
     hint = handPick ? 'ยืนยันลงนโยบายที่เลือก' : 'เลือกนโยบาย 1 ใบที่จะลง';
     buttons = (
       <>
-        {view.vetoUnlocked ? (
+        {view.vetoUnlocked && !view.vetoUsedThisSession ? (
           <Button variant="secondary" size="lg" onClick={() => send({ type: 'request_veto' })}>
             ขอ Veto
           </Button>

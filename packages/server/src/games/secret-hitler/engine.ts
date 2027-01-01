@@ -223,7 +223,6 @@ function beginNomination(state: SecretHitlerState): void {
   state.vetoRequested = false;
   state.presidentHand = [];
   state.chancellorHand = [];
-  state.chaosJustOccurred = false;
   const cand = presidentialCandidateId(state);
   state.lastEvent = `${playerById(state, cand).name} — เสนอชื่อนายกรัฐมนตรี`;
 }
@@ -243,10 +242,12 @@ function startLegislativeSession(state: SecretHitlerState): void {
   state.presidentHand = drawPolicies(state, 3);
   state.chancellorHand = [];
   state.vetoRequested = false;
+  state.vetoUsedThisSession = false;
   state.lastEvent = `${playerById(state, state.presidentId!).name} จั่ว 3 ใบ — ทิ้ง 1`;
 }
 
 function afterPolicyEnacted(state: SecretHitlerState, policy: SecretHitlerPolicy): void {
+  state.chaosJustOccurred = false;
   state.lastEnactedPolicy = policy;
   state.electionTracker = 0;
   state.presidentHand = [];
@@ -299,6 +300,7 @@ function enactTopPolicyChaos(state: SecretHitlerState): void {
 }
 
 function resolveFailedElection(state: SecretHitlerState): void {
+  state.chaosJustOccurred = false;
   state.electionTracker += 1;
   state.lastElectionPassed = false;
   state.presidentId = null;
@@ -313,6 +315,7 @@ function resolveFailedElection(state: SecretHitlerState): void {
 }
 
 function resolveSuccessfulElection(state: SecretHitlerState): void {
+  state.chaosJustOccurred = false;
   const presidentId = presidentialCandidateId(state);
   const chancellorId = state.chancellorNomineeId!;
   state.presidentId = presidentId;
@@ -521,6 +524,7 @@ function buildPlayerView(state: SecretHitlerState, playerId: string): SecretHitl
     discardPileCount: state.discardPile.length,
     vetoUnlocked: state.vetoUnlocked,
     vetoRequested: state.vetoRequested,
+    vetoUsedThisSession: state.vetoUsedThisSession,
     lastEnactedPolicy: state.lastEnactedPolicy,
     lastElectionPassed: state.lastElectionPassed,
     chaosJustOccurred: state.chaosJustOccurred,
@@ -642,6 +646,7 @@ export const secretHitlerGame: GameDefinition<SecretHitlerState, SecretHitlerAct
       specialElectionReturnId: null,
       vetoUnlocked: lobby.rebalance && players.length === 6 ? false : false,
       vetoRequested: false,
+      vetoUsedThisSession: false,
       lastEnactedPolicy: null,
       lastElectionPassed: null,
       chaosJustOccurred: false,
@@ -748,6 +753,7 @@ export const secretHitlerGame: GameDefinition<SecretHitlerState, SecretHitlerAct
         if (next.phase !== 'legislative_chancellor') reject('ขอ Veto ตอนนี้ไม่ได้');
         if (next.chancellorId !== playerId) reject('คุณไม่ใช่นายกรัฐมนตรี');
         if (!next.vetoUnlocked) reject('ยังไม่ปลดล็อก Veto');
+        if (next.vetoUsedThisSession) reject('ขอ Veto ในเซสชันนี้ไม่ได้แล้ว');
         if (next.vetoRequested) reject('ขอ Veto ไปแล้ว');
         next.vetoRequested = true;
         next.phase = 'veto_decision';
@@ -772,6 +778,7 @@ export const secretHitlerGame: GameDefinition<SecretHitlerState, SecretHitlerAct
           }
         } else {
           next.vetoRequested = false;
+          next.vetoUsedThisSession = true;
           next.phase = 'legislative_chancellor';
           next.lastEvent = 'ประธานาธิบดีปฏิเสธ Veto — นายกรัฐมนตรีต้องลงนโยบาย';
         }
