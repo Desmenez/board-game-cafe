@@ -43,7 +43,8 @@
 }
 
 .coup-action--blocked {
-  opacity: 0.48;
+  opacity: 0.45;
+  filter: grayscale(0.35);
 }
 
 /* ── Seats: fit 2 across on phone; no horizontal page scroll ── */
@@ -84,13 +85,20 @@
 
 .coup-seat-card--targetable {
   cursor: pointer;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-pear) 55%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-pear) 40%, transparent);
+}
+
+.coup-seat-card--targetable:not(.coup-seat-card--selected)::hover,
+.coup-seat-card--targetable:not(.coup-seat-card--selected)::focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-pear) 75%, transparent);
 }
 
 .coup-seat-card--selected,
 .coup-seat-card--selected[data-active='true'] {
-  box-shadow: inset 0 0 0 2px var(--color-pear);
-  background: var(--color-paper-3);
+  box-shadow:
+    inset 0 0 0 2.5px var(--color-pear),
+    0 0 0 2px color-mix(in srgb, var(--color-pear) 35%, transparent);
+  background: color-mix(in srgb, var(--color-pear) 18%, var(--color-paper-3));
 }
 
 .coup-seat {
@@ -143,6 +151,7 @@
   gap: 0.75rem;
   min-height: 100%;
   padding: 0.5rem;
+  overflow: auto;
 }
 
 .coup-court {
@@ -243,9 +252,11 @@
 .coup-event {
   margin: 0;
   max-width: 28rem;
+  padding-bottom: 0.15rem;
   text-align: center;
   font-size: 0.9rem;
   color: var(--color-ink);
+  overflow-wrap: anywhere;
 }
 
 .coup-card {
