@@ -17,7 +17,7 @@ export function DixitZoom({ cardId, onClose }: Props) {
       onClick={onClose}
     >
       <div className="dx-zoom" onClick={(e) => e.stopPropagation()}>
-        <img src={dixitCardFaceSrc(cardId)} alt={dixitCardAlt(cardId)} />
+        <img src={dixitCardFaceSrc(cardId, 'zoom')} alt={dixitCardAlt(cardId)} />
         <button type="button" className="dx-zoom__close" onClick={onClose}>
           ปิด
         </button>

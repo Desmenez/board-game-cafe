@@ -159,7 +159,17 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
     case 'dixit':
       return {
         mode: 'classic',
-        cardSets: ['base', 'quest'],
+        cardSets: [
+          'base',
+          'quest',
+          'journey',
+          'origins',
+          'daydreams',
+          'memories',
+          'revelations',
+          'harmonies',
+          'odyssey',
+        ],
         targetScore: 30,
       };
     default:

@@ -1,43 +1,38 @@
 /**
- * Dixit card catalogue.
+ * Dixit card catalogue — Cloudinary-backed sets.
  *
- * Real Cloudinary public_ids / versions will be dropped into
- * `DIXIT_CARD_PUBLIC_IDS`, `DIXIT_CARD_BACK_PUBLIC_ID`, and
- * `DIXIT_CLOUD_VERSION` once Assets finishes uploading. Until then every
- * helper returns null and the client draws a numbered placeholder face.
+ * Logical card ids equal Cloudinary public_ids (unique across sets), e.g.
+ * `dixit-card-001`, `dixit-quest-card-012`. Each card stores its own upload
+ * version. Hands only go to their owner; unrevealed table slots use slot ids.
  */
+
+import {
+  DIXIT_BASE_BACK_URL,
+  DIXIT_CARD_ASSETS,
+  DIXIT_COVER_URL,
+  DIXIT_EXPANSION_BACK_URL,
+  DIXIT_SET_CARD_IDS,
+  DIXIT_UPLOADED_SET_IDS,
+  type DixitUploadedSetId,
+} from './card-assets.js';
+
+export {
+  DIXIT_BASE_BACK_URL,
+  DIXIT_CARD_ASSETS,
+  DIXIT_COVER_URL,
+  DIXIT_EXPANSION_BACK_URL,
+  DIXIT_SET_CARD_IDS,
+  DIXIT_UPLOADED_SET_IDS,
+  type DixitCardAsset,
+  type DixitUploadedSetId,
+} from './card-assets.js';
 
 export const DIXIT_ID = 'dixit';
 export const DIXIT_TITLE = 'Dixit';
 export const DIXIT_CLOUD_FOLDER = 'board-game-cafe/dixit';
+export const DIXIT_CARDS_PER_SET = 84;
 
-/** Pin once a batch of card fronts is uploaded. Example: `'v1800000000'`. */
-export const DIXIT_CLOUD_VERSION: string | null = null;
-
-/**
- * Map of logical card id → Cloudinary public_id (without version).
- * Example key: `'base:dixit-card-001'` → `'board-game-cafe/dixit/base-001_abcd'`.
- */
-export const DIXIT_CARD_PUBLIC_IDS: Readonly<Record<string, string>> = {
-  // PLACEHOLDER — Assets bot will fill these in a follow-up.
-};
-
-/** Single card-back public_id once uploaded. */
-export const DIXIT_CARD_BACK_PUBLIC_ID: string | null = null;
-
-export type DixitCardSetId =
-  | 'base'
-  | 'quest'
-  | 'journey'
-  | 'origins'
-  | 'daydreams'
-  | 'memories'
-  | 'revelations'
-  | 'harmonies'
-  | 'anniversary'
-  | 'mirrors'
-  | 'odyssey'
-  | 'disney';
+export type DixitCardSetId = DixitUploadedSetId;
 
 export interface DixitCardSetDef {
   id: DixitCardSetId;
@@ -51,67 +46,37 @@ export interface DixitCardSetDef {
   count: number;
 }
 
-const SET_META: ReadonlyArray<Omit<DixitCardSetDef, 'count'> & { count?: number }> = [
-  { id: 'base', label: 'Dixit', labelTh: 'ชุดพื้นฐาน', available: true },
-  { id: 'quest', label: 'Quest', labelTh: 'Quest', available: true },
-  { id: 'journey', label: 'Journey', labelTh: 'Journey', available: false },
-  { id: 'origins', label: 'Origins', labelTh: 'Origins', available: false },
-  { id: 'daydreams', label: 'Daydreams', labelTh: 'Daydreams', available: false },
-  { id: 'memories', label: 'Memories', labelTh: 'Memories', available: false },
-  { id: 'revelations', label: 'Revelations', labelTh: 'Revelations', available: false },
-  { id: 'harmonies', label: 'Harmonies', labelTh: 'Harmonies', available: false },
-  { id: 'anniversary', label: 'Anniversary', labelTh: 'Anniversary', available: false },
-  { id: 'mirrors', label: 'Mirrors', labelTh: 'Mirrors', available: false },
-  { id: 'odyssey', label: 'Odyssey', labelTh: 'Odyssey', available: false },
-  { id: 'disney', label: 'Disney', labelTh: 'Disney', available: false },
+const SET_META: ReadonlyArray<{ id: DixitCardSetId; label: string; labelTh: string }> = [
+  { id: 'base', label: 'Dixit', labelTh: 'ชุดพื้นฐาน' },
+  { id: 'quest', label: 'Quest', labelTh: 'ชุด Quest' },
+  { id: 'journey', label: 'Journey', labelTh: 'ชุด Journey' },
+  { id: 'origins', label: 'Origins', labelTh: 'ชุด Origins' },
+  { id: 'daydreams', label: 'Daydreams', labelTh: 'ชุด Daydreams' },
+  { id: 'memories', label: 'Memories', labelTh: 'ชุด Memories' },
+  { id: 'revelations', label: 'Revelations', labelTh: 'ชุด Revelations' },
+  { id: 'harmonies', label: 'Harmonies', labelTh: 'ชุด Harmonies' },
+  { id: 'odyssey', label: 'Odyssey', labelTh: 'ชุด Odyssey' },
 ];
-
-export const DIXIT_CARDS_PER_SET = 84;
-
-function padCardNum(n: number): string {
-  return String(n).padStart(3, '0');
-}
-
-/** Logical card key inside a set, e.g. `dixit-card-001`. */
-export function dixitCardKey(n: number): string {
-  return `dixit-card-${padCardNum(n)}`;
-}
-
-/** Full card id used in state, e.g. `base:dixit-card-001`. */
-export function dixitCardId(setId: DixitCardSetId, n: number): string {
-  return `${setId}:${dixitCardKey(n)}`;
-}
-
-export function parseDixitCardId(
-  cardId: string,
-): { setId: string; key: string; num: number } | null {
-  const m = /^([a-z0-9-]+):dixit-card-(\d{3})$/.exec(cardId);
-  if (!m) return null;
-  return { setId: m[1]!, key: `dixit-card-${m[2]}`, num: Number(m[2]) };
-}
 
 export const DIXIT_CARD_SETS: readonly DixitCardSetDef[] = SET_META.map((s) => ({
   id: s.id,
   label: s.label,
   labelTh: s.labelTh,
-  available: s.available,
-  count: s.count ?? DIXIT_CARDS_PER_SET,
+  available: true,
+  count: DIXIT_SET_CARD_IDS[s.id]?.length ?? DIXIT_CARDS_PER_SET,
 }));
 
-export const DIXIT_AVAILABLE_SET_IDS: DixitCardSetId[] = DIXIT_CARD_SETS.filter(
-  (s) => s.available,
-).map((s) => s.id);
-
+export const DIXIT_AVAILABLE_SET_IDS: DixitCardSetId[] = [...DIXIT_UPLOADED_SET_IDS];
 export const DIXIT_ALL_SET_IDS: DixitCardSetId[] = DIXIT_CARD_SETS.map((s) => s.id);
 
 export function dixitSetLabel(setId: DixitCardSetId): string {
-  return DIXIT_CARD_SETS.find((s) => s.id === setId)?.labelTh ?? setId;
+  const def = DIXIT_CARD_SETS.find((s) => s.id === setId);
+  if (!def) return setId;
+  return `${def.labelTh} (${def.label})`;
 }
 
-export function buildDixitSetCardIds(setId: DixitCardSetId, count = DIXIT_CARDS_PER_SET): string[] {
-  const ids: string[] = [];
-  for (let n = 1; n <= count; n += 1) ids.push(dixitCardId(setId, n));
-  return ids;
+export function buildDixitSetCardIds(setId: DixitCardSetId): string[] {
+  return [...(DIXIT_SET_CARD_IDS[setId] ?? [])];
 }
 
 /** Build a shuffled-ready deck from the chosen sets (not shuffled). */
@@ -119,30 +84,54 @@ export function buildDixitDeck(setIds: readonly DixitCardSetId[]): string[] {
   const unique = [...new Set(setIds)];
   const deck: string[] = [];
   for (const setId of unique) {
-    const def = DIXIT_CARD_SETS.find((s) => s.id === setId);
-    if (!def) continue;
-    deck.push(...buildDixitSetCardIds(setId, def.count));
+    deck.push(...buildDixitSetCardIds(setId));
   }
   return deck;
 }
 
-const CLOUD_BASE = 'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto';
-
-/**
- * Resolve a face URL when Cloudinary mapping exists; otherwise null
- * (client should render a numbered placeholder).
- */
-export function dixitCardImageUrl(cardId: string): string | null {
-  const publicId = DIXIT_CARD_PUBLIC_IDS[cardId];
-  if (!publicId) return null;
-  if (DIXIT_CLOUD_VERSION) return `${CLOUD_BASE}/${DIXIT_CLOUD_VERSION}/${publicId}`;
-  return `${CLOUD_BASE}/${publicId}`;
+export function parseDixitCardId(
+  cardId: string,
+): { setId: DixitCardSetId | string; key: string; num: number } | null {
+  const m = /^dixit-(?:([a-z]+)-)?card-(\d{3})$/.exec(cardId);
+  if (!m) return null;
+  const setId = (m[1] ?? 'base') as DixitCardSetId | string;
+  return { setId, key: cardId, num: Number(m[2]) };
 }
 
-export function dixitCardBackImageUrl(): string | null {
-  if (!DIXIT_CARD_BACK_PUBLIC_ID) return null;
-  if (DIXIT_CLOUD_VERSION) {
-    return `${CLOUD_BASE}/${DIXIT_CLOUD_VERSION}/${DIXIT_CARD_BACK_PUBLIC_ID}`;
+const CLOUD_IMAGE = 'https://res.cloudinary.com/dpkqjlk3g/image/upload';
+
+export type DixitCardImageSize = 'table' | 'hand' | 'zoom';
+
+function transformFor(size: DixitCardImageSize): string {
+  switch (size) {
+    case 'zoom':
+      return 'w_900,f_auto,q_auto';
+    case 'hand':
+      return 'w_400,f_auto,q_auto';
+    default:
+      return 'w_400,f_auto,q_auto';
   }
-  return `${CLOUD_BASE}/${DIXIT_CARD_BACK_PUBLIC_ID}`;
+}
+
+/** Face URL for a logical card id. */
+export function dixitCardImageUrl(
+  cardId: string,
+  size: DixitCardImageSize = 'table',
+): string | null {
+  const asset = DIXIT_CARD_ASSETS[cardId];
+  if (!asset) return null;
+  return `${CLOUD_IMAGE}/${transformFor(size)}/v${asset.version}/${asset.publicId}`;
+}
+
+/**
+ * Shared card back for the whole table so set membership stays secret.
+ * Base-only decks use the base back; any other selection uses the expansion back.
+ */
+export function dixitCardBackImageUrl(cardSets: readonly DixitCardSetId[]): string {
+  const onlyBase = cardSets.length === 1 && cardSets[0] === 'base';
+  return onlyBase ? DIXIT_BASE_BACK_URL : DIXIT_EXPANSION_BACK_URL;
+}
+
+export function dixitCoverImageUrl(): string {
+  return DIXIT_COVER_URL;
 }

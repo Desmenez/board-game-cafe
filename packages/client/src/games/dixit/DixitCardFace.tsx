@@ -1,8 +1,10 @@
+import type { DixitCardSetId } from 'shared';
 import { cn } from '../../utils/cn';
 import { dixitCardAlt, dixitCardBackSrc, dixitCardFaceSrc } from './art';
 
 type Props = {
   cardId: string | null;
+  cardSets: readonly DixitCardSetId[];
   faceDown?: boolean;
   selected?: boolean;
   disabled?: boolean;
@@ -16,6 +18,7 @@ type Props = {
 
 export function DixitCardFace({
   cardId,
+  cardSets,
   faceDown = false,
   selected = false,
   disabled = false,
@@ -27,7 +30,10 @@ export function DixitCardFace({
   size = 'md',
 }: Props) {
   const label = faceDown || !cardId ? 'ไพ่คว่ำ' : dixitCardAlt(cardId);
-  const src = faceDown || !cardId ? dixitCardBackSrc() : dixitCardFaceSrc(cardId);
+  const src =
+    faceDown || !cardId
+      ? dixitCardBackSrc(cardSets)
+      : dixitCardFaceSrc(cardId, size === 'sm' ? 'table' : 'hand');
 
   return (
     <div

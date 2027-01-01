@@ -329,6 +329,7 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
                   <DixitCardFace
                     key={c.slotId}
                     cardId={c.artKey}
+                    cardSets={view.cardSets}
                     slotNumber={c.slotNumber}
                     size="lg"
                     selected={selectedVotes > 0}
@@ -389,10 +390,14 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
           dragMode="none"
           selectedIds={pickedIds}
           onSelectToggle={togglePick}
-          getPreview={(id) => ({ src: dixitCardFaceSrc(id), alt: dixitCardAlt(id) })}
+          getPreview={(id) => ({
+            src: dixitCardFaceSrc(id, 'zoom'),
+            alt: dixitCardAlt(id),
+          })}
           renderCard={({ card, isSelected, isDisabled }) => (
             <DixitCardFace
               cardId={card}
+              cardSets={view.cardSets}
               selected={isSelected}
               disabled={isDisabled}
               size="md"

@@ -73,6 +73,7 @@ export function DixitScoreDialog({ view, myId, onAck, onZoom }: ScoreProps) {
               <DixitCardFace
                 key={c.slotId}
                 cardId={c.artKey}
+                cardSets={view.cardSets}
                 slotNumber={c.slotNumber}
                 size="sm"
                 badge={
