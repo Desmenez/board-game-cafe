@@ -66,7 +66,7 @@ export function NotificationOptInBanner() {
         >
           อนุญาตการแจ้งเตือน
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => dismissOptIn()}>
+        <Button type="button" size="sm" variant="secondary" onClick={() => dismissOptIn()}>
           ไว้ทีหลัง
         </Button>
       </div>
