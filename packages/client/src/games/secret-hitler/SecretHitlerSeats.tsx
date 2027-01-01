@@ -28,12 +28,11 @@ function badgeFor(p: SeatPlayer, phase: Props['phase']): { text: string; kind: s
     return badges;
   }
   if (p.isPresident) badges.push({ text: 'ประธานาธิบดี', kind: 'pres' });
-  else if (p.isPresidentialCandidate) badges.push({ text: 'ผู้สมัครประธานาธิบดี', kind: 'pres' });
+  else if (p.isPresidentCandidate) badges.push({ text: 'ผู้สมัครประธานฯ', kind: 'pres' });
   if (p.isChancellor) badges.push({ text: 'นายกฯ', kind: 'canc' });
   else if (p.isChancellorNominee) badges.push({ text: 'ผู้สมัครนายกฯ', kind: 'canc' });
-  if (p.previouslyElectedPresident)
-    badges.push({ text: 'เคยเป็นประธานาธิบดีรอบที่แล้ว', kind: 'term' });
-  if (p.previouslyElectedChancellor) badges.push({ text: 'เคยเป็นนายกฯรอบที่แล้ว', kind: 'term' });
+  if (p.previouslyElectedPresident) badges.push({ text: 'เคยเป็นประธานฯ', kind: 'term' });
+  if (p.previouslyElectedChancellor) badges.push({ text: 'เคยเป็นนายกฯ', kind: 'term' });
   if (p.confirmedNotHitler) badges.push({ text: 'ไม่ใช่ฮิตเลอร์', kind: 'safe' });
   if (phase === 'election' && p.hasVoted) badges.push({ text: 'โหวตแล้ว', kind: 'vote' });
   if (phase === 'election' && !p.hasVoted) badges.push({ text: 'ยังไม่โหวต', kind: 'vote' });
