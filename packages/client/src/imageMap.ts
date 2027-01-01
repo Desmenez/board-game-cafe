@@ -1999,6 +1999,77 @@ export const imageMap = {
       'https://res.cloudinary.com/dpkqjlk3g/image/upload/v1798788561/dixit-quest-back-card.webp',
     folder: 'board-game-cafe/dixit',
   },
+
+  /** Secret Hitler — print-and-play assets (asset-map.json). */
+  secretHitler: {
+    cover: cloudinaryImage('v1798800962/secret-hitler-cover.webp'),
+    boards: {
+      liberal: cloudinaryImage('v1798800962/secret-hitler-board-liberal.webp'),
+      fascist5to6: cloudinaryImage('v1798800962/secret-hitler-board-fascist-5-6.webp'),
+      fascist7to8: cloudinaryImage('v1798800962/secret-hitler-board-fascist-7-8.webp'),
+      electionMarker: cloudinaryImage('v1798800964/secret-hitler-election-marker.png'),
+      drawPile: cloudinaryImage('v1798800965/secret-hitler-pile-draw.webp'),
+      discardPile: cloudinaryImage('v1798800965/secret-hitler-pile-discard.webp'),
+      logo: cloudinaryImage('v1798800964/secret-hitler-logo.webp'),
+    },
+    roles: {
+      back: cloudinaryImage('v1798800969/secret-hitler-role-back.webp'),
+      hitler: cloudinaryImage('v1798800969/secret-hitler-role-hitler.webp'),
+      'secret-hitler-role-hitler': cloudinaryImage('v1798800969/secret-hitler-role-hitler.webp'),
+      'secret-hitler-role-fascist-1': cloudinaryImage(
+        'v1798800969/secret-hitler-role-fascist-1.webp',
+      ),
+      'secret-hitler-role-fascist-2': cloudinaryImage(
+        'v1798800969/secret-hitler-role-fascist-2.webp',
+      ),
+      'secret-hitler-role-fascist-3': cloudinaryImage(
+        'v1798800969/secret-hitler-role-fascist-3.webp',
+      ),
+      'secret-hitler-role-liberal-1': cloudinaryImage(
+        'v1798800970/secret-hitler-role-liberal-1.webp',
+      ),
+      'secret-hitler-role-liberal-2': cloudinaryImage(
+        'v1798800971/secret-hitler-role-liberal-2.webp',
+      ),
+      'secret-hitler-role-liberal-3': cloudinaryImage(
+        'v1798800971/secret-hitler-role-liberal-3.webp',
+      ),
+      'secret-hitler-role-liberal-4': cloudinaryImage(
+        'v1798800971/secret-hitler-role-liberal-4.webp',
+      ),
+      'secret-hitler-role-liberal-5': cloudinaryImage(
+        'v1798800971/secret-hitler-role-liberal-5.webp',
+      ),
+      'secret-hitler-role-liberal-6': cloudinaryImage(
+        'v1798800971/secret-hitler-role-liberal-6.webp',
+      ),
+    },
+    party: {
+      liberal: cloudinaryImage('v1798800964/secret-hitler-party-liberal.webp'),
+      fascist: cloudinaryImage('v1798800964/secret-hitler-party-fascist.webp'),
+      back: cloudinaryImage('v1798800964/secret-hitler-party-back.webp'),
+    },
+    ballots: {
+      ja: cloudinaryImage('v1798800962/secret-hitler-ballot-ja.webp'),
+      nein: cloudinaryImage('v1798800962/secret-hitler-ballot-nein.webp'),
+      back: cloudinaryImage('v1798800962/secret-hitler-ballot-back.webp'),
+    },
+    policies: {
+      liberal: cloudinaryImage('v1798800968/secret-hitler-policy-liberal.webp'),
+      fascist: cloudinaryImage('v1798800967/secret-hitler-policy-fascist.webp'),
+      back: cloudinaryImage('v1798800967/secret-hitler-policy-back.webp'),
+    },
+    placards: {
+      president: cloudinaryImage('v1798800967/secret-hitler-placard-president.webp'),
+      chancellor: cloudinaryImage('v1798800967/secret-hitler-placard-chancellor.webp'),
+      previouslyElectedPresident: cloudinaryImage(
+        'v1798800967/secret-hitler-placard-previously-elected-president.webp',
+      ),
+      previouslyElectedChancellor: cloudinaryImage(
+        'v1798800966/secret-hitler-placard-previously-elected-chancellor.webp',
+      ),
+    },
+  },
 } as const;
 
 export function csFilesRoleCardUrl(

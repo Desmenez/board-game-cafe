@@ -930,6 +930,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798423532/break-the-code-chip.webp',
     plate2: 'v1798423536/break-the-code-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('secret-hitler', 'Secret Hitler', 'เปิดโปงผู้นำเงา', {
+    icon: 'v1798800964/secret-hitler-icon.png',
+    plate1: 'v1798800967/secret-hitler-plate-1',
+    chip: 'v1798800962/secret-hitler-chip',
+    plate2: 'v1798800969/secret-hitler-plate-2.mp4',
+  }),
   ...gameCosmeticTrack('dixit', 'Dixit', 'นักเล่าเรื่องแห่งเรือเหาะ', {
     icon: 'v1798788467/dixit-icon.png',
     plate1: 'v1798788466/dixit-plate-1.webp',

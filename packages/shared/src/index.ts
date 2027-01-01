@@ -95,6 +95,8 @@ export * from './games/solstis/index.js';
 export * from './games/splendor-duel/index.js';
 export * from './games/break-the-code/index.js';
 export * from './games/dixit/index.js';
+export * from './games/secret-hitler/types.js';
+export * from './games/secret-hitler/assets.js';
 
 export * from './games/skull/types.js';
 export * from './games/spicy/types.js';

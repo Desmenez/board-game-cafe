@@ -129,6 +129,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   'splendor-duel': 'Splendor Duel',
   'break-the-code': 'Break the Code',
   dixit: 'Dixit',
+  'secret-hitler': 'Secret Hitler',
 };
 
 export interface NameplateSection {

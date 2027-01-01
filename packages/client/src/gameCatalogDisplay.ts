@@ -46,6 +46,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   solstis: imageMap.solstis.cover,
   'splendor-duel': imageMap.splendorDuel.cover,
   'break-the-code': imageMap.breakTheCode.cover || BTC_COVER_DATA_URL,
+  'secret-hitler': imageMap.secretHitler.cover,
 };
 
 const COVER_FALLBACK_BY_ID: Record<string, string> = {

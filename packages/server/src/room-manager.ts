@@ -172,6 +172,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
         ],
         targetScore: 30,
       };
+    case 'secret-hitler':
+      return { rebalance: false };
     default:
       return undefined;
   }
