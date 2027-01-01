@@ -46,7 +46,7 @@
 
 /* A rider's legs sit over the hump below. */
 .cu-stack .cu-camel:not(:first-child) {
-  margin-bottom: calc(var(--cu-camel) * -0.3);
+  margin-bottom: calc(var(--cu-camel) * -0.34);
 }
 
 .cu-die {
@@ -161,8 +161,10 @@
 /* ── Track ─────────────────────────────────────────────────────────────── */
 
 .cu-board {
-  --cu-cell: 15cqw;
-  --cu-camel: 9.5cqw;
+  /* One track cell of the map art, and a camel small enough that a stack of five fits in it. */
+  --cu-cell-w: 19.4cqw;
+  --cu-cell-h: 16.8cqw;
+  --cu-camel: 6.6cqw;
   position: relative;
   width: 100%;
   max-width: 34rem;
@@ -199,9 +201,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  width: var(--cu-cell);
-  height: var(--cu-cell);
-  padding-bottom: 1.2cqw;
+  width: var(--cu-cell-w);
+  height: var(--cu-cell-h);
+  padding-bottom: 0.5cqw;
   translate: -50% -50%;
 }
 
@@ -219,13 +221,17 @@
 }
 
 .cu-space--moving > .cu-stack {
-  translate: 0 calc(var(--cu-under, 0) * var(--cu-camel) * -0.45);
+  translate: 0 calc(var(--cu-under, 0) * var(--cu-camel) * -0.41);
   transition: translate 500ms var(--ease-out);
 }
 
 .cu-desert {
   position: absolute;
-  inset: 9%;
+  top: 50%;
+  left: 50%;
+  width: 12.5cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
   rotate: -5deg;
 }
 
@@ -245,8 +251,8 @@
 
 .cu-desert__owner {
   position: absolute;
-  right: -10%;
-  bottom: -10%;
+  right: -8%;
+  bottom: -4%;
   display: grid;
   border-radius: 50%;
   box-shadow: 0 0 0 1.5px var(--color-paper-1, #111);
