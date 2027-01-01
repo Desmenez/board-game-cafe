@@ -512,15 +512,21 @@ function handleTakePyramidTile(state: CamelUpState, playerId: string): void {
     state.lastEvent += ' และข้ามเส้นชัย — เกมจบ!';
   }
 
+  // Clients build their log from `lastEvent` alone, and ending a leg or the game replaces
+  // it within this same action — so carry the roll into that text or it is never seen.
+  const rollEvent = state.lastEvent;
+
   advanceTurn(state);
 
   if (result.crossedFinish && result.winnerColor) {
     finishGame(state, result.winnerColor);
+    state.lastEvent = `${rollEvent} · ${state.lastEvent}`;
     return;
   }
 
   if (state.pyramidDiceBag.length === 0) {
     enterLegScoring(state, determineLegLeader(state.track));
+    state.lastEvent = `${rollEvent} · ${state.lastEvent}`;
   }
 }
 
