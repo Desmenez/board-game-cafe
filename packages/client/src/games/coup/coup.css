@@ -97,8 +97,17 @@
 .coup-seat-card--selected[data-active='true'] {
   box-shadow:
     inset 0 0 0 2.5px var(--color-pear),
-    0 0 0 2px color-mix(in srgb, var(--color-pear) 35%, transparent);
-  background: color-mix(in srgb, var(--color-pear) 18%, var(--color-paper-3));
+    0 0 0 3px color-mix(in srgb, var(--color-pear) 45%, transparent);
+  background: color-mix(in srgb, var(--color-pear) 28%, var(--color-paper-3));
+}
+
+/* Force status line on the phone strip so "เป้าหมาย" is readable. */
+.coup-page .coup-seats .gk-seat__status {
+  display: block;
+  max-width: 100%;
+  color: var(--color-pear, var(--color-ink));
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .coup-seat {

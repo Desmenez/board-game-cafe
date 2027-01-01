@@ -483,11 +483,15 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
     const downCount = p.influence.length;
     const canTarget = seatTargetIds.has(p.id);
     const selected = targetId === p.id;
+    let status: string | undefined;
+    if (!p.alive) status = 'ตกรอบ';
+    else if (selected) status = 'เป้าหมาย';
+    else if (canTarget) status = 'แตะเลือก';
     return {
       id: p.id,
       name: p.name,
-      active: !gameOver && p.id === view.currentPlayerId,
-      status: p.alive ? undefined : 'ตกรอบ',
+      active: !gameOver && p.id === view.currentPlayerId && !selected,
+      status,
       className: cn(
         'coup-seat-card',
         canTarget && 'coup-seat-card--targetable',
@@ -607,7 +611,10 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
             </div>
           )}
           <p className="coup-court__count">กองกลางเหลือ {view.courtCount} ใบ</p>
-          {view.lastEvent ? <p className="coup-event">{view.lastEvent}</p> : null}
+          {/* Avoid stacking a second event line under the declaration card (clips on phone). */}
+          {!showDeclaration && view.lastEvent ? (
+            <p className="coup-event">{view.lastEvent}</p>
+          ) : null}
         </section>
       </GameTable>
 
