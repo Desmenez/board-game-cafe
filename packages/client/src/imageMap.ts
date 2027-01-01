@@ -1999,6 +1999,113 @@ export const imageMap = {
       'https://res.cloudinary.com/dpkqjlk3g/image/upload/v1798788561/dixit-quest-back-card.webp',
     folder: 'board-game-cafe/dixit',
   },
+
+  /** Crypt — versioned top-level public ids (no folder prefix in delivery URL). */
+  crypt: (() => {
+    const v = (version: number, publicId: string) => cloudinaryImage(`v${version}/${publicId}`);
+    const treasures: Record<string, string> = {};
+    const types = ['idol', 'jewelry', 'pottery', 'manuscript', 'remains', 'tapestry'] as const;
+    const treasureVersions: Record<string, number> = {
+      'crypt-treasure-idol-1-1': 1798799870,
+      'crypt-treasure-idol-1-2': 1798799871,
+      'crypt-treasure-idol-2-1': 1798799871,
+      'crypt-treasure-idol-2-2': 1798799871,
+      'crypt-treasure-idol-3-1': 1798799871,
+      'crypt-treasure-idol-3-2': 1798799871,
+      'crypt-treasure-idol-4-1': 1798799872,
+      'crypt-treasure-idol-4-2': 1798799873,
+      'crypt-treasure-jewelry-1-1': 1798799873,
+      'crypt-treasure-jewelry-1-2': 1798799873,
+      'crypt-treasure-jewelry-2-1': 1798799873,
+      'crypt-treasure-jewelry-2-2': 1798799873,
+      'crypt-treasure-jewelry-3-1': 1798799874,
+      'crypt-treasure-jewelry-3-2': 1798799873,
+      'crypt-treasure-jewelry-4-1': 1798799874,
+      'crypt-treasure-jewelry-4-2': 1798799875,
+      'crypt-treasure-pottery-1-1': 1798799878,
+      'crypt-treasure-pottery-1-2': 1798799877,
+      'crypt-treasure-pottery-2-1': 1798799877,
+      'crypt-treasure-pottery-2-2': 1798799878,
+      'crypt-treasure-pottery-3-1': 1798799878,
+      'crypt-treasure-pottery-3-2': 1798799878,
+      'crypt-treasure-pottery-4-1': 1798799879,
+      'crypt-treasure-pottery-4-2': 1798799879,
+      'crypt-treasure-manuscript-1-1': 1798799875,
+      'crypt-treasure-manuscript-1-2': 1798799875,
+      'crypt-treasure-manuscript-2-1': 1798799875,
+      'crypt-treasure-manuscript-2-2': 1798799875,
+      'crypt-treasure-manuscript-3-1': 1798799876,
+      'crypt-treasure-manuscript-3-2': 1798799876,
+      'crypt-treasure-manuscript-4-1': 1798799876,
+      'crypt-treasure-manuscript-4-2': 1798799877,
+      'crypt-treasure-remains-1-1': 1798799879,
+      'crypt-treasure-remains-1-2': 1798799880,
+      'crypt-treasure-remains-2-1': 1798799880,
+      'crypt-treasure-remains-2-2': 1798799880,
+      'crypt-treasure-remains-3-1': 1798799881,
+      'crypt-treasure-remains-3-2': 1798799880,
+      'crypt-treasure-remains-4-1': 1798799881,
+      'crypt-treasure-remains-4-2': 1798799881,
+      'crypt-treasure-tapestry-1-1': 1798799882,
+      'crypt-treasure-tapestry-1-2': 1798799883,
+      'crypt-treasure-tapestry-2-1': 1798799882,
+      'crypt-treasure-tapestry-2-2': 1798799883,
+      'crypt-treasure-tapestry-3-1': 1798799883,
+      'crypt-treasure-tapestry-3-2': 1798799883,
+      'crypt-treasure-tapestry-4-1': 1798799884,
+      'crypt-treasure-tapestry-4-2': 1798799884,
+    };
+    for (const [id, version] of Object.entries(treasureVersions)) {
+      treasures[id] = v(version, id);
+    }
+    const backs: Record<string, string> = {};
+    const backVersions: Record<(typeof types)[number], number> = {
+      idol: 1798799862,
+      jewelry: 1798799861,
+      pottery: 1798799861,
+      manuscript: 1798799861,
+      remains: 1798799861,
+      tapestry: 1798799861,
+    };
+    for (const type of types) {
+      backs[type] = v(backVersions[type], `crypt-back-${type}`);
+    }
+    const collectors: Record<string, string> = {};
+    const collectorVersions: Record<string, number> = {
+      'crypt-collector-idol-a': 1798799861,
+      'crypt-collector-tapestry-a': 1798799866,
+      'crypt-collector-jewelry-a': 1798799863,
+      'crypt-collector-manuscript-a': 1798799864,
+      'crypt-collector-pottery-a': 1798799864,
+      'crypt-collector-remains-a': 1798799864,
+      'crypt-collector-jewelry-b': 1798799864,
+      'crypt-collector-tapestry-b': 1798799866,
+      'crypt-collector-idol-b': 1798799863,
+      'crypt-collector-remains-b': 1798799866,
+      'crypt-collector-pottery-b': 1798799864,
+      'crypt-collector-manuscript-b': 1798799864,
+    };
+    for (const [id, version] of Object.entries(collectorVersions)) {
+      collectors[id] = v(version, id);
+    }
+    return {
+      cover: v(1798799866, 'crypt-cover'),
+      treasures,
+      backs,
+      collectors,
+      firstPlayer: v(1798799866, 'crypt-first-player'),
+      lastPlayer: v(1798799867, 'crypt-last-player'),
+      torchLit: v(1798799869, 'crypt-torch-lit'),
+      torchUnlit: v(1798799869, 'crypt-torch-unlit'),
+      tokens: {
+        black: cloudinaryImage('v1798799868/crypt-token-black.png'),
+        blue: cloudinaryImage('v1798799868/crypt-token-blue.png'),
+        white: cloudinaryImage('v1798799869/crypt-token-white.png'),
+        red: cloudinaryImage('v1798799869/crypt-token-red.png'),
+        sheet: v(1798799868, 'crypt-token-sheet'),
+      },
+    };
+  })(),
 } as const;
 
 export function csFilesRoleCardUrl(

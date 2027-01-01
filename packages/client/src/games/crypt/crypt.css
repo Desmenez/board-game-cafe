@@ -1,0 +1,250 @@
+.crypt-page {
+  --crypt-card-ratio: 482 / 721;
+  --crypt-turn-ratio: 481 / 724;
+  --crypt-card-radius: 0.55rem;
+}
+
+.crypt-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  padding: 0.25rem 0.15rem 0.5rem;
+}
+
+.crypt-row-title {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted, var(--text-secondary));
+  margin: 0 0 0.35rem;
+}
+
+.crypt-crypt-row,
+.crypt-collector-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.crypt-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(4.6rem, 18vw, 7.2rem);
+  aspect-ratio: var(--crypt-card-ratio);
+  border-radius: var(--crypt-card-radius);
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: var(--color-paper);
+  padding: 0;
+  cursor: default;
+}
+
+.crypt-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crypt-card--selectable {
+  cursor: pointer;
+}
+
+.crypt-card--selectable:focus-visible {
+  outline: 2px solid var(--color-pear);
+  outline-offset: 2px;
+}
+
+.crypt-card--selected {
+  border-color: var(--color-pear);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-pear) 55%, transparent);
+}
+
+.crypt-card--turn {
+  width: clamp(3.4rem, 12vw, 4.8rem);
+  aspect-ratio: var(--crypt-turn-ratio);
+}
+
+.crypt-collector-row .crypt-card {
+  width: clamp(3.6rem, 12vw, 5.2rem);
+}
+
+.crypt-slot-meta {
+  position: absolute;
+  left: 0.25rem;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.crypt-die {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  padding: 0 0.2rem;
+  border-radius: 0.35rem;
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: var(--color-paper);
+  background: var(--crypt-die-bg, var(--color-ink));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+}
+
+.crypt-die img {
+  width: 0.95rem;
+  height: 0.95rem;
+  object-fit: contain;
+}
+
+.crypt-die--exhausted {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.crypt-die--black {
+  --crypt-die-bg: #1d1b1a;
+}
+.crypt-die--blue {
+  --crypt-die-bg: #2f5f9e;
+}
+.crypt-die--white {
+  --crypt-die-bg: #6e6a64;
+}
+.crypt-die--red {
+  --crypt-die-bg: #a33a32;
+}
+
+.crypt-effort-chip {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  border-radius: 999px;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: color-mix(in oklab, var(--color-paper) 88%, transparent);
+  color: var(--color-ink);
+}
+
+.crypt-seat-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.crypt-pile-dots {
+  display: inline-flex;
+  gap: 0.15rem;
+  align-items: center;
+}
+
+.crypt-pile-dot {
+  width: 0.85rem;
+  height: 1.2rem;
+  border-radius: 0.15rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--color-ink) 25%, transparent);
+}
+
+.crypt-pile-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crypt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  background: color-mix(in oklab, var(--color-pear) 28%, var(--color-paper));
+  color: var(--color-ink);
+}
+
+.crypt-side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.crypt-side-piles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.crypt-side-pile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: center;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.crypt-side-pile img {
+  width: 100%;
+  max-width: 4.5rem;
+  aspect-ratio: var(--crypt-card-ratio);
+  border-radius: var(--crypt-card-radius);
+  overflow: hidden;
+  object-fit: cover;
+}
+
+.crypt-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.crypt-stepper button {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.crypt-stepper-value {
+  min-width: 2rem;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.crypt-dispatch-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+@media (min-width: 48rem) {
+  .crypt-card {
+    width: clamp(5.5rem, 9vw, 8rem);
+  }
+  .crypt-collector-row .crypt-card {
+    width: clamp(4.2rem, 6.5vw, 5.8rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crypt-card,
+  .crypt-die {
+    transition: none;
+  }
+}

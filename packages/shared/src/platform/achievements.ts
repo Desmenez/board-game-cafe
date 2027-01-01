@@ -936,6 +936,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798788466/dixit-chip.webp',
     plate2: 'v1798788467/dixit-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('crypt', 'Crypt', 'โจรสุสานราชา', {
+    icon: 'v1798799867/crypt-icon.png',
+    plate1: 'v1798799867/crypt-plate-1.webp',
+    chip: 'v1798799862/crypt-chip.webp',
+    plate2: 'v1798799870/crypt-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

@@ -172,6 +172,17 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
         ],
         targetScore: 30,
       };
+    case 'crypt':
+      return {
+        collectorSides: {
+          idol: 'A',
+          jewelry: 'A',
+          pottery: 'A',
+          manuscript: 'A',
+          remains: 'A',
+          tapestry: 'A',
+        },
+      };
     default:
       return undefined;
   }
