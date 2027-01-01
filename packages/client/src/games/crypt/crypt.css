@@ -2,6 +2,22 @@
   --crypt-card-ratio: 482 / 721;
   --crypt-turn-ratio: 481 / 724;
   --crypt-card-radius: 0.55rem;
+  --crypt-overlay-scrim: color-mix(in oklab, var(--color-paper) 32%, transparent);
+  --crypt-badge-bg: var(--color-ink);
+  --crypt-badge-fg: var(--color-paper);
+  --crypt-badge-border: color-mix(in oklab, var(--color-paper) 18%, transparent);
+  --crypt-die-ink-on-dark: var(--color-ink);
+  --crypt-die-ink-on-light: var(--color-paper);
+  --crypt-die-outline-light: var(--color-ink);
+  --crypt-die-outline-dark: var(--color-paper);
+  --crypt-servant-black: var(--color-paper-4);
+  --crypt-servant-blue: oklch(62% 0.14 250);
+  --crypt-servant-white: var(--color-die);
+  --crypt-servant-red: var(--color-error);
+  --crypt-die-shadow: var(--color-shadow);
+  --crypt-die-shadow-soft: var(--color-shadow-soft);
+  --crypt-die-ring: color-mix(in oklab, var(--color-paper) 35%, transparent);
+  --crypt-die-selected-ring: color-mix(in oklab, var(--color-pear) 85%, var(--color-ink));
   overflow-x: hidden;
   max-width: 100%;
 }
@@ -101,7 +117,7 @@
   justify-content: center;
   padding: 0.3rem;
   border-radius: 0.4rem;
-  background: color-mix(in oklab, #000 32%, transparent);
+  background: var(--crypt-overlay-scrim);
   pointer-events: none;
 }
 
@@ -127,10 +143,10 @@
   line-height: 1.1;
   padding: 0.28rem 0.5rem;
   border-radius: 999px;
-  background: #fff;
-  color: #1a1816;
-  border: 1px solid rgb(0 0 0 / 18%);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  background: var(--crypt-badge-bg);
+  color: var(--crypt-badge-fg);
+  border: 1px solid var(--crypt-badge-border);
+  box-shadow: 0 1px 2px var(--crypt-die-shadow-soft);
 }
 
 .crypt-slot-result {
@@ -209,8 +225,9 @@
 
 /* Dice faces — servant colour, light outline, high-contrast value */
 .crypt-die {
-  --crypt-die-ink: #fff;
-  --crypt-die-outline: #fffef8;
+  --crypt-die-bg: var(--crypt-servant-black);
+  --crypt-die-ink: var(--crypt-die-ink-on-dark);
+  --crypt-die-outline: var(--crypt-die-outline-dark);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -223,10 +240,10 @@
   font-size: 16px;
   line-height: 1;
   color: var(--crypt-die-ink);
-  background: var(--crypt-die-bg, #3a3734);
+  background: var(--crypt-die-bg);
   box-shadow:
-    0 2px 4px rgb(0 0 0 / 50%),
-    0 0 0 1px rgb(0 0 0 / 35%);
+    0 2px 4px var(--crypt-die-shadow),
+    0 0 0 1px var(--crypt-die-ring);
 }
 
 .crypt-die--lg {
@@ -240,7 +257,7 @@
   position: relative;
   z-index: 1;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 35%);
+  text-shadow: 0 1px 1px var(--crypt-die-shadow-soft);
 }
 
 .crypt-die--white .crypt-die__value {
@@ -259,41 +276,41 @@
   right: 12%;
   top: 50%;
   height: 2px;
-  background: rgb(255 255 255 / 92%);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  background: color-mix(in oklab, var(--color-ink) 92%, transparent);
+  box-shadow: 0 0 0 1px var(--crypt-die-ring);
   transform: rotate(-32deg);
   z-index: 2;
 }
 
 .crypt-die--white.crypt-die--exhausted::after {
-  background: rgb(26 24 22 / 88%);
+  background: color-mix(in oklab, var(--color-paper) 88%, transparent);
 }
 
 .crypt-die--ok {
   box-shadow:
-    0 1px 3px rgb(0 0 0 / 45%),
-    0 0 0 2px color-mix(in oklab, var(--color-pear) 85%, #fff);
+    0 1px 3px var(--crypt-die-shadow),
+    0 0 0 2px var(--crypt-die-selected-ring);
 }
 
 .crypt-die--black {
-  --crypt-die-bg: #3a3734;
-  --crypt-die-ink: #fffef8;
-  --crypt-die-outline: #fffef8;
+  --crypt-die-bg: var(--crypt-servant-black);
+  --crypt-die-ink: var(--crypt-die-ink-on-dark);
+  --crypt-die-outline: var(--crypt-die-outline-dark);
 }
 .crypt-die--blue {
-  --crypt-die-bg: #4a8be0;
-  --crypt-die-ink: #fffef8;
-  --crypt-die-outline: #fffef8;
+  --crypt-die-bg: var(--crypt-servant-blue);
+  --crypt-die-ink: var(--crypt-die-ink-on-dark);
+  --crypt-die-outline: var(--crypt-die-outline-dark);
 }
 .crypt-die--white {
-  --crypt-die-bg: #fffef8;
-  --crypt-die-ink: #1a1816;
-  --crypt-die-outline: #1a1816;
+  --crypt-die-bg: var(--crypt-servant-white);
+  --crypt-die-ink: var(--crypt-die-ink-on-light);
+  --crypt-die-outline: var(--crypt-die-outline-light);
 }
 .crypt-die--red {
-  --crypt-die-bg: #e24b3f;
-  --crypt-die-ink: #fffef8;
-  --crypt-die-outline: #fffef8;
+  --crypt-die-bg: var(--crypt-servant-red);
+  --crypt-die-ink: var(--crypt-die-ink-on-dark);
+  --crypt-die-outline: var(--crypt-die-outline-dark);
 }
 
 /* Seats — 2×2 grid at 375, no horizontal scroll */

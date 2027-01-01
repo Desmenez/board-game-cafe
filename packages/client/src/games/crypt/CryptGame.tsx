@@ -83,10 +83,8 @@ function DieFace({
 function slotResultLine(slot: CryptViewSlot): { text: string; tone: 'ok' | 'fail' | 'neutral' } {
   if (slot.dice.length === 0) return { text: '', tone: 'neutral' };
   const rolled = slot.dice.filter((d) => d.rollResult != null);
-  if (rolled.length === 0) {
-    const total = slot.effortByOwner.map((e) => e.total).join(' / ');
-    return { text: total ? `ผลรวม ${total}` : '', tone: 'neutral' };
-  }
+  // Place/dispatch totals already appear in the on-card «รวม N» badge — don't duplicate.
+  if (rolled.length === 0) return { text: '', tone: 'neutral' };
   const exhausted = rolled.filter((d) => d.exhausted).length;
   const ok = rolled.length - exhausted;
   if (exhausted === 0) return { text: `รอดครบ ${ok} ลูก`, tone: 'ok' };
@@ -173,7 +171,9 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
     tone = isMyTurn ? 'you' : 'other';
     turnText = isMyTurn
       ? view.dispatchIsLastPlayerTurn
-        ? 'ตาของคุณ — Last Player วางได้ใบเดียว'
+        ? view.players.length === 2
+          ? 'ตาของคุณ — Last Player (วางได้ใบเดียว)'
+          : 'ตาของคุณ — Last Player วางได้ใบเดียว'
         : 'ตาของคุณ — แตะสมบัติแล้วตั้งหน้าเต๋า'
       : `ตาของ ${active?.name ?? '…'} — วางคนรับใช้`;
   } else if (view.phase === 'roll') {
@@ -192,6 +192,8 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
   const freeDice = availableDice.filter((d) => !placements.some((p) => p.dieId === d.id));
   const myFaceDown = (type: CryptTreasureType) =>
     me?.piles.find((p) => p.type === type)?.faceDownMine ?? [];
+  const potteryNeed = Math.min(2, myFaceDown('pottery').length);
+  const remainsNeed = Math.min(2, myFaceDown('remains').length);
 
   const selectedSlot =
     selectedCrypt != null ? (view.crypt.find((s) => s.index === selectedCrypt) ?? null) : null;
@@ -683,7 +685,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
         dismissible={false}
         size="lg"
         title="Pottery B"
-        description="เลือก Pottery คว่ำ 2 ใบ แล้วเลือกการ์ดคว่ำใน Crypt — หรือข้าม"
+        description={`เลือก Pottery คว่ำ ${potteryNeed} ใบ แล้วเลือกการ์ดคว่ำใน Crypt — หรือข้าม`}
         actions={
           <>
             <Button
@@ -697,12 +699,14 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
             <Button
               type="button"
               size="lg"
-              disabled={potteryPick.length !== 2 || potteryTarget == null}
+              disabled={
+                potteryPick.length !== potteryNeed || potteryNeed < 1 || potteryTarget == null
+              }
               onClick={() => {
-                if (potteryPick.length !== 2 || potteryTarget == null) return;
+                if (potteryPick.length !== potteryNeed || potteryTarget == null) return;
                 send({
                   type: 'pottery-b-use',
-                  potteryIds: [potteryPick[0]!, potteryPick[1]!],
+                  potteryIds: potteryPick,
                   faceDownCryptIndex: potteryTarget,
                 });
               }}
@@ -713,7 +717,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
         }
       >
         <div className="crypt-dialog-blocks">
-          <p className="crypt-row-title">Pottery ของคุณ (เลือก 2)</p>
+          <p className="crypt-row-title">Pottery ของคุณ (เลือก {potteryNeed})</p>
           <div className="crypt-crypt-row">
             {myFaceDown('pottery').map((c) => {
               const on = potteryPick.includes(c.id);
@@ -725,7 +729,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                   onClick={() => {
                     setPotteryPick((prev) => {
                       if (prev.includes(c.id)) return prev.filter((x) => x !== c.id);
-                      if (prev.length >= 2) return [prev[1]!, c.id];
+                      if (prev.length >= potteryNeed) return [...prev.slice(1), c.id];
                       return [...prev, c.id];
                     });
                   }}
@@ -810,16 +814,16 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
           setRemainsOpen(false);
           setRemainsPick([]);
         }}
-        title="Remains A — เลือกซาก 2 ใบ"
+        title={`Remains A — เลือกซาก ${remainsNeed} ใบ`}
         description={`คืนเต๋าหมดแรงได้สูงสุด ${view.remainsARecoverCount} ลูก`}
         actions={
           <Button
             type="button"
             size="lg"
-            disabled={remainsPick.length !== 2}
+            disabled={remainsPick.length !== remainsNeed || remainsNeed < 1}
             onClick={() => {
-              if (remainsPick.length !== 2) return;
-              send({ type: 'remains-a', remainsIds: [remainsPick[0]!, remainsPick[1]!] });
+              if (remainsPick.length !== remainsNeed) return;
+              send({ type: 'remains-a', remainsIds: remainsPick });
               setRemainsOpen(false);
               setRemainsPick([]);
             }}
@@ -840,7 +844,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                 onClick={() => {
                   setRemainsPick((prev) => {
                     if (prev.includes(c.id)) return prev.filter((x) => x !== c.id);
-                    if (prev.length >= 2) return [prev[1]!, c.id];
+                    if (prev.length >= remainsNeed) return [...prev.slice(1), c.id];
                     return [...prev, c.id];
                   });
                 }}
@@ -932,9 +936,21 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
         >
           <div>
             <h2 id={GAME_OVER_TITLE_ID}>
-              {view.result?.winners.includes(myId) ? 'คุณชนะ!' : 'เกมจบแล้ว'}
+              {view.result?.winners.includes(myId)
+                ? (view.result?.winners.length ?? 0) > 1
+                  ? 'เสมอ — คุณชนะร่วมกัน!'
+                  : 'คุณชนะ!'
+                : 'เกมจบแล้ว'}
             </h2>
             {view.result?.reason ? <p>{view.result.reason}</p> : null}
+            {(view.result?.winners.length ?? 0) > 1 ? (
+              <p>
+                ผู้ชนะร่วม:{' '}
+                {view
+                  .result!.winners.map((id) => view.players.find((p) => p.id === id)?.name ?? id)
+                  .join(', ')}
+              </p>
+            ) : null}
             <Standings
               ariaLabel="อันดับสุดท้าย"
               rows={(view.scores ?? [])

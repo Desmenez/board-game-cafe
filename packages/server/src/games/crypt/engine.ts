@@ -108,16 +108,43 @@ function canFlipCount(p: CryptPlayer, type: CryptTreasureType, n: number): boole
   return faceDownOwned(p, type).length >= n;
 }
 
-function flipOwned(p: CryptPlayer, ids: string[]): CryptOwnedTreasure[] {
+function flipOwned(
+  p: CryptPlayer,
+  ids: readonly string[],
+  expectedType: CryptTreasureType,
+): CryptOwnedTreasure[] {
+  if (ids.length === 0) return reject('ไม่ได้เลือกสมบัติ');
+  const seen = new Set<string>();
   const flipped: CryptOwnedTreasure[] = [];
   for (const id of ids) {
+    if (seen.has(id)) return reject('เลือกสมบัติซ้ำ');
+    seen.add(id);
     const card = p.treasures.find((t) => t.id === id);
     if (!card) return reject('ไม่พบสมบัติ');
+    if (card.type !== expectedType) return reject('ประเภทสมบัติไม่ตรง');
     if (card.faceUp) return reject('การ์ดใบนี้หงายแล้ว');
     card.faceUp = true;
     flipped.push(card);
   }
   return flipped;
+}
+
+/** Pottery B / Remains A: prefer 2 cards; allow fewer only if fewer face-down of that type exist. */
+function requiredFlipCount(p: CryptPlayer, type: CryptTreasureType, preferred = 2): number {
+  return Math.min(preferred, faceDownOwned(p, type).length);
+}
+
+function assertFlipIdsCount(
+  p: CryptPlayer,
+  type: CryptTreasureType,
+  ids: readonly string[],
+  preferred = 2,
+): void {
+  const need = requiredFlipCount(p, type, preferred);
+  if (need < 1) return reject(`ไม่มี${type}คว่ำให้ใช้`);
+  if (ids.length !== need) {
+    return reject(need === 2 ? 'ต้องใช้ 2 ใบ' : `ต้องใช้ ${need} ใบ`);
+  }
 }
 
 function buildTreasureDeck(playerCount: number): CryptTreasureCard[] {
@@ -165,9 +192,9 @@ function buildDispatchOrder(state: CryptState): void {
   for (let i = 0; i < state.playerOrder.length; i += 1) {
     order.push(state.playerOrder[(start + i) % state.playerOrder.length]!);
   }
-  // 2 players: First Player also takes the Last Player turn.
+  // 2 players: First → Second → First again as Last Player (1 card only).
   if (state.playerOrder.length === 2) {
-    state.dispatchOrder = [state.firstPlayerId, state.firstPlayerId];
+    state.dispatchOrder = [order[0]!, order[1]!, order[0]!];
   } else {
     state.dispatchOrder = order;
   }
@@ -205,7 +232,8 @@ function potteryBEligible(state: CryptState, playerId: string): boolean {
   if (state.collectorSides.pottery !== 'B') return false;
   const p = state.players[playerId];
   if (!p) return false;
-  if (!canFlipCount(p, 'pottery', 2)) return false;
+  // Prefer flipping 2; allow 1 when that is all the player has face-down.
+  if (!canFlipCount(p, 'pottery', 1)) return false;
   return state.crypt.some((s) => !s.faceUp);
 }
 
@@ -236,12 +264,26 @@ function startDispatch(state: CryptState): void {
   state.potteryBQueue = [];
   state.potteryBEndsAtMs = null;
   state.pendingPlacements = [];
-  state.manuscriptPeekByPlayer = {};
   buildDispatchOrder(state);
   const actor = currentDispatchPlayerId(state);
   const name = actor ? state.players[actor]?.name : '…';
   state.lastEvent = `ส่งคนรับใช้ — ตาของ ${name ?? '…'}`;
   state.eventSeq += 1;
+}
+
+function advancePotteryBQueue(state: CryptState): void {
+  const faceDownLeft = state.crypt.some((s) => !s.faceUp);
+  if (state.potteryBQueue.length === 0 || !faceDownLeft) {
+    startDispatch(state);
+    return;
+  }
+  state.potteryBEndsAtMs = Date.now() + CRYPT_POTTERY_B_MS;
+}
+
+function playerHasAvailableDice(state: CryptState, playerId: string): boolean {
+  return Object.values(state.dice).some(
+    (d) => d.ownerId === playerId && d.location === 'available',
+  );
 }
 
 function startRoll(state: CryptState): void {
@@ -353,6 +395,7 @@ function maybeClaimIdolB(state: CryptState): void {
       flipOwned(
         p,
         idols.map((c) => c.id),
+        'idol',
       );
       p.idolBBonus = 4;
     }
@@ -368,6 +411,7 @@ function maybeClaimIdolB(state: CryptState): void {
         flipOwned(
           p,
           idols.map((c) => c.id),
+          'idol',
         );
       }
       p.idolBBonus = 4;
@@ -504,6 +548,10 @@ function endGame(state: CryptState): void {
     finishWithWinners(state, contenders, 'คะแนนสูงสุด');
     return;
   }
+  if (!contenders.some((id) => playerHasAvailableDice(state, id))) {
+    finishWithWinners(state, contenders, 'เสมอ — ไม่มีเต๋าเหลือตัดสิน (ชนะร่วมกัน)');
+    return;
+  }
   state.phase = 'tiebreak';
   state.roundStep = 'pass_torch';
   state.tiebreak = {
@@ -541,6 +589,12 @@ function resolveTiebreakIfReady(state: CryptState): void {
     finishWithWinners(state, winners, `ทอยตัดสินได้ ${max}`);
     return;
   }
+  // Still tied — if nobody has dice left, share the win instead of looping forever.
+  if (!winners.some((id) => playerHasAvailableDice(state, id))) {
+    if (!state.scores) state.scores = cryptComputeScores(state);
+    finishWithWinners(state, winners, 'เสมอ — ไม่มีเต๋าเหลือตัดสิน (ชนะร่วมกัน)');
+    return;
+  }
   // Re-roll all contenders.
   tb.round += 1;
   tb.contenders = winners;
@@ -560,7 +614,9 @@ function validatePlacements(
   const bySlot = new Map<number, number[]>();
 
   for (const pl of placements) {
-    if (pl.effort < 1 || pl.effort > 6) reject('หน้าเต๋าต้องเป็น 1–6');
+    if (!Number.isInteger(pl.effort) || pl.effort < 1 || pl.effort > 6) {
+      reject('หน้าเต๋าต้องเป็นจำนวนเต็ม 1–6');
+    }
     if (pl.cryptIndex < 0 || pl.cryptIndex >= state.crypt.length) reject('ตำแหน่งสมบัติไม่ถูกต้อง');
     const die = state.dice[pl.dieId];
     if (!die || die.ownerId !== playerId) reject('ไม่ใช่ลูกเต๋าของคุณ');
@@ -667,7 +723,8 @@ function remainsAEligible(state: CryptState, playerId: string): boolean {
   if (state.collectorSides.remains !== 'A') return false;
   const p = state.players[playerId];
   if (!p) return false;
-  if (!canFlipCount(p, 'remains', 2)) return false;
+  // Prefer flipping 2; allow 1 when that is all the player has face-down.
+  if (!canFlipCount(p, 'remains', 1)) return false;
   return Object.values(state.dice).some(
     (d) => d.ownerId === playerId && d.location === 'exhausted',
   );
@@ -957,8 +1014,8 @@ function onAction(state: CryptState, playerId: string, action: CryptAction): Cry
       if (next.phase !== 'pottery_b') reject('ไม่ใช่ช่วง Pottery B');
       if (next.potteryBQueue[0] !== playerId) reject('ยังไม่ถึงตาคุณ');
       const p = player(next, playerId);
-      if (action.potteryIds[0] === action.potteryIds[1]) reject('ต้องใช้ Pottery 2 ใบ');
-      flipOwned(p, action.potteryIds);
+      assertFlipIdsCount(p, 'pottery', action.potteryIds, 2);
+      flipOwned(p, action.potteryIds, 'pottery');
       if (!next.crypt[action.faceDownCryptIndex] || next.crypt[action.faceDownCryptIndex]!.faceUp) {
         reject('เลือกการ์ดคว่ำใน Crypt ไม่ได้');
       }
@@ -967,11 +1024,7 @@ function onAction(state: CryptState, playerId: string, action: CryptAction): Cry
       next.lastEvent = `${p.name} ใช้ Pottery B หยิบสมบัติคว่ำ 1 ใบ`;
       next.eventSeq += 1;
       next.potteryBQueue.shift();
-      if (next.potteryBQueue.length === 0) {
-        startDispatch(next);
-      } else {
-        next.potteryBEndsAtMs = Date.now() + CRYPT_POTTERY_B_MS;
-      }
+      advancePotteryBQueue(next);
       return next;
     }
     case 'pottery-b-skip':
@@ -990,8 +1043,7 @@ function onAction(state: CryptState, playerId: string, action: CryptAction): Cry
       next.potteryBQueue.shift();
       next.lastEvent = `${next.players[current]?.name ?? '…'} ข้าม Pottery B`;
       next.eventSeq += 1;
-      if (next.potteryBQueue.length === 0) startDispatch(next);
-      else next.potteryBEndsAtMs = Date.now() + CRYPT_POTTERY_B_MS;
+      advancePotteryBQueue(next);
       return next;
     }
     case 'dispatch-set': {
@@ -1074,7 +1126,7 @@ function onAction(state: CryptState, playerId: string, action: CryptAction): Cry
           t.gainedRound < next.roundIndex,
       );
       if (!idol) return reject('ใช้ Idol ใบนี้ไม่ได้ (ต้องเป็นใบเก่าที่ยังคว่ำ)');
-      flipOwned(p, [idol.id]);
+      flipOwned(p, [idol.id], 'idol');
       const found = findPlacedDie(next, dieId);
       if (!found) return reject('ไม่พบเต๋า');
       const placed = found.pd;
@@ -1107,11 +1159,12 @@ function onAction(state: CryptState, playerId: string, action: CryptAction): Cry
       return next;
     }
     case 'remains-a': {
+      if (next.phase === 'tiebreak') reject('ใช้ Remains A ไม่ได้ช่วงตัดสินเสมอ');
       blockAnytimeDuringOwnRoll(next, playerId);
       if (!remainsAEligible(next, playerId)) reject('ใช้ Remains A ไม่ได้');
       const p = player(next, playerId);
-      if (action.remainsIds[0] === action.remainsIds[1]) reject('ต้องใช้ Remains 2 ใบ');
-      flipOwned(p, action.remainsIds);
+      assertFlipIdsCount(p, 'remains', action.remainsIds, 2);
+      flipOwned(p, action.remainsIds, 'remains');
       const exhausted = Object.values(next.dice).filter(
         (d) => d.ownerId === playerId && d.location === 'exhausted',
       );
@@ -1126,10 +1179,11 @@ function onAction(state: CryptState, playerId: string, action: CryptAction): Cry
       return next;
     }
     case 'manuscript-b': {
+      if (next.phase === 'tiebreak') reject('ใช้ Manuscript B ไม่ได้ช่วงตัดสินเสมอ');
       blockAnytimeDuringOwnRoll(next, playerId);
       if (!manuscriptBEligible(next, playerId)) reject('ใช้ Manuscript B ไม่ได้');
       const p = player(next, playerId);
-      flipOwned(p, [action.manuscriptId]);
+      flipOwned(p, [action.manuscriptId], 'manuscript');
       next.manuscriptPeekByPlayer[playerId] = next.crypt
         .filter((s) => !s.faceUp)
         .map((s) => s.card.id);
