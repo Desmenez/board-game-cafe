@@ -1,0 +1,190 @@
+/* Coup — card aspect 327/502; colours from tokens.css */
+
+.coup-page {
+  --coup-card-ratio: 327 / 502;
+  --coup-hand-card-width: clamp(72px, 7.5vw, 108px);
+}
+
+.coup-hand .player-hand-dock__inner {
+  --ph-card-width: var(--coup-hand-card-width);
+  --ph-card-height: calc(var(--ph-card-width) * 502 / 327);
+}
+
+.coup-hand-space {
+  flex: none;
+  height: calc(
+    var(--coup-hand-card-width) * 502 / 327 * 0.5 + 24px + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+.coup-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  min-height: 100%;
+  padding: 0.5rem;
+}
+
+.coup-court {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.coup-court__label {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-ink-2, var(--color-ink));
+}
+
+.coup-court__stack {
+  position: relative;
+  width: clamp(4.25rem, 14vw, 5.5rem);
+  aspect-ratio: var(--coup-card-ratio);
+}
+
+.coup-court__stack .coup-card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.coup-court__stack .coup-card:nth-child(1) {
+  transform: translate(3px, -2px) rotate(2deg);
+}
+.coup-court__stack .coup-card:nth-child(2) {
+  transform: translate(-2px, 1px) rotate(-1.5deg);
+}
+
+.coup-event {
+  margin: 0;
+  max-width: 28rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-ink);
+}
+
+.coup-card {
+  display: block;
+  border: none;
+  padding: 0;
+  background: transparent;
+  border-radius: 0.45rem;
+  overflow: hidden;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 22%, transparent);
+}
+
+.coup-card__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coup-card--hand {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.coup-card--seat {
+  width: 2.35rem;
+  aspect-ratio: var(--coup-card-ratio);
+}
+
+.coup-card--table {
+  width: 100%;
+  height: 100%;
+}
+
+.coup-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.coup-seat__coins {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--color-pear, var(--color-ink));
+  font-size: 0.95rem;
+}
+
+.coup-seat__cards {
+  display: flex;
+  gap: 0.2rem;
+  align-items: flex-end;
+}
+
+.coup-seat__out {
+  font-size: 0.7rem;
+  color: var(--color-ink-2, var(--color-ink));
+}
+
+.coup-exchange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0.5rem 0;
+}
+
+.coup-exchange__pick {
+  width: clamp(4.5rem, 18vw, 6rem);
+  aspect-ratio: var(--coup-card-ratio);
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.coup-exchange__pick[aria-pressed='true'] {
+  border-color: var(--color-pear, var(--color-ink));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-pear, var(--color-ink)) 35%, transparent);
+}
+
+.coup-exchange__pick:focus-visible {
+  outline: 2px solid var(--color-pear, var(--color-ink));
+  outline-offset: 2px;
+}
+
+.coup-over {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  text-align: center;
+}
+
+.coup-over .gk-standings {
+  text-align: left;
+}
+
+.coup-over__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.coup-over__reason {
+  margin: 0;
+  color: var(--color-ink-2, var(--color-ink));
+}
+
+@media (max-width: 480px) {
+  .coup-page {
+    --coup-hand-card-width: clamp(64px, 18vw, 88px);
+  }
+
+  .coup-card--seat {
+    width: 2rem;
+  }
+}

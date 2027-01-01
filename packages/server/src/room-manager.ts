@@ -156,6 +156,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { includeEvilSpirit: false };
     case '6-nimmt':
       return { deckMode: 'standard', targetScore: 66 };
+    case 'coup':
+      return { inquisitor: false, twoPlayerVariant: false };
     case 'dixit':
       return {
         mode: 'classic',

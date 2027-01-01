@@ -53,10 +53,12 @@ import type {
   SplendorDuelPlayerView,
   BreakTheCodePlayerView,
   DixitPlayerView,
+  CoupPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { BreakTheCodeGame } from './break-the-code/BreakTheCodeGame';
 import { DixitGame } from './dixit/DixitGame';
+import { CoupGame } from './coup/CoupGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { DiggingForDinosGame } from './digging-for-dinos/DiggingForDinosGame';
@@ -297,6 +299,7 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
     <BreakTheCodeGame {...base(ctx)} gameState={ctx.gameState as BreakTheCodePlayerView} />
   ),
   dixit: (ctx) => <DixitGame {...base(ctx)} gameState={ctx.gameState as DixitPlayerView} />,
+  coup: (ctx) => <CoupGame {...base(ctx)} gameState={ctx.gameState as CoupPlayerView} />,
 };
 
 export function renderActiveGame(gameId: string, ctx: GamePlayContext): ReactNode {

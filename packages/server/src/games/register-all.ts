@@ -53,3 +53,4 @@ import './solstis/index.js';
 import './splendor-duel/index.js';
 import './break-the-code/index.js';
 import './dixit/index.js';
+import './coup/index.js';

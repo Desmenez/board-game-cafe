@@ -291,7 +291,56 @@ export const imageMap = {
       ]),
     ) as Record<(typeof CODENAMES_PICTURE_CARD_PUBLIC_IDS)[number], string>,
   },
-  coup: {},
+  /** Coup — versioned Cloudinary URLs (each public_id has its own version). */
+  coup: {
+    cover: cloudinaryImage('v1798798019/coup-cover'),
+    cardBack: cloudinaryImage('v1798798018/coup-back-card'),
+    cardBackColor: cloudinaryImage('v1798798018/coup-back-card-color'),
+    roles: {
+      duke: [
+        cloudinaryImage('v1798798010/coup-duke-1'),
+        cloudinaryImage('v1798798010/coup-duke-2'),
+        cloudinaryImage('v1798798011/coup-duke-3'),
+        cloudinaryImage('v1798798013/coup-duke-4'),
+        cloudinaryImage('v1798798013/coup-duke-5'),
+      ],
+      assassin: [
+        cloudinaryImage('v1798798014/coup-assassin-1'),
+        cloudinaryImage('v1798798015/coup-assassin-2'),
+        cloudinaryImage('v1798798015/coup-assassin-3'),
+        cloudinaryImage('v1798798015/coup-assassin-4'),
+        cloudinaryImage('v1798798018/coup-assassin-5'),
+      ],
+      captain: [
+        cloudinaryImage('v1798798013/coup-captain-1'),
+        cloudinaryImage('v1798798015/coup-captain-2'),
+        cloudinaryImage('v1798798015/coup-captain-3'),
+        cloudinaryImage('v1798798015/coup-captain-4'),
+        cloudinaryImage('v1798798015/coup-captain-5'),
+      ],
+      ambassador: [
+        cloudinaryImage('v1798798017/coup-ambassador-1'),
+        cloudinaryImage('v1798798017/coup-ambassador-2'),
+        cloudinaryImage('v1798798017/coup-ambassador-3'),
+        cloudinaryImage('v1798798017/coup-ambassador-4'),
+        cloudinaryImage('v1798798017/coup-ambassador-5'),
+      ],
+      contessa: [
+        cloudinaryImage('v1798798012/coup-contessa-1'),
+        cloudinaryImage('v1798798013/coup-contessa-2'),
+        cloudinaryImage('v1798798012/coup-contessa-3'),
+        cloudinaryImage('v1798798013/coup-contessa-4'),
+        cloudinaryImage('v1798798013/coup-contessa-5'),
+      ],
+      inquisitor: [
+        cloudinaryImage('v1798798010/coup-inquisitor-1'),
+        cloudinaryImage('v1798798010/coup-inquisitor-2'),
+        cloudinaryImage('v1798798010/coup-inquisitor-3'),
+        cloudinaryImage('v1798798010/coup-inquisitor-4'),
+        cloudinaryImage('v1798798010/coup-inquisitor-5'),
+      ],
+    },
+  },
 
   /**
    * Sheriff of Nottingham — Cloudinary `v1775814353`
