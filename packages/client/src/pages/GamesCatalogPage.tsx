@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { GameMeta } from 'shared';
 import type { SocketState } from '../types';
-import { Icon, Input } from '../components/ui';
-import { GameTile, SiteNav } from '../components/site';
+import { Chip, Icon, Input } from '../components/ui';
+import { AppearItems, GameTile, SiteNav } from '../components/site';
 import { PlayerProfileModal } from '../components/PlayerProfileModal';
 import { usePlayerRoomFlow } from '../hooks/usePlayerRoomFlow';
 import { createPlayerToken } from '../utils/playerToken';
@@ -18,9 +18,20 @@ function normalizeSearch(s: string) {
   return s.trim().toLowerCase();
 }
 
+/** Player counts offered as filters; the last one means "this many or more". */
+const PLAYER_COUNTS = [2, 3, 4, 5, 6, 7, 8, 9];
+const PLAYER_COUNT_MORE = PLAYER_COUNTS[PLAYER_COUNTS.length - 1]!;
+
+function fitsPlayerCount(game: GameMeta, count: number) {
+  if (count >= PLAYER_COUNT_MORE) return game.maxPlayers >= count;
+  return game.minPlayers <= count && count <= game.maxPlayers;
+}
+
 export function GamesCatalogPage({ socket }: Props) {
   const [games, setGames] = useState<GameMeta[]>([]);
   const [query, setQuery] = useState('');
+  /** Show only games playable with this many players; null = any. */
+  const [playerCount, setPlayerCount] = useState<number | null>(null);
   const [openingGameId, setOpeningGameId] = useState<string | null>(null);
   const {
     playerName,
@@ -64,14 +75,15 @@ export function GamesCatalogPage({ socket }: Props) {
 
   const filtered = useMemo(() => {
     const q = normalizeSearch(query);
-    if (!q) return games;
     return games.filter(
       (g) =>
-        g.name.toLowerCase().includes(q) ||
-        g.description.toLowerCase().includes(q) ||
-        g.id.toLowerCase().includes(q),
+        (playerCount == null || fitsPlayerCount(g, playerCount)) &&
+        (!q ||
+          g.name.toLowerCase().includes(q) ||
+          g.description.toLowerCase().includes(q) ||
+          g.id.toLowerCase().includes(q)),
     );
-  }, [games, query]);
+  }, [games, query, playerCount]);
 
   return (
     <div className="page app-night-page stream-page">
@@ -100,35 +112,64 @@ export function GamesCatalogPage({ socket }: Props) {
           </label>
         </header>
 
-        <div className="tile-grid">
-          {filtered.map((game) => (
-            <GameTile
-              key={game.id}
-              game={game}
-              disabled={loading}
-              busy={openingGameId === game.id}
-              onPick={(picked) => {
-                if (loading) return;
-                setOpeningGameId(picked.id);
-                handleAction({
-                  type: 'create',
-                  gameId: picked.id,
-                  playerToken: createPlayerToken(),
-                });
-              }}
-              footer={
-                <Link to={`/games/${game.id}/leaderboard`} className="game-tile-link">
-                  <Icon name="trophy" size={14} />
-                  ดูอันดับ
-                </Link>
-              }
-            />
+        <div
+          className="mb-6 flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="กรองตามจำนวนผู้เล่น"
+        >
+          <span className="mr-1 inline-flex items-center gap-1.5 font-label text-xs font-bold text-ink-2">
+            <Icon name="users" size={16} />
+            จำนวนผู้เล่น
+          </span>
+          <Chip selected={playerCount == null} onClick={() => setPlayerCount(null)}>
+            ทั้งหมด
+          </Chip>
+          {PLAYER_COUNTS.map((count) => (
+            <Chip
+              key={count}
+              selected={playerCount === count}
+              aria-label={count >= PLAYER_COUNT_MORE ? `${count} คนขึ้นไป` : `${count} คน`}
+              onClick={() => setPlayerCount(playerCount === count ? null : count)}
+            >
+              {count >= PLAYER_COUNT_MORE ? `${count}+` : count}
+            </Chip>
           ))}
+        </div>
+
+        <div className="tile-grid">
+          <AppearItems items={filtered} getKey={(game) => game.id} itemClassName="min-w-0">
+            {(game) => (
+              <GameTile
+                game={game}
+                disabled={loading}
+                busy={openingGameId === game.id}
+                onPick={(picked) => {
+                  if (loading) return;
+                  setOpeningGameId(picked.id);
+                  handleAction({
+                    type: 'create',
+                    gameId: picked.id,
+                    playerToken: createPlayerToken(),
+                  });
+                }}
+                footer={
+                  <Link to={`/games/${game.id}/leaderboard`} className="game-tile-link">
+                    <Icon name="trophy" size={14} />
+                    ดูอันดับ
+                  </Link>
+                }
+              />
+            )}
+          </AppearItems>
         </div>
 
         {filtered.length === 0 && games.length > 0 && (
           <p className="mt-10 rounded-card border border-dashed border-rule-2 bg-paper-2 p-10 text-center text-ink-2">
-            ไม่พบเกมที่ตรงกับ &ldquo;{query}&rdquo;
+            {normalizeSearch(query) ? (
+              <>ไม่พบเกมที่ตรงกับ &ldquo;{query}&rdquo;</>
+            ) : (
+              'ไม่พบเกมสำหรับจำนวนผู้เล่นนี้'
+            )}
           </p>
         )}
       </div>
