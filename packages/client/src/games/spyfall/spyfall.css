@@ -1,194 +1,254 @@
-.sf-page {
-  --sf-accent: #1a6b4a;
-  --sf-accent-soft: rgba(26, 107, 74, 0.12);
-  --sf-spy: #8b1e3f;
-  --sf-spy-soft: rgba(139, 30, 63, 0.12);
-  min-height: 100dvh;
-  background: linear-gradient(165deg, #0f1419 0%, #1a2332 45%, #121820 100%);
-  color: #f4f6f8;
+/* Spyfall — Charcoal chrome on the game kit. */
+
+.sf-page .gk-table__surface {
+  padding: 0.5rem;
 }
 
-.sf-main {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 0 1rem 2rem;
+.sf-card-btn {
+  gap: 0.375rem;
+}
+
+.sf-spy-reveal {
+  width: 100%;
+}
+
+.sf-score {
+  color: var(--color-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-score small {
+  margin-left: 0.1875rem;
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+.sf-label {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+}
+
+.sf-heading {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.sf-stage {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.625rem;
+  align-self: start;
+  width: 100%;
+  max-width: 44rem;
+  min-width: 0;
 }
 
-.sf-header-event {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.7);
-  max-width: 28rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.sf-event {
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+  text-align: center;
 }
 
-.sf-timer {
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: #7dd3a8;
+/* ── Your card ─────────────────────────────────────────────────────────── */
+
+.sf-reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
 }
 
-.sf-panel {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 1.25rem;
-}
-
-.sf-panel h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.1rem;
-}
-
-.sf-role-card {
-  max-width: 280px;
+.sf-card {
+  width: min(100%, 17rem);
   margin: 0 auto;
-  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-  background: #1e2836;
+  border: 1px solid var(--color-pear);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
 }
 
-.sf-role-card img {
+.sf-card[data-spy='true'] {
+  border-color: var(--color-error);
+}
+
+.sf-card img {
   display: block;
   width: 100%;
+  max-height: 38dvh;
   aspect-ratio: 3 / 4;
   object-fit: cover;
 }
 
-.sf-role-card__body {
+.sf-card__body {
   padding: 1rem;
   text-align: center;
 }
 
-.sf-role-card__title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 0 0 0.35rem;
+.sf-card__title {
+  margin: 0 0 0.25rem;
+  color: var(--color-pear);
+  font-size: 1.5rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
 }
 
-.sf-role-card__subtitle {
+.sf-card[data-spy='true'] .sf-card__title {
+  color: var(--color-error);
+}
+
+.sf-card__sub {
   margin: 0;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 0.95rem;
+  color: var(--color-ink-2);
 }
 
-.sf-role-card--spy .sf-role-card__title {
-  color: #ff8fab;
-}
+/* ── Players and locations to pick ─────────────────────────────────────── */
 
-.sf-player-grid {
+.sf-players,
+.sf-locations {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 0.65rem;
+  gap: 0.375rem;
 }
 
-.sf-player-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.25rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.2);
-  color: inherit;
-  text-align: left;
+.sf-players {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
 }
 
-.sf-player-chip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.sf-locations {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 }
 
-.sf-player-chip--active {
-  border-color: #7dd3a8;
-  background: var(--sf-accent-soft);
-}
-
-.sf-player-chip--dealer {
-  border-color: rgba(255, 215, 120, 0.45);
-}
-
-.sf-player-chip__name {
-  font-weight: 600;
-}
-
-.sf-player-chip__meta {
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.sf-scoreboard {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.sf-score-pill {
-  padding: 0.35rem 0.65rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.sf-score-pill--me {
-  background: var(--sf-accent-soft);
-  border: 1px solid rgba(125, 211, 168, 0.35);
-}
-
-.sf-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin-top: 0.75rem;
-}
-
-.sf-location-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 0.5rem;
-  max-height: min(60vh, 420px);
-  overflow-y: auto;
-  padding: 0.25rem;
-}
-
-.sf-location-btn {
-  padding: 0.55rem 0.65rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.25);
-  color: inherit;
-  font-size: 0.82rem;
+.sf-pick {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.sf-location-btn:hover {
-  border-color: #7dd3a8;
-  background: var(--sf-accent-soft);
+.sf-pick--player {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-height: 3.75rem;
 }
 
-.sf-reveal-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+.sf-pick:disabled {
+  cursor: default;
+}
+
+.sf-pick:disabled .sf-pick__name {
+  color: var(--color-ink-2);
+}
+
+.sf-pick[data-current='true'] {
+  border-color: var(--color-ink-2);
+}
+
+.sf-pick[data-suspect='true'] {
+  border-color: var(--color-error);
+}
+
+.sf-pick[aria-pressed='true'] {
+  border-color: var(--color-pear);
+  box-shadow: inset 0 0 0 1px var(--color-pear);
+}
+
+.sf-pick:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.sf-pick__name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-pick__name small {
+  color: var(--color-ink-2);
+  font-weight: 400;
+}
+
+.sf-pick__meta {
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+}
+
+/* ── Endings ───────────────────────────────────────────────────────────── */
+
+/* Seat order, not a ranking. */
+.sf-end .gk-standings__rank {
+  display: none;
+}
+
+.sf-over {
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
+  text-align: center;
 }
 
-.sf-reveal-item {
-  padding: 0.6rem 0.75rem;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 0.85rem;
+.sf-over .gk-standings {
+  text-align: left;
 }
 
-.sf-reveal-item--spy {
-  border-color: rgba(255, 143, 171, 0.45);
-  background: var(--sf-spy-soft);
+.sf-over__kicker {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.sf-over__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.5625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sf-over__reason {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+@media (width < 48rem) {
+  .sf-card-btn span {
+    display: none;
+  }
+
+  /* The Spy's own button takes a row to itself above the other two. */
+  .sf-actions .gk-actions__tray {
+    flex: 1 1 100%;
+  }
+
+  .sf-actions[data-tray] .gk-actions__buttons,
+  .sf-actions[data-tray] .gk-actions__buttons > * {
+    flex: 1 1 0;
+  }
+}
+
+@media (width >= 48rem) {
+  .sf-page .gk-table__surface {
+    padding: 0.75rem;
+  }
 }
