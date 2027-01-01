@@ -243,6 +243,41 @@
 }
 
 /* Special card, World's End and the trophies still to win. */
+/* ── Actions ───────────────────────────────────────────────────────────── */
+
+/* The viewer's buttons sit at the top of the table, above the piles, where the open hand
+   never reaches them. Always as tall as a row of buttons, so the table does not jump between turns. */
+.spicy-actions {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  max-width: 34rem;
+  min-height: 5.75rem;
+  margin-inline: auto;
+}
+
+.spicy-actions .gk-actions__hint {
+  flex: none;
+  text-align: center;
+}
+
+.spicy-actions .gk-actions__buttons {
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.spicy-actions .gk-actions__buttons > * {
+  flex: 1 1 5.5rem;
+  max-width: 11rem;
+  min-height: 3rem;
+  padding-inline: 0.5rem;
+  font-size: 1rem;
+}
+
 .spicy-extras {
   display: flex;
   flex-wrap: wrap;
@@ -317,8 +352,14 @@
 
 /* ── The hand ──────────────────────────────────────────────────────────── */
 
+/* Room for the folded hand, so the table panel ends above it. Mirrors the dock's own sizes
+   (player-hand.css): half a card plus its margins, with this game's taller 331×514 art. */
 .spicy-hand-space {
+  --spicy-hand-card-width: min(clamp(120px, 12vw, 180px), calc(34dvh * 63 / 88));
   flex: none;
+  height: calc(
+    var(--spicy-hand-card-width) * 514 / 331 * 0.5 + 24px + env(safe-area-inset-bottom, 0px)
+  );
 }
 
 /* Peek math uses --ph-card-height; the art is 331×514, not poker 63:88. */

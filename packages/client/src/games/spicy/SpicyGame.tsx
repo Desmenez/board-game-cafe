@@ -35,7 +35,6 @@ import {
   useHandOrder,
   withHandSorting,
   PlayerHand,
-  PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
   useLockBodyScroll,
   usePlayDragSensors,
 } from '../../components/player-hand';
@@ -305,7 +304,12 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
           />
         }
         seats={<SpicySeats view={view} myId={myId} />}
-        actions={
+        dock={
+          // Kept through the reveal and round summary, so the table does not resize behind them.
+          live && hand.length > 0 ? <div className="spicy-hand-space" /> : undefined
+        }
+      >
+        <section ref={rail.ref} className="spicy-stage" aria-label="โต๊ะเกม" inert={rail.busy}>
           <ActionBar
             className="spicy-actions"
             steady
@@ -366,18 +370,7 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
               </>
             ) : null}
           </ActionBar>
-        }
-        dock={
-          // Kept through the reveal and round summary, so the table does not resize behind them.
-          live && hand.length > 0 ? (
-            <div
-              className="spicy-hand-space"
-              style={{ height: PLAYER_HAND_DOCK_PEEK_RESERVE_PX }}
-            />
-          ) : undefined
-        }
-      >
-        <section ref={rail.ref} className="spicy-stage" aria-label="โต๊ะเกม" inert={rail.busy}>
+
           <div className="spicy-piles">
             <div className="spicy-pile">
               <h2 className="spicy-pile__title">กองจั่ว</h2>
