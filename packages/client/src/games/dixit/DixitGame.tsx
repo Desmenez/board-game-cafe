@@ -1,4 +1,11 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   DIXIT_CLUE_MAX_LENGTH,
   dixitModeLabel,
@@ -40,10 +47,24 @@ const TURN_STEPS = [
   { id: 'score', label: 'คะแนน' },
 ] as const;
 
-function desktopCols(count: number): number {
-  if (count <= 3) return count;
-  if (count <= 6) return 3;
-  return 4;
+/** Below this face width on tablet/desktop, wrap into 2 even rows (Odyssey 9–12). */
+const TABLE_MIN_CARD_WIDTH_PX = 130;
+const TABLE_GAP_PX = 12;
+/** Owner label + voter chips under each face. */
+const TABLE_CARD_CHROME_PX = 44;
+
+/**
+ * Phone uses CSS 2-col grid.
+ * Tablet/desktop: one row of `count` cards. Wrap into 2 even rows only when a
+ * single row would fall below ~130px *and* there are many cards (Odyssey 9–12).
+ */
+function tableColsForWidth(count: number, widthPx: number): number {
+  if (count <= 1) return 1;
+  const gaps = TABLE_GAP_PX * (count - 1);
+  const oneRow = (widthPx - gaps) / count;
+  if (oneRow >= TABLE_MIN_CARD_WIDTH_PX) return count;
+  if (count >= 9) return Math.ceil(count / 2);
+  return count;
 }
 
 function roundGainByPlayer(view: DixitPlayerView): Map<string, number> {
@@ -279,6 +300,63 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
 
   const tableCount = view.tableCards?.length ?? 0;
   const showClueBanner = Boolean(view.clue) && view.phase !== 'clue';
+  const tableCardsRef = useRef<HTMLDivElement>(null);
+  const [tableCols, setTableCols] = useState(() => Math.max(tableCount, 1));
+
+  useEffect(() => {
+    const el = tableCardsRef.current;
+    if (!el || tableCount < 1) return;
+
+    const apply = () => {
+      const phone = window.matchMedia('(max-width: 47.99rem)').matches;
+      if (phone) {
+        setTableCols(2);
+        el.style.removeProperty('--dx-card-face-max');
+        return;
+      }
+      const width = el.clientWidth;
+      // Prefer parent remaining height — self clientHeight can collapse to content
+      // size and create a shrink feedback loop with --dx-card-face-max.
+      const parent = el.parentElement;
+      const siblingH = parent
+        ? [...parent.children]
+            .filter((c) => c !== el)
+            .reduce((sum, c) => sum + (c as HTMLElement).offsetHeight, 0)
+        : 0;
+      const parentGap = parent ? Number.parseFloat(getComputedStyle(parent).rowGap || '0') || 0 : 0;
+      const siblingCount = parent ? Math.max(0, parent.children.length - 1) : 0;
+      const height = Math.max(
+        el.clientHeight,
+        (parent?.clientHeight ?? 0) - siblingH - parentGap * siblingCount,
+      );
+      const cols = tableColsForWidth(tableCount, width);
+      setTableCols(cols);
+      const rows = Math.ceil(tableCount / cols);
+      const gapY = TABLE_GAP_PX * Math.max(0, rows - 1);
+      const cellW = (width - TABLE_GAP_PX * Math.max(0, cols - 1)) / cols;
+      const naturalFaceH = cellW * (3 / 2);
+      const naturalBlockH = rows * (naturalFaceH + TABLE_CARD_CHROME_PX) + gapY;
+      if (height < 48 || naturalBlockH <= height) {
+        // Wide enough vertically: fill the row width.
+        el.style.setProperty('--dx-card-face-max', `${Math.max(72, cellW)}px`);
+        return;
+      }
+      const cellH = (height - gapY) / rows;
+      const faceMaxFromHeight = Math.max(72, cellH - TABLE_CARD_CHROME_PX) * (2 / 3);
+      const faceMax = Math.max(72, Math.min(cellW, faceMaxFromHeight));
+      el.style.setProperty('--dx-card-face-max', `${faceMax}px`);
+    };
+
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    window.addEventListener('resize', apply);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', apply);
+    };
+  }, [tableCount, view.phase, showClueBanner]);
+
   const previewId =
     showHand && view.canAct && pickedIds.length > 0 ? pickedIds[pickedIds.length - 1]! : null;
 
@@ -366,8 +444,9 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
       >
         <div className="dx-table">
           {showClueBanner ? (
-            <p className="dx-clue-banner" aria-live="polite">
-              คำใบ้: <strong>«{view.clue}»</strong>
+            <p className="dx-clue-banner" role="status" aria-live="polite">
+              <span className="dx-clue-banner__label">คำใบ้</span>{' '}
+              <strong>«{view.clue}»</strong>
             </p>
           ) : null}
 
@@ -436,10 +515,11 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
 
           {view.tableCards && view.tableCards.length > 0 ? (
             <div
+              ref={tableCardsRef}
               className="dx-table-cards"
               style={
                 {
-                  '--dx-cols': desktopCols(tableCount),
+                  '--dx-cols': tableCols,
                 } as CSSProperties
               }
             >

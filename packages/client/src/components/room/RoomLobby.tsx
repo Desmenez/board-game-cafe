@@ -540,7 +540,9 @@ export function RoomLobby({
         )}
 
         <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(19rem,5fr)]">
-          <main className="grid min-w-0 gap-6">
+          {/* On narrow screens, options sit above the player list so mode/card-set
+              controls stay usable above the sticky start button. */}
+          <main className="order-2 grid min-w-0 gap-6 lg:order-1">
             <section className="min-w-0" aria-labelledby="room-players-heading">
               <div className="mb-4 flex items-baseline justify-between gap-4">
                 <div>
@@ -699,9 +701,9 @@ export function RoomLobby({
             </section>
           </main>
 
-          <aside className="grid min-w-0 gap-6 lg:sticky lg:top-20">
+          <aside className="order-1 grid min-w-0 gap-6 lg:order-2 lg:sticky lg:top-20">
             <section
-              className="room-options-panel min-w-0 rounded-card bg-paper-2 p-4 sm:p-6 pb-24 sm:pb-6"
+              className="room-options-panel min-w-0 rounded-card bg-paper-2 p-4 sm:p-6 pb-28 sm:pb-6"
               aria-label="ตัวเลือกเกม"
             >
               <div className="mb-4">

@@ -88,6 +88,7 @@ export function DixitLobbyOptions({
           <Select
             disabled={!isHost}
             value={mode}
+            aria-label="โหมด Dixit"
             onChange={(e) => {
               const v = e.target.value as DixitMode;
               setMode(v);
@@ -117,7 +118,11 @@ export function DixitLobbyOptions({
 
         <div>
           <span style={{ display: 'block', marginBottom: 6, fontSize: '0.9rem' }}>ชุดการ์ด</span>
-          <div className="flex items-center flex-wrap gap-2">
+          <div
+            className="dx-lobby-sets flex items-center flex-wrap gap-2"
+            role="group"
+            aria-label="ชุดการ์ด Dixit"
+          >
             {DIXIT_AVAILABLE_SET_IDS.map((setId) => (
               <Checkbox
                 key={setId}

@@ -34,27 +34,44 @@
   width: 100%;
   max-width: 100%;
   min-height: 100%;
+  height: 100%;
   padding: 0.35rem;
   overflow-x: hidden;
+  min-width: 0;
 }
 
 .dx-clue-banner {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   margin: 0;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  padding: 0.7rem 1rem;
+  padding: 0.85rem 1rem;
   border-radius: var(--radius-card);
-  border: 1px solid var(--color-rule);
-  background: var(--color-paper-3);
+  border: 1px solid color-mix(in srgb, var(--color-pear) 55%, var(--color-rule));
+  background: color-mix(in srgb, var(--color-paper-3) 88%, var(--color-pear));
   color: var(--color-ink);
-  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: clamp(1.2rem, 3.4vw, 1.55rem);
+  font-weight: 650;
+  line-height: 1.4;
   text-align: center;
   overflow-wrap: anywhere;
   word-break: break-word;
   white-space: normal;
+  box-shadow: 0 0.35rem 0.75rem color-mix(in srgb, var(--color-paper) 65%, transparent);
+}
+
+.dx-clue-banner__label {
+  display: inline-block;
+  margin-right: 0.15rem;
+  font-family: var(--font-label);
+  font-size: 0.78em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-2);
+  vertical-align: baseline;
 }
 
 .dx-clue-banner strong {
@@ -97,7 +114,13 @@
   }
 }
 
-/* Wrapping grid: 2 cols phone, 3 tablet, 3–4 desktop. No horizontal scroll. */
+/*
+ * Table cards:
+ * - phone (<48rem): 2-column wrapping grid, vertical scroll only
+ * - tablet/desktop: one row of N cards (N = --dx-cols), or 2 even rows when
+ *   JS sets --dx-cols to ceil(N/2) because a single row would fall below ~130px
+ * Card face width is capped by --dx-card-face-max so the row fits the table height.
+ */
 .dx-table-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -107,22 +130,39 @@
   margin: 0;
   justify-items: stretch;
   align-items: start;
+  align-content: start;
   overflow-x: hidden;
+  min-width: 0;
+  min-height: 0;
 }
 
 @media (min-width: 48rem) {
-  .dx-table-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.9rem 0.85rem;
+  /* Fit the whole grid in the table surface — no inner scrollbars. */
+  .dx-page .gk-table__surface:has(.dx-table-cards) {
+    overflow: hidden;
+    place-items: stretch;
   }
-}
 
-@media (min-width: 64rem) {
+  .dx-table:has(.dx-table-cards) {
+    overflow: hidden;
+  }
+
   .dx-table-cards {
-    grid-template-columns: repeat(var(--dx-cols, 3), minmax(0, 1fr));
-    gap: 1rem;
-    max-width: min(100%, 56rem);
-    margin-inline: auto;
+    /* flex + height:0 so the grid claims remaining table height (not content height). */
+    flex: 1 1 auto;
+    height: 0;
+    grid-template-columns: repeat(var(--dx-cols, 6), minmax(0, 1fr));
+    gap: 0.75rem;
+    align-content: center;
+    justify-items: center;
+  }
+
+  .dx-table-cards .dx-card--table {
+    width: min(100%, var(--dx-card-face-max, 100%));
+  }
+
+  .dx-table-cards .dx-card--table .dx-card__face {
+    width: 100%;
   }
 }
 
@@ -250,11 +290,13 @@
   bottom: 0.35rem;
   left: 50%;
   transform: translateX(-50%);
-  padding: 0.12rem 0.45rem;
+  padding: 0.18rem 0.55rem;
   border-radius: var(--radius-input);
-  background: var(--color-scrim);
-  color: var(--color-paper);
-  font-size: 0.68rem;
+  border: 1px solid color-mix(in srgb, var(--color-pear) 45%, var(--color-rule));
+  background: color-mix(in srgb, var(--color-paper) 88%, var(--color-pear));
+  color: var(--color-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
 }
