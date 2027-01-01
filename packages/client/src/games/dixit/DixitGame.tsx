@@ -15,7 +15,7 @@ import {
   TurnSteps,
   type TurnBannerTone,
 } from '../../components/game-kit';
-import { PlayerHand } from '../../components/player-hand';
+import { PLAYER_HAND_DOCK_RESERVE_PX, PlayerHand } from '../../components/player-hand';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
@@ -413,7 +413,15 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
             {(view.phase === 'clue' || view.phase === 'submit') && view.canAct ? null : buttons}
           </ActionBar>
         }
-        dock={showHand ? <div className="dx-hand-space" aria-hidden /> : undefined}
+        dock={
+          showHand ? (
+            <div
+              className="dx-hand-space"
+              style={{ ['--dx-hand-reserve' as string]: `${PLAYER_HAND_DOCK_RESERVE_PX}px` }}
+              aria-hidden
+            />
+          ) : undefined
+        }
         side={
           view.teams ? (
             <div className="dx-teams">

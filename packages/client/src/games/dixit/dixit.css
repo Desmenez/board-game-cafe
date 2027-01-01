@@ -4,14 +4,6 @@
   --dx-card-ratio: 2 / 3;
 }
 
-/* Keep clue/submit controls above the fixed PlayerHand dock (z-index 90). */
-.dx-page .gk-table__actions {
-  position: relative;
-  z-index: 95;
-  background: var(--color-paper);
-  box-shadow: 0 0.75rem 0 0.75rem var(--color-paper);
-}
-
 .dx-score-chip {
   font-family: var(--font-label);
   font-size: 0.85rem;
@@ -97,20 +89,71 @@
   font-size: 0.8rem;
 }
 
+/*
+ * Selected-card preview: shrink into remaining table height so the full face
+ * stays inside the surface on phone/tablet. Surface still scrolls if needed.
+ */
 .dx-pick-preview {
   display: flex;
+  flex: 1 1 auto;
   justify-content: center;
+  align-items: center;
   width: 100%;
+  min-height: 0;
   margin: 0.25rem 0 0.5rem;
 }
 
 .dx-pick-preview .dx-card {
   width: min(42vw, 11rem);
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.dx-pick-preview .dx-card__face {
+  width: min(100%, calc(var(--dx-preview-max-h, 36dvh) * 2 / 3));
+  max-height: min(100%, var(--dx-preview-max-h, 36dvh));
+  height: auto;
+  margin-inline: auto;
+}
+
+@media (max-width: 47.99rem) {
+  .dx-page {
+    --dx-preview-max-h: min(22dvh, 10rem);
+  }
+
+  /* place-items:center clips tall children; start from the top and allow scroll. */
+  .dx-page .gk-table__surface:has(.dx-pick-preview) {
+    place-items: stretch;
+    align-content: start;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .dx-table:has(.dx-pick-preview) {
+    height: 100%;
+    min-height: 0;
+  }
 }
 
 @media (min-width: 48rem) {
+  .dx-page {
+    --dx-preview-max-h: min(40dvh, 15rem);
+  }
+
   .dx-pick-preview .dx-card {
     width: min(28vw, 13rem);
+  }
+
+  .dx-page .gk-table__surface:has(.dx-pick-preview) {
+    place-items: stretch;
+    align-content: start;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .dx-table:has(.dx-pick-preview) {
+    height: 100%;
+    min-height: 0;
   }
 }
 
@@ -367,17 +410,13 @@
   place-items: center;
 }
 
+/* Room under the action bar for the fixed PlayerHand dock (see player-hand.md). */
 .dx-hand-space {
-  height: 12.5rem;
+  flex: none;
+  height: calc(var(--dx-hand-reserve, 168px) + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
 }
 
-@media (min-width: 48rem) {
-  .dx-hand-space {
-    height: 14rem;
-  }
-}
-
-/* Slightly tighter flat-hand cards so the row clears the action bar. */
 .dx-page ~ .player-hand-dock,
 body:has(.dx-page) .player-hand-dock {
   --ph-card-width: min(clamp(96px, 14vw, 140px), calc(28dvh * 2 / 3));
