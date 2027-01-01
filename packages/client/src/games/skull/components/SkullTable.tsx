@@ -1,8 +1,11 @@
+import { useDroppable } from '@dnd-kit/core';
 import { Skull } from 'lucide-react';
 import { type SkullPublicSeat, type SkullPublicStackDisc } from 'shared';
 import { PlayerAvatar } from '../../../components/player-avatar';
 import { cn } from '../../../utils/cn';
 import { skullCoasterUrl, skullMatUrl } from '../art';
+
+export const SKULL_PLACE_DROP_ID = 'skull-place-zone';
 
 type Props = {
   seats: SkullPublicSeat[];
@@ -10,7 +13,10 @@ type Props = {
   activePlayerId: string | null;
   challengerId: string | null;
   legalFlipOwnerIds: string[];
-  onFlipOwner?: (ownerId: string) => void;
+  /** The viewer may put a disc on their own mat now. */
+  canPlace: boolean;
+  isDragging: boolean;
+  onFlipOwner: (ownerId: string) => void;
 };
 
 function discSrc(disc: SkullPublicStackDisc) {
@@ -32,38 +38,25 @@ function discLabel(disc: SkullPublicStackDisc) {
 function MatStack({ stack }: { stack: SkullPublicStackDisc[] }) {
   const faceDown = stack.filter((d) => !d.faceUp);
   const faceUp = stack.filter((d) => d.faceUp);
-  const empty = stack.length === 0;
 
   return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden={empty}>
-      {/* Remaining face-down pile (center of mat) */}
-      <div className="absolute left-1/2 top-[46%] h-[44%] w-[44%] -translate-x-1/2 -translate-y-1/2">
-        {faceDown.map((disc, i) => {
-          const offset = i * 7;
-          return (
-            <img
-              key={disc.id}
-              src={discSrc(disc)}
-              alt=""
-              className="absolute inset-0 m-auto h-full w-full rounded-full object-contain drop-shadow-[0_2px_4px_rgb(0_0_0_/_0.35)] transition-transform duration-300 ease-out"
-              style={{
-                transform: `translate(${offset}px, ${-offset * 0.35}px)`,
-                zIndex: i + 1,
-              }}
-              loading="lazy"
-            />
-          );
-        })}
+    <div className="skull-stack" aria-hidden={stack.length === 0}>
+      <div className="skull-stack__pile">
+        {faceDown.map((disc, i) => (
+          <img
+            key={disc.id}
+            src={discSrc(disc)}
+            alt=""
+            className="skull-stack__down"
+            style={{ transform: `translate(${i * 7}%, ${-i * 2.5}%)`, zIndex: i + 1 }}
+            loading="lazy"
+          />
+        ))}
       </div>
 
-      {/* Revealed discs — fan so flower/skull art stays visible */}
       {faceUp.map((disc, i) => {
         const n = faceUp.length;
-        const mid = (n - 1) / 2;
-        const t = i - mid;
-        const dx = t * 34;
-        const dy = 6 + Math.abs(t) * 2;
-        const rot = t * 10;
+        const t = i - (n - 1) / 2;
         const isLatest = i === n - 1;
         return (
           <img
@@ -71,13 +64,10 @@ function MatStack({ stack }: { stack: SkullPublicStackDisc[] }) {
             src={discSrc(disc)}
             alt={discLabel(disc)}
             title={discLabel(disc)}
-            className={cn(
-              'absolute left-1/2 top-[56%] h-[40%] w-[40%] rounded-full object-contain',
-              'drop-shadow-[0_4px_10px_rgb(0_0_0_/_0.45)] transition-transform duration-300 ease-out',
-              isLatest && 'ring-2 ring-[#ffe6a3]/80',
-            )}
+            className="skull-stack__up"
+            data-latest={isLatest}
             style={{
-              transform: `translate(calc(-50% + ${dx}px), ${dy}px) rotate(${rot}deg)${
+              transform: `translate(calc(-50% + ${t * 42}%), ${6 + Math.abs(t) * 2}%) rotate(${t * 10}deg)${
                 isLatest ? ' scale(1.06)' : ''
               }`,
               zIndex: 20 + i,
@@ -96,6 +86,8 @@ function SeatMat({
   isActive,
   isChallenger,
   canFlip,
+  dropRef,
+  dropState,
   onFlip,
 }: {
   seat: SkullPublicSeat;
@@ -103,100 +95,67 @@ function SeatMat({
   isActive: boolean;
   isChallenger: boolean;
   canFlip: boolean;
-  onFlip?: () => void;
+  dropRef?: (el: HTMLElement | null) => void;
+  dropState?: 'ready' | 'dragging' | 'over';
+  onFlip: () => void;
 }) {
-  const displayName = isMe ? `${seat.name} (คุณ)` : seat.name;
-
-  const seatClass = cn(
-    'flex w-full max-w-[196px] flex-col items-center gap-1.5 rounded-[14px]',
-    'px-[0.28rem] pt-[0.3rem] pb-1.5',
-    'bg-[color-mix(in_srgb,var(--bg-elevated,#161b26)_88%,transparent)]',
-    'border border-[color-mix(in_srgb,white_8%,transparent)]',
-    'transition-[box-shadow,border-color,transform,opacity] duration-150 ease-out',
-    isMe && 'border-[color-mix(in_srgb,var(--accent,#c8e06a)_55%,transparent)]',
-    isActive &&
-      'shadow-[0_0_0_2px_color-mix(in_srgb,var(--accent,#c8e06a)_65%,transparent),0_10px_28px_rgb(0_0_0_/_0.28)]',
-    isChallenger && 'border-[color-mix(in_srgb,#e85d4c_50%,transparent)]',
-    seat.matAside && 'scale-95 opacity-70',
-    seat.eliminated && 'opacity-[0.45]',
-    canFlip && 'border-[color-mix(in_srgb,#f0c14a_70%,transparent)]',
-  );
-
-  const nameClass = 'max-w-full truncate text-center text-[0.82rem] font-semibold leading-tight';
-
-  const avatarClass =
-    'absolute -top-1.5 -left-1.5 z-[4] rounded-full shadow-[0_0_0_2px_var(--bg-elevated,#161b26)]';
-
-  const matImgClass =
-    'h-full w-full rounded-lg object-contain drop-shadow-[0_6px_14px_rgb(0_0_0_/_0.4)]';
-
-  if (seat.eliminated) {
-    return (
-      <div className={seatClass}>
-        <div className="relative w-full">
-          <PlayerAvatar
-            playerId={seat.id}
-            name={seat.name}
-            size={32}
-            decorative
-            className={avatarClass}
-          />
-          <div className="pointer-events-none relative aspect-square w-full p-0" aria-hidden>
-            <img
-              src={skullMatUrl(seat.color, seat.wins)}
-              alt=""
-              className={matImgClass}
-              loading="lazy"
-            />
-          </div>
-        </div>
-        <span className={nameClass}>{displayName}</span>
-      </div>
-    );
-  }
-
-  const matSrc = skullMatUrl(seat.color, seat.wins);
+  const tag = seat.eliminated
+    ? 'คัดออก'
+    : dropState === 'over'
+      ? 'วางที่นี่'
+      : dropState === 'dragging'
+        ? 'ลากมาวางบนวง'
+        : seat.matAside
+          ? 'ผ่านแล้ว'
+          : null;
 
   return (
-    <div className={seatClass}>
-      <div className="relative w-full">
+    <div
+      ref={dropRef}
+      className="skull-mat"
+      data-me={isMe}
+      data-active={isActive && !seat.eliminated}
+      data-challenger={isChallenger && !seat.eliminated}
+      data-aside={seat.matAside && !seat.eliminated}
+      data-out={seat.eliminated}
+      data-flip={canFlip}
+      data-drop={dropState}
+    >
+      <div className="skull-mat__board">
         <PlayerAvatar
           playerId={seat.id}
           name={seat.name}
-          size={32}
+          size={28}
           decorative
-          className={avatarClass}
+          className="skull-mat__avatar"
         />
-
         <button
           type="button"
-          className={cn(
-            'relative aspect-square w-full border-0 bg-transparent p-0',
-            canFlip && 'cursor-pointer hover:-translate-y-0.5 transition-transform duration-150',
-          )}
+          className="skull-mat__btn"
           disabled={!canFlip}
           onClick={onFlip}
           aria-label={canFlip ? `พลิกดิสก์บนของ ${seat.name}` : `เสื่อของ ${seat.name}`}
         >
-          <img src={matSrc} alt="" className={matImgClass} loading="lazy" />
-          <MatStack stack={seat.stack} />
+          <img
+            src={skullMatUrl(seat.color, seat.wins)}
+            alt=""
+            className="skull-mat__img"
+            loading="lazy"
+          />
+          {seat.eliminated ? null : <MatStack stack={seat.stack} />}
           {canFlip ? (
-            <span className="pointer-events-none absolute bottom-[6%] left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-black/70 px-1.5 py-0.5 text-[0.62rem] font-semibold text-[#ffe6a3]">
-              <Skull size={14} aria-hidden />
+            <span className="skull-mat__flip">
+              <Skull size={13} aria-hidden />
               แตะเพื่อพลิก
             </span>
           ) : null}
         </button>
       </div>
-
-      <span className={nameClass} title={displayName}>
-        {displayName}
+      <span className="skull-mat__name" title={seat.name}>
+        {seat.name}
+        {isMe ? <small> (คุณ)</small> : null}
       </span>
-      {seat.matAside && !seat.eliminated ? (
-        <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--text-muted,#a8b0c0)]">
-          ผ่านแล้ว
-        </span>
-      ) : null}
+      <span className="skull-mat__tag">{tag ?? '\u00a0'}</span>
     </div>
   );
 }
@@ -207,21 +166,32 @@ export function SkullTable({
   activePlayerId,
   challengerId,
   legalFlipOwnerIds,
+  canPlace,
+  isDragging,
   onFlipOwner,
 }: Props) {
+  const { setNodeRef, isOver } = useDroppable({ id: SKULL_PLACE_DROP_ID, disabled: !canPlace });
+
   return (
-    <div className="relative grid w-full max-w-240 grid-cols-2 sm:grid-cols-3 justify-items-center gap-3 py-1 pb-2 mx-auto">
-      {seats.map((s) => (
-        <SeatMat
-          key={s.id}
-          seat={s}
-          isMe={s.id === myId}
-          isActive={s.id === activePlayerId}
-          isChallenger={s.id === challengerId}
-          canFlip={legalFlipOwnerIds.includes(s.id)}
-          onFlip={legalFlipOwnerIds.includes(s.id) ? () => onFlipOwner?.(s.id) : undefined}
-        />
-      ))}
+    <div className={cn('skull-mats', seats.length > 4 && 'skull-mats--many')}>
+      {seats.map((s) => {
+        const mine = s.id === myId;
+        return (
+          <SeatMat
+            key={s.id}
+            seat={s}
+            isMe={mine}
+            isActive={s.id === activePlayerId}
+            isChallenger={s.id === challengerId}
+            canFlip={legalFlipOwnerIds.includes(s.id)}
+            dropRef={mine ? setNodeRef : undefined}
+            dropState={
+              mine && canPlace ? (isOver ? 'over' : isDragging ? 'dragging' : 'ready') : undefined
+            }
+            onFlip={() => onFlipOwner(s.id)}
+          />
+        );
+      })}
     </div>
   );
 }
