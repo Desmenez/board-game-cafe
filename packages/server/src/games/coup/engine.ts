@@ -897,6 +897,7 @@ export const coupGame: GameDefinition<CoupState, CoupAction> = {
       case 'setup_select':
       case 'setup_confirm':
         reject('ไม่ได้อยู่ในขั้นตั้งค่า');
+        break;
       case 'declare': {
         if (turn.step !== 'declare' || turn.actorId !== playerId) reject('ยังไม่ถึงตาประกาศของคุณ');
         const legal = legalDeclareActions(s, playerId);
