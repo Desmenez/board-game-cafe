@@ -427,18 +427,6 @@
   }
 }
 
-.lc-hint {
-  text-align: center;
-  font-size: 0.875rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.lc-hint--active {
-  color: var(--lc-accent);
-  font-weight: 600;
-}
-
 .lc-score-table {
   width: 100%;
   border-collapse: collapse;
@@ -493,4 +481,120 @@
   .lc-deck__label {
     font-size: 0.55rem;
   }
+}
+
+/* ── Game kit layout (the live table; the layout lab keeps the rules above) ── */
+
+.lc-table .gk-table__surface {
+  padding: 0.5rem;
+}
+
+.lc-table .lc-board {
+  align-self: start;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.lc-seat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  color: var(--color-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-seat small {
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+/* The hand dock and drag ghost sit outside the table, so they carry the card shape themselves. */
+.lc-hand,
+.lc-drag-overlay {
+  --lc-card-ratio: 452 / 704;
+}
+
+.lc-hand .player-hand-dock__inner {
+  --ph-card-width: clamp(72px, 7.5vw, 108px);
+  --ph-card-height: calc(var(--ph-card-width) * 704 / 452);
+}
+
+/* Room for the folded hand, so the table ends above it (mirrors player-hand.css). */
+.lc-hand-space {
+  --lc-hand-card-width: clamp(72px, 7.5vw, 108px);
+  flex: none;
+  height: calc(
+    var(--lc-hand-card-width) * 704 / 452 * 0.5 + 24px + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+.lc-seat .lc-score-neg {
+  color: var(--color-error);
+}
+
+.lc-seat .lc-score-pos {
+  color: var(--color-success, #81c784);
+}
+
+.lc-over {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  text-align: center;
+}
+
+.lc-over .gk-standings {
+  text-align: left;
+}
+
+.lc-over__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.5625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.lc-over__reason {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+@media (max-width: 480px) {
+  .lc-hand-space {
+    --lc-hand-card-width: clamp(64px, 18vw, 88px);
+  }
+
+  .lc-hand .player-hand-dock__inner {
+    --ph-card-width: clamp(64px, 18vw, 88px);
+  }
+
+  /* Colour names give way to their dots so the table fits a phone. */
+  .lc-score-table th .lc-score-table__name {
+    display: none;
+  }
+}
+
+@media (width >= 48rem) {
+  .lc-table .gk-table__surface {
+    padding: 0.75rem;
+  }
+
+  /* Piles size to their column, so the board keeps a card-table width. */
+  .lc-table .lc-board {
+    justify-self: center;
+    max-width: 40rem;
+    padding: 0.75rem;
+  }
+}
+
+.lc-dialog .lc-score-table :is(th, td),
+.lc-over .lc-score-table :is(th, td) {
+  white-space: nowrap;
 }

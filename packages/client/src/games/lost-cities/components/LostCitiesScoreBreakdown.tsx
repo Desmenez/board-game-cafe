@@ -31,7 +31,7 @@ export function LostCitiesScoreBreakdown({ score, myId, colours, showCumulative 
                     style={{ background: LOST_CITIES_COLOUR_HEX[c] }}
                     aria-hidden
                   />
-                  {LOST_CITIES_COLOUR_SHORT[c] ?? c}
+                  <span className="lc-score-table__name">{LOST_CITIES_COLOUR_SHORT[c] ?? c}</span>
                 </th>
               ))}
               <th>รอบนี้</th>
