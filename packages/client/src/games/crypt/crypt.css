@@ -115,10 +115,10 @@
 
 .crypt-card-dice .crypt-die,
 .crypt-card-dice .crypt-die--lg {
-  width: 30px;
-  height: 30px;
-  font-size: 15px;
-  border-radius: 0.35rem;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  border-radius: 0.38rem;
 }
 
 .crypt-card-dice .crypt-slot-total {
@@ -210,30 +210,30 @@
 /* Dice faces — servant colour, light outline, high-contrast value */
 .crypt-die {
   --crypt-die-ink: #fff;
-  --crypt-die-outline: #fff;
+  --crypt-die-outline: #fffef8;
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 0.35rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 0.38rem;
   border: 2px solid var(--crypt-die-outline);
   font-weight: 900;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1;
   color: var(--crypt-die-ink);
-  background: var(--crypt-die-bg, #2a2826);
+  background: var(--crypt-die-bg, #3a3734);
   box-shadow:
-    0 1px 3px rgb(0 0 0 / 45%),
-    0 0 0 1px rgb(0 0 0 / 30%);
+    0 2px 4px rgb(0 0 0 / 50%),
+    0 0 0 1px rgb(0 0 0 / 35%);
 }
 
 .crypt-die--lg {
-  width: 30px;
-  height: 30px;
-  font-size: 15px;
-  border-radius: 0.35rem;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  border-radius: 0.38rem;
 }
 
 .crypt-die__value {
@@ -276,24 +276,24 @@
 }
 
 .crypt-die--black {
-  --crypt-die-bg: #2a2826;
-  --crypt-die-ink: #fff;
-  --crypt-die-outline: #f5f2ec;
+  --crypt-die-bg: #3a3734;
+  --crypt-die-ink: #fffef8;
+  --crypt-die-outline: #fffef8;
 }
 .crypt-die--blue {
-  --crypt-die-bg: #3b7acc;
-  --crypt-die-ink: #fff;
-  --crypt-die-outline: #f5f2ec;
+  --crypt-die-bg: #4a8be0;
+  --crypt-die-ink: #fffef8;
+  --crypt-die-outline: #fffef8;
 }
 .crypt-die--white {
-  --crypt-die-bg: #f5f2ec;
+  --crypt-die-bg: #fffef8;
   --crypt-die-ink: #1a1816;
   --crypt-die-outline: #1a1816;
 }
 .crypt-die--red {
-  --crypt-die-bg: #d4453a;
-  --crypt-die-ink: #fff;
-  --crypt-die-outline: #f5f2ec;
+  --crypt-die-bg: #e24b3f;
+  --crypt-die-ink: #fffef8;
+  --crypt-die-outline: #fffef8;
 }
 
 /* Seats — 2×2 grid at 375, no horizontal scroll */
@@ -588,8 +588,8 @@
   max-width: 100%;
   min-width: 0;
   gap: 0.35rem;
-  /* Match .crypt-table horizontal inset so the hint isn’t flush to the edge */
-  padding-inline: 0.4rem;
+  /* Match .gk-table__surface (1rem) so the hint lines up with the table */
+  padding-inline: 1rem;
   box-sizing: border-box;
 }
 
@@ -675,10 +675,10 @@
   .crypt-card-dice .crypt-die--lg,
   .crypt-die,
   .crypt-die--lg {
-    width: 38px;
-    height: 38px;
-    font-size: 19px;
-    border-radius: 0.4rem;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    border-radius: 0.42rem;
   }
 
   .crypt-card-dice .crypt-slot-total {
