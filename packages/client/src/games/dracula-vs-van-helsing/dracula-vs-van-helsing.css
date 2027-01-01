@@ -1,0 +1,144 @@
+/* Dracula vs Van Helsing — both players' cards sit in district columns 1–5 */
+
+.dvh-page {
+  --dvh-status-clearance: 2.75rem;
+  /* Compact faces so opp + own rows fit a 390×844 viewport without scroll */
+  --dvh-district-card-w: 3.55rem;
+  --dvh-district-card-h: 4.95rem;
+}
+
+.dvh-page.game-shell__content,
+.game-shell__content.dvh-page {
+  gap: 0.4rem !important;
+  padding-bottom: 0.5rem !important;
+}
+
+/* —— Header: one compact row —— */
+.dvh-play-header {
+  padding: 0.4rem 0.65rem !important;
+}
+
+.dvh-play-header .game-play-header__top {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.dvh-play-header .game-play-header__brand {
+  display: contents;
+}
+
+.dvh-play-header .game-play-header__title {
+  font-size: clamp(0.82rem, 2.6vw, 1.1rem);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: min(11.5rem, 38vw);
+}
+
+.dvh-play-header .game-play-header__subtitle {
+  margin: 0 !important;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.dvh-play-header .game-play-header__trailing {
+  margin: 0 !important;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.dvh-play-header .game-play-header__actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 0.35rem;
+}
+
+@media (max-width: 639px) {
+  .dvh-page.game-shell__content,
+  .game-shell__content.dvh-page {
+    padding-top: 0.35rem !important;
+  }
+
+  .dvh-play-header {
+    margin-top: var(--dvh-status-clearance);
+  }
+
+  .dvh-play-header .game-play-header__title {
+    max-width: min(8.5rem, 32vw);
+  }
+
+  .dvh-play-header .game-play-header__actions button {
+    font-size: 0;
+    line-height: 0;
+    gap: 0;
+    padding-inline: 0.45rem;
+  }
+
+  .dvh-play-header .game-play-header__actions button svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .dvh-page [data-dvh-board].card {
+    padding: 0.45rem !important;
+    gap: 0.4rem !important;
+  }
+
+  .dvh-piles {
+    gap: 0.35rem !important;
+  }
+
+  .dvh-actions {
+    gap: 0.35rem !important;
+    padding-top: 0.4rem !important;
+  }
+
+  .dvh-actions button {
+    padding-block: 0.4rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* —— District board cards —— */
+.dvh-district .dvh-card--board {
+  width: var(--dvh-district-card-w);
+  height: var(--dvh-district-card-h);
+}
+
+@media (max-width: 480px) {
+  .dvh-page {
+    --dvh-district-card-w: 3.45rem;
+    --dvh-district-card-h: 4.8rem;
+  }
+
+  .dvh-district {
+    gap: 0.25rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .dvh-page {
+    --dvh-district-card-w: 4.5rem;
+    --dvh-district-card-h: 6.3rem;
+  }
+
+  .dvh-page.game-shell__content,
+  .game-shell__content.dvh-page {
+    gap: 0.55rem !important;
+    padding-bottom: 0.75rem !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dvh-page {
+    --dvh-district-card-w: 4.75rem;
+    --dvh-district-card-h: 6.65rem;
+  }
+}

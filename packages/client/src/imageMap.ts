@@ -115,6 +115,19 @@ import {
   BREAK_THE_CODE_REFERENCE_GUIDE_VERSION,
   BREAK_THE_CODE_SCREEN_VERSION,
   BREAK_THE_CODE_TILE_VERSIONS,
+  DVH_COLORS,
+  DVH_VALUES,
+  dvhCardBackPath,
+  dvhCardFacePath,
+  dvhCityBoardPath,
+  dvhColorRankingBoardPath,
+  dvhColorTokenPath,
+  dvhCoverPath,
+  dvhHpTokenBackPath,
+  dvhHpTokenPath,
+  dvhHumanTokenPath,
+  dvhVampireTokenPath,
+  type DvhCitizenTokenIndex,
 } from 'shared';
 
 import type { CamelUpColor } from 'shared';
@@ -1985,6 +1998,51 @@ export const imageMap = {
       referenceGuide: path(BREAK_THE_CODE_REFERENCE_GUIDE_VERSION, 'reference/screen-layout-guide'),
       tiles,
       guide,
+    };
+  })(),
+
+  /**
+   * Dracula vs Van Helsing — versioned Cloudinary art (game-assets-for-dev.json).
+   * Client falls back to CSS/SVG placeholders via onError.
+   */
+  draculaVsVanHelsing: (() => {
+    const faces: Record<string, Record<number, string>> = {};
+    for (const color of DVH_COLORS) {
+      faces[color] = {};
+      for (const value of DVH_VALUES) {
+        faces[color]![value] = cloudinaryImage(dvhCardFacePath(color, value));
+      }
+    }
+    const colorTokens: Record<string, string> = {};
+    for (const color of DVH_COLORS) {
+      colorTokens[color] = cloudinaryImage(dvhColorTokenPath(color));
+    }
+    const humans: Record<string, Record<number, string>> = {};
+    const vampires: Record<string, Record<number, string>> = {};
+    for (const color of DVH_COLORS) {
+      humans[color] = {};
+      vampires[color] = {};
+      for (const n of [1, 2, 3, 4, 5] as DvhCitizenTokenIndex[]) {
+        humans[color]![n] = cloudinaryImage(dvhHumanTokenPath(color, n));
+        vampires[color]![n] = cloudinaryImage(dvhVampireTokenPath(color, n));
+      }
+    }
+    return {
+      cover: cloudinaryImage(dvhCoverPath()),
+      cardBack: cloudinaryImage(dvhCardBackPath()),
+      faces,
+      colorTokens,
+      humans,
+      vampires,
+      tokens: {
+        hp: cloudinaryImage(dvhHpTokenPath()),
+        hpBack: cloudinaryImage(dvhHpTokenBackPath()),
+        /** Generic fallbacks (district UI prefers color+index maps). */
+        human: cloudinaryImage(dvhHumanTokenPath('red', 1)),
+        vampire: cloudinaryImage(dvhVampireTokenPath('red', 1)),
+      },
+      cityBoard: cloudinaryImage(dvhCityBoardPath()),
+      colorRankingBoard: cloudinaryImage(dvhColorRankingBoardPath()),
     };
   })(),
 } as const;
