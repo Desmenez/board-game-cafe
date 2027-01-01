@@ -60,6 +60,13 @@ export interface TtrState {
   /** City id → player id for placed stations. */
   stationsByCity: Record<string, string>;
   hand: Record<string, Record<TtrTrainColor, number>>;
+  /** Lobby option: publish `knownHand` on every seat. */
+  showDrawnCards: boolean;
+  /**
+   * Per player, the part of `hand` that is public knowledge: cards taken from the face-up
+   * row, less what they have certainly spent since. Never derived from hidden draws.
+   */
+  knownHand: Record<string, Record<TtrTrainColor, number>>;
   tickets: Record<string, TtrDestinationTicket[]>;
   pendingInitialChoices: Record<string, TtrDestinationTicket[] | null>;
   completedTicketIdsByPlayer: Record<string, string[]>;
@@ -537,6 +544,13 @@ function spendCards(
 ): void {
   s.hand[pid]![color] -= colorCards;
   s.hand[pid]!.locomotive -= locomotives;
+  // The table sees what was paid but not which copies, so what stays known is the part
+  // that must still be in hand: known minus spent, never below zero.
+  const known = s.knownHand[pid];
+  if (known) {
+    known[color] = Math.max(0, known[color] - colorCards);
+    known.locomotive = Math.max(0, known.locomotive - locomotives);
+  }
   for (let i = 0; i < colorCards; i += 1) s.trainDiscard.push(color);
   for (let i = 0; i < locomotives; i += 1) s.trainDiscard.push('locomotive');
 }
@@ -894,6 +908,7 @@ function toView(s: TtrState, viewerId: string): TtrPlayerView {
     trainsLeft: s.trainsLeft[id] ?? map.trainsPerPlayer,
     stationsLeft: s.stationsLeft[id] ?? map.stationsPerPlayer,
     handCount: handCountOf(id),
+    knownCards: s.showDrawnCards ? { ...(s.knownHand[id] ?? emptyTrainHand()) } : null,
     ticketCount: (s.tickets[id] ?? []).length,
     bulletTrainProgression: s.bulletTrainProgression[id] ?? 0,
   }));
@@ -1021,6 +1036,10 @@ function cloneState(state: TtrState): TtrState {
   for (const id in state.hand) {
     hand[id] = { ...state.hand[id] };
   }
+  const knownHand = {} as TtrState['knownHand'];
+  for (const id in state.hand) {
+    knownHand[id] = { ...(state.knownHand?.[id] ?? emptyTrainHand()) };
+  }
   const tickets = {} as TtrState['tickets'];
   for (const id in state.tickets) {
     tickets[id] = [...state.tickets[id]!];
@@ -1043,6 +1062,8 @@ function cloneState(state: TtrState): TtrState {
     stationsLeft: { ...state.stationsLeft },
     stationsByCity: { ...state.stationsByCity },
     hand,
+    showDrawnCards: state.showDrawnCards ?? true,
+    knownHand,
     tickets,
     pendingInitialChoices,
     completedTicketIdsByPlayer,
@@ -1166,12 +1187,19 @@ function handleDrawTrainCards(
   const drawOne = (
     pick: { source: 'face_up'; index: number } | { source: 'deck' },
   ): TtrTrainColor => {
-    return pick.source === 'face_up'
-      ? drawFromFaceUp(s, pick.index)
-      : (drawTrainCardFromDeck(s) ??
-          (() => {
-            throw new GameActionRejectedError('กองจั่วการ์ดรถไฟหมด');
-          })());
+    if (pick.source === 'face_up') {
+      const color = drawFromFaceUp(s, pick.index);
+      // Taken in plain sight: everyone now knows this card is in the hand.
+      const known = (s.knownHand[playerId] ??= emptyTrainHand());
+      known[color] += 1;
+      return color;
+    }
+    return (
+      drawTrainCardFromDeck(s) ??
+      (() => {
+        throw new GameActionRejectedError('กองจั่วการ์ดรถไฟหมด');
+      })()
+    );
   };
 
   if (owesSecondDraw) {
@@ -1472,6 +1500,7 @@ export const ticketToRideGame: GameDefinition<TtrState, TtrAction> = {
     const trainsLeft: Record<string, number> = {};
     const stationsLeft: Record<string, number> = {};
     const hand: Record<string, Record<TtrTrainColor, number>> = {};
+    const knownHand: Record<string, Record<TtrTrainColor, number>> = {};
     const tickets: Record<string, TtrDestinationTicket[]> = {};
     const pendingInitialChoices: Record<string, TtrDestinationTicket[] | null> = {};
     const completedTicketIdsByPlayer: Record<string, string[]> = {};
@@ -1489,6 +1518,7 @@ export const ticketToRideGame: GameDefinition<TtrState, TtrAction> = {
       trainsLeft[p.id] = map.trainsPerPlayer;
       stationsLeft[p.id] = map.stationsPerPlayer;
       hand[p.id] = emptyTrainHand();
+      knownHand[p.id] = emptyTrainHand();
       tickets[p.id] = [];
       completedTicketIdsByPlayer[p.id] = [];
       const init: TtrDestinationTicket[] = [];
@@ -1520,6 +1550,8 @@ export const ticketToRideGame: GameDefinition<TtrState, TtrAction> = {
       stationsLeft,
       stationsByCity: {},
       hand,
+      showDrawnCards: opts.showDrawnCards,
+      knownHand,
       tickets,
       pendingInitialChoices: needsInitialTickets
         ? pendingInitialChoices

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { TtrLobbyOptions, TtrMapId } from 'shared';
 import { getTtrMap, parseTtrLobbyOptions, TTR_MAP_IDS } from 'shared';
-import { Select } from '../../ui';
+import { Checkbox, Select } from '../../ui';
 import type { LobbyOptionsProps } from '../types';
 
 function emitOptions(onChange: LobbyOptionsProps['onChange'], next: TtrLobbyOptions): void {
@@ -23,10 +23,13 @@ export function TicketToRideLobbyOptions({
 }: LobbyOptionsProps) {
   const initial = useMemo(() => parseTtrLobbyOptions(lobbyOptions), [lobbyOptions]);
   const [mapId, setMapId] = useState<TtrMapId>(initial.mapId);
+  const [showDrawnCards, setShowDrawnCards] = useState(initial.showDrawnCards);
 
   useEffect(() => {
     if (isHost) return;
-    setMapId(parseTtrLobbyOptions(lobbyOptions).mapId);
+    const parsed = parseTtrLobbyOptions(lobbyOptions);
+    setMapId(parsed.mapId);
+    setShowDrawnCards(parsed.showDrawnCards);
   }, [isHost, lobbyOptions]);
 
   const map = getTtrMap(mapId);
@@ -54,7 +57,7 @@ export function TicketToRideLobbyOptions({
               const v = e.target.value as TtrMapId;
               const next: TtrMapId = TTR_MAP_IDS.includes(v) ? v : 'united-states';
               setMapId(next);
-              if (isHost) emitOptions(onChange, { mapId: next });
+              if (isHost) emitOptions(onChange, { mapId: next, showDrawnCards });
             }}
           >
             {TTR_MAP_IDS.map((id) => (
@@ -69,6 +72,19 @@ export function TicketToRideLobbyOptions({
           {map.name}: {map.minPlayers}–{map.maxPlayers} คน · รถไฟคนละ {map.trainsPerPlayer} ขบวน
           {map.stationsPerPlayer > 0 ? ` · สถานีคนละ ${map.stationsPerPlayer}` : ''}
         </p>
+
+        <Checkbox
+          checked={showDrawnCards}
+          disabled={!isHost}
+          onChange={(e) => {
+            if (!isHost) return;
+            const next = e.target.checked;
+            setShowDrawnCards(next);
+            emitOptions(onChange, { mapId, showDrawnCards: next });
+          }}
+          label="แสดงการ์ดที่หยิบแบบเปิดหน้า"
+          description="ทุกคนเห็นสีการ์ดรถไฟที่แต่ละคนหยิบจากแถวเปิดหน้า ส่วนการ์ดที่จั่วจากกองแสดงเป็น ? — ปิดเพื่อให้ต้องจำเองเหมือนเล่นบนโต๊ะ"
+        />
 
         {overCapacity ? (
           <p style={{ color: 'var(--warning, #c9a227)', fontSize: '0.85rem', margin: 0 }}>

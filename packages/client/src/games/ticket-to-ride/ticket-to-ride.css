@@ -472,6 +472,75 @@
   gap: 0.25rem;
 }
 
+/* Publicly known train cards: a tag per colour, grey "?" for the unseen ones. */
+.ttr-known {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ttr-known__tag {
+  --ttr-tag: #8a8a8a;
+  --ttr-tag-ink: #fff;
+  display: inline-grid;
+  min-width: 1.5rem;
+  height: 1.375rem;
+  place-items: center;
+  padding: 0 0.3125rem;
+  border: 1px solid color-mix(in srgb, var(--ttr-tag) 70%, white);
+  border-radius: 0.3125rem;
+  background: var(--ttr-tag);
+  color: var(--ttr-tag-ink);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ttr-known__tag[data-color='red'] {
+  --ttr-tag: #c62828;
+}
+.ttr-known__tag[data-color='blue'] {
+  --ttr-tag: #1565c0;
+}
+.ttr-known__tag[data-color='green'] {
+  --ttr-tag: #2e7d32;
+}
+.ttr-known__tag[data-color='purple'] {
+  --ttr-tag: #8e24aa;
+}
+.ttr-known__tag[data-color='black'] {
+  --ttr-tag: #1c1c1c;
+}
+.ttr-known__tag[data-color='yellow'] {
+  --ttr-tag: #fdd835;
+  --ttr-tag-ink: #1a1408;
+}
+.ttr-known__tag[data-color='orange'] {
+  --ttr-tag: #fb8c00;
+  --ttr-tag-ink: #1a1408;
+}
+.ttr-known__tag[data-color='white'] {
+  --ttr-tag: #f2f2f2;
+  --ttr-tag-ink: #1a1408;
+}
+.ttr-known__tag[data-color='locomotive'] {
+  border-color: #fff;
+  background: linear-gradient(100deg, #c62828, #fb8c00, #fdd835, #2e7d32, #1565c0, #8e24aa);
+  text-shadow:
+    0 0 2px #000,
+    0 0 2px #000;
+}
+.ttr-known__tag[data-color='unknown'] {
+  --ttr-tag: var(--color-paper-3);
+  --ttr-tag-ink: var(--color-ink-2);
+  border-color: var(--color-rule);
+}
+
 @media (min-width: 64rem) {
   .ttr-seats__strip {
     display: none;

@@ -24,25 +24,31 @@ export type TtrMapId = 'united-states' | 'europe' | 'india' | 'japan';
 
 export interface TtrLobbyOptions {
   mapId: TtrMapId;
+  /**
+   * Show, on every seat, the train cards a player is publicly known to hold: the ones
+   * taken from the face-up row. Cards from the deck stay a count of unknowns.
+   */
+  showDrawnCards: boolean;
 }
 
 export function defaultTtrLobbyOptions(): TtrLobbyOptions {
-  return { mapId: 'united-states' };
+  return { mapId: 'united-states', showDrawnCards: true };
 }
 
 export function parseTtrLobbyOptions(raw: unknown): TtrLobbyOptions {
   const defaults = defaultTtrLobbyOptions();
   if (!raw || typeof raw !== 'object') return defaults;
   const o = raw as Record<string, unknown>;
-  if (
+  const mapId =
     o.mapId === 'europe' ||
     o.mapId === 'united-states' ||
     o.mapId === 'india' ||
     o.mapId === 'japan'
-  ) {
-    return { mapId: o.mapId };
-  }
-  return defaults;
+      ? o.mapId
+      : defaults.mapId;
+  const showDrawnCards =
+    typeof o.showDrawnCards === 'boolean' ? o.showDrawnCards : defaults.showDrawnCards;
+  return { mapId, showDrawnCards };
 }
 
 export interface TtrCityDef {
@@ -286,6 +292,12 @@ export interface TtrPublicPlayer {
   stationsLeft: number;
   /** Japan Bullet Train track position (0 when the map has no BT rules). */
   bulletTrainProgression: number;
+  /**
+   * Cards everyone at the table could know this player holds: taken from the face-up row
+   * and not yet certainly spent. The rest of `handCount` is unknown. `null` when the
+   * room turned the "show drawn cards" option off.
+   */
+  knownCards: Record<TtrTrainColor, number> | null;
 }
 
 export interface TtrStationAssignment {

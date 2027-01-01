@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Landmark, Layers, Ticket, Zap } from 'lucide-react';
-import type { TtrPublicPlayer } from 'shared';
+import { TTR_TRAIN_COLORS, type TtrPublicPlayer } from 'shared';
 import {
   SeatList,
   Sheet,
@@ -16,7 +16,7 @@ import {
 } from '../../../components/player-avatar';
 import { cn } from '../../../utils/cn';
 import { ttrAnchor } from '../ttrFlights';
-import { ttrSeatClass } from '../ttrLabels';
+import { TTR_TRAIN_COLOR_LABEL, ttrSeatClass } from '../ttrLabels';
 
 type Props = {
   players: TtrPublicPlayer[];
@@ -37,6 +37,39 @@ type PanelProps = {
   showStations: boolean;
   showBulletTrain: boolean;
 };
+
+/**
+ * What the table knows about a hand: one tag per colour taken from the face-up row, and
+ * a grey "?" tag for every card whose colour nobody else saw (deck draws, the opening
+ * deal). Renders nothing when the room turned the option off.
+ */
+function KnownCards({ player }: { player: TtrPublicPlayer }) {
+  const known = player.knownCards;
+  if (!known || player.handCount === 0) return null;
+  const colors = TTR_TRAIN_COLORS.filter((color) => known[color] > 0);
+  const knownTotal = colors.reduce((sum, color) => sum + known[color], 0);
+  const unknown = Math.max(0, player.handCount - knownTotal);
+
+  return (
+    <ul className="ttr-known" aria-label="การ์ดรถไฟบนมือที่ทุกคนรู้">
+      {colors.map((color) => (
+        <li
+          key={color}
+          className="ttr-known__tag"
+          data-color={color}
+          aria-label={`${TTR_TRAIN_COLOR_LABEL[color]} ${known[color]} ใบ`}
+        >
+          <span aria-hidden>{known[color]}</span>
+        </li>
+      ))}
+      {unknown > 0 ? (
+        <li className="ttr-known__tag" data-color="unknown" aria-label={`ไม่รู้สี ${unknown} ใบ`}>
+          <span aria-hidden>? {unknown}</span>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
 
 function SeatPanel({ player, order, isMe, active, showStations, showBulletTrain }: PanelProps) {
   const deco = usePlayerDecoration(player.id);
@@ -110,6 +143,8 @@ function SeatPanel({ player, order, isMe, active, showStations, showBulletTrain 
           </li>
         ) : null}
       </ul>
+
+      <KnownCards player={player} />
     </article>
   );
 }
