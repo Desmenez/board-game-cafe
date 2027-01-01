@@ -1,5 +1,7 @@
 import { useDraggable } from '@dnd-kit/core';
+import { flyAnchor } from '../../../components/game-kit';
 import { cn } from '../../../utils/cn';
+import { uodAnchor } from '../labels';
 import { UOD_PENDING_DRAG_ID } from '../placeDropIds';
 import { UpOrDownCardFace } from './UpOrDownCardFace';
 
@@ -18,6 +20,7 @@ export function UpOrDownPendingDrag({ card }: Props) {
       type="button"
       className={cn('uod-pending-drag', isDragging && 'uod-pending-drag--dragging')}
       aria-label={`ลากใบ ${card} ไปวางในคอลัมน์`}
+      {...flyAnchor(uodAnchor.pending)}
       {...listeners}
       {...attributes}
     >

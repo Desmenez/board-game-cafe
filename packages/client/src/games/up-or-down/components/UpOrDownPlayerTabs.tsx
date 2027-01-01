@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { UpOrDownPublicPlayer } from 'shared';
+import { flyAnchor } from '../../../components/game-kit';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../components/ui';
+import { uodAnchor } from '../labels';
 import { UpOrDownColumns } from './UpOrDownColumns';
 
 type Props = {
@@ -75,7 +77,6 @@ export function UpOrDownPlayerTabs({
   return (
     <section className="uod-player-tabs" aria-label="คอลัมน์ของผู้เล่น">
       <Tabs value={tab} onValueChange={setTab}>
-        <p className="uod-section-label">คอลัมน์ผู้เล่น</p>
         <TabsList aria-label="เลือกผู้เล่น" className="ui-tabs-list--scroll">
           {orderedPlayers.map((player) => {
             const mine = player.id === myId;
@@ -96,10 +97,11 @@ export function UpOrDownPlayerTabs({
                 className={mine ? 'uod-me' : 'uod-opp'}
                 data-uod-columns={player.id}
                 data-uod-my-columns={mine ? 'true' : undefined}
+                {...flyAnchor(uodAnchor.tableau(player.id))}
               >
                 <div className="uod-opp-head">
-                  <span className="font-medium">{mine ? 'คอลัมน์ของคุณ' : player.name}</span>
-                  <span className="text-xs text-[var(--text-muted)]">
+                  <span className="uod-opp-head__name">{mine ? 'คอลัมน์ของคุณ' : player.name}</span>
+                  <span className="uod-opp-head__meta">
                     ≈ {player.projectedScore} แต้ม · ทิ้ง {player.discardCount}
                   </span>
                 </div>

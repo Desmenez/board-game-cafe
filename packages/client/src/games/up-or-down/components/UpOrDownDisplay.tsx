@@ -1,8 +1,10 @@
 import type { RefObject } from 'react';
+import { flyAnchor } from '../../../components/game-kit';
 import { DrawToHand } from '../../../components/player-hand';
 import { cn } from '../../../utils/cn';
 import { UP_OR_DOWN_CARD_BACK, upOrDownCardImage } from '../art';
 import type { UpOrDownBoardLayout } from '../boardLayout';
+import { uodAnchor } from '../labels';
 import { UpOrDownCardFace } from './UpOrDownCardFace';
 
 type Props = {
@@ -16,6 +18,8 @@ type Props = {
   canTake: boolean;
   canDraw: boolean;
   stacksOnMobile?: boolean;
+  /** The ring and its cards size themselves to the room they are given (CSS), not to `layout` rem values. */
+  fluid?: boolean;
   faceDownRef?: RefObject<HTMLElement | null>;
   onTake: (displayIndex: number) => void;
   onDrawFaceDown: (origin: DOMRect) => void;
@@ -45,6 +49,7 @@ export function UpOrDownDisplay({
   canTake,
   canDraw,
   stacksOnMobile,
+  fluid = false,
   faceDownRef,
   onTake,
   onDrawFaceDown,
@@ -54,7 +59,7 @@ export function UpOrDownDisplay({
   const canDrawDown = canDraw && faceDownCount > 0;
   const canDrawUp = canDraw && faceUpCount > 0;
   const styleVars = {
-    ['--uod-card-w' as string]: `${layout.cardWidthRem}rem`,
+    ...(fluid ? null : { ['--uod-card-w' as string]: `${layout.cardWidthRem}rem` }),
     ['--uod-ring-r' as string]: `${layout.ringRadiusPct}%`,
     ['--uod-oval' as string]: String(layout.ovalRatio),
     ['--uod-pile-gap' as string]: `${layout.pileGapRem}rem`,
@@ -62,7 +67,7 @@ export function UpOrDownDisplay({
 
   const piles = (
     <div className="uod-ring-center">
-      <div data-uod-pile="face-down">
+      <div data-uod-pile="face-down" {...flyAnchor(uodAnchor.faceDown)}>
         <DrawToHand
           label={`จั่วจากกองคว่ำ · เหลือ ${faceDownCount} ใบ`}
           src={UP_OR_DOWN_CARD_BACK}
@@ -79,7 +84,7 @@ export function UpOrDownDisplay({
           <span className="uod-pile-count">คว่ำ {faceDownCount}</span>
         </DrawToHand>
       </div>
-      <div data-uod-pile="face-up">
+      <div data-uod-pile="face-up" {...flyAnchor(uodAnchor.faceUp)}>
         <DrawToHand
           label={
             faceUpTopCard != null
@@ -119,6 +124,7 @@ export function UpOrDownDisplay({
         )}
         style={slotStyle(i, display.length, layout)}
         disabled={!legal}
+        {...flyAnchor(uodAnchor.display(n))}
         onClick={() => {
           if (legal) onTake(i);
         }}
@@ -131,7 +137,7 @@ export function UpOrDownDisplay({
 
   if (stacksOnMobile) {
     return (
-      <div className="uod-ring uod-ring--stacks" style={styleVars}>
+      <div className="uod-ring uod-ring--stacks" style={styleVars} data-fluid={fluid || undefined}>
         <div className="uod-ring-track">{slots}</div>
         {piles}
       </div>
@@ -139,7 +145,7 @@ export function UpOrDownDisplay({
   }
 
   return (
-    <div className="uod-ring" style={styleVars} data-uod-display>
+    <div className="uod-ring" style={styleVars} data-uod-display data-fluid={fluid || undefined}>
       {slots}
       {piles}
     </div>

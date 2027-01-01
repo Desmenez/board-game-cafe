@@ -407,7 +407,7 @@ function ScenarioPlay({
           onRestart={() => {}}
           tone="win"
         >
-          <UpOrDownGameOverBody view={view} myId={view.myId} />
+          <UpOrDownGameOverBody view={view} myId={view.myId} titleId="uod-demo-over" />
         </GameOverModal>
       ) : null}
     </GameShell>

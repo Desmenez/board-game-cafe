@@ -8,9 +8,11 @@ import {
   UP_OR_DOWN_MAX_COLUMNS,
   type UpOrDownColumn,
 } from 'shared';
+import { flyAnchor } from '../../../components/game-kit';
 import { Button } from '../../../components/ui';
 import { cn } from '../../../utils/cn';
 import { directionLabelTh, UP_OR_DOWN_CARD_BACK } from '../art';
+import { uodAnchor } from '../labels';
 import { UOD_PLACE_NEW_DROP_ID, uodPlaceColDropId } from '../placeDropIds';
 import { UpOrDownCardFace } from './UpOrDownCardFace';
 
@@ -98,13 +100,11 @@ export function UpOrDownColumns({
           const lastCard = col.cards.length - 1;
           const body = (
             <>
-              <div className="text-center text-xs font-medium">
+              <div className="uod-column-dir" data-dir={col.direction ?? undefined}>
                 {directionLabelTh(col.direction)}
               </div>
               {preview && col.cards.length === 1 && isLegal ? (
-                <div className="text-center text-[0.65rem] text-[var(--text-muted)]">
-                  จะล็อก {directionLabelTh(preview)}
-                </div>
+                <div className="uod-column-lock">จะล็อก {directionLabelTh(preview)}</div>
               ) : null}
               <div
                 className={cn('uod-column-fan mt-1', stackUp && 'uod-column-fan--up')}
@@ -114,6 +114,7 @@ export function UpOrDownColumns({
                   <div
                     key={`${n}-${ci}`}
                     className="uod-column-fan__card"
+                    {...flyAnchor(uodAnchor.column(n))}
                     style={{
                       top: `calc(${stackUp ? lastCard - ci : ci} * var(--uod-stack))`,
                       zIndex: ci + 1,
@@ -198,7 +199,7 @@ export function UpOrDownColumns({
           const slot = columns.length + i;
           const emptyBody = (
             <>
-              <div className="text-center text-xs font-medium">คอลัมน์ {slot + 1}</div>
+              <div className="uod-column-dir">คอลัมน์ {slot + 1}</div>
               <div className="uod-column-empty-slot">{canOpenEmpty ? 'วางที่นี่' : 'ว่าง'}</div>
               <div className="uod-column-meta">
                 {canOpenEmpty ? 'เริ่มคอลัมน์ด้วยใบนี้' : 'ยังไม่มีไพ่'}
@@ -251,9 +252,7 @@ export function UpOrDownColumns({
         </div>
       ) : null}
       {mustDiscard ? (
-        <p className="mt-2 text-center text-sm font-medium text-[var(--accent,#e4ac23)]">
-          ต้องทิ้งคอลัมน์ก่อน จึงจะวางใบนี้ได้
-        </p>
+        <p className="uod-must-discard">ต้องทิ้งคอลัมน์ก่อน จึงจะวางใบนี้ได้</p>
       ) : null}
     </div>
   );

@@ -5,10 +5,19 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { Volume2, VolumeX } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { UpOrDownAction, UpOrDownPlayerView } from 'shared';
-import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
+import {
+  ActionBar,
+  GameTable,
+  GameTopBar,
+  SeatList,
+  TurnBanner,
+  TurnSteps,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { GameOverModal } from '../../components/game-shell';
 import {
   PlayerHand,
   useHandOrder,
@@ -17,11 +26,10 @@ import {
   usePlayDragSensors,
   withHandSorting,
 } from '../../components/player-hand';
-import { PlayerStatusRail } from '../../components/player-status';
+import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { cn } from '../../utils/cn';
 import { UOD_TITLE, upOrDownCardAlt, upOrDownCardImage } from './art';
-import { DEFAULT_UP_OR_DOWN_LAYOUT, MOBILE_UP_OR_DOWN_LAYOUT } from './boardLayout';
+import { DEFAULT_UP_OR_DOWN_LAYOUT } from './boardLayout';
 import { UpOrDownCardFace } from './components/UpOrDownCardFace';
 import { UpOrDownDisplay } from './components/UpOrDownDisplay';
 import { UOD_DISPLAY_DROP_ID, UpOrDownDisplayDrop } from './components/UpOrDownDisplayDrop';
@@ -43,16 +51,17 @@ type Props = {
 
 const HAND_PREFIX = 'uod-hand';
 
-function useIsNarrow(max = 640) {
-  const [narrow, setNarrow] = useState(false);
+/** Below the kit's tablet breakpoint the two draw piles sit under the ring, not inside it. */
+function useIsPhone() {
+  const [phone, setPhone] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${max}px)`);
-    const sync = () => setNarrow(mq.matches);
+    const mq = window.matchMedia('(max-width: 47.99rem)');
+    const sync = () => setPhone(mq.matches);
     sync();
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
-  }, [max]);
-  return narrow;
+  }, []);
+  return phone;
 }
 
 export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
@@ -63,8 +72,7 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
   const suppressClickRef = useRef(false);
   const [drawFromRect, setDrawFromRect] = useState<DOMRect | null>(null);
   const [dragCard, setDragCard] = useState<number | null>(null);
-  const narrow = useIsNarrow();
-  const layout = narrow ? MOBILE_UP_OR_DOWN_LAYOUT : DEFAULT_UP_OR_DOWN_LAYOUT;
+  const phone = useIsPhone();
   useLockBodyScroll(dragCard != null);
 
   const isMyTurn = view.phase === 'playing' && view.currentPlayerId === myId && view.canAct;
@@ -72,11 +80,18 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
   const canTake = isMyTurn && view.turnStep === 'take';
   const canPlace = isMyTurn && view.turnStep === 'place';
   const canDraw = isMyTurn && view.turnStep === 'draw';
-  const dndActive = canPlay || (canPlace && view.pendingCard != null);
   const isGameOver = view.phase === 'game_over';
   const showHand = view.myHand.length > 0;
 
   useYourTurnToast(isMyTurn && !isGameOver, !isGameOver);
+
+  // Phone: ring and columns are stacked, so bring the part this step uses into view.
+  const boardRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!phone || !isMyTurn) return;
+    const zone = view.turnStep === 'place' ? '.uod-player-tabs' : '.uod-ring-zone';
+    boardRef.current?.querySelector(zone)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [phone, isMyTurn, view.turnStep]);
 
   const motion = useUpOrDownMotion(view, myId);
 
@@ -163,9 +178,32 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
     [canPlay, sendAction, view.myHand],
   );
 
-  const stepHint = (() => {
-    if (isGameOver) return 'เกมจบแล้ว';
-    if (!isMyTurn) return `รอ ${activePlayer?.name ?? '…'}…`;
+  const activeName = activePlayer?.name ?? '…';
+  let tone: TurnBannerTone = 'other';
+  let turnText: string;
+  if (isGameOver) {
+    tone = 'waiting';
+    turnText = 'เกมจบแล้ว';
+  } else if (isMyTurn) {
+    tone = 'you';
+    turnText = `ตาของคุณ — ${
+      view.turnStep === 'play'
+        ? 'เล่นการ์ด 1 ใบ'
+        : view.turnStep === 'take'
+          ? 'เก็บใบข้างเคียง'
+          : view.turnStep === 'place'
+            ? view.mustDiscardColumn
+              ? 'ต้องทิ้งคอลัมน์ก่อน'
+              : 'วางลงคอลัมน์'
+            : 'จั่ว 1 ใบ'
+    }`;
+  } else {
+    turnText = `ตาของ ${activeName}`;
+  }
+
+  const hint = (() => {
+    if (isGameOver) return view.result?.reason ?? 'เกมจบแล้ว';
+    if (!isMyTurn) return view.lastEvent || `รอ ${activeName}…`;
     switch (view.turnStep) {
       case 'play':
         return 'ลากการ์ดจากมือไปวางในวงแสดง หรือแตะการ์ดเพื่อเล่น';
@@ -183,10 +221,12 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
   })();
 
   const lengthLabel = view.gameLength === 'short' ? 'เกมสั้น' : 'ปกติ';
+  const placing = canPlace && view.pendingCard != null;
 
   const display = (
     <UpOrDownDisplay
-      layout={layout}
+      layout={DEFAULT_UP_OR_DOWN_LAYOUT}
+      fluid
       display={view.display}
       justPlayedIndex={view.justPlayedIndex}
       legalNeighborIndices={view.legalNeighborIndices}
@@ -195,7 +235,7 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
       faceUpTopCard={view.faceUpTopCard}
       canTake={canTake}
       canDraw={canDraw}
-      stacksOnMobile={narrow}
+      stacksOnMobile={phone}
       faceDownRef={faceDownRef}
       onTake={(displayIndex) => send({ type: 'take-neighbor', displayIndex })}
       onDrawFaceDown={(origin) => {
@@ -209,141 +249,134 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
     />
   );
 
-  const tableAndHand = (
-    <>
-      <section className="card uod-table p-3 sm:p-5">
-        <p className={cn('uod-hint', isMyTurn && 'uod-hint--active')} aria-live="polite">
-          {stepHint}
-        </p>
-
-        <div className="uod-display-block">
-          <p className="uod-section-label">วงแสดง</p>
-          {canPlay ? (
-            <UpOrDownDisplayDrop enabled dragging={dragCard != null}>
-              {display}
-            </UpOrDownDisplayDrop>
-          ) : (
-            display
-          )}
-        </div>
-
-        {canPlace && view.pendingCard != null ? (
-          <div className="uod-pending">
-            <UpOrDownPendingDrag card={view.pendingCard} />
-            <div>
-              <div className="text-sm font-medium">ใบที่เก็บ: {view.pendingCard}</div>
-              <div className="text-xs text-[var(--text-muted)]">
-                แตะคอลัมน์ที่ไฮไลต์ หรือลากใบนี้ไปวาง · เปิดคอลัมน์ใหม่ หรือกด «ทิ้งคอลัมน์»
-              </div>
-            </div>
+  return (
+    <DndContext
+      sensors={playSensors}
+      collisionDetection={withHandSorting(pointerWithin)}
+      autoScroll={false}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      onDragCancel={finishDrag}
+    >
+      <GameTable
+        className="uod-page"
+        topBar={
+          <GameTopBar
+            title={UOD_TITLE}
+            meta={`${lengthLabel} · คว่ำ ${view.faceDownCount} · หงาย ${view.faceUpCount}`}
+            turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                current={isGameOver ? null : view.turnStep}
+                steps={[
+                  { id: 'play', label: 'เล่นการ์ด' },
+                  { id: 'take', label: 'เก็บใบข้างเคียง' },
+                  { id: 'place', label: 'วางลงคอลัมน์' },
+                  { id: 'draw', label: 'จั่ว' },
+                ]}
+              />
+            }
+            actions={
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={motion.sound ? 'ปิดเสียง' : 'เปิดเสียง'}
+                aria-pressed={motion.sound}
+                onClick={motion.toggleSound}
+              >
+                {motion.sound ? (
+                  <Volume2 size={18} aria-hidden />
+                ) : (
+                  <VolumeX size={18} aria-hidden />
+                )}
+              </Button>
+            }
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
+        }
+        seats={<SeatList myId={myId} ariaLabel="สถานะผู้เล่น Up or Down?" seats={rosterSeats} />}
+        actions={
+          <ActionBar
+            className="uod-actions"
+            hint={hint}
+            tray={
+              placing && view.pendingCard != null ? (
+                <span className="uod-tray">
+                  <UpOrDownPendingDrag card={view.pendingCard} />
+                  <span className="uod-tray__label">ใบที่เก็บ: {view.pendingCard}</span>
+                </span>
+              ) : undefined
+            }
+            inline
+            steady
+          />
+        }
+        dock={showHand ? <div className="uod-hand-space" /> : undefined}
+      >
+        <div ref={boardRef} className="uod-board">
+          <div className="uod-ring-zone">
+            {canPlay ? (
+              <UpOrDownDisplayDrop enabled dragging={dragCard != null}>
+                {display}
+              </UpOrDownDisplayDrop>
+            ) : (
+              display
+            )}
           </div>
-        ) : null}
 
-        <UpOrDownPlayerTabs
-          players={view.players}
-          myId={myId}
-          currentPlayerId={view.currentPlayerId}
-          canPlace={canPlace}
-          pendingCard={view.pendingCard}
-          legalColumnIndices={view.legalColumnIndices}
-          canStartNew={view.canStartNewColumn}
-          mustDiscard={view.mustDiscardColumn}
-          dndEnabled={canPlace && view.pendingCard != null}
-          onPlace={(columnIndex) => send({ type: 'place-column', columnIndex })}
-          onStart={() => send({ type: 'start-column' })}
-          onDiscardColumn={(columnIndex) => send({ type: 'discard-column', columnIndex })}
-        />
-      </section>
+          <UpOrDownPlayerTabs
+            players={view.players}
+            myId={myId}
+            currentPlayerId={view.currentPlayerId}
+            canPlace={canPlace}
+            pendingCard={view.pendingCard}
+            legalColumnIndices={view.legalColumnIndices}
+            canStartNew={view.canStartNewColumn}
+            mustDiscard={view.mustDiscardColumn}
+            dndEnabled={placing}
+            onPlace={(columnIndex) => send({ type: 'place-column', columnIndex })}
+            onStart={() => send({ type: 'start-column' })}
+            onDiscardColumn={(columnIndex) => send({ type: 'discard-column', columnIndex })}
+          />
+        </div>
+      </GameTable>
 
       {showHand ? (
-        <>
-          <div className="uod-hand-clearance" aria-hidden />
-          <PlayerHand
-            {...handOrder}
-            onReorder={canPlace ? undefined : handOrder.onReorder}
-            cards={view.myHand}
-            getCardId={(n: number) => String(n)}
-            dragMode={canPlay ? 'play' : canPlace ? 'none' : 'reorder'}
-            dockPeek
-            draggableIdPrefix={HAND_PREFIX}
-            selectedIds={[]}
-            onSelectToggle={canPlay ? playCard : undefined}
-            disabledCardIds={canPlay ? [] : view.myHand.map(String)}
-            getPreview={(n) => ({
-              src: upOrDownCardImage(n),
-              alt: upOrDownCardAlt(n),
-              caption: upOrDownCardAlt(n),
-            })}
-            renderCard={({ card }) => <UpOrDownCardFace n={card} className="!w-full" />}
-            drawAnimation={{
-              newlyDrawnIds: newlyDrawn,
-              drawFromRect,
-              drawFromRef: faceDownRef,
-            }}
-            className="uod-player-hand"
-            aria-label="มือของคุณ"
-          />
-        </>
+        <PlayerHand
+          {...handOrder}
+          onReorder={canPlay || canPlace ? undefined : handOrder.onReorder}
+          cards={view.myHand}
+          getCardId={(n: number) => String(n)}
+          dragMode={canPlay ? 'play' : canPlace ? 'none' : 'reorder'}
+          dockPeek
+          draggableIdPrefix={HAND_PREFIX}
+          selectedIds={[]}
+          onSelectToggle={canPlay ? playCard : undefined}
+          disabledCardIds={canPlay ? [] : view.myHand.map(String)}
+          getPreview={(n) => ({
+            src: upOrDownCardImage(n),
+            alt: upOrDownCardAlt(n),
+            caption: upOrDownCardAlt(n),
+          })}
+          renderCard={({ card }) => <UpOrDownCardFace n={card} className="!w-full" />}
+          drawAnimation={{
+            newlyDrawnIds: newlyDrawn,
+            drawFromRect,
+            drawFromRef: faceDownRef,
+          }}
+          className="uod-player-hand"
+          aria-label="มือของคุณ"
+        />
       ) : null}
-    </>
-  );
 
-  return (
-    <GameShell className="uod-page">
-      <GamePlayHeader
-        title={UOD_TITLE}
-        subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <span>{lengthLabel}</span>
-            <span aria-hidden>·</span>
-            <span>
-              {isGameOver ? 'เกมจบแล้ว' : isMyTurn ? 'ตาคุณ' : `รอ ${activePlayer?.name ?? '…'}`}
-            </span>
-          </span>
-        }
-        onLeave={onLeave}
-        onRestart={onRestart}
-        leaveLabel={isGameOver ? 'full' : 'short'}
-        trailing={
-          <span
-            className="max-w-[12rem] truncate text-sm text-[var(--text-muted)]"
-            title={view.lastEvent}
-          >
-            {view.lastEvent}
-          </span>
-        }
-      />
-
-      <PlayerStatusRail
-        ref={motion.ref}
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น Up or Down?"
-        seats={rosterSeats}
-        storageKey="up-or-down.rail"
-        headerActions={<GameSoundButton sound={motion.sound} mute={motion.mute} />}
-      />
-
-      {dndActive ? (
-        <DndContext
-          sensors={playSensors}
-          collisionDetection={canPlay ? withHandSorting(pointerWithin) : pointerWithin}
-          autoScroll={false}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          onDragCancel={finishDrag}
-        >
-          {tableAndHand}
-          <DragOverlay dropAnimation={null}>
-            {dragCard != null ? (
-              <div className="uod-drag-overlay">
-                <UpOrDownCardFace n={dragCard} className="!w-full" />
-              </div>
-            ) : null}
-          </DragOverlay>
-        </DndContext>
-      ) : (
-        tableAndHand
-      )}
+      <DragOverlay dropAnimation={null}>
+        {dragCard != null ? (
+          <div className="uod-drag-overlay">
+            <UpOrDownCardFace n={dragCard} className="!w-full" />
+          </div>
+        ) : null}
+      </DragOverlay>
 
       {isGameOver ? (
         <GameOverModal
@@ -356,6 +389,6 @@ export function UpOrDownGame({ gameState, myId, sendAction, onLeave, onRestart }
           <UpOrDownGameOverBody view={view} myId={myId} />
         </GameOverModal>
       ) : null}
-    </GameShell>
+    </DndContext>
   );
 }
