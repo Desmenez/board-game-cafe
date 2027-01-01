@@ -14,7 +14,6 @@ import {
   GameTable,
   GameTopBar,
   Notice,
-  SeatList,
   Standings,
   TurnBanner,
   TurnSteps,
@@ -25,8 +24,9 @@ import { PlayerHand } from '../../components/player-hand';
 import { SecretIdentityReveal } from '../../components/secret-identity/SecretIdentityReveal';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { shBallotUrl, shPartyUrl, shPlacardUrl, shPolicyUrl, shRoleUrl } from './art';
+import { shBallotUrl, shPartyUrl, shPolicyUrl, shRoleUrl } from './art';
 import { SecretHitlerBoards } from './SecretHitlerBoards';
+import { SecretHitlerSeats } from './SecretHitlerSeats';
 import './secret-hitler.css';
 
 type Props = {
@@ -46,17 +46,6 @@ const CREDIT = (
     · CC BY-NC-SA 4.0
   </p>
 );
-
-function seatStatus(p: SecretHitlerPlayerView['players'][number], phase: string): string {
-  if (!p.alive) return 'ตาย';
-  if (phase === 'election' && p.hasVoted) return 'โหวตแล้ว';
-  if (phase === 'election' && !p.hasVoted) return 'ยังไม่โหวต';
-  if (p.isPresident) return 'ประธานาธิบดี';
-  if (p.isChancellor) return 'นายกรัฐมนตรี';
-  if (p.isPresidentialCandidate) return 'ผู้สมัครประธานาธิบดี';
-  if (p.isChancellorNominee) return 'ผู้สมัครนายกรัฐมนตรี';
-  return '';
-}
 
 export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, onRestart }: Props) {
   const send = (a: SecretHitlerAction) => sendAction(a);
@@ -110,55 +99,12 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
     tone = 'you';
   }
 
-  const seats = view.players.map((p) => {
-    const canNominate =
-      view.phase === 'nomination' && view.canAct && view.eligibleChancellorIds.includes(p.id);
-    const canPower =
-      view.phase === 'executive_action' &&
-      view.canAct &&
-      view.eligiblePowerTargetIds.includes(p.id);
-    const clickable = canNominate || canPower;
-    return {
-      id: p.id,
-      name: p.name,
-      active: p.isPresidentialCandidate || p.isPresident || (clickable && selectedId === p.id),
-      muted: !p.alive,
-      mutedLabel: !p.alive ? 'ตาย' : undefined,
-      status: seatStatus(p, view.phase),
-      onClick: clickable ? () => setSelectedId((cur) => (cur === p.id ? null : p.id)) : undefined,
-      trailing: (
-        <span className="sh-seat-trail">
-          {p.isPresident || p.isPresidentialCandidate ? (
-            <img className="sh-placard" src={shPlacardUrl('president')} alt="ประธานาธิบดี" />
-          ) : null}
-          {p.isChancellor || p.isChancellorNominee ? (
-            <img className="sh-placard" src={shPlacardUrl('chancellor')} alt="นายกรัฐมนตรี" />
-          ) : null}
-          {p.previouslyElectedPresident ? (
-            <img
-              className="sh-placard sh-placard--sm"
-              src={shPlacardUrl('previouslyElectedPresident')}
-              alt="เคยเป็นประธานาธิบดี"
-            />
-          ) : null}
-          {p.previouslyElectedChancellor ? (
-            <img
-              className="sh-placard sh-placard--sm"
-              src={shPlacardUrl('previouslyElectedChancellor')}
-              alt="เคยเป็นนายกรัฐมนตรี"
-            />
-          ) : null}
-          {!p.alive ? <span className="sh-seat-chip sh-seat-chip--dead">ตาย</span> : null}
-          {p.confirmedNotHitler ? (
-            <span className="sh-seat-chip sh-seat-chip--safe">ไม่ใช่ฮิตเลอร์</span>
-          ) : null}
-          {view.phase === 'election_reveal' && p.vote != null ? (
-            <span className="sh-seat-chip">{p.vote ? 'Ja!' : 'Nein'}</span>
-          ) : null}
-        </span>
-      ),
-    };
-  });
+  const eligibleSeatIds =
+    view.phase === 'nomination' && view.canAct
+      ? view.eligibleChancellorIds
+      : view.phase === 'executive_action' && view.canAct
+        ? view.eligiblePowerTargetIds
+        : [];
 
   let hint: ReactNode = view.lastEvent;
   let buttons: ReactNode = null;
@@ -456,7 +402,16 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
             onRestart={onRestart}
           />
         }
-        seats={<SeatList myId={myId} seats={seats} ariaLabel="ผู้เล่น Secret Hitler" />}
+        seats={
+          <SecretHitlerSeats
+            players={view.players}
+            myId={myId}
+            phase={view.phase}
+            selectedId={selectedId}
+            eligibleIds={eligibleSeatIds}
+            onSelect={(id) => setSelectedId((cur) => (cur === id ? null : id))}
+          />
+        }
         notice={
           view.chaosJustOccurred ? (
             <Notice tone="info">โกลาหล — นโยบายจากกองจั่วถูกลงโดยไม่มีพลัง</Notice>
