@@ -348,6 +348,27 @@
   }
 }
 
+/* Desktop: the table is wide and mostly empty, so the cards grow to fill it. */
+@media (width >= 64rem) {
+  .f7-board {
+    --f7-card: clamp(4.75rem, 6.5vw, 7rem);
+  }
+
+  /* Three or more players sit two lanes across: half the room per lane. */
+  .f7-board[data-many='true'] {
+    --f7-card: clamp(4rem, 4.25vw, 5.25rem);
+  }
+
+  .f7-line-card {
+    width: var(--f7-card);
+  }
+
+  .f7-lane__cards {
+    gap: 0.375rem;
+    min-height: calc(var(--f7-card) * 1.64);
+  }
+}
+
 /* ── Announcement overlays (unchanged) ─────────────────────────────────── */
 
 .f7-player-avatar {
