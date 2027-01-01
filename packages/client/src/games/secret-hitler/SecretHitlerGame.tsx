@@ -382,7 +382,18 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
                 <TurnSteps
                   label="ลำดับในหนึ่งรอบ"
                   current={gameOver ? null : view.turnStep}
-                  steps={SECRET_HITLER_TURN_STEPS}
+                  steps={SECRET_HITLER_TURN_STEPS.map((step) => ({
+                    ...step,
+                    label:
+                      step.id === 'legislate' ? (
+                        <>
+                          <span className="sh-steps__full">ออกกฎหมาย</span>
+                          <span className="sh-steps__short">กฎหมาย</span>
+                        </>
+                      ) : (
+                        step.label
+                      ),
+                  }))}
                 />
               )
             }
