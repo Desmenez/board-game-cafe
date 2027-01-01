@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -6,34 +5,41 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { Heart, Info, Shield } from 'lucide-react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LoveLetterAction, LoveLetterCard, LoveLetterPlayerView } from 'shared';
 import { loveLetterEditionLabel } from 'shared';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerStatusRail } from '../../components/player-status';
 import {
-  useHandOrder,
-  withHandSorting,
+  ActionBar,
+  GameTable,
+  GameTopBar,
+  SeatList,
+  TurnBanner,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import {
   PlayerHand,
-  PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
-  PLAYER_HAND_DOCK_RESERVE_PX,
+  useHandOrder,
   useLockBodyScroll,
   useNewlyDrawnCardIds,
   usePlayDragSensors,
+  withHandSorting,
 } from '../../components/player-hand';
+import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
-import { LoveLetterBoard } from './components/LoveLetterBoard';
 import { LoveLetterCardFace } from './components/LoveLetterCardFace';
-import { LoveLetterGameOverBody } from './components/LoveLetterGameOverBody';
-import { LoveLetterGuardGuessModal } from './components/LoveLetterGuardGuessModal';
-import { LoveLetterPlayConfirmModal } from './components/LoveLetterPlayConfirmModal';
+import { LoveLetterGameOver, LoveLetterRoundSummary } from './components/LoveLetterEndings';
+import { LoveLetterGuideModal } from './components/LoveLetterGuideModal';
 import { LL_PLAY_DROP_ID } from './components/LoveLetterPlayDropzone';
-import { LoveLetterPriestPeekModal } from './components/LoveLetterPriestPeekModal';
-import { LoveLetterRoundSummaryModal } from './components/LoveLetterRoundSummaryModal';
-import { LoveLetterSpectatePendingModal } from './components/LoveLetterSpectatePendingModal';
-import { LoveLetterTargetModal } from './components/LoveLetterTargetModal';
-import { buildLoveLetterRosterSeats } from './components/loveLetterRosterSeats';
-import { loveLetterCardImage, loveLetterPlayOpensChoice, roleLabel } from './lib/cardMeta';
+import { LoveLetterPrompt } from './components/LoveLetterPrompt';
+import { LoveLetterTable } from './components/LoveLetterTable';
+import {
+  ROLE_EFFECT_HINT,
+  loveLetterCardImage,
+  loveLetterPlayOpensChoice,
+  roleLabel,
+} from './lib/cardMeta';
 import './love-letter.css';
 
 type Props = {
@@ -45,313 +51,320 @@ type Props = {
 };
 
 const HAND_PREFIX = 'hand';
+const NO_IDS = new Set<string>();
 
-export function LoveLetterGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
+export function LoveLetterGame({ gameState: view, myId, sendAction, onLeave, onRestart }: Props) {
   const handOrder = useHandOrder();
   const drawPileRef = useRef<HTMLDivElement>(null);
-  const [shuffleTick, setShuffleTick] = useState(0);
-  const [dragCardId, setDragCardId] = useState<string | null>(null);
-  const [pendingPlayCardId, setPendingPlayCardId] = useState<string | null>(null);
-  const prevRoundRef = useRef(gameState.roundNo);
   const playSensors = usePlayDragSensors();
+  const send = useCallback((action: LoveLetterAction) => sendAction(action), [sendAction]);
 
-  const isMyTurn = gameState.currentPlayerId === myId;
-  const isGameOver = gameState.phase === 'game_over';
-  const isRoundEnd = gameState.phase === 'round_end';
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [heldId, setHeldId] = useState<string | null>(null);
 
-  const pending = gameState.pendingAction;
-  const canChooseDiscard =
-    pending?.mode === 'choose_discard' && pending.actorId === myId && gameState.phase === 'playing';
-  const canTarget =
-    pending?.mode === 'target_player' && pending.actorId === myId && gameState.phase === 'playing';
-  const canGuardGuess =
-    pending?.mode === 'guard_guess' && pending.actorId === myId && gameState.phase === 'playing';
-  const canAckPeek =
-    pending?.mode === 'priest_peek' && pending.actorId === myId && gameState.phase === 'playing';
-  const spectatePending =
-    gameState.phase === 'playing' &&
-    pending != null &&
-    pending.actorId !== myId &&
-    (pending.mode === 'target_player' ||
-      pending.mode === 'guard_guess' ||
-      pending.mode === 'priest_peek');
+  const playing = view.phase === 'playing';
+  const isGameOver = view.phase === 'game_over';
+  const isRoundEnd = view.phase === 'round_end';
+  const isMyTurn = view.currentPlayerId === myId;
+  const pending = playing ? view.pendingAction : null;
+  const mine = pending != null && pending.actorId === myId;
+  const canChoose = mine && pending.mode === 'choose_discard';
 
-  const legalIds = useMemo(() => {
-    if (!canChooseDiscard || pending?.mode !== 'choose_discard') return new Set<string>();
-    return new Set(pending.legalCardIds);
-  }, [canChooseDiscard, pending]);
+  /* A held card belongs to one step of one turn. */
+  const stepKey = `${view.roundNo}:${view.currentPlayerId}:${pending?.mode ?? view.phase}`;
+  const [heldKey, setHeldKey] = useState(stepKey);
+  if (heldKey !== stepKey) {
+    setHeldKey(stepKey);
+    setHeldId(null);
+    setDragId(null);
+  }
 
-  const handIds = useMemo(() => gameState.myHand.map((c) => c.id), [gameState.myHand]);
+  const legalIds = useMemo(
+    () => (mine && pending.mode === 'choose_discard' ? new Set(pending.legalCardIds) : NO_IDS),
+    [mine, pending],
+  );
+  const handIds = useMemo(() => view.myHand.map((c) => c.id), [view.myHand]);
   const newlyDrawn = useNewlyDrawnCardIds(handIds);
-  const rosterSeats = useMemo(
-    () => buildLoveLetterRosterSeats(gameState.players, gameState.tokensToWin),
-    [gameState.players, gameState.tokensToWin],
-  );
 
-  const dragCard = useMemo(
-    () => (dragCardId ? (gameState.myHand.find((c) => c.id === dragCardId) ?? null) : null),
-    [dragCardId, gameState.myHand],
-  );
-  const pendingPlayCard = useMemo(
-    () =>
-      pendingPlayCardId ? (gameState.myHand.find((c) => c.id === pendingPlayCardId) ?? null) : null,
-    [pendingPlayCardId, gameState.myHand],
-  );
-  const isDragging = dragCardId !== null;
+  const heldCard = canChoose ? (view.myHand.find((c) => c.id === heldId) ?? null) : null;
+  const dragCard = dragId ? (view.myHand.find((c) => c.id === dragId) ?? null) : null;
+  const isDragging = dragId !== null;
   useLockBodyScroll(isDragging);
-
-  useYourTurnToast(isMyTurn && gameState.phase === 'playing' && !isGameOver);
-
-  useEffect(() => {
-    if (gameState.roundNo !== prevRoundRef.current) {
-      prevRoundRef.current = gameState.roundNo;
-      setShuffleTick((t) => t + 1);
-    }
-  }, [gameState.roundNo]);
-
-  useEffect(() => {
-    setDragCardId(null);
-    setPendingPlayCardId(null);
-  }, [pending?.mode, gameState.roundNo]);
-
-  useEffect(() => {
-    if (!pendingPlayCardId) return;
-    if (!canChooseDiscard || !legalIds.has(pendingPlayCardId)) {
-      setPendingPlayCardId(null);
-    }
-  }, [canChooseDiscard, legalIds, pendingPlayCardId]);
+  useYourTurnToast(isMyTurn && playing);
 
   const playCard = useCallback(
     (cardId: string) => {
-      if (!canChooseDiscard || !legalIds.has(cardId)) return;
-      setPendingPlayCardId(null);
-      sendAction({ type: 'choose_discard', cardId } satisfies LoveLetterAction);
+      if (!canChoose || !legalIds.has(cardId)) return;
+      setHeldId(null);
+      send({ type: 'choose_discard', cardId });
     },
-    [canChooseDiscard, legalIds, sendAction],
+    [canChoose, legalIds, send],
   );
-
-  const requestPlay = useCallback(
-    (cardId: string) => {
-      if (!canChooseDiscard || !legalIds.has(cardId)) return;
-      const card = gameState.myHand.find((c) => c.id === cardId);
-      if (!card) return;
-      if (loveLetterPlayOpensChoice(card, gameState.players, myId)) {
-        playCard(cardId);
-        return;
-      }
-      setPendingPlayCardId(cardId);
-    },
-    [canChooseDiscard, legalIds, gameState.myHand, gameState.players, myId, playCard],
-  );
-
-  const cancelPlayConfirm = useCallback(() => setPendingPlayCardId(null), []);
-
-  const cancelPlay = useCallback(() => {
-    sendAction({ type: 'cancel_play' } satisfies LoveLetterAction);
-  }, [sendAction]);
 
   const onDragStart = useCallback(
     (event: DragStartEvent) => {
-      if (!canChooseDiscard) return;
       const id = event.active.id.toString();
-      if (!id.startsWith(`${HAND_PREFIX}-`)) return;
+      if (!canChoose || !id.startsWith(`${HAND_PREFIX}-`)) return;
       const cardId = id.slice(HAND_PREFIX.length + 1);
-      if (!legalIds.has(cardId)) return;
-      setDragCardId(cardId);
+      if (legalIds.has(cardId)) setDragId(cardId);
     },
-    [canChooseDiscard, legalIds],
+    [canChoose, legalIds],
   );
 
   const onDragEnd = useCallback(
     (event: DragEndEvent) => {
-      const cardId = dragCardId;
-      setDragCardId(null);
-      if (!cardId || !canChooseDiscard) return;
-      const overId = event.over?.id?.toString();
-      if (overId === LL_PLAY_DROP_ID) requestPlay(cardId);
+      const cardId = dragId;
+      setDragId(null);
+      if (!cardId || !canChoose) return;
+      if (event.over?.id?.toString() !== LL_PLAY_DROP_ID) return;
+      const card = view.myHand.find((c) => c.id === cardId);
+      if (!card) return;
+      /* A card that asks for a target can still be cancelled; the rest wait for the button. */
+      if (loveLetterPlayOpensChoice(card, view.players, myId)) playCard(cardId);
+      else setHeldId(cardId);
     },
-    [dragCardId, canChooseDiscard, requestPlay],
+    [dragId, canChoose, view.myHand, view.players, myId, playCard],
   );
 
-  const onDragCancel = useCallback(() => setDragCardId(null), []);
+  const nameOf = (id: string) => view.players.find((p) => p.id === id)?.name ?? 'ผู้เล่น';
+  const actor = pending ? nameOf(pending.actorId) : '';
 
-  const subtitle = `${loveLetterEditionLabel(gameState.edition)} · รอบ ${gameState.roundNo} · ชนะที่ ${gameState.tokensToWin} โทเคน`;
+  /* ── Turn banner ── */
+  let tone: TurnBannerTone = 'other';
+  let turnText: string;
+  if (isGameOver) {
+    tone = 'waiting';
+    turnText = 'เกมจบแล้ว';
+  } else if (isRoundEnd) {
+    tone = 'waiting';
+    turnText = `จบรอบ ${view.roundNo}`;
+  } else if (!pending) {
+    turnText = `ตาของ ${nameOf(view.currentPlayerId)}`;
+  } else if (mine) {
+    tone = 'you';
+    turnText =
+      pending.mode === 'choose_discard'
+        ? 'ตาของคุณ — เล่นการ์ด 1 ใบ'
+        : pending.mode === 'target_player'
+          ? `${roleLabel(pending.effectRole)} — เลือกเป้าหมาย`
+          : pending.mode === 'guard_guess'
+            ? `ทายการ์ดของ ${pending.targetName}`
+            : `ดูการ์ดของ ${pending.targetName}`;
+  } else {
+    turnText =
+      pending.mode === 'choose_discard'
+        ? `ตาของ ${actor}`
+        : pending.mode === 'target_player'
+          ? `${actor} เล่น ${roleLabel(pending.effectRole)}`
+          : pending.mode === 'guard_guess'
+            ? `${actor} เล่น Guard`
+            : `${actor} เล่น Priest`;
+  }
 
-  const rankings = useMemo(() => {
-    return [...gameState.players]
-      .sort((a, b) => b.affectionTokens - a.affectionTokens)
-      .map((p, i) => ({
-        playerId: p.id,
-        rank: i + 1,
-        name: p.name,
-        score: p.affectionTokens,
-        isMe: p.id === myId,
-        isWinner: gameState.gameResult?.winners.includes(p.id) ?? false,
-      }));
-  }, [gameState.players, gameState.gameResult, myId]);
+  /* ── Action bar ── */
+  const cancel = (
+    <Button
+      type="button"
+      variant="secondary"
+      size="lg"
+      onClick={() => send({ type: 'cancel_play' })}
+    >
+      ยกเลิก
+    </Button>
+  );
+  let hint: ReactNode = null;
+  let buttons: ReactNode = null;
+  if (!playing) {
+    hint = null;
+  } else if (!pending || !mine) {
+    hint = view.myHand.length > 0 ? 'รอตาคุณ…' : 'คุณออกจากรอบนี้แล้ว — รอรอบถัดไป';
+  } else if (pending.mode === 'choose_discard') {
+    hint = heldCard
+      ? ROLE_EFFECT_HINT[heldCard.role]
+      : 'แตะการ์ดบนมือเพื่อเลือก · หรือกดค้างแล้วลากไปโซนเล่น';
+    buttons = (
+      <Button
+        type="button"
+        size="lg"
+        variant={heldCard?.role === 'princess' ? 'danger' : 'primary'}
+        disabled={!heldCard}
+        onClick={() => heldCard && playCard(heldCard.id)}
+      >
+        {heldCard ? `เล่น ${roleLabel(heldCard.role)}` : 'เลือกการ์ดก่อน'}
+      </Button>
+    );
+  } else if (pending.mode === 'target_player') {
+    hint = ROLE_EFFECT_HINT[pending.effectRole];
+    buttons = cancel;
+  } else if (pending.mode === 'guard_guess') {
+    hint = `ทายว่า ${pending.targetName} ถือการ์ดเลขอะไร (ห้ามทาย 1)`;
+    buttons = cancel;
+  } else {
+    hint = 'ความลับ — อย่าเปิดเผย';
+    buttons = (
+      <Button type="button" size="lg" onClick={() => send({ type: 'ack_peek' })}>
+        ตกลง
+      </Button>
+    );
+  }
 
-  const handReserve = canChooseDiscard
-    ? PLAYER_HAND_DOCK_PEEK_RESERVE_PX
-    : PLAYER_HAND_DOCK_RESERVE_PX;
+  const showPrompt = pending != null && pending.mode !== 'choose_discard';
+  const hasHand = view.myHand.length > 0 && !isGameOver;
 
   return (
-    <GameShell
-      className={cn('ll-page', isDragging && 'll-page--dragging')}
-      style={{
-        paddingBottom: gameState.myHand.length > 0 ? handReserve : undefined,
-      }}
+    <DndContext
+      sensors={playSensors}
+      collisionDetection={withHandSorting(pointerWithin)}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      onDragCancel={() => setDragId(null)}
     >
-      <GamePlayHeader
-        title="Love Letter"
-        subtitle={subtitle}
-        onLeave={onLeave}
-        onRestart={onRestart}
-        leaveLabel={isGameOver ? 'full' : 'short'}
-        trailing={
-          <span
-            className="ll-header-event max-w-[14rem] truncate text-sm text-[var(--text-muted)]"
-            title={gameState.lastEvent}
-          >
-            {gameState.lastEvent}
-          </span>
-        }
-      />
-
-      <DndContext
-        sensors={playSensors}
-        collisionDetection={withHandSorting(pointerWithin)}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        onDragCancel={onDragCancel}
-      >
-        <main className="ll-main flex w-full flex-col gap-4 pb-4">
-          <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Love Letter" seats={rosterSeats} />
-
-          <LoveLetterBoard
-            ref={drawPileRef}
-            drawPileCount={gameState.drawPileCount}
-            setAsideCards={gameState.setAsideCards}
-            shuffleTick={shuffleTick}
-            playActive={canChooseDiscard}
-            isDragging={isDragging}
-          />
-
-          {canChooseDiscard ? (
-            <p
-              className="ll-play-hint m-0 text-center text-sm text-[var(--ll-accent)]"
-              aria-live="polite"
-            >
-              กดค้างแล้วลากการ์ดไปโซนเล่น · หรือแตะการ์ดเพื่อเล่น
-            </p>
-          ) : gameState.phase === 'playing' && gameState.myHand.length > 0 ? (
-            <p className="m-0 text-center text-sm text-[var(--text-muted)]">รอตาคุณ…</p>
-          ) : null}
-        </main>
-
-        {gameState.myHand.length > 0 ? (
-          <PlayerHand
-            {...handOrder}
-            cards={gameState.myHand}
-            getCardId={(c: LoveLetterCard) => c.id}
-            dragMode={canChooseDiscard ? 'play' : 'none'}
-            dockPeek={canChooseDiscard}
-            draggableIdPrefix={HAND_PREFIX}
-            selectedIds={pendingPlayCardId ? [pendingPlayCardId] : []}
-            onSelectToggle={canChooseDiscard ? requestPlay : undefined}
-            disabledCardIds={
-              canChooseDiscard
-                ? gameState.myHand.filter((c) => !legalIds.has(c.id)).map((c) => c.id)
-                : gameState.myHand.map((c) => c.id)
+      <GameTable
+        className={cn('ll-page', isDragging && 'll-page--dragging')}
+        topBar={
+          <GameTopBar
+            title="Love Letter"
+            meta={`${loveLetterEditionLabel(view.edition)} · รอบ ${view.roundNo} · ชนะที่ ${view.tokensToWin} โทเคน`}
+            turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="ll-guide-btn"
+                aria-label="แสดงข้อมูล"
+                title="แสดงข้อมูล"
+                onClick={() => setGuideOpen(true)}
+              >
+                <Info size={16} aria-hidden />
+                <span>ข้อมูล</span>
+              </Button>
             }
-            renderCard={({ card }) => (
-              <LoveLetterCardFace card={card} size="hand" faceDown={false} />
-            )}
-            getPreview={(card) => ({
-              src: loveLetterCardImage(card),
-              alt: roleLabel(card.role),
-              caption: roleLabel(card.role),
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
+        }
+        seats={
+          <SeatList
+            myId={myId}
+            ariaLabel="สถานะผู้เล่น Love Letter"
+            seats={view.players.map((p) => {
+              const out = !p.inRound;
+              return {
+                id: p.id,
+                name: p.name,
+                active: playing && p.isCurrent,
+                muted: out,
+                mutedLabel: out ? 'ออกจากรอบ' : undefined,
+                status: out
+                  ? undefined
+                  : `มือ ${p.handCount} ใบ${p.handmaidProtected ? ' · คุ้มครอง' : ''}`,
+                trailing: (
+                  <span className="ll-seat">
+                    {p.handmaidProtected ? (
+                      <Shield size={14} className="ll-seat__shield" aria-label="คุ้มครอง" />
+                    ) : null}
+                    <span
+                      className="ll-tokens"
+                      title="โทเคนความรัก (Affection) — สะสมจนครบเพื่อชนะเกม"
+                      aria-label={`โทเคน ${p.affectionTokens} จาก ${view.tokensToWin}`}
+                    >
+                      <Heart
+                        size={12}
+                        strokeWidth={2.25}
+                        className={cn(p.affectionTokens > 0 && 'fill-current')}
+                        aria-hidden
+                      />
+                      {p.affectionTokens}/{view.tokensToWin}
+                    </span>
+                  </span>
+                ),
+              };
             })}
-            drawAnimation={{
-              newlyDrawnIds: newlyDrawn,
-              drawFromRef: drawPileRef,
-            }}
-            aria-label="มือของคุณ"
-            className="ll-player-hand"
           />
-        ) : null}
-
-        <DragOverlay dropAnimation={null}>
-          {dragCard ? (
-            <div className="ll-drag-overlay">
-              <LoveLetterCardFace card={dragCard} size="hand" />
-            </div>
+        }
+        actions={
+          <ActionBar className="ll-actions" hint={hint} steady>
+            {buttons}
+          </ActionBar>
+        }
+        dock={hasHand ? <div className="ll-hand-space" /> : undefined}
+      >
+        <div className="ll-stage">
+          {view.lastEvent ? (
+            <p className="ll-event" role="status">
+              {view.lastEvent}
+            </p>
           ) : null}
-        </DragOverlay>
-      </DndContext>
 
-      <LoveLetterPlayConfirmModal
-        card={pendingPlayCard}
-        open={pendingPlayCard != null && canChooseDiscard}
-        onCancel={cancelPlayConfirm}
-        onConfirm={() => {
-          if (pendingPlayCard) playCard(pendingPlayCard.id);
-        }}
-      />
+          {showPrompt ? (
+            <LoveLetterPrompt pending={pending} players={view.players} myId={myId} send={send} />
+          ) : null}
 
-      {canTarget && pending?.mode === 'target_player' ? (
-        <LoveLetterTargetModal
-          effectRole={pending.effectRole}
-          targets={pending.targets}
-          onSelect={(id) =>
-            sendAction({ type: 'resolve_target', targetPlayerId: id } satisfies LoveLetterAction)
-          }
-          onCancel={cancelPlay}
-        />
-      ) : null}
-
-      {canGuardGuess && pending?.mode === 'guard_guess' ? (
-        <LoveLetterGuardGuessModal
-          targetName={pending.targetName}
-          targetId={pending.targetPlayerId}
-          onGuess={(rank) =>
-            sendAction({ type: 'resolve_guard_guess', rank } satisfies LoveLetterAction)
-          }
-          onCancel={cancelPlay}
-        />
-      ) : null}
-
-      {canAckPeek && pending?.mode === 'priest_peek' && pending.card ? (
-        <LoveLetterPriestPeekModal
-          targetName={pending.targetName}
-          card={pending.card}
-          onAck={() => sendAction({ type: 'ack_peek' } satisfies LoveLetterAction)}
-        />
-      ) : null}
-
-      {spectatePending && pending ? (
-        <LoveLetterSpectatePendingModal pending={pending} players={gameState.players} />
-      ) : null}
-
-      {isRoundEnd && gameState.lastRoundSummary ? (
-        <LoveLetterRoundSummaryModal
-          summary={gameState.lastRoundSummary}
-          players={gameState.players}
-          tokensToWin={gameState.tokensToWin}
-          myId={myId}
-          onContinue={() => sendAction({ type: 'ack_round_summary' } satisfies LoveLetterAction)}
-        />
-      ) : null}
-
-      {isGameOver && gameState.gameResult ? (
-        <GameOverModal titleId="ll-game-over-title" onLeave={onLeave} onRestart={onRestart}>
-          <LoveLetterGameOverBody
-            titleId="ll-game-over-title"
-            reason={gameState.gameResult.reason}
-            rankings={rankings}
-            tokensToWin={gameState.tokensToWin}
+          <LoveLetterTable
+            ref={drawPileRef}
+            view={view}
+            myId={myId}
+            playActive={canChoose}
+            isDragging={isDragging}
+            hidePiles={showPrompt}
+            heldCard={heldCard}
           />
-        </GameOverModal>
+        </div>
+      </GameTable>
+
+      {hasHand ? (
+        <PlayerHand
+          {...handOrder}
+          cards={view.myHand}
+          getCardId={(c: LoveLetterCard) => c.id}
+          dragMode={canChoose ? 'play' : 'none'}
+          dockPeek
+          draggableIdPrefix={HAND_PREFIX}
+          selectedIds={heldCard ? [heldCard.id] : []}
+          onSelectToggle={
+            canChoose
+              ? (id) => setHeldId((prev) => (prev === id || !legalIds.has(id) ? null : id))
+              : undefined
+          }
+          disabledCardIds={
+            canChoose ? view.myHand.filter((c) => !legalIds.has(c.id)).map((c) => c.id) : handIds
+          }
+          renderCard={({ card }) => <LoveLetterCardFace card={card} size="hand" />}
+          getPreview={(card) => ({
+            src: loveLetterCardImage(card),
+            alt: roleLabel(card.role),
+            caption: roleLabel(card.role),
+          })}
+          drawAnimation={{ newlyDrawnIds: newlyDrawn, drawFromRef: drawPileRef }}
+          aria-label="มือของคุณ"
+        />
       ) : null}
-    </GameShell>
+
+      <DragOverlay dropAnimation={null}>
+        {dragCard ? (
+          <div className="ll-drag-overlay">
+            <LoveLetterCardFace card={dragCard} size="hand" />
+          </div>
+        ) : null}
+      </DragOverlay>
+
+      <LoveLetterGuideModal open={guideOpen} onOpenChange={setGuideOpen} />
+
+      {isRoundEnd && view.lastRoundSummary ? (
+        <LoveLetterRoundSummary
+          summary={view.lastRoundSummary}
+          players={view.players}
+          tokensToWin={view.tokensToWin}
+          myId={myId}
+          onContinue={() => send({ type: 'ack_round_summary' })}
+        />
+      ) : null}
+
+      {isGameOver && view.gameResult ? (
+        <LoveLetterGameOver view={view} myId={myId} onLeave={onLeave} onRestart={onRestart} />
+      ) : null}
+    </DndContext>
   );
 }
