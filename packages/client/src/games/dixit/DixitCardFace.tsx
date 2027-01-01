@@ -35,6 +35,14 @@ export function DixitCardFace({
       ? dixitCardBackSrc(cardSets)
       : dixitCardFaceSrc(cardId, size === 'sm' ? 'table' : 'hand');
 
+  const face = (
+    <>
+      <img src={src} alt="" draggable={false} />
+      {slotNumber != null ? <span className="dx-card__slot">{slotNumber}</span> : null}
+      {badge ? <span className="dx-card__badge">{badge}</span> : null}
+    </>
+  );
+
   return (
     <div
       className={cn(
@@ -45,18 +53,28 @@ export function DixitCardFace({
         className,
       )}
     >
-      <button
-        type="button"
+      {/* Div face so this nests safely inside PlayerHand's <button>. */}
+      <div
         className="dx-card__face"
-        disabled={disabled && !onZoom}
-        onClick={onClick}
+        role={onClick ? 'button' : undefined}
+        tabIndex={onClick && !disabled ? 0 : undefined}
         aria-label={label}
-        aria-pressed={selected || undefined}
+        aria-pressed={onClick ? selected || undefined : undefined}
+        aria-disabled={disabled || undefined}
+        onClick={disabled ? undefined : onClick}
+        onKeyDown={
+          onClick && !disabled
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onClick();
+                }
+              }
+            : undefined
+        }
       >
-        <img src={src} alt="" draggable={false} />
-        {slotNumber != null ? <span className="dx-card__slot">{slotNumber}</span> : null}
-        {badge ? <span className="dx-card__badge">{badge}</span> : null}
-      </button>
+        {face}
+      </div>
       {onZoom && !faceDown && cardId ? (
         <button type="button" className="dx-card__zoom" onClick={onZoom} aria-label="ขยายดูภาพ">
           ขยาย

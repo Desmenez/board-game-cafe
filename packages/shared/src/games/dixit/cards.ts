@@ -120,7 +120,7 @@ export function dixitCardImageUrl(
 ): string | null {
   const asset = DIXIT_CARD_ASSETS[cardId];
   if (!asset) return null;
-  return `${CLOUD_IMAGE}/${transformFor(size)}/v${asset.version}/${asset.publicId}`;
+  return `${CLOUD_IMAGE}/${transformFor(size)}/v${asset.version}/${asset.publicId}.webp`;
 }
 
 /**

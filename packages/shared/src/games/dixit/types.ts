@@ -1,31 +1,7 @@
 import type { GameResult } from '../../platform/game.js';
 import { DIXIT_AVAILABLE_SET_IDS, type DixitCardSetId, dixitSetLabel } from './cards.js';
 
-export {
-  DIXIT_ALL_SET_IDS,
-  DIXIT_AVAILABLE_SET_IDS,
-  DIXIT_BASE_BACK_URL,
-  DIXIT_CARDS_PER_SET,
-  DIXIT_CARD_ASSETS,
-  DIXIT_CARD_SETS,
-  DIXIT_CLOUD_FOLDER,
-  DIXIT_COVER_URL,
-  DIXIT_EXPANSION_BACK_URL,
-  DIXIT_ID,
-  DIXIT_SET_CARD_IDS,
-  DIXIT_TITLE,
-  DIXIT_UPLOADED_SET_IDS,
-  buildDixitDeck,
-  buildDixitSetCardIds,
-  dixitCardBackImageUrl,
-  dixitCardImageUrl,
-  dixitCoverImageUrl,
-  dixitSetLabel,
-  parseDixitCardId,
-  type DixitCardImageSize,
-  type DixitCardSetDef,
-  type DixitCardSetId,
-} from './cards.js';
+export type { DixitCardImageSize, DixitCardSetDef, DixitCardSetId } from './cards.js';
 
 // ============================================================
 // Lobby options / modes

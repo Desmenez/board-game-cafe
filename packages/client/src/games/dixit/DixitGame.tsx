@@ -401,8 +401,6 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
               selected={isSelected}
               disabled={isDisabled}
               size="md"
-              onClick={() => togglePick(card)}
-              onZoom={() => setZoomId(card)}
             />
           )}
           aria-label="มือของคุณ"
