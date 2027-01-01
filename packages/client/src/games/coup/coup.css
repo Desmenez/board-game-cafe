@@ -5,16 +5,41 @@
   --coup-hand-card-width: clamp(72px, 7.5vw, 108px);
 }
 
+/*
+ * PlayerHand is fixed outside GameTable, so it does not inherit --coup-* from
+ * `.coup-page`. Set card size on the hand itself (same values as the spacer).
+ */
+.coup-hand,
 .coup-hand .player-hand-dock__inner {
+  --coup-hand-card-width: clamp(72px, 7.5vw, 108px);
   --ph-card-width: var(--coup-hand-card-width);
   --ph-card-height: calc(var(--ph-card-width) * 502 / 327);
 }
 
 .coup-hand-space {
+  --coup-hand-card-width: clamp(72px, 7.5vw, 108px);
   flex: none;
   height: calc(
     var(--coup-hand-card-width) * 502 / 327 * 0.5 + 24px + env(safe-area-inset-bottom, 0px)
   );
+}
+
+/* Many declare buttons: wrap instead of overflowing the viewport. */
+.coup-page .gk-actions {
+  align-items: stretch;
+}
+
+.coup-page .gk-actions__buttons,
+.coup-page .gk-actions[data-tray] .gk-actions__buttons {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+}
+
+.coup-page .gk-actions__buttons > *,
+.coup-page .gk-actions[data-tray] .gk-actions__buttons > * {
+  flex: 0 1 auto;
 }
 
 .coup-table {
@@ -180,11 +205,19 @@
 }
 
 @media (max-width: 480px) {
-  .coup-page {
+  .coup-page,
+  .coup-hand,
+  .coup-hand .player-hand-dock__inner,
+  .coup-hand-space {
     --coup-hand-card-width: clamp(64px, 18vw, 88px);
   }
 
   .coup-card--seat {
     width: 2rem;
+  }
+
+  .coup-page .gk-actions__buttons .btn {
+    font-size: 0.85rem;
+    padding-inline: 0.7rem;
   }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CoupAction, CoupActionKind, CoupCard, CoupPlayerView, CoupTurnStep } from 'shared';
-import { COUP_ACTION_LABEL_TH, COUP_ROLE_LABEL_TH } from 'shared';
+import { COUP_ROLE_LABEL_TH } from 'shared';
 import {
   ActionBar,
   GameTable,
@@ -44,6 +44,18 @@ const ACTION_HINT: Record<CoupActionKind, string> = {
   steal: 'เอาเหรียญสูงสุด 2 · อ้างกัปตัน',
   exchange: 'แลกเปลี่ยนการ์ดกับกองกลาง',
   examine: 'ดูการ์ดของเป้าหมาย · อ้างผู้ไต่สวน',
+};
+
+/** Short button labels — longer explanations live in ACTION_HINT. */
+const ACTION_BUTTON_LABEL: Record<CoupActionKind, string> = {
+  income: 'รายได้',
+  foreign_aid: 'ช่วยเหลือ',
+  coup: 'รัฐประหาร',
+  tax: 'เก็บภาษี',
+  assassinate: 'ลอบสังหาร',
+  steal: 'ขโมย',
+  exchange: 'แลกเปลี่ยน',
+  examine: 'ตรวจสอบ',
 };
 
 export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart }: Props) {
@@ -191,26 +203,21 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
             ? `เป้าหมาย: ${nameOf(targetId)} — กดแอ็กชันเพื่อยืนยัน`
             : 'เลือกเป้าหมาย (ถ้าต้อง) แล้วกดแอ็กชัน';
 
-      const targetButtons =
-        view.legalTargetIds.length > 0 ? (
-          <div className="flex flex-wrap gap-2 justify-center w-full mb-1">
-            {view.legalTargetIds.map((id) => (
-              <Button
-                key={id}
-                type="button"
-                size="lg"
-                variant={targetId === id ? 'primary' : 'secondary'}
-                onClick={() => setTargetId(id)}
-              >
-                {nameOf(id)}
-              </Button>
-            ))}
-          </div>
-        ) : null;
-
+      // Keep targets + actions as direct ActionBar children (no tray):
+      // `data-tray` forces `flex: none` and blocks wrapping on many buttons.
       buttons = (
         <>
-          {targetButtons}
+          {view.legalTargetIds.map((id) => (
+            <Button
+              key={`t-${id}`}
+              type="button"
+              size="lg"
+              variant={targetId === id ? 'primary' : 'secondary'}
+              onClick={() => setTargetId(id)}
+            >
+              เป้าหมาย: {nameOf(id)}
+            </Button>
+          ))}
           {actions.map((kind) => {
             const needT = needsTarget(kind);
             let disabled = needT && (!targetId || !view.legalTargetIds.includes(targetId));
@@ -234,7 +241,7 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
                   })
                 }
               >
-                {COUP_ACTION_LABEL_TH[kind]}
+                {ACTION_BUTTON_LABEL[kind]}
               </Button>
             );
           })}
