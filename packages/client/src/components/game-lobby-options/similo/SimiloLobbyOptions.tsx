@@ -68,7 +68,7 @@ export function SimiloLobbyOptions({
             disabled={!isHost}
             value={gameMode}
             onChange={(e) => {
-              const v = e.target.value === 'competitive' ? 'competitive' : 'team';
+              const v = e.target.value === 'team' ? 'team' : 'competitive';
               setGameMode(v);
               if (isHost) emitOptions(onChange, build({ gameMode: v }));
             }}

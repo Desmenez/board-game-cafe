@@ -87,7 +87,7 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
     case 'similo':
       return {
         clueGiverMode: 'random',
-        gameMode: 'team',
+        gameMode: 'competitive',
         selectedDeckIds: ['animals'],
       };
     case 'fugitive':

@@ -141,13 +141,13 @@ export function similoRemovalsForRound(round: number): number {
 export function parseSimiloLobbyOptions(raw: unknown): SimiloLobbyOptions {
   const defaults: SimiloLobbyOptions = {
     clueGiverMode: 'random',
-    gameMode: 'team',
+    gameMode: 'competitive',
     selectedDeckIds: [...SIMILO_DEFAULT_DECK_IDS],
   };
   if (!raw || typeof raw !== 'object') return defaults;
   const o = raw as Record<string, unknown>;
   const clueGiverMode = o.clueGiverMode === 'manual' ? 'manual' : 'random';
-  const gameMode = o.gameMode === 'competitive' ? 'competitive' : 'team';
+  const gameMode = o.gameMode === 'team' ? 'team' : 'competitive';
   const selectedDeckIds = Array.isArray(o.selectedDeckIds)
     ? o.selectedDeckIds.filter(
         (deckId): deckId is SimiloDeckId =>
