@@ -68,9 +68,3 @@ export function insiderRoleCardUrl(role: InsiderRole): string {
   if (role === 'insider') return m.insider;
   return m.common;
 }
-
-export function insiderRoleTone(role: InsiderRole): 'master' | 'insider' | 'common' {
-  if (role === 'master') return 'master';
-  if (role === 'insider') return 'insider';
-  return 'common';
-}
