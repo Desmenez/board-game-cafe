@@ -167,6 +167,16 @@ export interface ClientToServerEvents {
     data: { accessToken?: string },
     callback: (res: { success: boolean; rooms?: FriendLiveRoom[]; error?: string }) => void,
   ) => void;
+  /**
+   * Ask which of this browser's remembered seats can still be resumed: the room is
+   * alive and the token's seat is inside its reconnect window. Read-only — it never
+   * binds the socket to a room. `live` holds the codes worth keeping; the home page
+   * forgets the rest.
+   */
+  'check-room-sessions': (
+    data: { sessions: Array<{ code: string; playerToken: string }> },
+    callback: (res: { success: boolean; live?: string[] }) => void,
+  ) => void;
   'leave-room': (callback?: (res: { success: boolean }) => void) => void;
   /** Lobby only — host removes another player from the room. */
   'kick-player': (

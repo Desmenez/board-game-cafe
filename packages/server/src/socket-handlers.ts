@@ -35,6 +35,7 @@ import {
   joinRoom,
   listAccountRooms,
   listFriendRooms,
+  listResumableRoomCodes,
   kickPlayerFromRoom,
   isPlayerNameTaken,
   leaveRoom,
@@ -1266,6 +1267,12 @@ export function setupSocketHandlers(io: TypedIO) {
       }
       const friendIds = await fetchAcceptedFriendIds(verified.userId);
       callback({ success: true, rooms: listFriendRooms(verified.userId, friendIds) });
+    });
+
+    socket.on('check-room-sessions', (data, callback) => {
+      if (typeof callback !== 'function') return;
+      const sessions = Array.isArray(data?.sessions) ? data.sessions : [];
+      callback({ success: true, live: listResumableRoomCodes(sessions) });
     });
 
     socket.on('sync-game-state', (callback) => {

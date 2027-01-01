@@ -549,6 +549,27 @@ function isSeatWithinReconnectWindow(player: Player, now: number): boolean {
   return now - disconnectedAt <= RECONNECT_WINDOW_MS;
 }
 
+/** Upper bound on seats checked per `check-room-sessions` call. */
+export const MAX_ROOM_SESSION_CHECKS = 100;
+
+/**
+ * Of the `{ code, playerToken }` seats a browser remembers, the room codes `resumePlayer`
+ * would still accept. Read-only.
+ */
+export function listResumableRoomCodes(
+  sessions: ReadonlyArray<{ code: string; playerToken: string }>,
+  now = Date.now(),
+): string[] {
+  const live = new Set<string>();
+  for (const session of sessions.slice(0, MAX_ROOM_SESSION_CHECKS)) {
+    if (typeof session?.code !== 'string' || typeof session.playerToken !== 'string') continue;
+    const code = session.code.toUpperCase().trim();
+    const seat = rooms.get(code)?.players.find((player) => player.id === session.playerToken);
+    if (seat && isSeatWithinReconnectWindow(seat, now)) live.add(code);
+  }
+  return [...live];
+}
+
 /** Live rooms that still have a resumable account-owned seat, newest first. */
 export function listAccountRooms(userId: string, now = Date.now()): AccountLiveRoom[] {
   const listed: AccountLiveRoom[] = [];

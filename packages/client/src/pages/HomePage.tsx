@@ -35,6 +35,10 @@ import { NotificationSettingsControl, useNotificationSettings } from '../notific
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001';
 const FRIEND_ROOMS_REFRESH_MS = 20_000;
+/** Seats stored this recently are never pruned: their create / join may still be in flight. */
+const SAVED_ROOM_PRUNE_GRACE_MS = 30_000;
+/** Matches the server's per-call cap for `check-room-sessions`. */
+const SAVED_ROOM_PRUNE_BATCH = 100;
 /** How long each featured game stays on the billboard before it advances. */
 const BILLBOARD_DWELL_MS = 9_000;
 
@@ -112,6 +116,34 @@ export function HomePage({ socket }: Props) {
     setSavedRooms(listStoredRoomSessions());
   }, []);
 
+  // Rooms live in server memory, so a remembered seat can outlive its room (server
+  // restart, room evicted, reconnect window passed). Ask the server which seats are
+  // still there and forget the rest, so this strip does not fill with dead tables.
+  const pruneSavedRooms = useCallback(() => {
+    if (!socketConnected) return;
+    const now = Date.now();
+    const sessions = listStoredRoomSessions()
+      // A seat stored moments ago may still be on its way to the server (create / join).
+      .filter((session) => now - session.lastSeenAt > SAVED_ROOM_PRUNE_GRACE_MS)
+      .flatMap(({ code }) => {
+        const playerToken = getStoredPlayerToken(code);
+        return playerToken ? [{ code, playerToken }] : [];
+      })
+      .slice(0, SAVED_ROOM_PRUNE_BATCH);
+    if (sessions.length === 0) return;
+    typedSocket.emit('check-room-sessions', { sessions }, (res) => {
+      if (!res.success || !res.live) return;
+      const live = new Set(res.live);
+      let removed = false;
+      for (const { code, playerToken } of sessions) {
+        if (live.has(code) || getStoredPlayerToken(code) !== playerToken) continue;
+        clearStoredRoomSession(code);
+        removed = true;
+      }
+      if (removed) refreshSavedRooms();
+    });
+  }, [refreshSavedRooms, socketConnected, typedSocket]);
+
   const refreshAccountRooms = useCallback(() => {
     if (!user) {
       setAccountRooms([]);
@@ -155,6 +187,7 @@ export function HomePage({ socket }: Props) {
   useEffect(() => {
     const refresh = () => {
       refreshSavedRooms();
+      pruneSavedRooms();
       refreshAccountRooms();
       refreshFriendRooms();
     };
@@ -168,7 +201,7 @@ export function HomePage({ socket }: Props) {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [refreshAccountRooms, refreshFriendRooms, refreshSavedRooms]);
+  }, [pruneSavedRooms, refreshAccountRooms, refreshFriendRooms, refreshSavedRooms]);
 
   const featured = useMemo(() => pickFeatured(games, 5), [games]);
   const [featuredIndex, setFeaturedIndex] = useState(0);
