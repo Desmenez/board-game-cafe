@@ -1,17 +1,27 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type { UndercoverAction, UndercoverPlayerView } from 'shared';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerStatusRail } from '../../components/player-status';
-import { Button, Dialog, DialogFooter, DialogTitle } from '../../components/ui';
+import {
+  ActionBar,
+  GameDialog,
+  GameTable,
+  GameTopBar,
+  SeatList,
+  TurnBanner,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { GameOverModal } from '../../components/game-shell';
+import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { startWinCelebrationLoop } from '../../utils/winCelebration';
-import { UndercoverClueRound } from './UndercoverClueRound';
-import { UndercoverDiscussion } from './UndercoverDiscussion';
-import { UndercoverElimination } from './UndercoverElimination';
-import { UndercoverGameOver } from './UndercoverGameOver';
-import { UndercoverMrWhiteGuess } from './UndercoverMrWhiteGuess';
-import { UndercoverRoleReveal } from './UndercoverRoleReveal';
-import { UndercoverVoting } from './UndercoverVoting';
+import { UcGameOver } from './components/UcGameOver';
+import {
+  UcClueStage,
+  UcDiscussionStage,
+  UcEliminationStage,
+  UcMrWhiteGuessStage,
+  UcRoleRevealStage,
+  UcVoteStage,
+  UcWordCard,
+} from './components/UcStages';
 import './undercover.css';
 
 type Props = {
@@ -23,152 +33,263 @@ type Props = {
   onRestart?: () => void;
 };
 
-export function UndercoverGame({ gameState, myId, isHost, sendAction, onLeave, onRestart }: Props) {
+const GAME_OVER_TITLE_ID = 'undercover-game-over-title';
+
+export function UndercoverGame({
+  gameState: view,
+  myId,
+  isHost,
+  sendAction,
+  onLeave,
+  onRestart,
+}: Props) {
   const send = useCallback((a: UndercoverAction) => sendAction(a), [sendAction]);
+  const { phase, clueTurn } = view;
 
-  const isGameOver = gameState.phase === 'game_over';
+  /** The vote being lined up: kept with the ballot it was picked on. */
+  const ballotKey = `${view.roundNo}:${phase}`;
+  const [pick, setPick] = useState<{ ballot: string; id: string } | null>(null);
+  const voteTarget = pick != null && pick.ballot === ballotKey ? pick.id : null;
+  /** The elimination result this viewer has already acknowledged. */
+  const [ackedKey, setAckedKey] = useState<string | null>(null);
+  const [guess, setGuess] = useState('');
 
-  useEffect(() => {
-    if (isGameOver) startWinCelebrationLoop();
-  }, [isGameOver]);
+  const isMyClueTurn = phase === 'clue_round' && clueTurn.currentPlayerId === myId;
+  useYourTurnToast(isMyClueTurn, phase === 'clue_round');
 
-  const isMyClueTurn =
-    gameState.phase === 'clue_round' && gameState.clueTurn.currentPlayerId === myId;
-  useYourTurnToast(isMyClueTurn, gameState.phase === 'clue_round');
+  const playing = phase !== 'role_reveal' && phase !== 'game_over';
+  const elimKey = `${view.roundNo}:${view.eliminationReveal?.playerId ?? 'none'}`;
+  const elimAcked = ackedKey === elimKey;
+  const submitGuess = () => {
+    const text = guess.trim();
+    if (text) send({ type: 'mr_white_guess', text });
+  };
 
-  const subtitle = (
-    <>
-      รอบ {gameState.roundNo}
-      {gameState.phase !== 'role_reveal' && gameState.phase !== 'game_over' ? (
-        <> · {gameState.lastEvent}</>
-      ) : null}
-    </>
-  );
+  let tone: TurnBannerTone = 'waiting';
+  let turnText: ReactNode = '';
+  let endsAtMs: number | null = null;
+  let hint: ReactNode = null;
+  let buttons: ReactNode = null;
+  let stage: ReactNode = null;
+
+  if (phase === 'role_reveal') {
+    const acked = view.you.hasAcknowledgedRole;
+    tone = acked ? 'waiting' : 'you';
+    turnText = acked ? 'รอทุกคนดูคำของตัวเอง' : 'เปิดดูคำของคุณ แล้วกดรับทราบ';
+    hint = `รับทราบแล้ว ${view.roleAcknowledgeProgress.current}/${view.roleAcknowledgeProgress.total} คน`;
+    stage = <UcRoleRevealStage view={view} />;
+    buttons = (
+      <Button
+        variant="primary"
+        size="lg"
+        disabled={acked}
+        onClick={() => send({ type: 'acknowledge_role' })}
+      >
+        {acked ? 'รับทราบแล้ว' : 'รับทราบ'}
+      </Button>
+    );
+  } else if (phase === 'clue_round') {
+    tone = isMyClueTurn ? 'you' : 'other';
+    turnText = isMyClueTurn
+      ? 'ตาของคุณ — พูดคำใบ้ แล้วกดเสร็จ'
+      : `ตาของ ${clueTurn.currentPlayerName ?? '—'} ให้คำใบ้`;
+    endsAtMs = view.timerEnabled ? view.clueEndsAtMs : null;
+    hint = isMyClueTurn ? view.lastEvent : `รอ ${clueTurn.currentPlayerName ?? '—'} ให้คำใบ้…`;
+    stage = <UcClueStage view={view} myId={myId} />;
+    buttons =
+      isMyClueTurn || isHost ? (
+        <>
+          {isHost ? (
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => send({ type: 'host_skip_player' })}
+            >
+              ข้ามผู้เล่น (หัวห้อง)
+            </Button>
+          ) : null}
+          {isMyClueTurn ? (
+            <Button variant="primary" size="lg" onClick={() => send({ type: 'complete_clue' })}>
+              เสร็จแล้ว
+            </Button>
+          ) : null}
+        </>
+      ) : null;
+  } else if (phase === 'discussion') {
+    tone = isHost ? 'you' : 'waiting';
+    turnText = isHost ? 'อภิปราย — กดเริ่มโหวตเมื่อพร้อม' : 'อภิปราย — หาคนที่น่าสงสัย';
+    endsAtMs = view.timerEnabled ? view.discussionEndsAtMs : null;
+    hint = isHost ? view.lastEvent : 'รอหัวห้องเริ่มโหวต…';
+    stage = <UcDiscussionStage players={view.players} myId={myId} />;
+    buttons = isHost ? (
+      <Button variant="primary" size="lg" onClick={() => send({ type: 'start_voting' })}>
+        เริ่มโหวต
+      </Button>
+    ) : null;
+  } else if (phase === 'secret_vote' || phase === 'tie_break_vote') {
+    const canVote = !view.yourVoteSubmitted && !view.you.eliminated;
+    const targetName = view.players.find((p) => p.id === voteTarget)?.name;
+    tone = canVote ? 'you' : 'waiting';
+    turnText = canVote
+      ? phase === 'tie_break_vote'
+        ? 'โหวตซ้ำ — เลือกคนที่จะคัดออก'
+        : 'โหวตลับ — เลือกคนที่จะคัดออก'
+      : 'รอผู้เล่นคนอื่นโหวต';
+    hint = `โหวตแล้ว ${view.voteProgress.done}/${view.voteProgress.total} คน`;
+    stage = (
+      <UcVoteStage
+        view={view}
+        myId={myId}
+        selected={voteTarget}
+        onSelect={(id) => setPick({ ballot: ballotKey, id })}
+      />
+    );
+    buttons = canVote ? (
+      <Button
+        variant="primary"
+        size="lg"
+        disabled={voteTarget == null}
+        onClick={() => {
+          if (voteTarget != null) send({ type: 'cast_vote', targetId: voteTarget });
+        }}
+      >
+        {targetName != null ? `โหวตคัดออก ${targetName}` : 'เลือกคนที่จะคัดออก'}
+      </Button>
+    ) : null;
+  } else if (phase === 'elimination') {
+    tone = elimAcked ? 'waiting' : 'you';
+    turnText = elimAcked ? 'รอทุกคนรับทราบผล' : 'ผลการคัดออก — กดรับทราบเพื่อไปต่อ';
+    hint = `รับทราบแล้ว ${view.eliminationAckProgress.current}/${view.eliminationAckProgress.total} คน`;
+    stage = view.eliminationReveal ? (
+      <UcEliminationStage view={view} myId={myId} />
+    ) : (
+      <section className="uc-stage">
+        <h2 className="uc-stage__title">ผลการคัดออก</h2>
+        <p className="uc-stage__lead">คนที่ถูกคัดออกทายคำไม่ถูก — กดรับทราบเพื่อเล่นต่อ</p>
+      </section>
+    );
+    buttons = (
+      <Button
+        variant="primary"
+        size="lg"
+        disabled={elimAcked}
+        onClick={() => {
+          setAckedKey(elimKey);
+          send({ type: 'ack_elimination' });
+        }}
+      >
+        {elimAcked ? 'รับทราบแล้ว' : 'รับทราบ'}
+      </Button>
+    );
+  } else if (phase === 'mr_white_guess') {
+    tone = view.mrWhiteGuessPrompt ? 'you' : 'waiting';
+    turnText = view.mrWhiteGuessPrompt ? 'ทายคำลับของคนธรรมดา' : 'รอคนที่ถูกคัดออกทายคำ';
+    hint = view.lastEvent;
+    stage = (
+      <UcMrWhiteGuessStage
+        prompt={view.mrWhiteGuessPrompt}
+        text={guess}
+        onChange={setGuess}
+        onSubmit={submitGuess}
+      />
+    );
+    buttons = view.mrWhiteGuessPrompt ? (
+      <Button variant="primary" size="lg" disabled={!guess.trim()} onClick={submitGuess}>
+        ส่งคำตอบ
+      </Button>
+    ) : null;
+  } else {
+    turnText = 'เกมจบแล้ว';
+    hint = view.gameResult?.reason ?? null;
+  }
+
+  const iWon = view.gameResult?.winners.includes(myId) ?? false;
 
   return (
-    <GameShell className="uc-page">
-      <GamePlayHeader
-        title="Undercover"
-        subtitle={subtitle}
-        onLeave={onLeave}
-        onRestart={onRestart}
-        leaveLabel={isGameOver ? 'full' : 'short'}
-        trailing={
-          gameState.allowRecheckRole &&
-          gameState.phase !== 'role_reveal' &&
-          gameState.phase !== 'game_over' ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => send({ type: 'recheck_role' })}
-            >
-              ดูคำของฉัน
-            </Button>
-          ) : null
+    <>
+      <GameTable
+        className="uc-page"
+        topBar={
+          <GameTopBar
+            title="Undercover"
+            meta={`รอบ ${view.roundNo} · หมวด ${view.categoryLabel}`}
+            turn={
+              <TurnBanner tone={tone} endsAtMs={endsAtMs}>
+                {turnText}
+              </TurnBanner>
+            }
+            actions={
+              view.allowRecheckRole && playing ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => send({ type: 'recheck_role' })}
+                >
+                  ดูคำของฉัน
+                </Button>
+              ) : null
+            }
+            onLeave={onLeave}
+            onRestart={isHost ? onRestart : undefined}
+          />
         }
-      />
-
-      <PlayerStatusRail
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น Undercover"
-        seats={gameState.players.map((p) => ({
-          id: p.id,
-          name: p.name,
-          muted: p.eliminated,
-          mutedLabel: p.eliminated ? 'ออก' : undefined,
-          active: gameState.phase === 'clue_round' && gameState.clueTurn.currentPlayerId === p.id,
-        }))}
-      />
-
-      <main className="uc-main">
-        {gameState.phase === 'role_reveal' ? (
-          <UndercoverRoleReveal
-            view={gameState}
-            onAcknowledge={() => send({ type: 'acknowledge_role' })}
-          />
-        ) : null}
-
-        {gameState.phase === 'clue_round' ? (
-          <UndercoverClueRound
-            view={gameState}
+        seats={
+          <SeatList
             myId={myId}
-            isHost={isHost}
-            onComplete={() => send({ type: 'complete_clue' })}
-            onSkip={() => send({ type: 'host_skip_player' })}
+            ariaLabel="สถานะผู้เล่น Undercover"
+            seats={view.players.map((p) => ({
+              id: p.id,
+              name: p.name,
+              muted: p.eliminated,
+              mutedLabel: p.eliminated ? 'ออก' : undefined,
+              active: phase === 'clue_round' && clueTurn.currentPlayerId === p.id,
+              status:
+                phase === 'role_reveal'
+                  ? p.hasAcknowledgedRole
+                    ? 'ดูคำแล้ว'
+                    : 'กำลังดูคำ…'
+                  : phase === 'clue_round' && clueTurn.currentPlayerId === p.id
+                    ? 'กำลังให้คำใบ้'
+                    : p.id === view.hostId
+                      ? 'หัวห้อง'
+                      : undefined,
+            }))}
           />
-        ) : null}
+        }
+        actions={
+          <ActionBar className="uc-actions" hint={hint} steady>
+            {buttons}
+          </ActionBar>
+        }
+      >
+        {stage}
+      </GameTable>
 
-        {gameState.phase === 'discussion' ? (
-          <UndercoverDiscussion
-            players={gameState.players}
-            timerEnabled={gameState.timerEnabled}
-            discussionEndsAtMs={gameState.discussionEndsAtMs}
-            isHost={isHost}
-            onStartVoting={() => send({ type: 'start_voting' })}
-          />
-        ) : null}
+      <GameDialog
+        open={view.recheckRoleView != null}
+        onClose={() => send({ type: 'dismiss_recheck_role' })}
+        title="คำของคุณ"
+        actions={
+          <Button type="button" onClick={() => send({ type: 'dismiss_recheck_role' })}>
+            ปิด
+          </Button>
+        }
+      >
+        {view.recheckRoleView ? <UcWordCard word={view.recheckRoleView.secretWord} /> : null}
+      </GameDialog>
 
-        {gameState.phase === 'secret_vote' || gameState.phase === 'tie_break_vote' ? (
-          <UndercoverVoting
-            players={gameState.players}
-            myId={myId}
-            voteProgress={gameState.voteProgress}
-            yourVoteSubmitted={gameState.yourVoteSubmitted}
-            tieBreakCandidates={gameState.tieBreakCandidates}
-            isTieBreak={gameState.phase === 'tie_break_vote'}
-            onVote={(targetId) => send({ type: 'cast_vote', targetId })}
-          />
-        ) : null}
-
-        {gameState.phase === 'elimination' ? (
-          <UndercoverElimination
-            view={gameState}
-            onAcknowledge={() => send({ type: 'ack_elimination' })}
-          />
-        ) : null}
-
-        {gameState.phase === 'mr_white_guess' && gameState.mrWhiteGuessPrompt ? (
-          <UndercoverMrWhiteGuess onSubmit={(text) => send({ type: 'mr_white_guess', text })} />
-        ) : null}
-
-        {gameState.phase === 'mr_white_guess' && !gameState.mrWhiteGuessPrompt ? (
-          <div className="card uc-panel">
-            <p className="uc-muted">รอคนที่ถูกคัดออกทายคำ…</p>
-          </div>
-        ) : null}
-      </main>
-
-      {gameState.recheckRoleView ? (
-        <Dialog open onOpenChange={(open) => !open && send({ type: 'dismiss_recheck_role' })}>
-          <DialogTitle>คำของคุณ</DialogTitle>
-          <div className="uc-recheck-body">
-            <div className="uc-word-card">
-              {gameState.recheckRoleView.secretWord ? (
-                <p className="uc-word-card__word">{gameState.recheckRoleView.secretWord}</p>
-              ) : (
-                <p className="uc-word-card__empty">การ์ดว่าง — ไม่มีคำบนการ์ด</p>
-              )}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button type="button" onClick={() => send({ type: 'dismiss_recheck_role' })}>
-              ปิด
-            </Button>
-          </DialogFooter>
-        </Dialog>
-      ) : null}
-
-      {isGameOver ? (
+      {phase === 'game_over' ? (
         <GameOverModal
-          titleId="undercover-game-over-title"
-          panelClassName="uc-game-over-modal"
+          titleId={GAME_OVER_TITLE_ID}
+          gameId="undercover"
           onLeave={onLeave}
-          onRestart={onRestart}
+          onRestart={isHost ? onRestart : undefined}
+          tone={iWon ? 'win' : 'lose'}
         >
-          <UndercoverGameOver view={gameState} myId={myId} titleId="undercover-game-over-title" />
+          <UcGameOver view={view} myId={myId} titleId={GAME_OVER_TITLE_ID} />
         </GameOverModal>
       ) : null}
-    </GameShell>
+    </>
   );
 }
