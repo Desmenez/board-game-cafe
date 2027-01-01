@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   Flip7Action,
   Flip7Card,
@@ -8,12 +8,18 @@ import type {
   Flip7PlayerView,
   Flip7PublicPlayer,
 } from 'shared';
-import { GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerStatusRail } from '../../components/player-status';
+import {
+  ActionBar,
+  GameTable,
+  GameTopBar,
+  SeatList,
+  TurnBanner,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { fireFlip7BonusConfetti, startWinCelebrationLoop } from '../../utils/winCelebration';
+import { fireFlip7BonusConfetti } from '../../utils/winCelebration';
 import './flip7.css';
-import { Flip7ActionBar } from './components/Flip7ActionBar';
 import { Flip7BustModal, type Flip7BustModalState } from './components/Flip7BustModal';
 import { Flip7BustSecondChanceModal } from './components/Flip7BustSecondChanceModal';
 import { Flip7DrawToast } from './components/Flip7DrawToast';
@@ -22,7 +28,7 @@ import { Flip7GameOverModal } from './components/Flip7GameOverModal';
 import { Flip7PlayerBoard } from './components/Flip7PlayerBoard';
 import { Flip7RoundRecap } from './components/Flip7RoundRecap';
 import { Flip7RoundWinModal, type Flip7RoundWinModalState } from './components/Flip7RoundWinModal';
-import { Flip7SpecialDock } from './components/Flip7SpecialDock';
+import { Flip7TargetPrompt } from './components/Flip7TargetPrompt';
 import { Flip7SpecialModal } from './components/Flip7SpecialModal';
 import {
   F7_FORCED_FLIP_DURATION_SEC,
@@ -47,11 +53,6 @@ type Props = {
 };
 
 export function Flip7Game({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
-  useEffect(() => {
-    if (gameState.phase !== 'game_over') return;
-    return startWinCelebrationLoop();
-  }, [gameState.phase]);
-
   const canAct = gameState.phase === 'playing' && gameState.canAct && gameState.myId === myId;
   useYourTurnToast(canAct, gameState.phase === 'playing');
   const myForcedDrawRemaining = gameState.myForcedDrawRemaining ?? 0;
@@ -114,8 +115,6 @@ export function Flip7Game({ gameState, myId, sendAction, onLeave, onRestart }: P
     null,
   );
   const [specialOverlay, setSpecialOverlay] = useState<Flip7SpecialUi | null>(null);
-  /** ย่อ special dock บน mobile เพื่อดูการ์ดบนกระดาน */
-  const [specialDockCollapsed, setSpecialDockCollapsed] = useState(false);
   const dismissedAutoSpecialIdsRef = useRef<Set<string>>(new Set());
   const [flipScriptCard, setFlipScriptCard] = useState<Flip7FlipCardItem | null>(null);
   const modalScriptTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -605,10 +604,6 @@ export function Flip7Game({ gameState, myId, sendAction, onLeave, onRestart }: P
   const bustSecondChancePending =
     gameState.pendingAction?.mode === 'bust_second_chance' ? gameState.pendingAction : null;
 
-  useEffect(() => {
-    if (specialOverlay?.needsTarget) setSpecialDockCollapsed(false);
-  }, [specialOverlay?.id, specialOverlay?.needsTarget]);
-
   const send = sendAction as (action: Flip7Action) => void;
 
   const targetPending =
@@ -619,74 +614,133 @@ export function Flip7Game({ gameState, myId, sendAction, onLeave, onRestart }: P
       ? gameState.pendingAction
       : null;
 
+  const nameOf = (id: string) => gameState.players.find((p) => p.id === id)?.name ?? id;
+  const playing = gameState.phase === 'playing';
+  const needsTarget = Boolean(specialOverlay?.needsTarget);
+
+  /* ── Turn banner ── */
+  let tone: TurnBannerTone = 'other';
+  let turnText: string;
+  if (!playing) {
+    tone = 'waiting';
+    turnText = 'เกมจบแล้ว';
+  } else if (bustSecondChancePending) {
+    const mine = bustSecondChancePending.playerId === myId;
+    tone = mine ? 'you' : 'other';
+    turnText = mine
+      ? 'เลขซ้ำ — ใช้ Second Chance'
+      : `${nameOf(bustSecondChancePending.playerId)} จั่วเลขซ้ำ`;
+  } else if (targetPending) {
+    const mine = targetPending.sourcePlayerId === myId;
+    tone = mine ? 'you' : 'other';
+    turnText = mine ? 'เลือกเป้าหมาย' : `รอ ${nameOf(targetPending.sourcePlayerId)} เลือกเป้าหมาย`;
+  } else if (canAct) {
+    tone = 'you';
+    turnText =
+      myForcedDrawRemaining > 0
+        ? `ตาของคุณ — ต้อง Hit อีก ${myForcedDrawRemaining} ใบ`
+        : 'ตาของคุณ — Hit หรือ Stay';
+  } else {
+    turnText = `ตาของ ${nameOf(gameState.currentPlayerId)}`;
+  }
+
+  /* ── Action bar ── */
+  const locked = !canAct || blockHitStayPendingSc || needsTarget;
+  let hint: ReactNode;
+  if (!playing) hint = null;
+  else if (targetPending)
+    hint =
+      targetPending.sourcePlayerId === myId
+        ? 'เลือกผู้เล่นบนโต๊ะเป็นเป้าหมายของการ์ด'
+        : 'รอผู้เล่นที่จั่วได้เลือกเป้าหมาย';
+  else if (me?.busted) hint = 'คุณ Bust แล้ว — รอรอบใหม่';
+  else if (me?.stayed) hint = 'คุณ Stay แล้ว — รอรอบใหม่';
+  else if (canAct)
+    hint =
+      'ถ้าเลขซ้ำจะ Bust (ยกเว้นมี Second Chance) · มีเลขไม่ซ้ำครบ 7 ใบ รับโบนัส +15 และจบรอบทันที';
+  else hint = gameState.lastEvent || `รอ ${nameOf(gameState.currentPlayerId)}`;
+
   return (
-    <GameShell
-      className={[
-        'f7-page pb-[160px]!',
-        specialOverlay?.needsTarget
-          ? specialDockCollapsed
-            ? 'f7-page--special-dock f7-page--special-dock-collapsed'
-            : 'f7-page--special-dock'
-          : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    >
-      <GamePlayHeader
-        title="Flip 7"
-        subtitle={`Target ${gameState.targetScore}`}
-        onLeave={onLeave}
-        onRestart={onRestart}
-      />
-
-      <PlayerStatusRail
-        myId={myId}
-        ariaLabel="สถานะผู้เล่น Flip 7"
-        seats={gameState.players.map((p) => ({
-          id: p.id,
-          name: p.name,
-          active: p.id === gameState.currentPlayerId && p.active,
-          muted: p.busted,
-          mutedLabel: p.busted ? 'Bust' : undefined,
-          status: `${p.totalScore} แต้ม`,
-        }))}
-      />
-
-      <Flip7PlayerBoard gameState={gameState} myId={myId} displayLineFor={displayLineFor} />
-
-      <section className="card f7-panel">
-        <h3>กติกาย่อ</h3>
-        <p className="f7-hint">
-          ถ้าเลขซ้ำจะ Bust (ยกเว้นมี Second Chance) · มีเลขไม่ซ้ำครบ 7 ใบ รับโบนัส +15 และจบรอบทันที
-        </p>
-      </section>
-
-      {!specialOverlay?.needsTarget ? (
-        <Flip7ActionBar
-          canAct={canAct}
-          meActive={Boolean(me?.active)}
-          blockHitStayPendingSc={blockHitStayPendingSc}
-          myForcedDrawRemaining={myForcedDrawRemaining}
-          sendAction={send}
-        />
-      ) : null}
+    <>
+      <GameTable
+        className="f7-page"
+        topBar={
+          <GameTopBar
+            title="Flip 7"
+            meta={`Target ${gameState.targetScore} · รอบ ${gameState.round} · จั่ว ${gameState.deckRemaining} · ทิ้ง ${gameState.discardCount}`}
+            turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
+        }
+        seats={
+          <SeatList
+            myId={myId}
+            ariaLabel="สถานะผู้เล่น Flip 7"
+            seats={gameState.players.map((p) => ({
+              id: p.id,
+              name: p.name,
+              active: playing && p.id === gameState.currentPlayerId && p.active,
+              muted: p.busted,
+              mutedLabel: p.busted ? 'Bust' : undefined,
+              status: p.flip7
+                ? 'Flip 7!'
+                : p.stayed
+                  ? `Stay · รอบนี้ ${p.roundPreviewScore}`
+                  : p.active
+                    ? `รอบนี้ ${p.roundPreviewScore}`
+                    : 'รอรอบใหม่',
+              trailing: (
+                <span className="f7-score" aria-label={`${p.totalScore} แต้ม`}>
+                  {p.totalScore}
+                  <small>แต้ม</small>
+                </span>
+              ),
+            }))}
+          />
+        }
+        actions={
+          playing ? (
+            <ActionBar className="f7-actions" hint={hint} steady>
+              <Button
+                type="button"
+                size="lg"
+                variant="secondary"
+                onClick={() => send({ type: 'stay' })}
+                disabled={locked || !me?.active || myForcedDrawRemaining > 0}
+              >
+                Stay
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                onClick={() => send({ type: 'hit' })}
+                disabled={locked}
+              >
+                {myForcedDrawRemaining > 0 ? `Hit (${myForcedDrawRemaining})` : 'Hit'}
+              </Button>
+            </ActionBar>
+          ) : undefined
+        }
+      >
+        <div className="f7-stage">
+          {specialOverlay && targetPending ? (
+            <Flip7TargetPrompt
+              overlay={specialOverlay}
+              pendingAction={targetPending}
+              players={gameState.players}
+              tableLines={gameState.tableLines}
+              myId={myId}
+              displayLineFor={displayLineFor}
+              sendAction={send}
+            />
+          ) : null}
+          <Flip7PlayerBoard gameState={gameState} myId={myId} displayLineFor={displayLineFor} />
+        </div>
+      </GameTable>
 
       {specialOverlay && !specialOverlay.needsTarget ? (
         <Flip7SpecialModal overlay={specialOverlay} onClose={closeSpecialModal} />
-      ) : null}
-
-      {specialOverlay && targetPending ? (
-        <Flip7SpecialDock
-          overlay={specialOverlay}
-          pendingAction={targetPending}
-          players={gameState.players}
-          tableLines={gameState.tableLines}
-          myId={myId}
-          collapsed={specialDockCollapsed}
-          onCollapsedChange={setSpecialDockCollapsed}
-          displayLineFor={displayLineFor}
-          sendAction={send}
-        />
       ) : null}
 
       {flipScriptCard ? <Flip7FlipRevealModal card={flipScriptCard} /> : null}
@@ -719,10 +773,15 @@ export function Flip7Game({ gameState, myId, sendAction, onLeave, onRestart }: P
       ) : null}
 
       {roundRecap ? (
-        <Flip7RoundRecap recap={roundRecap} phase={gameState.phase} onClose={closeRoundRecap} />
+        <Flip7RoundRecap
+          recap={roundRecap}
+          phase={gameState.phase}
+          myId={myId}
+          onClose={closeRoundRecap}
+        />
       ) : null}
 
       {drawToast ? <Flip7DrawToast toast={drawToast} /> : null}
-    </GameShell>
+    </>
   );
 }
