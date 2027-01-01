@@ -122,7 +122,7 @@ Opaque `paper-2` surface over a dark overlay. Destructive actions keep explicit 
 
 - Kit (`components/game-kit`): `GameTable`, `GameTopBar`, `TurnBanner`, `CountdownChip`, `ActionBar`,
   `SeatList`, `EventFeed`, `Standings`, `Notice`, `Sheet`, `GameDialog`, `GameCard`, `Piece`. Demo at `/dev/kit`.
-- `GameShell` and `GamePlayHeader` own the responsive in-game frame today; games move to the kit as they are touched.
+- New and redesigned games use the kit frame (`GameTable` + `GameTopBar`, with `TurnSteps` for multi-part turns); see `docs/agents/new-game.md`. `GameShell` and `GamePlayHeader` remain only in games not yet moved.
 - `PlayerChoiceGrid`, `PlayerRosterStrip`, `GameWaitingState`, `GameDecisionActions`,
   `GameHistoryDisclosure`, `SecretIdentityReveal` and `GameOverModal` keep their roles.
 

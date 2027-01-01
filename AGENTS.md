@@ -8,6 +8,10 @@ Board Game Cafe — real-time multiplayer board game web app. pnpm monorepo, thr
 
 All game state is in-memory; no database or external services required. Commands live in the root and per-package `package.json`.
 
+## Before you build or redesign a game
+
+Read [`docs/agents/new-game.md`](docs/agents/new-game.md) first, whichever AI tool you are. Every game screen is built on the shared game kit (`packages/client/src/components/game-kit/`: `GameTable`, `GameTopBar`, `TurnBanner`, `TurnSteps`, `ActionBar`, `SeatList`, …) and that guide is the pattern to follow. Where an older doc still describes `GameShell` + `GamePlayHeader` as the in-game frame, the guide wins.
+
 ## Toolchain
 
 Pinned via `mise.toml`: **Node 22 LTS**, **pnpm 9**. Run `mise install` to match. If you don't use mise, install Node 22 + pnpm 9 by hand — the pnpm lockfile is `lockfileVersion: 9.0`.

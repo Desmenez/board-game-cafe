@@ -2,7 +2,8 @@
 
 Shared in-game building blocks under `packages/client/src/components/` and
 `packages/client/src/hooks/`. These sit **inside** a game view — they do not
-replace [`GameShell`](game-ui.md) / `GamePlayHeader` / `GameOverModal`.
+replace the game kit frame (`GameTable` / `GameTopBar`, see
+[`docs/agents/new-game.md`](../../docs/agents/new-game.md)) or `GameOverModal`.
 
 Canonical pattern: **shell + slots** (same idea as [`player-hand.md`](player-hand.md)).
 

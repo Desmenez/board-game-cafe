@@ -1,5 +1,10 @@
 # Game play UI — design spec
 
+> **Superseded for the in-game frame.** New and redesigned games are built on the game kit
+> (`GameTable` + `GameTopBar` + `TurnBanner`), not `GameShell` + `GamePlayHeader`. Read
+> [`docs/agents/new-game.md`](../../docs/agents/new-game.md) first. This page still applies to
+> `GameOverModal`, `GameCardActionModal`, dialog chrome and games not yet moved to the kit.
+
 Canonical implementation: `packages/client/src/components/game-shell/`.
 
 ## Root shell

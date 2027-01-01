@@ -52,25 +52,19 @@ URL base: `https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/{vers
 
 ## 3. Client — play UI (`packages/client`)
 
-### Game shell (required for new games)
+### Game kit (required for new and redesigned games)
 
-Wrap every play view in shared components from `packages/client/src/components/game-shell/`:
+**Read [`docs/agents/new-game.md`](../../../docs/agents/new-game.md) before writing the play view.** It is the pattern every game screen follows: `GameTable` + `GameTopBar` + `TurnBanner` (+ `TurnSteps`, `SeatList`, `ActionBar`) from `packages/client/src/components/game-kit/`, with `GameOverModal` for the end of the game.
 
-- **`GameShell`** — root `page container`; no custom `100dvh` / gradient page background.
-- **`GamePlayHeader`** — game title (top-left), optional `subtitle` / `trailing`, leave + restart.
-- **`GameOverModal`** — end-of-game overlay + confetti + **`GameOverActions`** (put rankings in `children`).
-- **`GameOverActions`** — only when not using `GameOverModal` (legacy).
-- **`GameCardActionModal`** — card-driven prompts (declare / target / reveal / tuck / guess): hero card + title/hint + `PlayerIdentity` + body + footer. **Do not** invent compact Dialogs or bare overlays for these. Includes Midnight `room-night-dialog` chrome (required because Dialog portals outside `.app-night-page`).
+Do not use `GameShell` / `GamePlayHeader` in new work; they remain only in games not yet moved to the kit. [`.agents/design/game-ui.md`](../../design/game-ui.md) still covers `GameOverModal` and `GameCardActionModal`.
 
-Full spec: [`.agents/design/game-ui.md`](../../design/game-ui.md). Rule: [`.cursor/rules/game-ui-design.mdc`](../../../.cursor/rules/game-ui-design.mdc).
-
-Reference: any game under `packages/client/src/games/` (e.g. [`cup-the-crab/CupTheCrabGame.tsx`](../../../packages/client/src/games/cup-the-crab/CupTheCrabGame.tsx), [`codenames/CodenamesGame.tsx`](../../../packages/client/src/games/codenames/CodenamesGame.tsx) for `trailing` + themed header class).
+Reference: a game that imports `GameTopBar`, e.g. [`lost-cities/LostCitiesGame.tsx`](../../../packages/client/src/games/lost-cities/LostCitiesGame.tsx).
 
 ### Private player hand (when migrating card games)
 
 For games with a **hidden hand**, use [`PlayerHand`](../../../packages/client/src/components/player-hand/) (Tabletopia-style bottom dock). Spec: [`.agents/design/player-hand.md`](../../design/player-hand.md). Dev demo: `/dev/player-hand`.
 
-- Reserve bottom space with `PLAYER_HAND_DOCK_RESERVE_PX` on `GameShell`.
+- Render `PlayerHand` after `GameTable` (see `lost-cities`); the kit makes room for it.
 - `dragMode`: `none` (click to select/play), `reorder` (sort hand), or `play` (drag to board — game provides outer `DndContext`).
 - **Do not** render opponent hands; server `getPlayerView` must omit their cards.
 
@@ -137,9 +131,9 @@ Use when the host configures rules **before** start:
 - [ ] `RoomPage` passes `onLeave` and `onRestart={isHost ? requestRestartToLobby : undefined}`.
 - [ ] In-play header: leave for everyone; restart only when `onRestart` is set.
 - [ ] Game-over UI: host sees restart + leave; non-host sees wait copy + leave (see Session controls above).
-- [ ] Play view uses `GameShell` + `GamePlayHeader` (+ `GameOverActions` / `GameOverModal` when terminal).
+- [ ] Play view follows [`docs/agents/new-game.md`](../../../docs/agents/new-game.md): `GameTable` + `GameTopBar` + `TurnBanner`, `TurnSteps` for multi-part turns, `GameOverModal` when terminal.
 - [ ] Card-driven overlays use `GameCardActionModal` (not ad-hoc compact Dialogs).
-- [ ] If the game has a private hand: `PlayerHand` + `PLAYER_HAND_DOCK_RESERVE_PX` (see player-hand design doc).
+- [ ] If the game has a private hand: `PlayerHand` (see player-hand design doc).
 - [ ] `pnpm build` or at least `pnpm lint` after shared exports change.
 - [ ] Cloudinary art wired: cover in `platform/game-thumbnails.ts`, gameplay assets in `imageMap.ts` / `games/<slug>/` (see [cloudinary-assets.md](../../design/cloudinary-assets.md)).
 - [ ] If the game overlays hit targets / tokens on **fixed board art**: use a **layout lab** (% positions + Copy JSON) — see [board-layout-lab.md](../../design/board-layout-lab.md). Reference: Sky Team `/dev/sky-team-layout`. Lab root must use **`app-night-page`** (never legacy `--bg-page` violet).
