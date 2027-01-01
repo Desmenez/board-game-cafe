@@ -223,6 +223,62 @@ From elsewhere in `packages/client/src`:
 If a piece you need is missing and a second game would use it too, add it to the game kit
 (and to `/dev/kit`) instead of writing it inside one game.
 
+### A hand of cards
+
+Only when the game has a private hand. Use `PlayerHand`; do not write your own fan, and do not
+put the hand inside the `ActionBar`.
+
+`PlayerHand` is fixed to the bottom of the viewport, so it sits **after** `GameTable`, not in a
+slot. The `dock` slot gets an empty spacer of the folded hand's height, so the table ends above
+the cards:
+
+```tsx
+<>
+  <GameTable /* … */ dock={showHand ? <div className="mg-hand-space" /> : undefined}>
+    {/* table */}
+  </GameTable>
+
+  {showHand ? (
+    <PlayerHand
+      className="mg-hand"
+      cards={view.myHand}
+      getCardId={(c) => c.id}
+      renderCard={({ card }) => <MyCardFace card={card} />}
+      getPreview={(c) => ({ src: cardImage(c), alt: cardLabel(c) })}
+      dockPeek
+      dragMode={canPlay ? 'play' : 'reorder'}
+      selectedIds={selectedId ? [selectedId] : []}
+      onSelectToggle={canPlay ? onSelect : undefined}
+      disabledCardIds={canPlay ? [] : view.myHand.map((c) => c.id)}
+      drawAnimation={{ newlyDrawnIds: newlyDrawn, drawFromRef: deckRef }}
+    />
+  ) : null}
+</>
+```
+
+```css
+/* Card size: the hand and its spacer must use the same width and ratio. */
+.mg-hand .player-hand-dock__inner {
+  --ph-card-width: clamp(72px, 7.5vw, 108px);
+  --ph-card-height: calc(var(--ph-card-width) * 704 / 452);
+}
+.mg-hand-space {
+  flex: none;
+  height: calc(
+    clamp(72px, 7.5vw, 108px) * 704 / 452 * 0.5 + 24px + env(safe-area-inset-bottom, 0px)
+  );
+}
+```
+
+- Hide the hand (`showHand`) for spectators and once the game is over.
+- A card can always be tapped to play; dragging is an extra, never the only way.
+- Dragging onto the table needs a dnd-kit `DndContext` around both `GameTable` and `PlayerHand`.
+- `useNewlyDrawnCardIds` feeds the draw animation; `useHandOrder` lets the player sort the hand.
+- Exception: when the pictures are the game and choosing from the hand is all the table does in
+  that step (`dixit`), lay the hand out on the table with every card whole instead of docking it.
+- Full spec: `.agents/design/player-hand.md`. Working examples: `lost-cities`, `love-letter`,
+  `up-or-down`.
+
 ## 5. Turn steps
 
 When a turn, a round or the game runs through fixed parts in order, show them with `TurnSteps`

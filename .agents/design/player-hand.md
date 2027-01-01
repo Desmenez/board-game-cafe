@@ -51,21 +51,22 @@ Demo (dev only): [`/dev/player-hand`](http://localhost:5173/dev/player-hand)
 | Reorder hand   | `dragMode="reorder"` + `onReorder` — internal `DndContext`                                                                                                             |
 | Play from hand | `dragMode="play"` — game wraps board in **`DndContext`**; card ids `{draggableIdPrefix}-{cardId}`                                                                      |
 
-## Minimal example (future game integration)
+## Minimal example
+
+The hand goes after `GameTable` (it is fixed to the viewport); the `dock` slot holds a spacer of
+the folded hand's height. Sizing CSS and the rules around it are in
+[`docs/agents/new-game.md`](../../docs/agents/new-game.md) under "A hand of cards".
 
 ```tsx
-import {
-  PlayerHand,
-  PLAYER_HAND_DOCK_RESERVE_PX,
-  useNewlyDrawnCardIds,
-} from '../../components/player-hand';
+import { PlayerHand, useNewlyDrawnCardIds } from '../../components/player-hand';
 
 const newlyDrawn = useNewlyDrawnCardIds(hand.map((c) => c.id));
 
 return (
-  <GameShell className="my-page" style={{ paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX }}>
-    {/* board */}
+  <>
+    <GameTable /* … */ dock={<div className="my-hand-space" />}>{/* board */}</GameTable>
     <PlayerHand
+      className="my-hand"
       cards={hand}
       getCardId={(c) => c.id}
       renderCard={({ card }) => <img src={cardImage(card)} alt="" />}
@@ -74,6 +75,6 @@ return (
       getPreview={(c) => ({ src: cardImage(c), alt: cardLabel(c) })}
       drawAnimation={{ newlyDrawnIds: newlyDrawn, drawFromRef: deckRef }}
     />
-  </GameShell>
+  </>
 );
 ```
