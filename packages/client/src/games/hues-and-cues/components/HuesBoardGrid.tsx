@@ -1,5 +1,5 @@
-import { useMemo, type CSSProperties } from 'react';
-import type { HuesAndCuesPlayerView } from 'shared';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import type { HuesAndCuesCoord, HuesAndCuesPlayerView } from 'shared';
 import {
   HUES_AND_CUES_COLS,
   HUES_AND_CUES_ROWS,
@@ -14,27 +14,34 @@ type Props = {
   gs: HuesAndCuesPlayerView;
   myId: string;
   markersAtCell: MarkersMap;
-  canPlace1: boolean;
-  canPlace2: boolean;
-  onCellClick: (col: number, row: number) => void;
-  /** แสดงตัวเลขคะแนนต่อช่องจากเป้าหมาย (กฎเดียวกับเซิร์ฟเวอร์) */
-  showChebyshevScores: boolean;
-  /** วงขาวรอบช่องเป้าหมาย */
+  /** Which marker the viewer is placing now, if any. */
+  placing: 1 | 2 | null;
+  /** The cue giver's card: only these cells can be picked. */
+  candidates: HuesAndCuesCoord[] | null;
+  /** The cell lined up for the confirm button. */
+  selected: HuesAndCuesCoord | null;
+  onSelect: (col: number, row: number) => void;
+  /** Points per cell from the target (same rule as the server). */
+  showScores: boolean;
+  /** Ring on the target at the reveal. */
   showTargetRing: boolean;
-  /** วงขาวรอบช่องเป้าหมายของผู้ใบ้ (ระหว่างเล่น — ไม่ทับช่วง reveal ที่มีคะแนน) */
+  /** Ring on the cue giver's own target while playing. */
   showCueGiverTargetRing: boolean;
-  /** กรอบขาวรอบพื้นที่ให้คะแนน 5×5 (Chebyshev ≤ 2 จากเป้าหมาย) — เส้นขอบ ไม่ทาสีทับช่อง */
+  /** Outline around the 5×5 scoring area. */
   showScoreFootprint: boolean;
 };
+
+const key = (col: number, row: number) => `${col},${row}`;
 
 export function HuesBoardGrid({
   gs,
   myId,
   markersAtCell,
-  canPlace1,
-  canPlace2,
-  onCellClick,
-  showChebyshevScores,
+  placing,
+  candidates,
+  selected,
+  onSelect,
+  showScores,
   showTargetRing,
   showCueGiverTargetRing,
   showScoreFootprint,
@@ -43,69 +50,92 @@ export function HuesBoardGrid({
   const tr = gs.target?.row;
 
   /**
-   * รอบ 2: ห้ามทับมาร์กเกอร์คนอื่น (รอบ 1 หรือ 2) —
-   * ทับช่องมาร์กเกอร์รอบ 1 ของตัวเองได้ตามกฎจริง
+   * Second marker: never on someone else's marker (either round).
+   * Your own first marker's cell is allowed, as in the real game.
    */
-  const blockedForGuess2Placement = useMemo(() => {
+  const blockedForGuess2 = useMemo(() => {
     const o = new Set<string>();
     for (const [id, c] of Object.entries(gs.guess1)) {
-      if (!c) continue;
-      if (id === myId) continue;
-      o.add(`${c.col},${c.row}`);
+      if (c && id !== myId) o.add(key(c.col, c.row));
     }
     for (const c of Object.values(gs.guess2)) {
-      if (c) o.add(`${c.col},${c.row}`);
+      if (c) o.add(key(c.col, c.row));
     }
     return o;
   }, [gs.guess1, gs.guess2, myId]);
 
-  const cellInner = (col: number, row: number) => {
-    const hex = huesAndCuesCellHex(col, row);
-    const k = `${col},${row}`;
-    const clickable = canPlace1 || (canPlace2 && !blockedForGuess2Placement.has(k));
-    const coordLabel = huesAndCuesCellLabel(col, row);
+  const candidateKeys = useMemo(
+    () => new Set((candidates ?? []).map((c) => key(c.col, c.row))),
+    [candidates],
+  );
+  const selectedKey = selected ? key(selected.col, selected.row) : null;
+
+  /* On a phone the board scrolls sideways: bring a colour picked from the card into view. */
+  const boardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (selectedKey == null) return;
+    boardRef.current
+      ?.querySelector('.hac-cell__ring--pick')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }, [selectedKey]);
+  /* Same for the target when it is revealed. */
+  useEffect(() => {
+    if (!showTargetRing || tc == null || tr == null) return;
+    boardRef.current
+      ?.querySelector('.hac-cell__ring--target')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [showTargetRing, tc, tr]);
+
+  const cell = (col: number, row: number) => {
+    const k = key(col, row);
+    const label = huesAndCuesCellLabel(col, row);
+    const isCandidate = candidateKeys.has(k);
+    const clickable =
+      candidates != null
+        ? isCandidate
+        : placing === 1 || (placing === 2 && !blockedForGuess2.has(k));
     const markers = markersAtCell.get(k) ?? [];
-    const isTarget = showTargetRing && tc === col && tr === row;
-    const isCueOwnTarget = showCueGiverTargetRing && tc === col && tr === row;
-    const footprintShadow =
+    const isTarget = tc === col && tr === row;
+    const footprint =
       showScoreFootprint && tc != null && tr != null
         ? huesScoreFootprintEdgeShadow(tc, tr, col, row)
         : undefined;
+    const pts =
+      showScores && tc != null && tr != null ? huesAndCuesChebyshevScore(tc, tr, col, row) : 0;
 
-    const cellStyle: CSSProperties = {
-      backgroundColor: hex,
-      ...(footprintShadow ? { boxShadow: footprintShadow } : {}),
+    const style: CSSProperties = {
+      backgroundColor: huesAndCuesCellHex(col, row),
+      ...(footprint ? { boxShadow: footprint } : {}),
     };
-
-    let pts: 0 | 1 | 2 | 3 | null = null;
-    if (showChebyshevScores && tc != null && tr != null) {
-      pts = huesAndCuesChebyshevScore(tc, tr, col, row);
-    }
-    const a11yScoreLabel = pts != null && pts >= 1 ? ` คะแนน +${pts}` : '';
-
-    const scoreOverlay =
-      showChebyshevScores && tc != null && tr != null && pts != null && pts >= 1 ? (
-        <span className="hac-cell-pts" aria-hidden>
-          +{pts}
-        </span>
-      ) : null;
 
     const children = (
       <>
-        <span className="hac-cell-coord" aria-hidden>
-          {coordLabel}
-        </span>
-        {scoreOverlay}
-        {isTarget && <span className="hac-cell-target-ring" aria-hidden />}
-        {isCueOwnTarget && <span className="hac-cell-cue-own-ring" aria-hidden />}
-        {markers.length > 0 && (
-          <div className="hac-cell-markers">
+        {pts >= 1 ? (
+          <span className="hac-cell__pts" aria-hidden>
+            +{pts}
+          </span>
+        ) : null}
+        {isTarget && showTargetRing ? (
+          <span className="hac-cell__ring hac-cell__ring--target" aria-hidden />
+        ) : null}
+        {isTarget && showCueGiverTargetRing ? (
+          <span className="hac-cell__ring hac-cell__ring--own" aria-hidden />
+        ) : null}
+        {isCandidate && selectedKey !== k ? (
+          <span className="hac-cell__ring hac-cell__ring--option" aria-hidden />
+        ) : null}
+        {selectedKey === k ? (
+          <span className="hac-cell__ring hac-cell__ring--pick" aria-hidden />
+        ) : null}
+        {markers.length > 0 ? (
+          <span className="hac-cell__markers">
             {markers.map((m) => {
               const name = gs.playerNames[m.id] ?? m.id;
               return (
                 <span
                   key={`${m.id}-${m.round}`}
-                  className={`hac-marker hac-marker--r${m.round}`}
+                  className="hac-marker"
+                  data-round={m.round}
                   title={`${name} · รอบ ${m.round}`}
                 >
                   <PlayerAvatar
@@ -118,8 +148,8 @@ export function HuesBoardGrid({
                 </span>
               );
             })}
-          </div>
-        )}
+          </span>
+        ) : null}
       </>
     );
 
@@ -128,11 +158,12 @@ export function HuesBoardGrid({
         <button
           key={k}
           type="button"
-          className="hac-cell hac-cell--data hac-cell--clickable"
-          style={cellStyle}
-          aria-label={`ช่อง ${coordLabel}`}
-          tabIndex={0}
-          onClick={() => onCellClick(col, row)}
+          className="hac-cell hac-cell--pick"
+          style={style}
+          aria-label={`ช่อง ${label}`}
+          aria-pressed={selectedKey === k}
+          title={label}
+          onClick={() => onSelect(col, row)}
         >
           {children}
         </button>
@@ -142,10 +173,11 @@ export function HuesBoardGrid({
     return (
       <div
         key={k}
-        className="hac-cell hac-cell--data hac-cell--static"
-        style={cellStyle}
+        className="hac-cell"
+        style={style}
         role="img"
-        aria-label={`ช่อง ${coordLabel}${a11yScoreLabel}`}
+        aria-label={`ช่อง ${label}${pts >= 1 ? ` คะแนน +${pts}` : ''}`}
+        title={label}
       >
         {children}
       </div>
@@ -153,30 +185,25 @@ export function HuesBoardGrid({
   };
 
   return (
-    <div className="hac-grid-wrap">
+    <div className="hac-fit">
       <div
+        ref={boardRef}
         className="hac-board"
         role="group"
         aria-label="กระดานสี 30 คูณ 16 แกนแนวตั้ง A ถึง P แกนแนวนอน 1 ถึง 30"
       >
         <div className="hac-axis hac-axis--corner" aria-hidden />
         {Array.from({ length: HUES_AND_CUES_COLS }, (_, col) => (
-          <div key={`hac-x-${col}`} className="hac-axis hac-axis--x">
+          <div key={`x-${col}`} className="hac-axis hac-axis--x" aria-hidden>
             {col + 1}
           </div>
         ))}
-        {Array.from({ length: HUES_AND_CUES_ROWS }, (_, row) => {
-          const letter = String.fromCharCode(65 + row);
-          const rowCells = Array.from({ length: HUES_AND_CUES_COLS }, (_, col) =>
-            cellInner(col, row),
-          );
-          return [
-            <div key={`hac-y-${row}`} className="hac-axis hac-axis--y">
-              {letter}
-            </div>,
-            ...rowCells,
-          ];
-        }).flat()}
+        {Array.from({ length: HUES_AND_CUES_ROWS }, (_, row) => [
+          <div key={`y-${row}`} className="hac-axis hac-axis--y" aria-hidden>
+            {String.fromCharCode(65 + row)}
+          </div>,
+          ...Array.from({ length: HUES_AND_CUES_COLS }, (_, col) => cell(col, row)),
+        ]).flat()}
       </div>
     </div>
   );
