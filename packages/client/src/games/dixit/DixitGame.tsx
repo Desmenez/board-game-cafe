@@ -334,23 +334,12 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
         }
         notice={notice ? <Notice tone="error">{notice}</Notice> : undefined}
         actions={
-          <ActionBar hint={hint} steady>
-            {view.phase === 'clue' && view.canAct ? (
-              <label className="dx-clue-field">
-                <span className="sr-only">คำใบ้</span>
-                <input
-                  className="dx-clue-input"
-                  value={clueText}
-                  maxLength={DIXIT_CLUE_MAX_LENGTH}
-                  placeholder="พิมพ์คำใบ้…"
-                  onChange={(e) => setClueText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') giveClue();
-                  }}
-                />
-              </label>
-            ) : null}
-            {buttons}
+          <ActionBar
+            hint={(view.phase === 'clue' || view.phase === 'submit') && view.canAct ? null : hint}
+            steady
+          >
+            {/* Clue/submit composer lives on the table so the hand cannot cover it. */}
+            {(view.phase === 'clue' || view.phase === 'submit') && view.canAct ? null : buttons}
           </ActionBar>
         }
         dock={showHand ? <div className="dx-hand-space" aria-hidden /> : undefined}
@@ -386,6 +375,51 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
 
           {view.handHidden ? (
             <p className="dx-hidden-hand">มือของคุณถูกคว่ำไว้ — รอคำใบ้ก่อนค่อยเปิดดู</p>
+          ) : null}
+
+          {view.phase === 'clue' && view.canAct ? (
+            <div className="dx-composer" aria-label="ให้คำใบ้">
+              <p className="dx-composer__hint">{hint}</p>
+              <div className="dx-composer__row">
+                <label className="dx-clue-field">
+                  <span className="sr-only">คำใบ้</span>
+                  <input
+                    className="dx-clue-input"
+                    value={clueText}
+                    maxLength={DIXIT_CLUE_MAX_LENGTH}
+                    placeholder="พิมพ์คำใบ้…"
+                    onChange={(e) => setClueText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') giveClue();
+                    }}
+                  />
+                </label>
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={giveClue}
+                  disabled={clueText.trim().length < 1}
+                >
+                  ส่งคำใบ้
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {view.phase === 'submit' && view.canAct ? (
+            <div className="dx-composer" aria-label="ส่งไพ่">
+              <p className="dx-composer__hint">{hint}</p>
+              <div className="dx-composer__row dx-composer__row--end">
+                <Button
+                  type="button"
+                  size="lg"
+                  disabled={pickedIds.length !== needSubmit}
+                  onClick={submitCards}
+                >
+                  ส่งไพ่
+                </Button>
+              </div>
+            </div>
           ) : null}
 
           {previewId ? (
