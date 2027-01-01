@@ -18,8 +18,8 @@ export type DiceProps = {
 const ROT: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
   1: 'rotateX(0deg) rotateY(0deg)',
   2: 'rotateY(-90deg)',
-  3: 'rotateX(90deg)',
-  4: 'rotateX(-90deg)',
+  3: 'rotateX(-90deg)',
+  4: 'rotateX(90deg)',
   5: 'rotateY(90deg)',
   6: 'rotateY(180deg)',
 };
