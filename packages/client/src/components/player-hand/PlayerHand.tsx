@@ -1,7 +1,15 @@
 import { DndContext, closestCenter, useDndMonitor, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { getFanPose } from './fanGeometry';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
+import { getFanPose, prefersReducedMotion } from './fanGeometry';
 import { HandCardPreviewModal } from './HandCardPreviewModal';
 import { PlayerHandDrawGhosts } from './PlayerHandDrawGhosts';
 import {
@@ -19,6 +27,8 @@ import {
 } from './types';
 import { usePlayDragSensors } from './usePlayDragSensors';
 import './player-hand.css';
+
+const REVEALED_CLASS = 'player-hand-dock--revealed';
 
 function joinClass(...parts: Array<string | undefined | false>): string {
   return parts.filter(Boolean).join(' ');
@@ -90,6 +100,7 @@ export function PlayerHand<T>({
   const [playDragFromHand, setPlayDragFromHand] = useState(false);
   const peelRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
   const peelCollapseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playDragFromHandRef = useRef(false);
   const slotRefs = useRef<Map<string, HTMLLIElement>>(new Map());
@@ -208,6 +219,28 @@ export function PlayerHand<T>({
       window.removeEventListener('resize', publish);
       root.style.removeProperty(PLAYER_HAND_OPEN_HEIGHT_VAR);
     };
+  }, [isPlayPeek, isPlayDockRevealed]);
+
+  // Opening the hand changes its layout in one step, so the cards are slid from where the
+  // folded hand showed them to where they now sit (FLIP). Without this they drop, then jump.
+  useLayoutEffect(() => {
+    if (!isPlayPeek || !isPlayDockRevealed || prefersReducedMotion()) return undefined;
+    const dock = dockRef.current;
+    const fan = dock?.querySelector<HTMLElement>('.player-hand-fan');
+    // Measured on a card slot: the fan's own padding differs between the two states.
+    const slot = fan?.querySelector<HTMLElement>('.player-hand-fan__item');
+    if (!dock || !fan || !slot || typeof fan.animate !== 'function') return undefined;
+    dock.classList.remove(REVEALED_CLASS);
+    const foldedTop = slot.getBoundingClientRect().top;
+    dock.classList.add(REVEALED_CLASS);
+    const dy = foldedTop - slot.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) return undefined;
+    const slide = fan.animate(
+      { translate: [`0 ${dy}px`, '0 0'] },
+      { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+    // Folding again mid-slide hands the cards back to the CSS transitions.
+    return () => slide.cancel();
   }, [isPlayPeek, isPlayDockRevealed]);
 
   const cancelPeelCollapse = useCallback(() => {
@@ -414,10 +447,11 @@ export function PlayerHand<T>({
           'player-hand-dock',
           isFan ? 'player-hand-dock--fan' : 'player-hand-dock--flat',
           isPlayPeek && 'player-hand-dock--play-peek',
-          isPlayPeek && isPlayDockRevealed && 'player-hand-dock--revealed',
+          isPlayPeek && isPlayDockRevealed && REVEALED_CLASS,
           dragMode === 'play' && 'player-hand-dock--play-drag',
           className,
         )}
+        ref={dockRef}
         data-player-hand-dock
         aria-expanded={isPlayPeek ? isPlayDockRevealed : undefined}
       >

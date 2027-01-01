@@ -322,6 +322,8 @@
 .player-hand-dock--play-peek.player-hand-dock--revealed .player-hand-dock__inner {
   max-height: var(--ph-fan-visible);
   overflow: visible;
+  /* Opens in one step; PlayerHand slides the cards up from the folded position. */
+  transition: none;
 }
 
 .player-hand-dock--play-peek.player-hand-dock--revealed .player-hand-fan {
