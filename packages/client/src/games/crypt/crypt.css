@@ -61,7 +61,7 @@
   cursor: default;
 }
 
-.crypt-card img:not(.crypt-die__token) {
+.crypt-card > img {
   display: block;
   width: 100%;
   height: 100%;
@@ -90,52 +90,47 @@
 /* Dice overlaid near bottom of treasure card */
 .crypt-card-dice {
   position: absolute;
-  left: 0.15rem;
-  right: 0.15rem;
-  bottom: 0.25rem;
+  left: 0.2rem;
+  right: 0.2rem;
+  bottom: 0.3rem;
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.18rem;
-  align-items: flex-end;
+  gap: 0.3rem;
+  align-items: center;
   justify-content: center;
-  padding: 0.2rem 0.15rem;
-  border-radius: 0.35rem;
-  background: color-mix(in oklab, #000 42%, transparent);
+  padding: 0.3rem;
+  border-radius: 0.4rem;
+  background: color-mix(in oklab, #000 32%, transparent);
   pointer-events: none;
 }
 
-.crypt-card-dice .crypt-die {
-  width: 1.45rem;
-  height: 1.45rem;
-  font-size: 0.78rem;
-  border-radius: 0.28rem;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 45%),
-    0 0 0 1px rgb(0 0 0 / 25%);
+.crypt-card-dice__faces {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  align-items: center;
+  justify-content: center;
 }
 
+.crypt-card-dice .crypt-die,
 .crypt-card-dice .crypt-die--lg {
-  width: 1.55rem;
-  height: 1.55rem;
-  font-size: 0.8rem;
-}
-
-.crypt-card-dice .crypt-die__token {
-  width: 0.7rem;
-  height: 0.7rem;
-  top: -0.28rem;
-  right: -0.28rem;
-}
-
-.crypt-card-dice .crypt-die-pair {
-  gap: 0.05rem;
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+  border-radius: 0.35rem;
 }
 
 .crypt-card-dice .crypt-slot-total {
-  font-size: 0.62rem;
-  padding: 0.05rem 0.3rem;
-  background: color-mix(in oklab, var(--color-paper) 88%, transparent);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.1;
+  padding: 0.28rem 0.5rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #1a1816;
+  border: 1px solid rgb(0 0 0 / 18%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
 }
 
 .crypt-slot-result {
@@ -212,78 +207,93 @@
   vertical-align: middle;
 }
 
-/* Dice faces */
+/* Dice faces — servant colour, light outline, high-contrast value */
 .crypt-die {
+  --crypt-die-ink: #fff;
+  --crypt-die-outline: #fff;
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  border-radius: 0.4rem;
-  font-weight: 800;
-  font-size: 0.95rem;
-  color: var(--color-paper);
-  background: var(--crypt-die-bg, var(--color-ink));
-  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  width: 30px;
+  height: 30px;
+  border-radius: 0.35rem;
+  border: 2px solid var(--crypt-die-outline);
+  font-weight: 900;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--crypt-die-ink);
+  background: var(--crypt-die-bg, #2a2826);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 45%),
+    0 0 0 1px rgb(0 0 0 / 30%);
 }
 
 .crypt-die--lg {
-  width: 2.35rem;
-  height: 2.35rem;
-  font-size: 1.15rem;
-  border-radius: 0.45rem;
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+  border-radius: 0.35rem;
 }
 
-.crypt-die__token {
-  position: absolute;
-  top: -0.35rem;
-  right: -0.35rem;
-  width: 0.95rem;
-  height: 0.95rem;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 40%));
+.crypt-die__value {
+  position: relative;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 35%);
 }
 
-.crypt-die--lg .crypt-die__token {
-  width: 1.1rem;
-  height: 1.1rem;
+.crypt-die--white .crypt-die__value {
+  text-shadow: none;
 }
 
 .crypt-die--exhausted {
-  opacity: 0.42;
+  opacity: 0.78;
+  filter: grayscale(0.4);
+}
+
+.crypt-die--exhausted::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  height: 2px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  transform: rotate(-32deg);
+  z-index: 2;
+}
+
+.crypt-die--white.crypt-die--exhausted::after {
+  background: rgb(26 24 22 / 88%);
 }
 
 .crypt-die--ok {
-  outline: 2px solid color-mix(in oklab, var(--color-pear) 70%, transparent);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 45%),
+    0 0 0 2px color-mix(in oklab, var(--color-pear) 85%, #fff);
 }
 
 .crypt-die--black {
-  --crypt-die-bg: #1d1b1a;
+  --crypt-die-bg: #2a2826;
+  --crypt-die-ink: #fff;
+  --crypt-die-outline: #f5f2ec;
 }
 .crypt-die--blue {
-  --crypt-die-bg: #2f5f9e;
+  --crypt-die-bg: #3b7acc;
+  --crypt-die-ink: #fff;
+  --crypt-die-outline: #f5f2ec;
 }
 .crypt-die--white {
-  --crypt-die-bg: #6e6a64;
+  --crypt-die-bg: #f5f2ec;
+  --crypt-die-ink: #1a1816;
+  --crypt-die-outline: #1a1816;
 }
 .crypt-die--red {
-  --crypt-die-bg: #a33a32;
-}
-
-.crypt-die-pair {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-.crypt-die-pair__vs {
-  opacity: 0.85;
-  color: var(--color-paper);
-  text-shadow: 0 1px 1px rgb(0 0 0 / 60%);
-  font-size: 0.65rem;
+  --crypt-die-bg: #d4453a;
+  --crypt-die-ink: #fff;
+  --crypt-die-outline: #f5f2ec;
 }
 
 /* Seats — 2×2 grid at 375, no horizontal scroll */
@@ -539,14 +549,6 @@
   box-sizing: border-box;
 }
 
-.crypt-tray-dice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.28rem;
-  align-items: center;
-  justify-content: center;
-}
-
 .crypt-dialog-blocks {
   display: flex;
   flex-direction: column;
@@ -586,6 +588,9 @@
   max-width: 100%;
   min-width: 0;
   gap: 0.35rem;
+  /* Match .crypt-table horizontal inset so the hint isn’t flush to the edge */
+  padding-inline: 0.4rem;
+  box-sizing: border-box;
 }
 
 .crypt-page .gk-table__side-toggle {
@@ -613,6 +618,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
+  margin: 0;
+  padding-inline: 0;
+  box-sizing: border-box;
 }
 
 .crypt-page .gk-actions__buttons {
@@ -663,16 +671,19 @@
     max-width: 10.5rem;
   }
 
-  .crypt-card-dice .crypt-die {
-    width: 1.7rem;
-    height: 1.7rem;
-    font-size: 0.85rem;
+  .crypt-card-dice .crypt-die,
+  .crypt-card-dice .crypt-die--lg,
+  .crypt-die,
+  .crypt-die--lg {
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
+    border-radius: 0.4rem;
   }
 
-  .crypt-card-dice .crypt-die--lg {
-    width: 1.95rem;
-    height: 1.95rem;
-    font-size: 0.95rem;
+  .crypt-card-dice .crypt-slot-total {
+    font-size: 0.88rem;
+    padding: 0.32rem 0.55rem;
   }
 
   .crypt-collector-grid {

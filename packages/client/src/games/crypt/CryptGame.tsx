@@ -73,9 +73,9 @@ function DieFace({
       ]
         .filter(Boolean)
         .join(' ')}
+      aria-label={`หน้า ${value}${exhausted ? ' · หมดแรง' : ok ? ' · รอด' : ''}`}
     >
-      <img className="crypt-die__token" src={cryptTokenUrl(color)} alt="" />
-      {value}
+      <span className="crypt-die__value">{value}</span>
     </span>
   );
 }
@@ -267,44 +267,38 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
   const renderSlotDice = (slot: CryptViewSlot) => {
     const pendingHere = placements.filter((p) => p.cryptIndex === slot.index);
     if (pendingHere.length > 0 && me) {
+      const total = pendingHere.reduce((s, p) => s + p.effort, 0);
       return (
         <>
-          {pendingHere.map((p) => (
-            <DieFace key={`pend-${p.dieId}`} color={me.color} value={p.effort} large />
-          ))}
-          <span className="crypt-slot-total">
-            รวม {pendingHere.reduce((s, p) => s + p.effort, 0)}
-          </span>
+          <div className="crypt-card-dice__faces">
+            {pendingHere.map((p) => (
+              <DieFace key={`pend-${p.dieId}`} color={me.color} value={p.effort} large />
+            ))}
+          </div>
+          <span className="crypt-slot-total">รวม {total}</span>
         </>
       );
     }
     if (slot.dice.length === 0) return null;
+    const rolling = view.phase === 'roll';
     return (
       <>
-        {slot.dice.map((d) =>
-          view.phase === 'roll' && d.rollResult != null ? (
-            <span key={d.dieId} className="crypt-die-pair">
-              <DieFace color={d.color} value={d.effort} large exhausted={d.exhausted} />
-              <span className="crypt-die-pair__vs">→</span>
+        <div className="crypt-card-dice__faces">
+          {slot.dice.map((d) => {
+            const rolled = rolling && d.rollResult != null;
+            return (
               <DieFace
+                key={d.dieId}
                 color={d.color}
-                value={d.rollResult}
+                value={rolled ? d.rollResult! : d.effort}
                 large
-                exhausted={d.exhausted}
-                ok={!d.exhausted}
+                exhausted={Boolean(rolled && d.exhausted)}
+                ok={Boolean(rolled && !d.exhausted)}
               />
-            </span>
-          ) : (
-            <DieFace
-              key={d.dieId}
-              color={d.color}
-              value={d.rollResult ?? d.effort}
-              large
-              exhausted={d.exhausted}
-            />
-          ),
-        )}
-        {slot.effortByOwner.length > 0 && view.phase !== 'roll' ? (
+            );
+          })}
+        </div>
+        {slot.effortByOwner.length > 0 ? (
           <span className="crypt-slot-total">
             รวม {slot.effortByOwner.map((e) => e.total).join('/')}
           </span>
@@ -519,12 +513,6 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                         : `ผลรวม ${myTotal} ยังไม่ชนะผู้ครอง (${toBeat}) — ต้องสูงกว่า`
                       : `ผลรวม ${myTotal} · ใบว่าง`}
                   </p>
-                </div>
-              ) : view.phase === 'dispatch' && isMyTurn && placements.length > 0 && me ? (
-                <div className="crypt-tray-dice">
-                  {placements.map((p) => (
-                    <DieFace key={p.dieId} color={me.color} value={p.effort} />
-                  ))}
                 </div>
               ) : undefined
             }
