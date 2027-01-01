@@ -98,6 +98,8 @@ export function RoomPage({ socket }: Props) {
   const [playerToken, setPlayerToken] = useState<string | null>(null);
   const [needsJoin, setNeedsJoin] = useState(false);
   const autoJoinAttemptedRef = useRef(false);
+  /** A returning guest's automatic join was refused (name taken, room full…): show the form. */
+  const [guestAutoJoinFailed, setGuestAutoJoinFailed] = useState(false);
   /** Blocks join/resume while leave-room is in flight (leave clears room before navigate). */
   const leavingRoomRef = useRef(false);
   /** Prevents re-entrant leave while switching from another lobby into this URL code. */
@@ -327,6 +329,7 @@ export function RoomPage({ socket }: Props) {
     setPlayerAvatar(storedAvatar);
     setJoinError(null);
     autoJoinAttemptedRef.current = false;
+    setGuestAutoJoinFailed(false);
 
     if (storedToken) {
       void (async () => {
@@ -392,14 +395,14 @@ export function RoomPage({ socket }: Props) {
   );
 
   const handleJoin = useCallback(
-    async (nameOverride?: string, avatarOverride?: PlayerAvatarConfig) => {
-      if (!code) return;
+    async (nameOverride?: string, avatarOverride?: PlayerAvatarConfig): Promise<boolean> => {
+      if (!code) return false;
       const rawName = nameOverride ?? playerName;
       const avatarToUse = avatarOverride ?? playerAvatar;
       const normalizedName = normalizePlayerDisplayName(rawName);
       if (!normalizedName) {
         setJoinError(getPlayerDisplayNameValidationError(rawName) ?? 'กรุณาใส่ชื่อที่ถูกต้อง');
-        return;
+        return false;
       }
 
       const normalized = normalizeRoomCode(code);
@@ -433,6 +436,7 @@ export function RoomPage({ socket }: Props) {
         // Stored token might have expired; force generating a new one.
         setPlayerToken(null);
       }
+      return res.success;
     },
     [
       code,
@@ -463,6 +467,23 @@ export function RoomPage({ socket }: Props) {
     void handleJoin(profileName, avatar);
   }, [needsJoin, code, connected, kickedMessage, authLoading, profile, handleJoin]);
 
+  // Guests who already picked a name in this browser skip the join modal as well: it is
+  // only for a first visit with no player data. A refused join falls back to the form.
+  const savedGuestName = user
+    ? null
+    : normalizePlayerDisplayName(readGlobalPlayerNameFromStorage());
+  const guestAutoJoinPending =
+    needsJoin && !authLoading && !user && Boolean(savedGuestName) && !guestAutoJoinFailed;
+  useEffect(() => {
+    if (leavingRoomRef.current) return;
+    if (!guestAutoJoinPending || !savedGuestName || !code || !connected || kickedMessage) return;
+    if (autoJoinAttemptedRef.current) return;
+    autoJoinAttemptedRef.current = true;
+    void handleJoin(savedGuestName).then((joined) => {
+      if (!joined) setGuestAutoJoinFailed(true);
+    });
+  }, [guestAutoJoinPending, savedGuestName, code, connected, kickedMessage, handleJoin]);
+
   const performLeaveRoom = () => {
     leavingRoomRef.current = true;
     setNeedsJoin(false);
@@ -483,6 +504,10 @@ export function RoomPage({ socket }: Props) {
 
   if (kickedMessage) {
     return <RoomKickedScreen message={kickedMessage} code={code} onDismiss={clearKickedMessage} />;
+  }
+
+  if (guestAutoJoinPending && code) {
+    return <RoomConnectingScreen switching={false} />;
   }
 
   if (needsJoin && code) {
