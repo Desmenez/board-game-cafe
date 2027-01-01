@@ -429,7 +429,7 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
         topBar={
           <GameTopBar
             title="Secret Hitler"
-            meta={`${view.playerCount} คน · ล.${view.liberalPolicies}/5 · ฟ.${view.fascistPolicies}/6 · เลือกตั้ง ${view.electionTracker}/3`}
+            meta={`ล.${view.liberalPolicies}/5 · ฟ.${view.fascistPolicies}/6 · โหวตตก ${view.electionTracker}`}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
             steps={
               view.phase === 'role_reveal' ? undefined : (
@@ -469,6 +469,7 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
         }
         dock={showHand ? <div className="sh-hand-space" /> : undefined}
       >
+        {tableExtra}
         {view.phase !== 'role_reveal' ? (
           <SecretHitlerBoards
             liberalPolicies={view.liberalPolicies}
@@ -479,7 +480,6 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
             discardPileCount={view.discardPileCount}
           />
         ) : null}
-        {tableExtra}
         {view.phase !== 'role_reveal' ? CREDIT : null}
       </GameTable>
 
@@ -564,15 +564,17 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
           onRestart={onRestart}
           tone={iWon ? 'win' : 'default'}
         >
-          <h2 id="secret-hitler-game-over" className="sr-only">
-            เกมจบแล้ว
-          </h2>
-          <p style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
+          <h2
+            id="secret-hitler-game-over"
+            style={{ textAlign: 'center', margin: '0 0 0.35rem', fontSize: '1.15rem' }}
+          >
             {view.winner === 'liberal' ? 'ลิเบอรัลชนะ' : 'ฟาสซิสต์ชนะ'}
-            {view.winReason ? ` — ${secretHitlerWinReasonLabelTh(view.winReason)}` : null}
+          </h2>
+          <p style={{ textAlign: 'center', margin: '0 0 0.75rem', fontSize: '0.88rem' }}>
+            {view.winReason ? secretHitlerWinReasonLabelTh(view.winReason) : null}
           </p>
           <Standings ariaLabel="บทบาทเมื่อจบเกม" rows={standingsRows} />
-          <div className="sh-end-roles">
+          <div className="sh-end-roles" aria-hidden>
             {view.players.map((p) =>
               p.roleArtKey ? (
                 <div key={p.id} className="sh-end-role">

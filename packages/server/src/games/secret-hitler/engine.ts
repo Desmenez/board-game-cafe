@@ -225,7 +225,7 @@ function beginNomination(state: SecretHitlerState): void {
   state.chancellorHand = [];
   state.chaosJustOccurred = false;
   const cand = presidentialCandidateId(state);
-  state.lastEvent = `${playerById(state, cand).name} เป็นผู้สมัครประธานาธิบดี — เสนอชื่อนายกรัฐมนตรี`;
+  state.lastEvent = `${playerById(state, cand).name} — เสนอชื่อนายกรัฐมนตรี`;
 }
 
 function advancePresidency(state: SecretHitlerState): void {
@@ -243,7 +243,7 @@ function startLegislativeSession(state: SecretHitlerState): void {
   state.presidentHand = drawPolicies(state, 3);
   state.chancellorHand = [];
   state.vetoRequested = false;
-  state.lastEvent = `${playerById(state, state.presidentId!).name} จั่วนโยบาย 3 ใบ — ทิ้ง 1 ใบ`;
+  state.lastEvent = `${playerById(state, state.presidentId!).name} จั่ว 3 ใบ — ทิ้ง 1`;
 }
 
 function afterPolicyEnacted(state: SecretHitlerState, policy: SecretHitlerPolicy): void {
@@ -263,13 +263,13 @@ function afterPolicyEnacted(state: SecretHitlerState, policy: SecretHitlerPolicy
       state.powerAcknowledgedBy = [];
       state.investigateResult = null;
       state.policyPeek = null;
-      state.lastEvent = `นโยบายฟาสซิสต์ใบที่ ${state.fascistPolicies} — ประธานาธิบดีต้องใช้พลัง`;
+      state.lastEvent = `ฟาสซิสต์ใบที่ ${state.fascistPolicies} — ใช้พลัง`;
       // Policy Peek auto-loads the top 3 for the President to view.
       if (power === 'policy_peek') {
         reshuffleIfNeeded(state);
         state.policyPeek = state.drawPile.slice(0, 3).map((c) => ({ ...c }));
         state.phase = 'power_result';
-        state.lastEvent = 'ประธานาธิบดีแอบดูนโยบาย 3 ใบบนสุด';
+        state.lastEvent = 'แอบดูนโยบาย 3 ใบบนสุด';
       }
       return;
     }
