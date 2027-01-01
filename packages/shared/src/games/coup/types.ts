@@ -44,7 +44,23 @@ export type CoupTurnStep =
   | 'resolve'
   | 'game_over';
 
-export type CoupPhase = 'playing' | 'game_over';
+export type CoupPhase = 'setup' | 'playing' | 'game_over';
+
+/**
+ * Official 2-player variant setup (spec 2.5): each seat secretly keeps 1 of 5
+ * private characters; the third set is dealt only after both confirm.
+ * Never expose another seat's options or pick via views / lastEvent.
+ */
+export interface CoupSetupState {
+  /** Private 5-card sets keyed by player id (server truth). */
+  optionsByPlayerId: Record<string, CoupCard[]>;
+  /** Tentative keep id per seat (null until they tap a card). */
+  selectedCardIdByPlayerId: Record<string, string | null>;
+  /** Locked keeps — may not change after true. */
+  confirmedByPlayerId: Record<string, boolean>;
+  /** Third character set — shuffled & dealt when setup finishes. */
+  remainingSet: CoupCard[];
+}
 
 export interface CoupLobbyOptions {
   /** Replace Ambassador with Inquisitor (default false). */
@@ -196,6 +212,8 @@ export interface CoupState {
   courtDeck: CoupCard[];
   /** Cards removed by the 2-player variant (never re-enter the court). */
   removedFromGame: CoupCard[];
+  /** Present only during `phase === 'setup'` (2p variant). */
+  setup: CoupSetupState | null;
   currentPlayerId: string;
   turn: CoupTurn | null;
   lastEvent: string;
@@ -217,6 +235,10 @@ export type CoupAction =
   | { type: 'examine_pick_target'; targetId: string }
   | { type: 'examine_offer_card'; cardId: string }
   | { type: 'examine_decision'; forceSwap: boolean }
+  /** 2p variant: tentatively select which of your 5 private cards to keep. */
+  | { type: 'setup_select'; cardId: string }
+  /** 2p variant: lock your keep (simultaneous; waits for the other seat). */
+  | { type: 'setup_confirm' }
   /** Server timer — clients must not send this. */
   | { type: 'timer_expire' };
 
@@ -229,6 +251,11 @@ export interface CoupPublicPlayer {
   influence: CoupViewCard[];
   revealed: CoupCard[];
   isCurrent: boolean;
+  /**
+   * 2p setup only: whether this seat has locked a keep.
+   * Never reveals which card / which 5 options they saw.
+   */
+  setupConfirmed?: boolean;
 }
 
 export interface CoupPlayerView {
@@ -238,7 +265,16 @@ export interface CoupPlayerView {
   courtCount: number;
   currentPlayerId: string;
   myId: string;
-  /** True when this seat must act now (declare, challenge/block, resolve choice). */
+  /**
+   * Own private 5-card set during 2p setup (null for spectators / after setup).
+   * Opponent options are never included.
+   */
+  setupOptions: CoupCard[] | null;
+  /** Own tentative keep during setup. */
+  setupSelectedCardId: string | null;
+  /** Whether this seat has locked their keep. */
+  setupConfirmed: boolean;
+  /** True when this seat must act now (declare, challenge/block, resolve choice, or setup pick). */
   canAct: boolean;
   /** Legal declare actions for the current player (empty otherwise). */
   legalActions: CoupActionKind[];

@@ -554,9 +554,9 @@ function legalTargets(state: CoupState, kind: CoupActionKind, actorId: string): 
   return [];
 }
 
-function setupTwoPlayerVariant(state: CoupState, players: Player[], inquisitor: boolean): void {
+/** Begin interactive 2p setup — private 5-card sets; deal only after both confirm. */
+function beginTwoPlayerSetup(state: CoupState, inquisitor: boolean): void {
   const roles = inquisitor ? INQ_ROLES : BASE_ROLES;
-  // 3 sets of 5
   const sets: CoupCard[][] = [[], [], []];
   for (let s = 0; s < 3; s += 1) {
     for (const role of roles) {
@@ -564,22 +564,50 @@ function setupTwoPlayerVariant(state: CoupState, players: Player[], inquisitor: 
     }
     sets[s] = shuffle(sets[s]!);
   }
-  // Each player gets a set, keeps 1 at random (secret choice simulated as random — at table they choose).
-  // Spec: each player chooses 1 to keep. Without interactive lobby setup, pick random keep.
-  for (let i = 0; i < 2; i += 1) {
-    const set = sets[i]!;
-    const keepIdx = Math.floor(Math.random() * set.length);
-    const keep = set[keepIdx]!;
-    const discarded = set.filter((_, j) => j !== keepIdx);
+  const [a, b] = state.players;
+  if (!a || !b) reject('ตัวแปร 2 ผู้เล่นต้องมีผู้เล่น 2 คน');
+  state.phase = 'setup';
+  state.turn = null;
+  state.setup = {
+    optionsByPlayerId: {
+      [a.id]: sets[0]!,
+      [b.id]: sets[1]!,
+    },
+    selectedCardIdByPlayerId: { [a.id]: null, [b.id]: null },
+    confirmedByPlayerId: { [a.id]: false, [b.id]: false },
+    remainingSet: sets[2]!,
+  };
+  state.courtDeck = [];
+  state.lastEvent = 'เลือกลักษณะ 1 จาก 5 (ลับ) — พร้อมกัน';
+}
+
+/** Apply locked keeps, remove the other 8, deal 1 each from the third set, start play. */
+function finishTwoPlayerSetup(state: CoupState): void {
+  const setup = state.setup;
+  if (!setup) reject('ไม่ได้อยู่ในขั้นตั้งค่า');
+  const [a, b] = state.players;
+  if (!a || !b) reject('ตัวแปร 2 ผู้เล่นต้องมีผู้เล่น 2 คน');
+
+  for (const p of [a, b]) {
+    const options = setup.optionsByPlayerId[p.id] ?? [];
+    const keepId = setup.selectedCardIdByPlayerId[p.id];
+    if (!keepId || !setup.confirmedByPlayerId[p.id]) reject('ยังเลือกไม่ครบ');
+    const keep = options.find((c) => c.id === keepId);
+    if (!keep) reject('การ์ดที่เลือกไม่ถูกต้อง');
+    const discarded = options.filter((c) => c.id !== keepId);
     state.removedFromGame.push(...discarded);
-    const p = state.players[i]!;
     p.influence = [keep];
   }
-  const third = shuffle(sets[2]!);
-  state.players[0]!.influence.push(third.shift()!);
-  state.players[1]!.influence.push(third.shift()!);
-  state.courtDeck = third; // 3 remaining
-  void players;
+
+  const third = shuffle(setup.remainingSet);
+  a.influence.push(third.shift()!);
+  b.influence.push(third.shift()!);
+  state.courtDeck = third;
+  state.setup = null;
+  state.phase = 'playing';
+  state.turn = emptyTurn(state.currentPlayerId);
+  const starter = playerById(state, state.currentPlayerId);
+  state.lastEvent = `เริ่มเกม — ตาของ ${starter?.name ?? '—'}`;
 }
 
 function setupNormal(state: CoupState, inquisitor: boolean): void {
@@ -607,7 +635,9 @@ export function applyCoupTimerExpiry(state: CoupState): CoupState {
 function getPlayerView(state: CoupState, playerId: string): CoupPlayerView {
   const me = playerById(state, playerId);
   const turn = state.turn;
-  const step = turn?.step ?? (state.phase === 'game_over' ? 'game_over' : null);
+  const step =
+    turn?.step ??
+    (state.phase === 'game_over' ? 'game_over' : state.phase === 'setup' ? null : null);
 
   const mapInfluence = (p: CoupPlayerState): CoupViewCard[] => {
     if (p.id === playerId) return p.influence.map((c) => ({ ...c }));
@@ -655,10 +685,25 @@ function getPlayerView(state: CoupState, playerId: string): CoupPlayerView {
   const isResolveActor = !!turn && turn.resolvePlayerId === playerId && !!turn.resolveMode;
   const isDeclare = !!turn && turn.step === 'declare' && turn.actorId === playerId;
 
+  const setup = state.setup;
+  const inSetup = state.phase === 'setup' && !!setup;
+  const setupConfirmed = inSetup ? !!setup!.confirmedByPlayerId[playerId] : false;
+  // Own options only — never attach another seat's set to this view.
+  const setupOptions =
+    inSetup && me ? (setup!.optionsByPlayerId[playerId] ?? []).map((c) => ({ ...c })) : null;
+  const setupSelectedCardId =
+    inSetup && me ? (setup!.selectedCardIdByPlayerId[playerId] ?? null) : null;
+  const canSetupAct = inSetup && !!me && !setupConfirmed;
+
   const canAct =
-    state.phase === 'playing' &&
-    !!me?.alive &&
-    (isDeclare || canChallenge || blockRoles.length > 0 || canPass || isResolveActor);
+    canSetupAct ||
+    (state.phase === 'playing' &&
+      !!me?.alive &&
+      (isDeclare || canChallenge || blockRoles.length > 0 || canPass || isResolveActor));
+
+  if (canSetupAct && setupOptions) {
+    selectableCardIds.push(...setupOptions.map((c) => c.id));
+  }
 
   const legalActions = isDeclare ? legalDeclareActions(state, playerId) : [];
   let legalTargetIds: string[] = [];
@@ -692,6 +737,9 @@ function getPlayerView(state: CoupState, playerId: string): CoupPlayerView {
     courtCount: state.courtDeck.length,
     currentPlayerId: state.currentPlayerId,
     myId: playerId,
+    setupOptions,
+    setupSelectedCardId,
+    setupConfirmed,
     canAct,
     legalActions,
     legalTargetIds,
@@ -726,14 +774,19 @@ function getPlayerView(state: CoupState, playerId: string): CoupPlayerView {
       alive: p.alive,
       influence: mapInfluence(p),
       revealed: p.revealed.map((c) => ({ ...c })),
-      isCurrent: p.id === state.currentPlayerId,
+      isCurrent: state.phase === 'playing' && p.id === state.currentPlayerId,
+      ...(inSetup ? { setupConfirmed: !!setup!.confirmedByPlayerId[p.id] } : {}),
     })),
+    // Never echo role names / card ids from setup into the public log stream.
     lastEvent: state.lastEvent,
     result: state.result,
   };
 }
 
 function getAwaitingPlayerIds(state: CoupState): string[] {
+  if (state.phase === 'setup' && state.setup) {
+    return state.playerOrder.filter((id) => !state.setup!.confirmedByPlayerId[id]);
+  }
   if (state.phase !== 'playing' || !state.turn) return [];
   const turn = state.turn;
   if (turn.resolvePlayerId) return [turn.resolvePlayerId];
@@ -776,6 +829,7 @@ export const coupGame: GameDefinition<CoupState, CoupAction> = {
       }),
       courtDeck: [],
       removedFromGame: [],
+      setup: null,
       currentPlayerId: starterId,
       turn: emptyTurn(starterId),
       lastEvent: 'เริ่มเกม',
@@ -784,28 +838,65 @@ export const coupGame: GameDefinition<CoupState, CoupAction> = {
     };
 
     if (twoPlayer && opts.twoPlayerVariant) {
-      setupTwoPlayerVariant(state, players, opts.inquisitor);
-    } else {
-      setupNormal(state, opts.inquisitor);
+      beginTwoPlayerSetup(state, opts.inquisitor);
+      return state;
     }
 
+    setupNormal(state, opts.inquisitor);
     const starter = playerById(state, starterId);
     state.lastEvent = `เริ่มเกม — ตาของ ${starter?.name ?? '—'}`;
     return state;
   },
 
   onAction(state: CoupState, playerId: string, action: CoupAction): CoupState {
-    if (state.phase !== 'playing') reject('เกมจบแล้ว');
     if (action.type === 'timer_expire') reject('ไม่สามารถส่งแอ็กชันนี้ได้');
+    if (state.phase === 'game_over') reject('เกมจบแล้ว');
 
     const s = cloneState(state);
-    const turn = s.turn;
-    if (!turn) reject('ไม่ได้อยู่ในเทิร์น');
     const actor = playerById(s, playerId);
     if (!actor) reject('ไม่พบผู้เล่น');
+
+    if (s.phase === 'setup') {
+      const setup = s.setup;
+      if (!setup) reject('ไม่ได้อยู่ในขั้นตั้งค่า');
+      if (!setup.optionsByPlayerId[playerId]) reject('คุณไม่ได้อยู่ในขั้นตั้งค่านี้');
+
+      switch (action.type) {
+        case 'setup_select': {
+          if (setup.confirmedByPlayerId[playerId]) reject('ยืนยันการเลือกแล้ว');
+          const options = setup.optionsByPlayerId[playerId] ?? [];
+          if (!options.some((c) => c.id === action.cardId)) reject('การ์ดนี้ไม่อยู่ในชุดของคุณ');
+          setup.selectedCardIdByPlayerId[playerId] = action.cardId;
+          // No lastEvent — selecting must stay fully private (even "X เลือกแล้ว" waits for confirm).
+          return s;
+        }
+        case 'setup_confirm': {
+          if (setup.confirmedByPlayerId[playerId]) reject('ยืนยันการเลือกแล้ว');
+          const keepId = setup.selectedCardIdByPlayerId[playerId];
+          if (!keepId) reject('ต้องเลือกการ์ดก่อนยืนยัน');
+          const options = setup.optionsByPlayerId[playerId] ?? [];
+          if (!options.some((c) => c.id === keepId)) reject('การ์ดที่เลือกไม่ถูกต้อง');
+          setup.confirmedByPlayerId[playerId] = true;
+          // Public progress only — never name the kept role or option set.
+          s.lastEvent = `${actor.name} เลือกแล้ว`;
+          const allDone = s.playerOrder.every((id) => setup.confirmedByPlayerId[id]);
+          if (allDone) finishTwoPlayerSetup(s);
+          return s;
+        }
+        default:
+          reject('ยังไม่เริ่มเกม — เลือกลักษณะก่อน');
+      }
+    }
+
+    if (s.phase !== 'playing') reject('เกมจบแล้ว');
+    const turn = s.turn;
+    if (!turn) reject('ไม่ได้อยู่ในเทิร์น');
     if (!actor.alive && action.type !== 'pass') reject('คุณตกรอบแล้ว');
 
     switch (action.type) {
+      case 'setup_select':
+      case 'setup_confirm':
+        reject('ไม่ได้อยู่ในขั้นตั้งค่า');
       case 'declare': {
         if (turn.step !== 'declare' || turn.actorId !== playerId) reject('ยังไม่ถึงตาประกาศของคุณ');
         const legal = legalDeclareActions(s, playerId);

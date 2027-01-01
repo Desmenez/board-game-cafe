@@ -42,6 +42,11 @@ const TURN_STEPS: { id: CoupTurnStep; label: string }[] = [
   { id: 'resolve', label: 'ผล' },
 ];
 
+const SETUP_STEPS = [
+  { id: 'setup', label: 'เลือกเก็บ' },
+  { id: 'play', label: 'เริ่มเล่น' },
+] as const;
+
 const ROLE_EN: Record<CoupRole, string> = {
   duke: 'Duke',
   assassin: 'Assassin',
@@ -95,12 +100,15 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
   const deckRef = useRef<HTMLDivElement>(null);
 
   const gameOver = view.phase === 'game_over';
+  const inSetup = view.phase === 'setup';
   const myTurn = view.canAct && !gameOver;
-  useYourTurnToast(myTurn, !gameOver);
+  useYourTurnToast(myTurn && !inSetup, !gameOver && !inSetup);
 
   const me = view.players.find((p) => p.id === myId);
   const isSpectator = !me;
-  const showHand = !gameOver && !isSpectator && me.alive && view.myHand.length > 0;
+  const setupOptions = view.setupOptions ?? [];
+  const showSetupSheet = inSetup && !isSpectator && setupOptions.length > 0;
+  const showHand = !gameOver && !inSetup && !isSpectator && me.alive && view.myHand.length > 0;
   const inquisitor = view.options.inquisitor;
 
   const choosingCards =
@@ -115,11 +123,11 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
   const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const stepKey = `${view.turnStep}:${view.resolveMode}:${view.actionKind}:${view.challengedId}:${view.endsAtMs}`;
+  const stepKey = `${view.phase}:${view.turnStep}:${view.resolveMode}:${view.actionKind}:${view.challengedId}:${view.endsAtMs}:${view.setupSelectedCardId}:${view.setupConfirmed}`;
   const [uiKey, setUiKey] = useState(stepKey);
   if (uiKey !== stepKey) {
     setUiKey(stepKey);
-    setPickedIds([]);
+    setPickedIds(view.setupSelectedCardId ? [view.setupSelectedCardId] : []);
     setTargetId(null);
     setActionNotice(null);
   }
@@ -161,6 +169,9 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
   if (gameOver) {
     tone = 'waiting';
     turnText = 'เกมจบแล้ว';
+  } else if (inSetup) {
+    tone = view.setupConfirmed ? 'waiting' : 'you';
+    turnText = view.setupConfirmed ? 'คุณเลือกแล้ว — รอผู้เล่นอีกคน' : 'เลือกลักษณะ 1 จาก 5 (ลับ)';
   } else if (
     view.turnStep === 'challenge' ||
     view.turnStep === 'block' ||
@@ -256,7 +267,26 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
   let buttons: ReactNode = null;
   let tray: ReactNode = undefined;
 
-  if (!gameOver && view.canAct) {
+  if (inSetup && !gameOver && !isSpectator) {
+    const waitingOthers = view.players.filter((p) => p.id !== myId && !p.setupConfirmed).length;
+    if (view.setupConfirmed) {
+      hint = waitingOthers > 0 ? 'รอผู้เล่นอีกคนเลือก (ลับ)' : 'กำลังเตรียมกองกลาง…';
+    } else {
+      hint = view.setupSelectedCardId
+        ? 'ยืนยันการ์ดที่เลือก — คู่แข่งจะไม่เห็นชุดของคุณ'
+        : 'แตะการ์ด 1 ใบจากชุดลับของคุณ แล้วกดยืนยัน';
+      buttons = (
+        <Button
+          type="button"
+          size="lg"
+          disabled={!view.setupSelectedCardId}
+          onClick={() => send({ type: 'setup_confirm' })}
+        >
+          ยืนยันเก็บใบนี้
+        </Button>
+      );
+    }
+  } else if (!gameOver && view.canAct) {
     if (declaring) {
       hint =
         actionNotice ??
@@ -485,12 +515,13 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
     const selected = targetId === p.id;
     let status: string | undefined;
     if (!p.alive) status = 'ตกรอบ';
+    else if (inSetup) status = p.setupConfirmed ? 'เลือกแล้ว' : 'กำลังเลือก…';
     else if (selected) status = 'เป้าหมาย';
     else if (canTarget) status = 'แตะเลือก';
     return {
       id: p.id,
       name: p.name,
-      active: !gameOver && p.id === view.currentPlayerId && !selected,
+      active: !gameOver && !inSetup && p.id === view.currentPlayerId && !selected,
       status,
       className: cn(
         'coup-seat-card',
@@ -542,11 +573,15 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
               </TurnBanner>
             }
             steps={
-              <TurnSteps
-                current={gameOver ? null : view.turnStep}
-                steps={TURN_STEPS}
-                label="ลำดับในหนึ่งเทิร์น"
-              />
+              inSetup ? (
+                <TurnSteps current="setup" steps={[...SETUP_STEPS]} label="ตั้งค่า 2 ผู้เล่น" />
+              ) : (
+                <TurnSteps
+                  current={gameOver ? null : view.turnStep}
+                  steps={TURN_STEPS}
+                  label="ลำดับในหนึ่งเทิร์น"
+                />
+              )
             }
             onLeave={onLeave}
             onRestart={onRestart}
@@ -567,7 +602,44 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
         dock={showHand ? <div className="coup-hand-space" /> : undefined}
       >
         <section className="coup-table">
-          {showDeclaration ? (
+          {showSetupSheet ? (
+            <div className="coup-setup" aria-live="polite">
+              <p className="coup-setup__eyebrow">ชุดลับของคุณ · เลือกเก็บ 1 ใบ</p>
+              <p className="coup-setup__note">
+                คู่แข่งไม่เห็นชุดนี้ และไม่รู้ว่าคุณเก็บใบไหน — อีก 4 ใบออกจากเกม
+              </p>
+              <div className="coup-setup__grid" role="listbox" aria-label="เลือกลักษณะที่จะเก็บ">
+                {setupOptions.map((card) => {
+                  const selected = view.setupSelectedCardId === card.id;
+                  const locked = view.setupConfirmed;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      disabled={locked}
+                      className={cn(
+                        'coup-setup__pick',
+                        selected && 'coup-setup__pick--selected',
+                        locked && 'coup-setup__pick--locked',
+                      )}
+                      onClick={() => {
+                        if (locked) return;
+                        send({ type: 'setup_select', cardId: card.id });
+                      }}
+                    >
+                      <CoupCardFace card={card} size="hand" />
+                      <span className="coup-setup__pick-label">
+                        {COUP_ROLE_LABEL_TH[card.role]}
+                        {selected ? (locked ? ' · เก็บ' : ' · เลือก') : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : showDeclaration ? (
             <div className="coup-declaration" aria-live="polite">
               <div className="coup-declaration__copy">
                 <p className="coup-declaration__eyebrow">ประกาศในเทิร์นนี้</p>
@@ -610,9 +682,12 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
               </div>
             </div>
           )}
-          <p className="coup-court__count">กองกลางเหลือ {view.courtCount} ใบ</p>
+          {!inSetup ? <p className="coup-court__count">กองกลางเหลือ {view.courtCount} ใบ</p> : null}
           {/* Avoid stacking a second event line under the declaration card (clips on phone). */}
-          {!showDeclaration && view.lastEvent ? (
+          {!showDeclaration && !inSetup && view.lastEvent ? (
+            <p className="coup-event">{view.lastEvent}</p>
+          ) : null}
+          {inSetup && view.setupConfirmed && view.lastEvent ? (
             <p className="coup-event">{view.lastEvent}</p>
           ) : null}
         </section>

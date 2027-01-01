@@ -96,7 +96,7 @@ export function CoupLobbyOptions({
           <strong>ตัวแปร 2 ผู้เล่น (ทางการ)</strong>
           <span style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
             {twoSeats
-              ? 'แบ่งเด็คเป็น 3 ชุด เลือกเก็บ 1 จากชุดตัวเอง แล้วจั่วจากชุดที่ 3'
+              ? 'แต่ละคนได้ชุด 5 ตัวละครลับ เลือกเก็บ 1 ใบ พร้อมกัน — อีก 4 ใบออกจากเกม แล้วจั่วจากชุดที่ 3'
               : 'ใช้ได้เมื่อมีผู้เล่น 2 คนในห้อง'}
           </span>
         </span>
