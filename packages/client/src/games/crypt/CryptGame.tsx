@@ -5,6 +5,7 @@ import type {
   CryptPlayerView,
   CryptRoundStep,
   CryptTreasureType,
+  CryptViewSlot,
 } from 'shared';
 import { CRYPT_COLOR_LABEL_TH, CRYPT_ROUND_STEPS, CRYPT_TITLE, CRYPT_TYPE_LABEL_TH } from 'shared';
 import {
@@ -14,6 +15,7 @@ import {
   GameTopBar,
   Notice,
   SeatList,
+  Sheet,
   Standings,
   TurnBanner,
   TurnSteps,
@@ -23,7 +25,6 @@ import { GameOverModal } from '../../components/game-shell';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import {
-  CRYPT_CARD_RATIO,
   cryptBackUrl,
   cryptCollectorUrl,
   cryptFirstPlayerUrl,
@@ -32,9 +33,11 @@ import {
   cryptTokenUrl,
   cryptTreasureUrl,
 } from './art';
+import { CRYPT_COLLECTOR_ABILITY_TH, cryptCollectorTitle } from './labels';
 import './crypt.css';
 
 const GAME_OVER_TITLE_ID = 'crypt-game-over-title';
+const FACES = [1, 2, 3, 4, 5, 6] as const;
 
 type Props = {
   gameState: CryptPlayerView;
@@ -50,17 +53,49 @@ function DieFace({
   color,
   value,
   exhausted,
+  ok,
+  large,
 }: {
   color: CryptPlayerColor;
   value: number;
   exhausted?: boolean;
+  ok?: boolean;
+  large?: boolean;
 }) {
   return (
-    <span className={`crypt-die crypt-die--${color}${exhausted ? ' crypt-die--exhausted' : ''}`}>
-      <img src={cryptTokenUrl(color)} alt="" />
+    <span
+      className={[
+        'crypt-die',
+        `crypt-die--${color}`,
+        large ? 'crypt-die--lg' : '',
+        exhausted ? 'crypt-die--exhausted' : '',
+        ok ? 'crypt-die--ok' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <img className="crypt-die__token" src={cryptTokenUrl(color)} alt="" />
       {value}
     </span>
   );
+}
+
+function slotResultLine(slot: CryptViewSlot): { text: string; tone: 'ok' | 'fail' | 'neutral' } {
+  if (slot.dice.length === 0) return { text: '', tone: 'neutral' };
+  const rolled = slot.dice.filter((d) => d.rollResult != null);
+  if (rolled.length === 0) {
+    const total = slot.effortByOwner.map((e) => e.total).join(' / ');
+    return { text: total ? `ผลรวม ${total}` : '', tone: 'neutral' };
+  }
+  const exhausted = rolled.filter((d) => d.exhausted).length;
+  const ok = rolled.length - exhausted;
+  if (exhausted === 0) return { text: `รอดครบ ${ok} ลูก`, tone: 'ok' };
+  if (ok === 0) return { text: `หมดแรงครบ ${exhausted} ลูก`, tone: 'fail' };
+  return { text: `รอด ${ok} · หมดแรง ${exhausted}`, tone: 'fail' };
+}
+
+function occupantTotal(slot: CryptViewSlot, myId: string): number {
+  return slot.dice.filter((d) => d.ownerId !== myId).reduce((s, d) => s + d.effort, 0);
 }
 
 export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestart }: Props) {
@@ -91,6 +126,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
   const [potteryPick, setPotteryPick] = useState<string[]>([]);
   const [potteryTarget, setPotteryTarget] = useState<number | null>(null);
   const [showMine, setShowMine] = useState(false);
+  const [collectorOpen, setCollectorOpen] = useState<CryptTreasureType | null>(null);
 
   const syncKey = `${view.phase}|${view.currentPlayerId}|${view.roundIndex}|${view.rollQueueIndex}|${view.pendingIdolADieId}|${view.dispatchIsLastPlayerTurn}|${view.lastEvent}`;
   const [localKey, setLocalKey] = useState(syncKey);
@@ -138,7 +174,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
     turnText = isMyTurn
       ? view.dispatchIsLastPlayerTurn
         ? 'ตาของคุณ — Last Player วางได้ใบเดียว'
-        : 'ตาของคุณ — วางคนรับใช้'
+        : 'ตาของคุณ — แตะสมบัติแล้วตั้งหน้าเต๋า'
       : `ตาของ ${active?.name ?? '…'} — วางคนรับใช้`;
   } else if (view.phase === 'roll') {
     if (awaitingIdol) {
@@ -153,42 +189,95 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
   }
 
   const availableDice = view.myDice.filter((d) => d.location === 'available');
+  const freeDice = availableDice.filter((d) => !placements.some((p) => p.dieId === d.id));
   const myFaceDown = (type: CryptTreasureType) =>
     me?.piles.find((p) => p.type === type)?.faceDownMine ?? [];
 
-  const addPlacement = () => {
-    if (selectedCrypt == null) {
-      setNotice('แตะสมบัติก่อน แล้วตั้งหน้าเต๋า');
+  const selectedSlot =
+    selectedCrypt != null ? (view.crypt.find((s) => s.index === selectedCrypt) ?? null) : null;
+  const toBeat = selectedSlot ? occupantTotal(selectedSlot, myId) : 0;
+  const myTotal = effort * dieCount;
+  const beats =
+    selectedSlot == null
+      ? null
+      : selectedSlot.dice.some((d) => d.ownerId === myId)
+        ? false
+        : toBeat === 0
+          ? true
+          : myTotal > toBeat;
+
+  const placeOnSelected = () => {
+    if (selectedCrypt == null || !selectedSlot) {
+      setNotice('แตะสมบัติบนโต๊ะก่อน');
       return;
     }
-    const free = availableDice.filter((d) => !placements.some((p) => p.dieId === d.id));
-    if (free.length === 0) {
+    if (selectedSlot.dice.some((d) => d.ownerId === myId)) {
+      setNotice('เพิ่มเต๋าบนใบที่ตัวเองครองอยู่แล้วไม่ได้');
+      return;
+    }
+    if (toBeat > 0 && myTotal <= toBeat) {
+      setNotice(`ต้องสูงกว่า ${toBeat}`);
+      return;
+    }
+    if (freeDice.length === 0) {
       setNotice('ไม่มีลูกเต๋าเหลือ');
       return;
     }
-    const take = Math.min(dieCount, free.length);
-    const next = [...placements];
-    for (let i = 0; i < take; i += 1) {
-      next.push({ dieId: free[i]!.id, cryptIndex: selectedCrypt, effort });
-    }
+    const take = Math.min(dieCount, freeDice.length);
+    let next = placements.filter((p) => p.cryptIndex !== selectedCrypt);
     if (view.dispatchIsLastPlayerTurn) {
-      const slots = new Set(next.map((p) => p.cryptIndex));
-      if (slots.size > 1) {
-        setNotice('Last Player วางได้ใบเดียว');
-        return;
-      }
+      next = [];
+    }
+    for (let i = 0; i < take; i += 1) {
+      next.push({ dieId: freeDice[i]!.id, cryptIndex: selectedCrypt, effort });
     }
     setPlacements(next);
     setNotice(null);
     send({ type: 'dispatch-set', placements: next });
+
+    const remaining = availableDice.length - next.length;
+    if (view.dispatchIsLastPlayerTurn || remaining <= 0) {
+      send({ type: 'dispatch-confirm' });
+    } else {
+      setSelectedCrypt(null);
+    }
   };
 
-  const clearPlacements = () => {
-    setPlacements([]);
-    send({ type: 'dispatch-set', placements: [] });
+  const finishTurn = () => {
+    if (placements.length === 0) {
+      setNotice('ยังไม่ได้วาง — กด «ไม่วาง» ถ้าต้องการข้าม');
+      return;
+    }
+    send({ type: 'dispatch-confirm' });
   };
 
+  const collectorUsable = (type: CryptTreasureType): boolean => {
+    const side = view.collectors.find((c) => c.type === type)?.side;
+    if (!side || !me) return false;
+    if (type === 'idol' && side === 'A') return Boolean(me.canIdolA);
+    if (type === 'pottery' && side === 'B') return Boolean(me.canPotteryB);
+    if (type === 'remains' && side === 'A') return Boolean(me.canRemainsA);
+    if (type === 'manuscript' && side === 'B') return Boolean(me.canManuscriptB);
+    return false;
+  };
+
+  const openCollector = view.collectors.find((c) => c.type === collectorOpen) ?? null;
   const rollingDie = view.rollingDieId ? view.dice.find((d) => d.id === view.rollingDieId) : null;
+
+  const previewDiceOnSlot = (slot: CryptViewSlot) => {
+    const pendingHere = placements.filter((p) => p.cryptIndex === slot.index);
+    if (pendingHere.length === 0 || !me) return null;
+    return (
+      <>
+        {pendingHere.map((p) => (
+          <DieFace key={`pend-${p.dieId}`} color={me.color} value={p.effort} large />
+        ))}
+        <span className="crypt-slot-total">
+          รวม {pendingHere.reduce((s, p) => s + p.effort, 0)}
+        </span>
+      </>
+    );
+  };
 
   return (
     <>
@@ -223,9 +312,17 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
               status: `พร้อม ${p.availableDice} · หมดแรง ${p.exhaustedDice}`,
               trailing: (
                 <div className="crypt-seat-extras">
-                  {p.isFirstPlayer ? <span className="crypt-badge">First</span> : null}
-                  {p.isLastPlayer && view.players.length > 2 ? (
-                    <span className="crypt-badge">Last</span>
+                  {p.isFirstPlayer ? (
+                    <span className="crypt-badge" title="First Player">
+                      <img src={cryptFirstPlayerUrl} alt="" />
+                      First
+                    </span>
+                  ) : null}
+                  {p.isLastPlayer ? (
+                    <span className="crypt-badge" title="Last Player">
+                      <img src={cryptLastPlayerUrl} alt="" />
+                      Last
+                    </span>
                   ) : null}
                   <img
                     src={cryptTokenUrl(p.color)}
@@ -255,7 +352,37 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
           <div className="crypt-side-panel">
             <div>
               <h3 className="crypt-row-title">กองสมบัติของฉัน</h3>
-              <Button type="button" size="sm" variant="secondary" onClick={() => setShowMine(true)}>
+              <div className="crypt-side-summary">
+                {(me?.piles ?? []).map((pile) => (
+                  <button
+                    key={pile.type}
+                    type="button"
+                    className="crypt-side-pile"
+                    onClick={() => setShowMine(true)}
+                  >
+                    <img
+                      src={
+                        pile.faceUp[0]
+                          ? cryptTreasureUrl(pile.faceUp[0].publicId)
+                          : pile.faceDownMine?.[0]
+                            ? cryptTreasureUrl(pile.faceDownMine[0].publicId)
+                            : cryptBackUrl(pile.type)
+                      }
+                      alt={CRYPT_TYPE_LABEL_TH[pile.type]}
+                    />
+                    <span>
+                      {CRYPT_TYPE_LABEL_TH[pile.type]} ×{pile.faceDownCount + pile.faceUp.length}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setShowMine(true)}
+                style={{ marginTop: 8 }}
+              >
                 เปิดดูกอง
               </Button>
             </div>
@@ -292,13 +419,6 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
             <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
               {view.lastEvent}
             </p>
-            {(view.firstPlayerId === myId || view.lastPlayerId === myId) && (
-              <img
-                className="crypt-card crypt-card--turn"
-                src={view.firstPlayerId === myId ? cryptFirstPlayerUrl : cryptLastPlayerUrl}
-                alt={view.firstPlayerId === myId ? 'First Player' : 'Last Player'}
-              />
-            )}
           </div>
         }
         actions={
@@ -307,8 +427,10 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
             hint={
               view.phase === 'dispatch' && isMyTurn
                 ? selectedCrypt == null
-                  ? 'แตะสมบัติบนโต๊ะก่อน'
-                  : `ใบที่ ${selectedCrypt + 1} · หน้า ${effort} · ${dieCount} ลูก`
+                  ? placements.length > 0
+                    ? `วางแล้ว ${placements.length} ลูก — เลือกใบอื่นหรือจบตา`
+                    : 'แตะสมบัติบนโต๊ะเพื่อวางคนรับใช้'
+                  : `ใบที่ ${selectedCrypt + 1}`
                 : view.phase === 'roll' && isMyTurn && !awaitingIdol
                   ? rollingDie
                     ? `ทอย effort ${rollingDie.effort ?? '—'}`
@@ -318,30 +440,23 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                     : undefined
             }
             tray={
-              view.phase === 'dispatch' && isMyTurn ? (
-                <div className="crypt-dispatch-tray">
-                  <div className="crypt-stepper" aria-label="หน้าเต๋า">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setEffort((e) => Math.max(1, e - 1))}
-                    >
-                      −
-                    </Button>
-                    <span className="crypt-stepper-value" title="หน้าเต๋า">
-                      {effort}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setEffort((e) => Math.min(6, e + 1))}
-                    >
-                      +
-                    </Button>
+              view.phase === 'dispatch' && isMyTurn && selectedCrypt != null ? (
+                <div className="crypt-dispatch-panel">
+                  <div className="crypt-face-grid" role="group" aria-label="หน้าเต๋า">
+                    {FACES.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        className="crypt-face-btn"
+                        aria-pressed={effort === n}
+                        onClick={() => setEffort(n)}
+                      >
+                        {n}
+                      </button>
+                    ))}
                   </div>
-                  <div className="crypt-stepper" aria-label="จำนวนลูก">
+                  <div className="crypt-stepper" aria-label="จำนวนลูกเต๋า">
+                    <span style={{ fontSize: '0.8rem' }}>จำนวน</span>
                     <Button
                       type="button"
                       variant="secondary"
@@ -350,9 +465,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                     >
                       −
                     </Button>
-                    <span className="crypt-stepper-value" title="จำนวนลูก">
-                      ×{dieCount}
-                    </span>
+                    <span className="crypt-stepper-value">×{dieCount}</span>
                     <Button
                       type="button"
                       variant="secondary"
@@ -362,19 +475,52 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                       +
                     </Button>
                   </div>
-                  {placements.map((p) =>
-                    me ? <DieFace key={p.dieId} color={me.color} value={p.effort} /> : null,
-                  )}
+                  <p
+                    className={`crypt-beat-line ${beats ? 'crypt-beat-line--ok' : 'crypt-beat-line--no'}`}
+                  >
+                    {toBeat > 0
+                      ? beats
+                        ? `ผลรวม ${myTotal} ชนะผู้ครอง (${toBeat})`
+                        : `ผลรวม ${myTotal} ยังไม่ชนะผู้ครอง (${toBeat}) — ต้องสูงกว่า`
+                      : `ผลรวม ${myTotal} · ใบว่าง`}
+                  </p>
+                </div>
+              ) : view.phase === 'dispatch' && isMyTurn && placements.length > 0 && me ? (
+                <div className="crypt-slot-dice">
+                  {placements.map((p) => (
+                    <DieFace key={p.dieId} color={me.color} value={p.effort} />
+                  ))}
                 </div>
               ) : undefined
             }
           >
             {view.phase === 'dispatch' && isMyTurn ? (
               <>
-                <Button type="button" variant="secondary" size="md" onClick={addPlacement}>
-                  เพิ่ม
-                </Button>
-                <Button type="button" variant="secondary" size="md" onClick={clearPlacements}>
+                {selectedCrypt != null ? (
+                  <Button
+                    type="button"
+                    size="md"
+                    disabled={beats === false || freeDice.length === 0}
+                    onClick={placeOnSelected}
+                  >
+                    วางบนใบนี้
+                  </Button>
+                ) : null}
+                {placements.length > 0 ? (
+                  <Button type="button" size="md" onClick={finishTurn}>
+                    จบตา
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => {
+                    setPlacements([]);
+                    send({ type: 'dispatch-set', placements: [] });
+                    setSelectedCrypt(null);
+                  }}
+                >
                   ล้าง
                 </Button>
                 <Button
@@ -384,14 +530,6 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                   onClick={() => send({ type: 'dispatch-pass' })}
                 >
                   ไม่วาง
-                </Button>
-                <Button
-                  type="button"
-                  size="md"
-                  disabled={placements.length === 0}
-                  onClick={() => send({ type: 'dispatch-confirm' })}
-                >
-                  ยืนยัน
                 </Button>
               </>
             ) : null}
@@ -415,47 +553,68 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
             <h3 className="crypt-row-title">Crypt</h3>
             <div className="crypt-crypt-row">
               {view.crypt.map((slot) => {
-                const selectable =
-                  (view.phase === 'dispatch' && isMyTurn) ||
-                  (view.phase === 'pottery_b' && isMyTurn && !slot.card.faceUp);
-                const selected =
-                  selectedCrypt === slot.index ||
-                  (view.phase === 'pottery_b' && potteryTarget === slot.index);
+                const selectable = view.phase === 'dispatch' && isMyTurn;
+                const selected = selectedCrypt === slot.index;
+                const result = slotResultLine(slot);
+                const pendingPreview = previewDiceOnSlot(slot);
                 return (
-                  <button
-                    key={slot.card.id}
-                    type="button"
-                    className={`crypt-card${selectable ? ' crypt-card--selectable' : ''}${selected ? ' crypt-card--selected' : ''}`}
-                    disabled={!selectable}
-                    onClick={() => {
-                      if (view.phase === 'dispatch' && isMyTurn) setSelectedCrypt(slot.index);
-                      if (view.phase === 'pottery_b' && isMyTurn && !slot.card.faceUp) {
-                        setPotteryTarget(slot.index);
-                      }
-                    }}
-                    aria-label={`${CRYPT_TYPE_LABEL_TH[slot.card.type]}${slot.card.faceUp && slot.card.value != null ? ` ค่า ${slot.card.value}` : ' คว่ำ'}`}
-                  >
-                    <img
-                      src={cryptImageForKey(slot.card.imageKey)}
-                      alt=""
-                      style={{ aspectRatio: CRYPT_CARD_RATIO }}
-                    />
-                    {slot.effortByOwner.length > 0 ? (
-                      <span className="crypt-effort-chip">
-                        {slot.effortByOwner.map((e) => e.total).join('/')}
-                      </span>
-                    ) : null}
-                    <div className="crypt-slot-meta">
-                      {slot.dice.map((d) => (
-                        <DieFace
-                          key={d.dieId}
-                          color={d.color}
-                          value={d.rollResult ?? d.effort}
-                          exhausted={d.exhausted}
-                        />
-                      ))}
+                  <div key={slot.card.id} className="crypt-slot">
+                    <button
+                      type="button"
+                      className={`crypt-card${selectable ? ' crypt-card--selectable' : ''}${selected ? ' crypt-card--selected' : ''}`}
+                      disabled={!selectable}
+                      onClick={() => {
+                        if (view.phase === 'dispatch' && isMyTurn) setSelectedCrypt(slot.index);
+                      }}
+                      aria-label={`${CRYPT_TYPE_LABEL_TH[slot.card.type]}${slot.card.faceUp && slot.card.value != null ? ` ค่า ${slot.card.value}` : ' คว่ำ'}`}
+                    >
+                      <img src={cryptImageForKey(slot.card.imageKey)} alt="" />
+                    </button>
+                    <div className="crypt-slot-dice">
+                      {pendingPreview}
+                      {!pendingPreview &&
+                        slot.dice.map((d) =>
+                          view.phase === 'roll' && d.rollResult != null ? (
+                            <span key={d.dieId} className="crypt-die-pair">
+                              <DieFace
+                                color={d.color}
+                                value={d.effort}
+                                large
+                                exhausted={d.exhausted}
+                              />
+                              <span className="crypt-die-pair__vs">→</span>
+                              <DieFace
+                                color={d.color}
+                                value={d.rollResult}
+                                large
+                                exhausted={d.exhausted}
+                                ok={!d.exhausted}
+                              />
+                            </span>
+                          ) : (
+                            <DieFace
+                              key={d.dieId}
+                              color={d.color}
+                              value={d.rollResult ?? d.effort}
+                              large
+                              exhausted={d.exhausted}
+                            />
+                          ),
+                        )}
+                      {!pendingPreview && slot.effortByOwner.length > 0 ? (
+                        <span className="crypt-slot-total">
+                          รวม {slot.effortByOwner.map((e) => e.total).join('/')}
+                        </span>
+                      ) : null}
                     </div>
-                  </button>
+                    {view.phase === 'roll' || result.text ? (
+                      <p
+                        className={`crypt-slot-result${result.tone === 'ok' ? ' crypt-slot-result--ok' : ''}${result.tone === 'fail' ? ' crypt-slot-result--fail' : ''}`}
+                      >
+                        {result.text}
+                      </p>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>
@@ -463,16 +622,26 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
 
           <section>
             <h3 className="crypt-row-title">Collectors</h3>
-            <div className="crypt-collector-row">
-              {view.collectors.map((c) => (
-                <div
-                  key={c.type}
-                  className="crypt-card"
-                  title={`${CRYPT_TYPE_LABEL_TH[c.type]} ${c.side}`}
-                >
-                  <img src={cryptCollectorUrl(c.publicId)} alt={`${c.type} ${c.side}`} />
-                </div>
-              ))}
+            <div className="crypt-collector-grid">
+              {view.collectors.map((c) => {
+                const usable = collectorUsable(c.type);
+                return (
+                  <button
+                    key={c.type}
+                    type="button"
+                    className={`crypt-collector-btn${usable ? ' crypt-collector-btn--usable' : ''}`}
+                    onClick={() => setCollectorOpen(c.type)}
+                  >
+                    <div className={`crypt-card${usable ? ' crypt-card--usable' : ''}`}>
+                      <img src={cryptCollectorUrl(c.publicId)} alt={`${c.type} ${c.side}`} />
+                    </div>
+                    <span className="crypt-collector-caption">
+                      {usable ? <span className="crypt-usable-dot" /> : null}
+                      {CRYPT_TYPE_LABEL_TH[c.type]} {c.side}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </section>
 
@@ -481,8 +650,10 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
               <h3 className="crypt-row-title">Manuscript B — การ์ดคว่ำที่คุณเห็น</h3>
               <div className="crypt-crypt-row">
                 {view.manuscriptPeek.map((c) => (
-                  <div key={`${c.cryptIndex}-${c.publicId}`} className="crypt-card">
-                    <img src={cryptTreasureUrl(c.publicId)} alt={`${c.type} ${c.value}`} />
+                  <div key={`${c.cryptIndex}-${c.publicId}`} className="crypt-slot">
+                    <div className="crypt-card">
+                      <img src={cryptTreasureUrl(c.publicId)} alt={`${c.type} ${c.value}`} />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -490,6 +661,29 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
           ) : null}
         </div>
       </GameTable>
+
+      <Sheet
+        open={collectorOpen != null && openCollector != null}
+        onClose={() => setCollectorOpen(null)}
+        title={
+          openCollector ? cryptCollectorTitle(openCollector.type, openCollector.side) : 'Collector'
+        }
+      >
+        {openCollector ? (
+          <div className="crypt-collector-detail">
+            <img
+              src={cryptCollectorUrl(openCollector.publicId)}
+              alt={cryptCollectorTitle(openCollector.type, openCollector.side)}
+            />
+            <p>{CRYPT_COLLECTOR_ABILITY_TH[openCollector.type][openCollector.side]}</p>
+            {collectorUsable(openCollector.type) ? (
+              <p>
+                <span className="crypt-usable-dot" /> ใช้ได้ตอนนี้
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </Sheet>
 
       <GameDialog
         open={view.phase === 'pottery_b' && isMyTurn}
@@ -536,6 +730,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                   key={c.id}
                   type="button"
                   className={`crypt-card crypt-card--selectable${on ? ' crypt-card--selected' : ''}`}
+                  style={{ width: '5.5rem' }}
                   onClick={() => {
                     setPotteryPick((prev) => {
                       if (prev.includes(c.id)) return prev.filter((x) => x !== c.id);
@@ -557,6 +752,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                   key={slot.card.id}
                   type="button"
                   className={`crypt-card crypt-card--selectable${potteryTarget === slot.index ? ' crypt-card--selected' : ''}`}
+                  style={{ width: '5.5rem' }}
                   onClick={() => setPotteryTarget(slot.index)}
                 >
                   <img
@@ -609,6 +805,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
               key={c.id}
               type="button"
               className={`crypt-card crypt-card--selectable${idolPick === c.id ? ' crypt-card--selected' : ''}`}
+              style={{ width: '5.5rem' }}
               onClick={() => setIdolPick(c.id)}
             >
               <img src={cryptTreasureUrl(c.publicId)} alt={`idol ${c.value}`} />
@@ -649,6 +846,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                 key={c.id}
                 type="button"
                 className={`crypt-card crypt-card--selectable${on ? ' crypt-card--selected' : ''}`}
+                style={{ width: '5.5rem' }}
                 onClick={() => {
                   setRemainsPick((prev) => {
                     if (prev.includes(c.id)) return prev.filter((x) => x !== c.id);
@@ -693,6 +891,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
               key={c.id}
               type="button"
               className={`crypt-card crypt-card--selectable${manuscriptPick === c.id ? ' crypt-card--selected' : ''}`}
+              style={{ width: '5.5rem' }}
               onClick={() => setManuscriptPick(c.id)}
             >
               <img src={cryptTreasureUrl(c.publicId)} alt={`manuscript ${c.value}`} />
