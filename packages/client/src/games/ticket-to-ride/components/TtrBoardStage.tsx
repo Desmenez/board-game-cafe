@@ -7,7 +7,10 @@ import {
 } from 'react-zoom-pan-pinch';
 import { TicketToRideBoard, type TicketToRideBoardProps } from './TicketToRideBoard';
 
-/** Pan/zoom viewport around the printed board. Track and city hits are excluded from panning. */
+/**
+ * Pan/zoom viewport around the printed board: mouse wheel or trackpad scroll, two-finger
+ * pinch, or the buttons. Track and city hits are excluded from panning so taps still claim.
+ */
 export function TtrBoardStage(boardProps: TicketToRideBoardProps) {
   const transformRef = useRef<ReactZoomPanPinchContentRef>(null);
 
@@ -21,7 +24,7 @@ export function TtrBoardStage(boardProps: TicketToRideBoardProps) {
           initialScale={1}
           centerOnInit
           doubleClick={{ disabled: true }}
-          wheel={{ step: 0.12, activationKeys: ['Control'] }}
+          wheel={{ step: 0.003 }}
           panning={{ allowLeftClickPan: true, excluded: ['ttr-slot', 'ttr-city'] }}
         >
           <TransformComponent
@@ -32,7 +35,7 @@ export function TtrBoardStage(boardProps: TicketToRideBoardProps) {
           </TransformComponent>
         </TransformWrapper>
       </div>
-      <div className="ttr-zoom" role="group" aria-label="ซูมแผนที่ (Ctrl + ล้อเมาส์)">
+      <div className="ttr-zoom" role="group" aria-label="ซูมแผนที่">
         <button
           type="button"
           className="ttr-zoom__btn"
