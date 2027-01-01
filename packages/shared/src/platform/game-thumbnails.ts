@@ -102,6 +102,7 @@ export const GAME_THUMBNAIL_BY_ID: Partial<Record<string, string>> = {
   'break-the-code':
     'https://res.cloudinary.com/dpkqjlk3g/image/upload/q_auto/f_auto/v1798423259/board-game-cafe/break-the-code/cover',
   dixit: 'https://res.cloudinary.com/dpkqjlk3g/image/upload/v1798788427/dixit-cover.webp',
+  'nmbr-9': 'https://res.cloudinary.com/dpkqjlk3g/image/upload/v1798800374/nmbr-9-cover.webp',
 };
 
 /** URL ที่จะโชว์ในแคตตาล็อก / ห้อง — ค่าใน GAME_THUMBNAIL_BY_ID ชนะถ้ามีและไม่ว่าง */

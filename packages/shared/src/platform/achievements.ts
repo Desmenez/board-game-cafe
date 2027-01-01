@@ -936,6 +936,12 @@ export const UPLOADED_GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = 
     chip: 'v1798788466/dixit-chip.webp',
     plate2: 'v1798788467/dixit-plate-2.mp4',
   }),
+  ...gameCosmeticTrack('nmbr-9', 'NMBR 9', 'หอคอยตัวเลข', {
+    icon: 'v1798800350/nmbr-9-icon.png',
+    plate1: 'v1798800350/nmbr-9-plate-1.webp',
+    chip: 'v1798800350/nmbr-9-chip.webp',
+    plate2: 'v1798800352/nmbr-9-plate-2.mp4',
+  }),
 ];
 
 export const GAME_REWARD_TRACKS: readonly GameRewardAchievementDef[] = [

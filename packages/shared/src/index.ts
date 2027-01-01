@@ -110,3 +110,4 @@ export * from './games/welcome-to-the-dungeon/weakness.js';
 
 // Utils
 export * from './utils/string.js';
+export * from './games/nmbr-9/index.js';

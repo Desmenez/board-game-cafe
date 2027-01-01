@@ -1999,6 +1999,35 @@ export const imageMap = {
       'https://res.cloudinary.com/dpkqjlk3g/image/upload/v1798788561/dixit-quest-back-card.webp',
     folder: 'board-game-cafe/dixit',
   },
+
+  nmbr9: {
+    cover: cloudinaryImage('v1798800374/nmbr-9-cover.webp'),
+    baseBack: cloudinaryImage('v1798800347/nmbr-9-back-card.webp'),
+    cards: {
+      0: cloudinaryImage('v1798800345/nmbr-9-card-0.webp'),
+      1: cloudinaryImage('v1798800345/nmbr-9-card-1.webp'),
+      2: cloudinaryImage('v1798800345/nmbr-9-card-2.webp'),
+      3: cloudinaryImage('v1798800345/nmbr-9-card-3.webp'),
+      4: cloudinaryImage('v1798800345/nmbr-9-card-4.webp'),
+      5: cloudinaryImage('v1798800345/nmbr-9-card-5.webp'),
+      6: cloudinaryImage('v1798800345/nmbr-9-card-6.webp'),
+      7: cloudinaryImage('v1798800345/nmbr-9-card-7.webp'),
+      8: cloudinaryImage('v1798800347/nmbr-9-card-8.webp'),
+      9: cloudinaryImage('v1798800347/nmbr-9-card-9.webp'),
+    },
+    tiles: {
+      0: cloudinaryImage('v1798800347/nmbr-9-tile-0.png'),
+      1: cloudinaryImage('v1798800347/nmbr-9-tile-1.png'),
+      2: cloudinaryImage('v1798800348/nmbr-9-tile-2.png'),
+      3: cloudinaryImage('v1798800347/nmbr-9-tile-3.png'),
+      4: cloudinaryImage('v1798800348/nmbr-9-tile-4.png'),
+      5: cloudinaryImage('v1798800349/nmbr-9-tile-5.png'),
+      6: cloudinaryImage('v1798800349/nmbr-9-tile-6.png'),
+      7: cloudinaryImage('v1798800349/nmbr-9-tile-7.png'),
+      8: cloudinaryImage('v1798800349/nmbr-9-tile-8.png'),
+      9: cloudinaryImage('v1798800349/nmbr-9-tile-9.png'),
+    },
+  },
 } as const;
 
 export function csFilesRoleCardUrl(
