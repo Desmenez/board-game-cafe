@@ -50,6 +50,14 @@
   container-type: inline-size;
 }
 
+/* On a short window the open hand reaches the middle of the panel, so the table moves to
+   the top to keep its buttons above a raised card. Taller windows keep it centred. */
+@media (min-width: 48rem) and (max-height: 56.25rem) {
+  .spicy-stage {
+    align-self: start;
+  }
+}
+
 .spicy-piles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -245,16 +253,16 @@
 /* Special card, World's End and the trophies still to win. */
 /* ── Actions ───────────────────────────────────────────────────────────── */
 
-/* The viewer's buttons sit at the top of the table, above the piles, where the open hand
-   never reaches them. Always as tall as a row of buttons, so the table does not jump between turns. */
+/* The viewer's buttons sit on the table, right under the piles. The hint goes below the
+   buttons, so a raised card covers the hint before it reaches them. Always as tall as a row of buttons, so the table does not jump between turns. */
 .spicy-actions {
-  flex-direction: column;
+  flex-direction: column-reverse;
   flex-wrap: nowrap;
-  justify-content: center;
-  gap: 0.625rem;
+  justify-content: flex-end;
+  gap: 0.5rem;
   width: 100%;
   max-width: 34rem;
-  min-height: 5.75rem;
+  min-height: 5.25rem;
   margin-inline: auto;
 }
 

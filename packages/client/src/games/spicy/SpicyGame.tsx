@@ -310,67 +310,6 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
         }
       >
         <section ref={rail.ref} className="spicy-stage" aria-label="โต๊ะเกม" inert={rail.busy}>
-          <ActionBar
-            className="spicy-actions"
-            steady
-            hint={hint}
-            ariaLabel={canChallengeAny ? 'ข้ามหรือท้าทายใบบนสุด' : 'การกระทำในตานี้'}
-          >
-            {you.canPass || canChallengeAny || you.canDecline ? (
-              <>
-                {you.canPass ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => {
-                      if (rail.busy) return;
-                      setDrawFromRect(null);
-                      send(sendAction, { type: 'pass' });
-                    }}
-                  >
-                    ข้าม · จั่ว 1
-                  </Button>
-                ) : null}
-                {you.canDecline ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => act({ type: 'decline_challenge' })}
-                  >
-                    ไม่ท้า (ถ้วย)
-                  </Button>
-                ) : null}
-                {you.canChallenge ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="danger"
-                      onClick={() => act({ type: 'challenge', trait: 'number' })}
-                    >
-                      เลขผิด!
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="danger"
-                      onClick={() => act({ type: 'challenge', trait: 'spice' })}
-                    >
-                      เครื่องเทศผิด!
-                    </Button>
-                  </>
-                ) : null}
-                {you.canChallengeCopy ? (
-                  <Button
-                    type="button"
-                    variant="danger"
-                    onClick={() => act({ type: 'challenge_copy' })}
-                  >
-                    Wrong!
-                  </Button>
-                ) : null}
-              </>
-            ) : null}
-          </ActionBar>
-
           <div className="spicy-piles">
             <div className="spicy-pile">
               <h2 className="spicy-pile__title">กองจั่ว</h2>
@@ -484,6 +423,67 @@ export function SpicyGame({ gameState, myId, sendAction, onLeave, onRestart }: P
               </p>
             </div>
           </div>
+
+          <ActionBar
+            className="spicy-actions"
+            steady
+            hint={hint}
+            ariaLabel={canChallengeAny ? 'ข้ามหรือท้าทายใบบนสุด' : 'การกระทำในตานี้'}
+          >
+            {you.canPass || canChallengeAny || you.canDecline ? (
+              <>
+                {you.canPass ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      if (rail.busy) return;
+                      setDrawFromRect(null);
+                      send(sendAction, { type: 'pass' });
+                    }}
+                  >
+                    ข้าม · จั่ว 1
+                  </Button>
+                ) : null}
+                {you.canDecline ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => act({ type: 'decline_challenge' })}
+                  >
+                    ไม่ท้า (ถ้วย)
+                  </Button>
+                ) : null}
+                {you.canChallenge ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      onClick={() => act({ type: 'challenge', trait: 'number' })}
+                    >
+                      เลขผิด!
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      onClick={() => act({ type: 'challenge', trait: 'spice' })}
+                    >
+                      เครื่องเทศผิด!
+                    </Button>
+                  </>
+                ) : null}
+                {you.canChallengeCopy ? (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    onClick={() => act({ type: 'challenge_copy' })}
+                  >
+                    Wrong!
+                  </Button>
+                ) : null}
+              </>
+            ) : null}
+          </ActionBar>
 
           <ul className="spicy-extras">
             {view.specialCard ? (
