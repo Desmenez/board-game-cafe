@@ -1,29 +1,227 @@
+/*
+ * Codenames — Charcoal chrome on the game kit. The two team colours are the
+ * game's own; everything else uses tokens.
+ */
+
+.cn-page {
+  --cn-red: oklch(0.62 0.2 25);
+  --cn-blue: oklch(0.62 0.16 250);
+}
+
+.cn-page .gk-table__surface {
+  padding: 0.5rem;
+}
+
+/* ── Top bar: cards left per team ──────────────────────────────────────── */
+
+.cn-remaining {
+  display: inline-flex;
+  gap: 0.375rem;
+}
+
+.cn-remaining__team {
+  padding: 0 0.4375rem;
+  border-radius: var(--radius-pill);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cn-remaining__team[data-team='red'],
+.cn-team[data-team='red'] {
+  background: var(--cn-red);
+}
+
+.cn-remaining__team[data-team='blue'],
+.cn-team[data-team='blue'] {
+  background: var(--cn-blue);
+}
+
+/* ── Seats: team tag, starred for the spymaster ────────────────────────── */
+
+.cn-team {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  color: #fff;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ── Stage: clue over the board ────────────────────────────────────────── */
+
+.cn-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cn-clue {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  max-width: 60rem;
+  min-height: 3.5rem;
+  margin-inline: auto;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-rule);
+  border-left: 0.25rem solid var(--cn-red);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.cn-clue[data-team='blue'] {
+  border-left-color: var(--cn-blue);
+}
+
+.cn-clue__main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cn-clue__label {
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+}
+
+.cn-clue__word {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-ink);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.cn-clue__count {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: 1rem;
+}
+
+.cn-clue__wait {
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.cn-clue__guesses {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.cn-clue__left {
+  color: var(--color-ink);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cn-clue__left small {
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.cn-clue__event {
+  flex: 1 1 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Board ─────────────────────────────────────────────────────────────── */
+
+.cn-fit {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  container-type: size;
+}
+
 .cn-board {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  grid-auto-rows: minmax(3.25rem, 1fr);
+  gap: 0.3125rem;
+  width: 100%;
+  max-width: 60rem;
+  height: min(100%, 32rem);
+  min-height: 18rem;
+  margin: auto;
+}
+
+/* Picture cards are 8:5. Four to a row on a phone so they stay readable, five above. */
+.cn-board--pictures {
+  --cn-cols: 4;
+  --cn-shape: calc(var(--cn-cols) * var(--cn-cols) * 8 / (var(--cn-count, 20) * 5));
+  grid-template-columns: repeat(var(--cn-cols), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  width: max(17rem, min(100cqw, 100cqh * var(--cn-shape), 60rem));
+  height: auto;
+  min-height: 0;
+  aspect-ratio: var(--cn-shape);
 }
 
 .cn-card {
   position: relative;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   isolation: isolate;
-  min-height: 68px;
-  border-radius: 10px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  background: rgb(28 28 38);
+  min-width: 0;
+  padding: 0.25rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 0.5rem;
+  background: var(--color-paper-3);
   color: #f8fafc;
+  font: inherit;
+  font-size: 0.6875rem;
   font-weight: 700;
-  padding: 8px;
+  line-height: 1.25;
+  text-align: center;
 }
 
-.cn-board--pictures {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.cn-card:not(:disabled) {
+  cursor: pointer;
+}
+
+.cn-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .cn-card--picture {
-  min-height: 0;
-  aspect-ratio: 8 / 5;
   padding: 0;
   background: rgb(15 15 20);
 }
@@ -69,17 +267,6 @@
   line-height: 1;
   padding: 4px 6px;
   pointer-events: none;
-}
-
-.cn-card.is-my-pick {
-  outline: 2px solid rgb(250 204 21 / 0.85);
-  outline-offset: -2px;
-}
-
-.cn-card.is-consensus {
-  box-shadow:
-    0 0 0 2px rgb(134 239 172 / 0.85),
-    0 10px 24px rgb(0 0 0 / 0.35);
 }
 
 .cn-card.is-red {
@@ -149,11 +336,13 @@
 }
 
 .cn-card.hint-red {
-  box-shadow: inset 0 0 0 2px rgb(248 113 113 / 0.5);
+  background: rgb(69 26 30);
+  box-shadow: inset 0 0 0 2px rgb(248 113 113 / 0.7);
 }
 
 .cn-card.hint-blue {
-  box-shadow: inset 0 0 0 2px rgb(96 165 250 / 0.5);
+  background: rgb(23 37 84);
+  box-shadow: inset 0 0 0 2px rgb(96 165 250 / 0.7);
 }
 
 .cn-card.hint-neutral {
@@ -247,18 +436,13 @@
   -webkit-text-stroke: 0.6px rgb(69 10 10 / 0.85);
 }
 
-.cn-card__word {
-  position: relative;
-  z-index: 1;
-  display: block;
-}
-
 .cn-card__votes {
-  margin-top: 7px;
+  margin-top: 0.25rem;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   justify-content: center;
+  max-width: 100%;
 }
 
 .cn-card__vote-name {
@@ -268,10 +452,14 @@
   color: rgb(226 232 240 / 0.92);
   font-size: 0.72rem;
   font-weight: 600;
-  line-height: 1;
-  padding: 3px 7px;
+  line-height: 1.2;
+  padding: 2px 6px;
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cn-card.hint-neutral .cn-card__vote-name,
@@ -298,32 +486,231 @@
   justify-content: flex-start;
 }
 
-@media (width <= 900px) {
-  .cn-board:not(.cn-board--pictures) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.cn-card__word {
+  position: relative;
+  z-index: 2;
+  overflow-wrap: anywhere;
 }
 
-.cn-roster .player-roster__leading > .cn-roster-team {
-  min-width: 0;
-  padding: 0.38rem 0.65rem;
-  font-size: 0.72rem;
+.cn-card:is(.is-red, .is-blue, .is-assassin) .cn-card__word {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+}
+
+/* Votes: yours in pear, the whole team's agreed pick in green. */
+.cn-card.is-my-pick {
+  outline: 3px solid var(--color-pear);
+  outline-offset: -3px;
+}
+
+.cn-card.is-consensus {
+  outline: 3px solid rgb(134 239 172);
+  outline-offset: -3px;
+}
+
+/* ── Role reveal ───────────────────────────────────────────────────────── */
+
+.cn-role {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 24rem;
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.cn-role__card {
+  width: min(16rem, 70%);
+  margin-bottom: 0.5rem;
+  border-radius: var(--radius-card);
+  aspect-ratio: 856 / 573;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--cn-red);
+}
+
+.cn-role[data-team='blue'] .cn-role__card {
+  box-shadow: 0 0 0 2px var(--cn-blue);
+}
+
+.cn-role__label {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+}
+
+.cn-role__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.375rem;
   font-weight: 800;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.02em;
 }
 
-.cn-roster .player-roster__leading > .cn-roster-team--red,
-.cn-roster .player-roster__seat--active .player-roster__leading > .cn-roster-team--red {
-  color: #fef2f2;
-  background: color-mix(in srgb, #dc2626 78%, var(--bg-secondary));
-  border-block-end-color: color-mix(in srgb, #f87171 80%, white);
-  border-inline-start-color: color-mix(in srgb, #f87171 80%, white);
+.cn-role__text {
+  margin: 0;
+  color: var(--color-ink-2);
 }
 
-.cn-roster .player-roster__leading > .cn-roster-team--blue,
-.cn-roster .player-roster__seat--active .player-roster__leading > .cn-roster-team--blue {
-  color: #eff6ff;
-  background: color-mix(in srgb, #2563eb 82%, var(--bg-secondary));
-  border-block-end-color: color-mix(in srgb, #60a5fa 80%, white);
-  border-inline-start-color: color-mix(in srgb, #60a5fa 80%, white);
+/* ── Action bar ────────────────────────────────────────────────────────── */
+
+.cn-clue-input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.cn-stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+}
+
+.cn-stepper__btn {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.cn-stepper__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cn-stepper__btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.cn-stepper__value {
+  min-width: 1.25rem;
+  color: var(--color-ink);
+  font-size: 1.125rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.cn-actions .gk-actions__buttons .btn {
+  height: auto;
+  min-height: 2.75rem;
+  padding-block: 0.375rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+/* ── Game over ─────────────────────────────────────────────────────────── */
+
+.cn-end {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  text-align: center;
+}
+
+.cn-end__kicker {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.cn-end__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.5625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cn-end__reason {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+.cn-end__team {
+  padding: 0.5rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  text-align: left;
+}
+
+.cn-end__team[data-winner='true'] {
+  border-color: var(--color-pear);
+}
+
+.cn-end__team-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.375rem;
+}
+
+.cn-end__team-head img {
+  width: 2.5rem;
+  border-radius: 0.25rem;
+  aspect-ratio: 856 / 573;
+  object-fit: cover;
+}
+
+.cn-end__team-head h3 {
+  flex: 1;
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.cn-end__team-head span {
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+}
+
+/* Two teams, not a ranking. */
+.cn-end .gk-standings__rank {
+  display: none;
+}
+
+.cn-end__role {
+  color: var(--color-ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.cn-end__role[data-lead='true'] {
+  color: var(--color-pear);
+  font-weight: 700;
+}
+
+@media (width >= 48rem) {
+  .cn-page .gk-table__surface {
+    padding: 0.75rem;
+  }
+
+  .cn-board {
+    gap: 0.5rem;
+  }
+
+  .cn-board--pictures {
+    --cn-cols: 5;
+  }
+
+  .cn-card {
+    font-size: 0.9375rem;
+  }
+
+  .cn-clue-input {
+    flex: none;
+    width: 16rem;
+  }
 }
