@@ -15,11 +15,10 @@ import {
   TurnSteps,
   type TurnBannerTone,
 } from '../../components/game-kit';
-import { PLAYER_HAND_DOCK_RESERVE_PX, PlayerHand } from '../../components/player-hand';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
-import { DIXIT_UI_TITLE, dixitCardAlt, dixitCardFaceSrc } from './art';
+import { DIXIT_UI_TITLE } from './art';
 import { DixitCardFace } from './DixitCardFace';
 import { DixitGameOver } from './DixitEndings';
 import { DixitZoom } from './DixitZoom';
@@ -229,9 +228,31 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
         ? 'พิมพ์คำใบ้ก่อน — ยังห้ามดูไพ่ในมือ'
         : 'เลือกไพ่ในมือ แล้วพิมพ์คำใบ้ (1–80 ตัวอักษร)';
     buttons = (
-      <Button type="button" size="lg" onClick={giveClue} disabled={clueText.trim().length < 1}>
-        ส่งคำใบ้
-      </Button>
+      <>
+        <label className="dx-clue-field">
+          <span className="sr-only">คำใบ้</span>
+          <input
+            className="dx-clue-input"
+            value={clueText}
+            maxLength={DIXIT_CLUE_MAX_LENGTH}
+            placeholder="พิมพ์คำใบ้…"
+            enterKeyHint="send"
+            onChange={(e) => setClueText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') giveClue();
+            }}
+          />
+        </label>
+        <Button
+          type="button"
+          size="lg"
+          className="dx-clue-send"
+          onClick={giveClue}
+          disabled={clueText.trim().length < 1}
+        >
+          ส่งคำใบ้
+        </Button>
+      </>
     );
   } else if (view.phase === 'submit' && view.canAct) {
     hint = `แตะไพ่ในมือเพื่อเลือก (${pickedIds.length}/${needSubmit})`;
@@ -350,8 +371,13 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
     };
   }, [tableCount, view.phase, showClueBanner]);
 
-  const previewId =
-    showHand && view.canAct && pickedIds.length > 0 ? pickedIds[pickedIds.length - 1]! : null;
+  const canPick = showHand && view.canAct;
+  const mySubmitted = view.phase === 'submit' ? view.mySubmittedCardIds : [];
+  /** Face-down cards on the table while the others are still choosing. */
+  const gathered =
+    view.phase === 'submit' && !view.tableCards?.length
+      ? view.players.filter((p) => p.hasSubmitted || p.id === view.storytellerId)
+      : [];
 
   const gainSummary =
     view.phase === 'score' ? (
@@ -405,22 +431,9 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
         }
         notice={notice ? <Notice tone="error">{notice}</Notice> : undefined}
         actions={
-          <ActionBar
-            hint={(view.phase === 'clue' || view.phase === 'submit') && view.canAct ? null : hint}
-            steady
-          >
-            {/* Clue/submit composer lives on the table so the hand cannot cover it. */}
-            {(view.phase === 'clue' || view.phase === 'submit') && view.canAct ? null : buttons}
+          <ActionBar className="dx-actions" hint={hint} steady>
+            {buttons}
           </ActionBar>
-        }
-        dock={
-          showHand ? (
-            <div
-              className="dx-hand-space"
-              style={{ ['--dx-hand-reserve' as string]: `${PLAYER_HAND_DOCK_RESERVE_PX}px` }}
-              aria-hidden
-            />
-          ) : undefined
         }
         side={
           view.teams ? (
@@ -456,61 +469,67 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
             <p className="dx-hidden-hand">มือของคุณถูกคว่ำไว้ — รอคำใบ้ก่อนค่อยเปิดดู</p>
           ) : null}
 
-          {view.phase === 'clue' && view.canAct ? (
-            <div className="dx-composer" aria-label="ให้คำใบ้">
-              <p className="dx-composer__hint">{hint}</p>
-              <div className="dx-composer__row">
-                <label className="dx-clue-field">
-                  <span className="sr-only">คำใบ้</span>
-                  <input
-                    className="dx-clue-input"
-                    value={clueText}
-                    maxLength={DIXIT_CLUE_MAX_LENGTH}
-                    placeholder="พิมพ์คำใบ้…"
-                    onChange={(e) => setClueText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') giveClue();
-                    }}
+          {gathered.length > 0 ? (
+            <div className="dx-gather">
+              <ul className="dx-gather__cards" aria-label="ไพ่ที่ส่งแล้ว">
+                {gathered.map((p) => (
+                  <li key={p.id}>
+                    <DixitCardFace cardId={null} cardSets={view.cardSets} faceDown size="sm" />
+                  </li>
+                ))}
+              </ul>
+              <p className="dx-gather__text">
+                ส่งแล้ว {gathered.length}/{view.players.length} ใบ
+              </p>
+            </div>
+          ) : null}
+
+          {mySubmitted.length > 0 ? (
+            <section className="dx-hand dx-hand--sent" aria-label="ไพ่ที่คุณส่ง">
+              <h3 className="dx-hand__title">ไพ่ที่คุณส่ง</h3>
+              <div className="dx-hand__cards">
+                {mySubmitted.map((id) => (
+                  <DixitCardFace
+                    key={id}
+                    cardId={id}
+                    cardSets={view.cardSets}
+                    size="lg"
+                    onZoom={() => setZoomId(id)}
                   />
-                </label>
-                <Button
-                  type="button"
-                  size="lg"
-                  onClick={giveClue}
-                  disabled={clueText.trim().length < 1}
-                >
-                  ส่งคำใบ้
-                </Button>
+                ))}
               </div>
-            </div>
+            </section>
           ) : null}
 
-          {view.phase === 'submit' && view.canAct ? (
-            <div className="dx-composer" aria-label="ส่งไพ่">
-              <p className="dx-composer__hint">{hint}</p>
-              <div className="dx-composer__row dx-composer__row--end">
-                <Button
-                  type="button"
-                  size="lg"
-                  disabled={pickedIds.length !== needSubmit}
-                  onClick={submitCards}
-                >
-                  ส่งไพ่
-                </Button>
+          {showHand ? (
+            <section className="dx-hand dx-hand--mine" aria-label="มือของคุณ">
+              <h3 className="dx-hand__title">มือของคุณ</h3>
+              <div
+                className="dx-hand__cards"
+                style={
+                  {
+                    '--dx-hand-n': view.hand.length,
+                    '--dx-hand-half': Math.ceil(view.hand.length / 2),
+                  } as CSSProperties
+                }
+              >
+                {view.hand.map((id) => {
+                  const picked = pickedIds.includes(id);
+                  return (
+                    <DixitCardFace
+                      key={id}
+                      cardId={id}
+                      cardSets={view.cardSets}
+                      size="lg"
+                      selected={picked}
+                      badge={picked ? 'เลือกแล้ว' : undefined}
+                      onClick={canPick ? () => togglePick(id) : undefined}
+                      onZoom={() => setZoomId(id)}
+                    />
+                  );
+                })}
               </div>
-            </div>
-          ) : null}
-
-          {previewId ? (
-            <div className="dx-pick-preview" aria-label="ไพ่ที่เลือก">
-              <DixitCardFace
-                cardId={previewId}
-                cardSets={view.cardSets}
-                size="lg"
-                selected
-                onZoom={() => setZoomId(previewId)}
-              />
-            </div>
+            </section>
           ) : null}
 
           {view.tableCards && view.tableCards.length > 0 ? (
@@ -569,49 +588,19 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
                 );
               })}
             </div>
-          ) : !previewId ? (
+          ) : !showHand && mySubmitted.length === 0 ? (
             <div className="dx-empty">
               <p>
                 {view.phase === 'clue'
-                  ? isStoryteller && view.canAct
-                    ? 'เลือกไพ่ด้านล่าง แล้วพิมพ์คำใบ้'
-                    : 'ผู้เล่าเรื่องกำลังคิดคำใบ้…'
+                  ? 'ผู้เล่าเรื่องกำลังคิดคำใบ้…'
                   : view.phase === 'submit'
                     ? 'กำลังรวบรวมไพ่จากผู้เล่น…'
                     : 'โต๊ะว่าง'}
-              </p>
-              <p className="dx-empty__meta">
-                กองจั่ว {view.drawCount} · ทิ้ง {view.discardCount}
               </p>
             </div>
           ) : null}
         </div>
       </GameTable>
-
-      {showHand ? (
-        <PlayerHand
-          cards={view.hand}
-          getCardId={(id) => id}
-          dragMode="none"
-          layout="flat"
-          selectedIds={pickedIds}
-          onSelectToggle={togglePick}
-          getPreview={(id) => ({
-            src: dixitCardFaceSrc(id, 'zoom'),
-            alt: dixitCardAlt(id),
-          })}
-          renderCard={({ card, isSelected, isDisabled }) => (
-            <DixitCardFace
-              cardId={card}
-              cardSets={view.cardSets}
-              selected={isSelected}
-              disabled={isDisabled}
-              size="md"
-            />
-          )}
-          aria-label="มือของคุณ"
-        />
-      ) : null}
 
       {gameOver ? (
         <DixitGameOver view={view} myId={myId} onLeave={onLeave} onRestart={onRestart} />

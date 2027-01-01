@@ -89,23 +89,6 @@
   font-size: 0.8rem;
 }
 
-.dx-pick-preview {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  margin: 0.25rem 0 0.5rem;
-}
-
-.dx-pick-preview .dx-card {
-  width: min(42vw, 11rem);
-}
-
-@media (min-width: 48rem) {
-  .dx-pick-preview .dx-card {
-    width: min(28vw, 13rem);
-  }
-}
-
 /*
  * Table cards:
  * - phone (<48rem): 2-column wrapping grid, vertical scroll only
@@ -277,9 +260,10 @@
   color: var(--color-paper);
 }
 
+/* Top centre: the zoom button owns the bottom corner. */
 .dx-card__badge {
   position: absolute;
-  bottom: 0.35rem;
+  top: 0.35rem;
   left: 50%;
   transform: translateX(-50%);
   padding: 0.18rem 0.55rem;
@@ -359,51 +343,120 @@
   place-items: center;
 }
 
-/* Room under the action bar for the fixed PlayerHand dock (see player-hand.md). */
-.dx-hand-space {
+/* Clue field shares the action row with its send button. */
+.dx-actions .dx-clue-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.dx-actions .dx-clue-send {
   flex: none;
-  height: calc(var(--dx-hand-reserve, 168px) + env(safe-area-inset-bottom, 0px));
-  pointer-events: none;
 }
 
-.dx-page ~ .player-hand-dock,
-body:has(.dx-page) .player-hand-dock {
-  --ph-card-width: min(clamp(96px, 14vw, 140px), calc(28dvh * 2 / 3));
+@media (min-width: 48rem) {
+  .dx-actions .dx-clue-field {
+    flex: 0 1 22rem;
+    width: 22rem;
+  }
 }
 
-.dx-composer {
-  width: 100%;
-  max-width: 36rem;
-  margin: 0 auto;
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--color-rule);
-  background: var(--color-paper-2);
+/* The viewer's hand, laid out on the table so every picture is whole. */
+.dx-hand {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
 }
 
-.dx-composer__hint {
+.dx-hand__title {
   margin: 0;
-  font-size: 0.88rem;
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+  font-weight: 700;
   color: var(--color-ink-2);
 }
 
-.dx-composer__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
+.dx-hand__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
+  justify-content: center;
 }
 
-.dx-composer__row--end {
-  justify-content: flex-end;
+@media (min-width: 48rem) {
+  .dx-hand--sent .dx-hand__cards {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .dx-hand--sent .dx-card {
+    width: 5.5rem;
+  }
+
+  /*
+   * The hand takes the room the table has left. Cards are as large as fits in one
+   * row or in two, whichever is bigger; wrapping then follows from the width.
+   */
+  .dx-hand--mine {
+    flex: 1 1 0;
+    min-height: 12rem;
+  }
+
+  .dx-hand--mine .dx-hand__cards {
+    --dx-gap: 0.75rem;
+    flex: 1 1 0;
+    min-height: 0;
+    container-type: size;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: var(--dx-gap);
+  }
+
+  .dx-hand--mine .dx-card {
+    --dx-n: var(--dx-hand-n, 6);
+    --dx-half: var(--dx-hand-half, 3);
+    --dx-one-row: min((100cqw - (var(--dx-n) - 1) * var(--dx-gap)) / var(--dx-n), 100cqh * 2 / 3);
+    --dx-two-rows: min(
+      (100cqw - (var(--dx-half) - 1) * var(--dx-gap)) / var(--dx-half),
+      (100cqh - var(--dx-gap)) / 2 * 2 / 3
+    );
+    flex: none;
+    width: calc(min(max(var(--dx-one-row), var(--dx-two-rows)), 15rem) - 1px);
+  }
 }
 
-.dx-clue-field {
-  flex: 1 1 12rem;
+/* Face-down cards gathering while the others choose. */
+.dx-gather {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
   min-width: 0;
+}
+
+.dx-gather__cards {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dx-gather__cards li {
+  width: 2.5rem;
+}
+
+.dx-gather__cards li + li {
+  margin-left: -0.75rem;
+}
+
+.dx-gather__text {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+  color: var(--color-ink-2);
 }
 
 .dx-clue-input {
