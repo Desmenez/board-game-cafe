@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   DIXIT_CLUE_MAX_LENGTH,
   dixitModeLabel,
@@ -445,8 +438,7 @@ export function DixitGame({ gameState: view, myId, sendAction, onLeave, onRestar
         <div className="dx-table">
           {showClueBanner ? (
             <p className="dx-clue-banner" role="status" aria-live="polite">
-              <span className="dx-clue-banner__label">คำใบ้</span>{' '}
-              <strong>«{view.clue}»</strong>
+              <span className="dx-clue-banner__label">คำใบ้</span> <strong>«{view.clue}»</strong>
             </p>
           ) : null}
 
