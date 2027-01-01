@@ -16,13 +16,9 @@ import {
   type CantStopBoardLayout,
   type PercentPos,
 } from '../games/cant-stop/boardLayout';
-import { GameHistoryDisclosure } from '../components/game-shell';
-import { PlayerRosterStrip } from '../components/player-roster';
-import { CantStopActionPanel } from '../games/cant-stop/components/CantStopActionPanel';
-import { CantStopActivityPanel } from '../games/cant-stop/components/CantStopActivityPanel';
+import { CantStopActions } from '../games/cant-stop/components/CantStopActions';
 import { CantStopBoard } from '../games/cant-stop/components/CantStopBoard';
 import { CantStopBustOverlay } from '../games/cant-stop/components/CantStopBustOverlay';
-import { buildCantStopRosterSeats } from '../games/cant-stop/components/cantStopRosterSeats';
 
 type EditTarget =
   | { kind: 'pieceSize' }
@@ -282,58 +278,33 @@ export function CantStopLayoutDemoPage() {
           <div>
             <p className="text-xs uppercase tracking-wide text-ink-3">Layout lab</p>
             <h1 className="text-2xl font-semibold">Can&apos;t Stop</h1>
-            <p className="text-sm text-ink-3">
-              /dev/cant-stop-layout · roster ด้านบน · actions ในแผงขวา (เดสก์ท็อป) / sticky
-              ใต้กระดาน (มือถือ)
-            </p>
+            <p className="text-sm text-ink-3">/dev/cant-stop-layout · actions ใต้กระดาน</p>
           </div>
           <Link className="text-sm text-[var(--color-pear)] underline" to="/">
             ← Home
           </Link>
         </header>
 
-        <GameHistoryDisclosure
-          title={`ผู้เล่น · ${view.players.length} คน`}
-          defaultOpen
-          className="sticky top-4 z-20"
-        >
-          <PlayerRosterStrip
-            layout="grid"
-            myId="p2"
-            ariaLabel="สถานะผู้เล่น Can't Stop (demo)"
-            seats={buildCantStopRosterSeats(view)}
-          />
-        </GameHistoryDisclosure>
-
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-          <section className="card min-w-0 flex-1 space-y-3 p-3 sm:p-4">
-            <CantStopBoard
+        <section className="card min-w-0 space-y-3 p-3 sm:p-4">
+          <CantStopBoard
+            layout={layout}
+            players={players}
+            claimedColumns={claimedColumns}
+            runners={runners}
+            currentPlayerId="p2"
+            lastBustInfo={view.lastBustInfo}
+            showGuides={showGuides}
+            highlightColumns={highlightColumns}
+            className="mx-auto max-w-2xl"
+          >
+            <CantStopBustOverlay
+              bustInfo={bustPreview || bustInfo ? view.lastBustInfo : null}
               layout={layout}
-              players={players}
-              claimedColumns={claimedColumns}
-              runners={runners}
-              currentPlayerId="p2"
-              lastBustInfo={view.lastBustInfo}
-              showGuides={showGuides}
-              highlightColumns={highlightColumns}
-              className="mx-auto max-w-2xl"
-            >
-              <CantStopBustOverlay
-                bustInfo={bustPreview || bustInfo ? view.lastBustInfo : null}
-                layout={layout}
-                forceShow={bustPreview}
-              />
-            </CantStopBoard>
-            <div className="cant-stop-action-dock lg:hidden">
-              <CantStopActionPanel {...actionProps} variant="dock" />
-            </div>
-          </section>
-
-          <CantStopActivityPanel
-            view={view}
-            actions={<CantStopActionPanel {...actionProps} variant="panel" />}
-          />
-        </div>
+              forceShow={bustPreview}
+            />
+          </CantStopBoard>
+          <CantStopActions {...actionProps} hint={view.lastEvent} />
+        </section>
 
         <section className="card space-y-3 p-4">
           <div className="flex flex-wrap gap-2">

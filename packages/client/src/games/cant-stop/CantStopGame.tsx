@@ -1,21 +1,29 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   CANT_STOP_COLOR_HEX,
+  CANT_STOP_COLOR_LABEL,
+  CANT_STOP_MAX_RUNNERS,
   type CantStopAction,
   type CantStopColumn,
   type CantStopPairingOption,
   type CantStopPlayerView,
 } from 'shared';
-import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PlayerIdentity } from '../../components/player-avatar';
-import { PlayerStatusRail } from '../../components/player-status';
+import {
+  GameTable,
+  GameTopBar,
+  Standings,
+  TurnBanner,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { GameOverModal } from '../../components/game-shell';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import './cant-stop.css';
-import { CantStopActionPanel } from './components/CantStopActionPanel';
-import { CantStopActivityPanel } from './components/CantStopActivityPanel';
+import { CantStopActions } from './components/CantStopActions';
 import { CantStopBoard } from './components/CantStopBoard';
 import { CantStopBustOverlay } from './components/CantStopBustOverlay';
-import { buildCantStopRosterSeats } from './components/cantStopRosterSeats';
+import { CantStopSeats } from './components/CantStopSeats';
+
+const GAME_OVER_TITLE_ID = 'cant-stop-game-over';
 
 type Props = {
   gameState: CantStopPlayerView;
@@ -27,8 +35,9 @@ type Props = {
 
 export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
   const view = gameState;
+  const gameOver = view.phase === 'game_over';
   const isMyTurn = view.canAct && view.phase === 'playing';
-  useYourTurnToast(isMyTurn, view.phase !== 'game_over');
+  useYourTurnToast(isMyTurn, !gameOver);
 
   const [hoverOption, setHoverOption] = useState<CantStopPairingOption | null>(null);
 
@@ -36,9 +45,9 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
     if (view.turnPhase !== 'choose') setHoverOption(null);
   }, [view.turnPhase, view.dice, view.pairingOptions]);
 
-  const rosterSeats = useMemo(() => buildCantStopRosterSeats(view), [view]);
   const activePlayer = view.players.find((player) => player.id === view.currentPlayerId);
-  const iWon = Boolean(view.result?.winners.includes(myId));
+  const winners = view.result?.winners ?? [];
+  const iWon = winners.includes(myId);
 
   const highlightColumns = useMemo(() => {
     if (!hoverOption) return [] as CantStopColumn[];
@@ -47,59 +56,69 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
 
   const send = (action: CantStopAction) => sendAction(action);
 
-  const actionProps = {
-    view,
-    isMyTurn,
-    myId,
-    onRoll: () => send({ type: 'roll' as const }),
-    onStop: () => send({ type: 'stop' as const }),
-    onChoose: (optionId: string) => send({ type: 'choose-pairing' as const, optionId }),
-    onHighlightOption: setHoverOption,
-  };
+  let tone: TurnBannerTone = 'other';
+  let turnText: string;
+  if (gameOver) {
+    tone = 'waiting';
+    turnText = 'เกมจบแล้ว';
+  } else if (isMyTurn) {
+    tone = 'you';
+    turnText = `ตาของคุณ — ${
+      view.turnPhase === 'choose'
+        ? 'เลือกคู่ลูกเต๋า'
+        : view.canStop
+          ? 'ทอยต่อ หรือ หยุดเซฟ'
+          : 'ทอยลูกเต๋า'
+    }`;
+  } else {
+    turnText = `ตาของ ${activePlayer?.name ?? '…'}`;
+  }
 
-  const subtitle =
-    view.phase === 'game_over'
-      ? 'เกมจบแล้ว'
-      : isMyTurn
-        ? view.turnPhase === 'choose'
-          ? 'เลือกคู่ลูกเต๋า'
-          : view.canStop
-            ? 'ทอยต่อ หรือ หยุดเซฟ'
-            : 'ทอยลูกเต๋า'
-        : `ตาของ ${activePlayer?.name ?? '…'}`;
+  const ranked = [...view.players].sort(
+    (a, b) =>
+      Number(winners.includes(b.id)) - Number(winners.includes(a.id)) ||
+      b.claimCount - a.claimCount,
+  );
 
   return (
-    <GameShell className="cant-stop-page">
-      <GamePlayHeader
-        title="Can't Stop"
-        subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            {activePlayer && view.phase !== 'game_over' ? (
-              <PlayerIdentity
-                playerId={activePlayer.id}
-                name={activePlayer.name}
-                avatarSize={28}
-                secondary={isMyTurn ? 'ตาของคุณ' : undefined}
-              />
-            ) : (
-              <span>{subtitle}</span>
-            )}
-          </span>
+    <>
+      <GameTable
+        className="cs-page"
+        topBar={
+          <GameTopBar
+            title="Can't Stop"
+            meta={gameOver ? 'เกมจบแล้ว' : `ตัววิ่ง ${view.runnerCount}/${CANT_STOP_MAX_RUNNERS}`}
+            turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
         }
-        onLeave={onLeave}
-        onRestart={onRestart}
-        leaveLabel={view.phase === 'game_over' ? 'full' : 'short'}
-      />
-
-      <PlayerStatusRail myId={myId} ariaLabel="สถานะผู้เล่น Can't Stop" seats={rosterSeats} />
-
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-        <section className="card min-w-0 flex-1 space-y-3 p-3 sm:p-4">
-          <p
-            className={`text-center text-sm ${view.lastBust ? 'font-semibold text-[var(--color-error)]' : 'text-ink-2'}`}
-          >
-            {view.lastEvent}
-          </p>
+        seats={
+          <CantStopSeats
+            players={view.players}
+            myId={myId}
+            activePlayerId={gameOver ? null : view.currentPlayerId}
+            winners={winners}
+          />
+        }
+        actions={
+          <CantStopActions
+            view={view}
+            isMyTurn={isMyTurn}
+            myId={myId}
+            hint={
+              <span className="cs-event" data-bust={view.lastBust}>
+                {view.lastEvent}
+              </span>
+            }
+            onRoll={() => send({ type: 'roll' })}
+            onStop={() => send({ type: 'stop' })}
+            onChoose={(optionId) => send({ type: 'choose-pairing', optionId })}
+            onHighlightOption={setHoverOption}
+          />
+        }
+      >
+        <div className="cs-fit">
           <CantStopBoard
             players={view.players}
             claimedColumns={view.claimedColumns}
@@ -107,74 +126,53 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
             currentPlayerId={view.currentPlayerId}
             lastBustInfo={view.lastBustInfo}
             highlightColumns={highlightColumns}
-            className="mx-auto max-w-xl"
+            className="cs-board"
           >
             <CantStopBustOverlay bustInfo={view.lastBustInfo} />
           </CantStopBoard>
+        </div>
+      </GameTable>
 
-          {/* Mobile: actions directly under the board, sticky at viewport bottom. */}
-          <div className="cant-stop-action-dock lg:hidden">
-            <CantStopActionPanel {...actionProps} variant="dock" />
-          </div>
-        </section>
-
-        <CantStopActivityPanel
-          view={view}
-          actions={<CantStopActionPanel {...actionProps} variant="panel" />}
-        />
-      </div>
-
-      {view.phase === 'game_over' ? (
+      {gameOver ? (
         <GameOverModal
-          titleId="cant-stop-game-over"
+          titleId={GAME_OVER_TITLE_ID}
           gameId="cant-stop"
           onLeave={onLeave}
           onRestart={onRestart}
           tone={iWon ? 'win' : 'lose'}
         >
-          <header className="text-center">
-            <p className="mt-2 text-xs tracking-wide text-ink-3 uppercase">เกมจบแล้ว</p>
-            <h2 id="cant-stop-game-over" className="font-display text-2xl font-bold text-ink">
+          <div className="cs-end">
+            <h2 id={GAME_OVER_TITLE_ID} className="cs-end__title">
               {iWon ? 'ยินดีด้วย — คุณชนะ!' : 'คุณแพ้'}
             </h2>
-            {view.result?.reason ? (
-              <p className="mt-1 text-sm text-ink-2">{view.result.reason}</p>
-            ) : null}
-          </header>
-          <ol className="mt-4 space-y-2 text-left">
-            {[...view.players]
-              .sort((a, b) => b.claimCount - a.claimCount)
-              .map((player) => {
-                const isWinner = view.result?.winners.includes(player.id) ?? false;
-                return (
-                  <li
-                    key={player.id}
-                    className="flex flex-wrap items-center gap-3 rounded-lg border border-rule bg-paper-2 px-3 py-2"
-                  >
+            {view.result?.reason ? <p className="cs-end__reason">{view.result.reason}</p> : null}
+            <Standings
+              ariaLabel="ผลการแข่งขัน"
+              rows={ranked.map((player) => ({
+                id: player.id,
+                playerId: player.id,
+                name: player.name,
+                rank: winners.includes(player.id)
+                  ? 1
+                  : 1 + ranked.filter((other) => other.claimCount > player.claimCount).length,
+                isMe: player.id === myId,
+                value: `เคลม ${player.claimCount}`,
+                detail: (
+                  <span className="cs-end__detail">
                     <span
-                      className="inline-block size-3.5 shrink-0 rounded-full border border-black/30"
-                      style={{ background: CANT_STOP_COLOR_HEX[player.color] }}
+                      className="cs-pawn"
+                      style={{ '--cs-color': CANT_STOP_COLOR_HEX[player.color] } as CSSProperties}
                       aria-hidden
                     />
-                    <PlayerIdentity
-                      playerId={player.id}
-                      name={player.name}
-                      avatarSize={36}
-                      secondary={player.id === myId ? 'คุณ' : isWinner ? 'ชนะ' : undefined}
-                      className="min-w-0 flex-1"
-                      trailing={
-                        <span className="ml-2 text-sm font-semibold text-ink-2">
-                          เคลม {player.claimCount}
-                          {player.claimed.length > 0 ? ` (${player.claimed.join(', ')})` : ''}
-                        </span>
-                      }
-                    />
-                  </li>
-                );
-              })}
-          </ol>
+                    สี{CANT_STOP_COLOR_LABEL[player.color]}
+                    {player.claimed.length > 0 ? ` (${player.claimed.join(', ')})` : ''}
+                  </span>
+                ),
+              }))}
+            />
+          </div>
         </GameOverModal>
       ) : null}
-    </GameShell>
+    </>
   );
 }
