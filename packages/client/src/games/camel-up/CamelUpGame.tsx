@@ -1,30 +1,30 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  DndContext,
-  DragOverlay,
-  pointerWithin,
-  rectIntersection,
-  type CollisionDetection,
-  type DragEndEvent,
-  type DragStartEvent,
-} from '@dnd-kit/core';
+import { useCallback, useMemo, useState } from 'react';
 import type { CamelUpColor, CamelUpDesertEffect, CamelUpPlayerView } from 'shared';
-import { GamePlayHeader, GameShell } from '../../components/game-shell';
-import { PLAYER_HAND_DOCK_RESERVE_PX, usePlayDragSensors } from '../../components/player-hand';
+import {
+  ActionBar,
+  EventFeed,
+  GameTable,
+  GameTopBar,
+  TurnBanner,
+  useFlightsOnChange,
+  type GameEvent,
+  type TurnBannerTone,
+} from '../../components/game-kit';
+import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
-import { CamelUpBettingArea } from './components/CamelUpBettingArea';
-import { CamelUpDesertHandDock } from './components/CamelUpDesertHandDock';
-import { CamelUpGameOverModal } from './components/CamelUpGameOverModal';
-import { CamelUpLegEndModal } from './components/CamelUpLegEndModal';
-import { CamelUpLegBetHandDock } from './components/CamelUpLegBetHandDock';
-import { CamelUpPlayerBar } from './components/CamelUpPlayerBar';
-import { CamelUpTrack } from './components/CamelUpTrack';
+import { CamelUpBoard } from './components/CamelUpBoard';
+import { CamelUpGameOver } from './components/CamelUpGameOver';
+import { CamelUpLegBets } from './components/CamelUpLegBets';
+import { CamelUpLegEnd } from './components/CamelUpLegEnd';
+import { CamelUpOverall, RaceCard, type OverallKind } from './components/CamelUpOverall';
+import { CamelUpRace } from './components/CamelUpRace';
+import { CamelUpSeats } from './components/CamelUpSeats';
 import { camelUpDesertTileUrl, camelUpLegBetTileUrl } from './lib/assetMeta';
-import { parseDesertDragId, parseDesertDropZoneId } from './lib/camelUpDesertDnd';
-import { parseLegBetDragId } from './lib/camelUpLegBetDnd';
-import { CAMEL_UP_LEG_HAND_DROP_ID } from './lib/camelUpLegBetDnd';
-import { spacesForDesert } from './lib/camelUpLegalActions';
-import { useCamelTrackAnimation } from './lib/useCamelTrackAnimation';
+import { CAMEL_COLOR_LABEL, DESERT_LABEL, localizeCamelEvent } from './lib/camelMeta';
+import { camelUpFlights } from './lib/camelUpFlights';
+import { colorsForActionType, hasActionType, spacesForDesert } from './lib/camelUpLegalActions';
+import type { CamelTrackView } from './lib/camelUpTrackMove';
+import { useCamelTrackAnimation, type MovingStackState } from './lib/useCamelTrackAnimation';
 import './camel-up.css';
 
 type Props = {
@@ -35,255 +35,303 @@ type Props = {
   onRestart?: () => void;
 };
 
-function legBetColorsFromActions(gameState: CamelUpPlayerView): CamelUpColor[] {
-  return gameState.legalActions.filter((a) => a.type === 'take-leg-bet-tile').map((a) => a.color);
+/** What the viewer has picked on the table and not yet confirmed. */
+type Choice =
+  | { kind: 'leg'; color: CamelUpColor }
+  | { kind: 'desert'; effect: CamelUpDesertEffect; space: number | null }
+  | { kind: 'overall'; bet: OverallKind; color: CamelUpColor };
+
+const EFFECTS: CamelUpDesertEffect[] = ['oasis', 'mirage'];
+const NO_COLORS: ReadonlySet<CamelUpColor> = new Set();
+const LOG_LIMIT = 40;
+
+/**
+ * State that belongs to one moment of the game: it reads as `initial` again as
+ * soon as `key` changes, with no effect needed to clear it.
+ */
+function useMomentState<T>(key: string, initial: T) {
+  const [box, setBox] = useState({ key, value: initial });
+  const value = box.key === key ? box.value : initial;
+  const set = useCallback(
+    (next: T | ((current: T) => T)) =>
+      setBox((current) => {
+        const base = current.key === key ? current.value : initial;
+        return {
+          key,
+          value: typeof next === 'function' ? (next as (current: T) => T)(base) : next,
+        };
+      }),
+    [key, initial],
+  );
+  return [value, set] as const;
 }
 
-const camelUpCollisionDetection: CollisionDetection = (args) => {
-  const desertDrop = rectIntersection({
-    ...args,
-    droppableContainers: args.droppableContainers.filter((container) =>
-      String(container.id).startsWith('camel-up-desert-drop-'),
-    ),
-  });
-  if (desertDrop.length > 0) return desertDrop;
-  return pointerWithin(args);
-};
+/** The server sends only the latest event; keep the ones seen since this page opened. */
+function useEventLog(key: string, text: string): GameEvent[] {
+  const [log, setLog] = useState<{ key: string; events: GameEvent[] }>({ key: '', events: [] });
+  if (log.key !== key) {
+    const events = text
+      ? [{ id: `${log.events.length}:${key}`, text: localizeCamelEvent(text) }, ...log.events]
+      : log.events;
+    setLog({ key, events: events.slice(0, LOG_LIMIT) });
+  }
+  return log.events;
+}
 
-export function CamelUpGame({ gameState, myId, sendAction, onLeave, onRestart }: Props) {
-  const isMyTurn = gameState.activePlayerId === myId && gameState.canAct;
+/** The track with the walking stack put back where it currently is. */
+function withMovingStack(track: CamelTrackView, moving: MovingStackState | null): CamelTrackView {
+  if (!moving) return track;
+  const under = track[moving.space]?.colors ?? [];
+  return { ...track, [moving.space]: { colors: [...under, ...moving.colors] } };
+}
+
+export function CamelUpGame({ gameState: gs, myId, sendAction, onLeave, onRestart }: Props) {
+  const live = gs.phase === 'leg_play';
+  const isMyTurn = live && gs.activePlayerId === myId && gs.canAct;
   useYourTurnToast(isMyTurn);
 
-  const playSensors = usePlayDragSensors();
-  const [draggingLegColor, setDraggingLegColor] = useState<CamelUpColor | null>(null);
-  const [draggingDesertEffect, setDraggingDesertEffect] = useState<CamelUpDesertEffect | null>(
-    null,
-  );
-  const [desertMode, setDesertMode] = useState(false);
-
-  useEffect(() => {
-    if (!gameState.canAct) setDesertMode(false);
-  }, [gameState.canAct]);
-
-  const myPlayer = useMemo(
-    () => gameState.players.find((p) => p.id === myId),
-    [gameState.players, myId],
-  );
-  const myLegBet = myPlayer?.legBet ?? null;
-  const draggableLegColors = useMemo(
-    () => (gameState.canAct ? legBetColorsFromActions(gameState) : []),
-    [gameState.canAct, gameState.legalActions],
-  );
-  const desertDropSpaces = useMemo(
-    () => (gameState.canAct ? spacesForDesert(gameState.legalActions) : []),
-    [gameState.canAct, gameState.legalActions],
-  );
-
-  const canDropLegBet =
-    gameState.phase === 'leg_play' &&
-    gameState.canAct &&
-    !myLegBet &&
-    draggableLegColors.length > 0;
-  const showLegHandDock = canDropLegBet;
-  const showDesertHandDock =
-    gameState.phase === 'leg_play' && desertMode && desertDropSpaces.length > 0;
-  const showHandDock = showLegHandDock || showDesertHandDock;
-
-  const activeName = useMemo(() => {
-    if (!gameState.activePlayerId) return null;
-    return gameState.players.find((p) => p.id === gameState.activePlayerId)?.name ?? null;
-  }, [gameState.activePlayerId, gameState.players]);
-
-  const subtitle = useMemo(() => {
-    if (gameState.phase === 'leg_scoring' && gameState.legScoringSummary) {
-      return `สรุป Leg ${gameState.legScoringSummary.endedLeg}`;
-    }
-    const parts = [`Leg ${gameState.leg}`];
-    if (activeName) parts.push(`ตา: ${activeName}`);
-    return parts.join(' · ');
-  }, [activeName, gameState.leg, gameState.legScoringSummary, gameState.phase]);
-
-  const isGameOver = gameState.phase === 'game_over';
-  const isLegScoring = gameState.phase === 'leg_scoring';
   const { displayTrack, movingStack, isAnimating } = useCamelTrackAnimation(
-    gameState.track,
-    gameState.lastRoll,
-    gameState.desertTiles,
+    gs.track,
+    gs.lastRoll,
+    gs.desertTiles,
   );
-  const showLegEndModal = isLegScoring && Boolean(gameState.legScoringSummary) && !isAnimating;
-  const showGameOverModal = isGameOver && !isAnimating;
-  const isDragging = draggingLegColor !== null || draggingDesertEffect !== null;
+  const raceTrack = useMemo(
+    () => withMovingStack(displayTrack, movingStack),
+    [displayTrack, movingStack],
+  );
 
-  const onDragStart = useCallback((event: DragStartEvent) => {
-    const id = String(event.active.id);
-    const legColor = parseLegBetDragId(id);
-    if (legColor) {
-      setDraggingLegColor(legColor);
-      return;
+  const momentKey = `${gs.phase}|${gs.leg}|${gs.activePlayerId}|${gs.rolledDice.length}|${gs.lastEvent}`;
+  const [choice, setChoice] = useMomentState<Choice | null>(momentKey, null);
+  const events = useEventLog(momentKey, gs.lastEvent);
+  useFlightsOnChange(gs, camelUpFlights);
+
+  const me = gs.players.find((player) => player.id === myId);
+  const activeName = gs.players.find((player) => player.id === gs.activePlayerId)?.name ?? '';
+
+  const legal = useMemo(() => {
+    const actions = isMyTurn ? gs.legalActions : [];
+    return {
+      roll: hasActionType(actions, 'take-pyramid-tile'),
+      leg: new Set(
+        actions.flatMap((action) => (action.type === 'take-leg-bet-tile' ? [action.color] : [])),
+      ),
+      desert: spacesForDesert(actions),
+      winner: new Set(colorsForActionType(actions, 'bet-overall-winner')),
+      loser: new Set(colorsForActionType(actions, 'bet-overall-loser')),
+    };
+  }, [gs.legalActions, isMyTurn]);
+
+  const pickLeg = (color: CamelUpColor) =>
+    setChoice((current) =>
+      current?.kind === 'leg' && current.color === color ? null : { kind: 'leg', color },
+    );
+  const pickOverall = (bet: OverallKind, color: CamelUpColor) =>
+    setChoice((current) =>
+      current?.kind === 'overall' && current.bet === bet && current.color === color
+        ? null
+        : { kind: 'overall', bet, color },
+    );
+  const pickSpace = (space: number) =>
+    setChoice((current) => (current?.kind === 'desert' ? { ...current, space } : current));
+
+  const confirm = () => {
+    if (!choice) return;
+    if (choice.kind === 'leg') sendAction({ type: 'take-leg-bet-tile', color: choice.color });
+    if (choice.kind === 'overall') {
+      sendAction({
+        type: choice.bet === 'winner' ? 'bet-overall-winner' : 'bet-overall-loser',
+        color: choice.color,
+      });
     }
-    const desertEffect = parseDesertDragId(id);
-    if (desertEffect) setDraggingDesertEffect(desertEffect);
-  }, []);
+    if (choice.kind === 'desert' && choice.space !== null) {
+      sendAction({ type: 'place-desert-tile', space: choice.space, effect: choice.effect });
+    }
+    setChoice(null);
+  };
 
-  const onDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const activeId = String(event.active.id);
-      const overId = event.over ? String(event.over.id) : null;
+  let turnTone: TurnBannerTone = 'other';
+  let turnText = `ตาของ ${activeName}`;
+  if (gs.phase === 'game_over') {
+    turnTone = 'waiting';
+    turnText = 'การแข่งขันจบแล้ว';
+  } else if (gs.phase === 'leg_scoring') {
+    turnTone = 'waiting';
+    turnText = `จบ Leg ${gs.leg} — จ่ายเดิมพัน`;
+  } else if (isMyTurn) {
+    turnTone = 'you';
+    turnText = 'ตาคุณ — เลือกทำ 1 อย่าง';
+  }
 
-      const desertEffect = parseDesertDragId(activeId);
-      if (desertEffect) {
-        setDraggingDesertEffect(null);
-        const space = overId ? parseDesertDropZoneId(overId) : null;
-        if (space !== null && desertDropSpaces.includes(space)) {
-          sendAction({ type: 'place-desert-tile', space, effect: desertEffect });
-          setDesertMode(false);
-        }
-        return;
-      }
-
-      setDraggingLegColor(null);
-      const color = parseLegBetDragId(activeId);
-      if (!color || overId !== CAMEL_UP_LEG_HAND_DROP_ID) return;
-      if (!draggableLegColors.includes(color)) return;
-      sendAction({ type: 'take-leg-bet-tile', color });
-    },
-    [desertDropSpaces, draggableLegColors, sendAction],
-  );
-
-  const onDragCancel = useCallback(() => {
-    setDraggingLegColor(null);
-    setDraggingDesertEffect(null);
-  }, []);
-
-  const draggingTile =
-    draggingLegColor !== null
-      ? gameState.legBetStacks.find((s) => s.color === draggingLegColor)?.values[0]
+  const legTop =
+    choice?.kind === 'leg'
+      ? gs.legBetStacks.find((stack) => stack.color === choice.color)?.values[0]
       : undefined;
 
-  const shell = (
-    <GameShell
-      className={['camel-up-page', isDragging ? 'camel-up-page--dragging' : '']
-        .filter(Boolean)
-        .join(' ')}
-      style={showHandDock ? { paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX } : undefined}
-    >
-      <GamePlayHeader
-        title="Camel Up"
-        subtitle={subtitle}
-        leaveLabel={isGameOver ? 'full' : 'short'}
-        onLeave={onLeave}
-        onRestart={onRestart}
-      />
+  let hint: string;
+  let tray = null;
+  if (!isMyTurn) {
+    hint = events[0]?.text ? String(events[0].text) : live ? `รอ ${activeName}` : '';
+  } else if (choice?.kind === 'leg') {
+    hint = 'ถ้าอูฐตัวนี้นำตอนจบ Leg คุณได้ตามแผ่น';
+    tray = (
+      <span className="cu-pick">
+        {legTop !== undefined ? (
+          <img src={camelUpLegBetTileUrl(choice.color, legTop)} alt="" />
+        ) : null}
+        {CAMEL_COLOR_LABEL[choice.color]} · {legTop} EP
+      </span>
+    );
+  } else if (choice?.kind === 'overall') {
+    hint = 'คนอื่นเห็นว่าคุณวาง แต่ไม่เห็นสี';
+    tray = (
+      <span className="cu-pick">
+        <RaceCard color={choice.color} />
+        {choice.bet === 'winner' ? 'ชนะทั้งเกม' : 'แพ้ทั้งเกม'} · {CAMEL_COLOR_LABEL[choice.color]}
+      </span>
+    );
+  } else if (choice?.kind === 'desert') {
+    hint =
+      choice.space === null
+        ? 'แตะช่องที่ไฮไลต์บนสนาม'
+        : choice.effect === 'oasis'
+          ? 'อูฐที่มาหยุดช่องนี้เดินต่ออีก 1 ช่อง · คุณได้ 1 EP'
+          : 'อูฐที่มาหยุดช่องนี้ถอย 1 ช่อง · คุณได้ 1 EP';
+    tray = (
+      <span className="cu-effects" role="group" aria-label="ด้านของ Desert tile">
+        {EFFECTS.map((effect) => (
+          <button
+            key={effect}
+            type="button"
+            className="cu-effect"
+            aria-pressed={choice.effect === effect}
+            aria-label={DESERT_LABEL[effect]}
+            onClick={() => setChoice({ ...choice, effect })}
+          >
+            <img src={camelUpDesertTileUrl(effect)} alt="" />
+            <span className="cu-effect__name">{effect === 'oasis' ? 'Oasis' : 'Mirage'}</span>
+            {effect === 'oasis' ? '+1' : '−1'}
+          </button>
+        ))}
+      </span>
+    );
+  } else {
+    hint = 'ทอยลูกเต๋า หรือแตะ Leg bet / การ์ดเดิมพันบนโต๊ะ';
+  }
 
-      {gameState.lastEvent ? (
-        <p className="camel-up-event" role="status">
-          {gameState.lastEvent}
-        </p>
-      ) : null}
+  const placing =
+    choice?.kind === 'desert'
+      ? { effect: choice.effect, space: choice.space, spaces: legal.desert }
+      : null;
 
-      <CamelUpPlayerBar
-        players={gameState.players}
-        myId={myId}
-        activePlayerId={gameState.activePlayerId}
-      />
-
-      <div className="camel-up-layout">
-        <div className="camel-up-layout__main">
-          <CamelUpTrack
-            displayTrack={displayTrack}
-            movingStack={movingStack}
-            desertTiles={gameState.desertTiles}
-            players={gameState.players}
-            lastRoll={gameState.lastRoll}
-            leg={gameState.leg}
-            phase={gameState.phase}
-            rolledDice={gameState.rolledDice}
-            canAct={gameState.canAct}
-            legalActions={gameState.legalActions}
-            sendAction={sendAction}
-            desertMode={desertMode}
-            onDesertModeChange={setDesertMode}
-            draggingDesertEffect={draggingDesertEffect}
-            desertDropSpaces={desertDropSpaces}
+  return (
+    <>
+      <GameTable
+        className="cu-page"
+        topBar={
+          <GameTopBar
+            title="Camel Up"
+            meta={`Leg ${gs.leg}`}
+            turn={<TurnBanner tone={turnTone}>{turnText}</TurnBanner>}
+            onLeave={onLeave}
+            onRestart={onRestart}
+          />
+        }
+        seats={
+          <CamelUpSeats
+            gameState={gs}
             myId={myId}
+            log={<EventFeed events={events} emptyText="ยังไม่มีอะไรเกิดขึ้น" />}
           />
-          <CamelUpBettingArea
-            legBetStacks={gameState.legBetStacks}
-            draggableLegColors={draggableLegColors}
-            overallWinnerPiles={gameState.overallWinnerPiles}
-            overallLoserPiles={gameState.overallLoserPiles}
-            myOverallBets={gameState.myOverallBets ?? []}
-            overallWinnerPlacements={gameState.overallWinnerPlacements ?? []}
-            overallLoserPlacements={gameState.overallLoserPlacements ?? []}
-            overallWinnerFaceDownCount={gameState.overallWinnerFaceDownCount ?? 0}
-            overallLoserFaceDownCount={gameState.overallLoserFaceDownCount ?? 0}
-            players={gameState.players}
-            revealed={Boolean(gameState.overallBetsRevealed)}
-            canAct={gameState.canAct}
-            legalActions={gameState.legalActions}
-            raceCardsWinnerInHand={gameState.raceCardsWinnerInHand}
-            raceCardsLoserInHand={gameState.raceCardsLoserInHand}
-            sendAction={sendAction}
-          />
+        }
+        actions={
+          <ActionBar steady hint={hint} tray={tray}>
+            {isMyTurn && choice ? (
+              <>
+                <Button variant="secondary" onClick={() => setChoice(null)}>
+                  ยกเลิก
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={choice.kind === 'desert' && choice.space === null}
+                  onClick={confirm}
+                >
+                  {choice.kind === 'leg'
+                    ? 'หยิบ Leg bet'
+                    : choice.kind === 'overall'
+                      ? 'วางคว่ำ'
+                      : choice.space === null
+                        ? 'เลือกช่อง'
+                        : `วางช่อง ${choice.space}`}
+                </Button>
+              </>
+            ) : null}
+            {isMyTurn && !choice ? (
+              <>
+                <Button
+                  variant="secondary"
+                  disabled={legal.desert.length === 0}
+                  onClick={() => setChoice({ kind: 'desert', effect: 'oasis', space: null })}
+                >
+                  {me?.desertOnTrack ? 'ย้าย Desert tile' : 'Desert tile'}
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={!legal.roll}
+                  onClick={() => sendAction({ type: 'take-pyramid-tile' })}
+                >
+                  ทอย Pyramid +1 EP
+                </Button>
+              </>
+            ) : null}
+          </ActionBar>
+        }
+      >
+        <div className="cu-stage">
+          <div className="cu-stage__grid">
+            <CamelUpBoard
+              track={displayTrack}
+              movingStack={movingStack}
+              desertTiles={gs.desertTiles}
+              players={gs.players}
+              myId={myId}
+              placing={placing}
+              onPickSpace={pickSpace}
+            />
+            <CamelUpRace leg={gs.leg} track={raceTrack} rolledDice={gs.rolledDice} />
+            <CamelUpLegBets
+              stacks={gs.legBetStacks}
+              open={me?.legBet ? NO_COLORS : legal.leg}
+              picked={choice?.kind === 'leg' ? choice.color : null}
+              onPick={pickLeg}
+            />
+            <CamelUpOverall
+              players={gs.players}
+              placements={{
+                winner: gs.overallWinnerPlacements ?? [],
+                loser: gs.overallLoserPlacements ?? [],
+              }}
+              hand={{ winner: gs.raceCardsWinnerInHand, loser: gs.raceCardsLoserInHand }}
+              myBets={gs.myOverallBets ?? []}
+              open={{ winner: legal.winner, loser: legal.loser }}
+              picked={choice?.kind === 'overall' ? { kind: choice.bet, color: choice.color } : null}
+              onPick={pickOverall}
+            />
+          </div>
         </div>
-      </div>
+      </GameTable>
 
-      {showLegHandDock ? (
-        <CamelUpLegBetHandDock canDrop={canDropLegBet} isDragging={draggingLegColor !== null} />
-      ) : null}
-
-      {showDesertHandDock ? (
-        <CamelUpDesertHandDock isDragging={draggingDesertEffect !== null} />
-      ) : null}
-
-      {showLegEndModal && gameState.legScoringSummary ? (
-        <CamelUpLegEndModal
-          summary={gameState.legScoringSummary}
-          players={gameState.players}
+      {gs.phase === 'leg_scoring' && gs.legScoringSummary && !isAnimating ? (
+        <CamelUpLegEnd
+          summary={gs.legScoringSummary}
+          players={gs.players}
           myId={myId}
           onContinue={() => sendAction({ type: 'continue-after-leg' })}
         />
       ) : null}
 
-      {showGameOverModal ? (
-        <CamelUpGameOverModal
-          gameState={gameState}
-          myId={myId}
-          onLeave={onLeave}
-          onRestart={onRestart}
-        />
+      {gs.phase === 'game_over' && !isAnimating ? (
+        <CamelUpGameOver gameState={gs} myId={myId} onLeave={onLeave} onRestart={onRestart} />
       ) : null}
-    </GameShell>
-  );
-
-  if (isGameOver || isLegScoring) return shell;
-
-  return (
-    <DndContext
-      sensors={playSensors}
-      collisionDetection={camelUpCollisionDetection}
-      autoScroll={{ threshold: { x: 0.12, y: 0.18 } }}
-      onDragStart={onDragStart}
-      onDragCancel={onDragCancel}
-      onDragEnd={onDragEnd}
-    >
-      {shell}
-      <DragOverlay dropAnimation={null}>
-        {draggingLegColor && draggingTile !== undefined ? (
-          <img
-            src={camelUpLegBetTileUrl(draggingLegColor, draggingTile)}
-            alt=""
-            className="player-hand-drag-overlay camel-up-leg-drag-overlay"
-          />
-        ) : null}
-        {draggingDesertEffect ? (
-          <img
-            src={camelUpDesertTileUrl(draggingDesertEffect)}
-            alt=""
-            className="player-hand-drag-overlay camel-up-desert-drag-overlay"
-          />
-        ) : null}
-      </DragOverlay>
-    </DndContext>
+    </>
   );
 }
