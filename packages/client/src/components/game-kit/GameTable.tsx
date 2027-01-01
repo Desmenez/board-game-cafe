@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { PanelRightOpen } from 'lucide-react';
 import { Button } from '../ui';
 import { cn } from '../../utils/cn';
@@ -17,6 +17,56 @@ function subscribeDesktop(callback: () => void) {
 
 function readDesktop() {
   return typeof matchMedia === 'function' && matchMedia(DESKTOP_QUERY).matches;
+}
+
+/**
+ * Publishes two measurements as CSS variables on `<html>`, for things that float over the
+ * table from outside it:
+ * - `--gk-top-bottom`: where the top bar ends, so the your-turn toast can open under it
+ *   on phone instead of over the title, leave button and turn banner.
+ * - `--gk-dock-space`: the room under the action bar, so the bar can step above a
+ *   `PlayerHand` that is opened over the dock (see `--player-hand-open-height`).
+ */
+function useTableMeasurements(hasDock: boolean) {
+  const topRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const measure = () => {
+      const top = topRef.current;
+      if (top) {
+        root.style.setProperty(
+          '--gk-top-bottom',
+          `${Math.round(top.getBoundingClientRect().bottom)}px`,
+        );
+      }
+      const underActions = dockRef.current
+        ? dockRef.current.getBoundingClientRect().top
+        : mainRef.current?.getBoundingClientRect().bottom;
+      if (underActions != null) {
+        root.style.setProperty(
+          '--gk-dock-space',
+          `${Math.max(0, Math.round(window.innerHeight - underActions))}px`,
+        );
+      }
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    for (const el of [topRef.current, mainRef.current, dockRef.current]) {
+      if (el) observer?.observe(el);
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      root.style.removeProperty('--gk-top-bottom');
+      root.style.removeProperty('--gk-dock-space');
+    };
+  }, [hasDock]);
+
+  return { topRef, mainRef, dockRef };
 }
 
 export type GameTableProps = {
@@ -62,6 +112,7 @@ export function GameTable({
   const [sheetOpen, setSheetOpen] = useState(false);
   const hasSide = side != null;
   const hasSeats = seats != null;
+  const { topRef, mainRef, dockRef } = useTableMeasurements(dock != null);
 
   return (
     <div
@@ -69,12 +120,15 @@ export function GameTable({
       data-seats={hasSeats}
       data-side={hasSide}
     >
-      <header className="gk-table__top">{topBar}</header>
+      <header ref={topRef} className="gk-table__top">
+        {topBar}
+      </header>
       {hasSeats ? <aside className="gk-table__seats">{seats}</aside> : null}
-      <main className="gk-table__main">
+      <main ref={mainRef} className="gk-table__main">
         <div className="gk-table__surface">{children}</div>
         {actions != null || notice != null || (hasSide && !desktop) ? (
-          <div className="gk-table__actions">
+          // Tapping the actions must not fold an opened hand away under the finger.
+          <div className="gk-table__actions" data-player-hand-keep-open>
             {notice != null ? <div className="gk-table__notice">{notice}</div> : null}
             {hasSide ? (
               <Button
@@ -91,7 +145,11 @@ export function GameTable({
             {actions}
           </div>
         ) : null}
-        {dock != null ? <div className="gk-table__dock">{dock}</div> : null}
+        {dock != null ? (
+          <div ref={dockRef} className="gk-table__dock">
+            {dock}
+          </div>
+        ) : null}
       </main>
       {hasSide && desktop ? (
         <aside className="gk-table__side" aria-label={sideLabel}>

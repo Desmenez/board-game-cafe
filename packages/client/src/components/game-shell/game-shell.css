@@ -214,60 +214,28 @@
   filter: saturate(1.06) contrast(1.04);
 }
 
+/* The heading, subtitle and first rows of `children` sit on this band, so the scrim
+ * has to carry body text on its own: the cover stays a mood, never a backdrop at full
+ * strength. `--go-scrim-tint` is the only thing win / lose change. */
 .game-over-modal__scrim {
+  --go-scrim-tint: var(--color-paper);
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-paper) 38%, transparent) 0%,
-      color-mix(in srgb, var(--color-paper) 58%, transparent) 42%,
-      color-mix(in srgb, var(--color-paper) 88%, transparent) 76%,
-      var(--color-paper) 100%
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-paper) 55%, transparent) 0%,
-      transparent 28%,
-      transparent 72%,
-      color-mix(in srgb, var(--color-paper) 40%, transparent) 100%
-    );
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--go-scrim-tint) 82%, transparent) 0%,
+    color-mix(in srgb, var(--color-paper) 90%, transparent) 36%,
+    color-mix(in srgb, var(--color-paper) 97%, transparent) 72%,
+    var(--color-paper) 100%
+  );
 }
 
 .modal.game-over-modal--win .game-over-modal__scrim {
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, #c9a227 20%, transparent) 0%,
-      color-mix(in srgb, var(--color-paper) 52%, transparent) 42%,
-      color-mix(in srgb, var(--color-paper) 88%, transparent) 76%,
-      var(--color-paper) 100%
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-paper) 55%, transparent) 0%,
-      transparent 28%,
-      transparent 72%,
-      color-mix(in srgb, var(--color-paper) 40%, transparent) 100%
-    );
+  --go-scrim-tint: color-mix(in srgb, #c9a227 16%, var(--color-paper));
 }
 
 .modal.game-over-modal--lose .game-over-modal__scrim {
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, #b42318 16%, transparent) 0%,
-      color-mix(in srgb, var(--color-paper) 55%, transparent) 42%,
-      color-mix(in srgb, var(--color-paper) 88%, transparent) 76%,
-      var(--color-paper) 100%
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--color-paper) 55%, transparent) 0%,
-      transparent 28%,
-      transparent 72%,
-      color-mix(in srgb, var(--color-paper) 40%, transparent) 100%
-    );
+  --go-scrim-tint: color-mix(in srgb, #b42318 14%, var(--color-paper));
 }
 
 .modal.game-over-modal--has-cover .game-over-modal__body :is(h1, h2, h3) {

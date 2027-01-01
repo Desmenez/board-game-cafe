@@ -92,6 +92,28 @@ body:has(.gk-table) .status-bar:not(:has(.status-dot.disconnected)) {
   display: none;
 }
 
+/* The your-turn toast opens at the top centre too. On phone the top bar is as wide as the
+ * screen, so the toast starts under it and leaves the title, buttons and turn banner free. */
+@media (max-width: 47.99rem) {
+  body:has(.gk-table) .bgc-your-turn-toast {
+    margin-top: calc(var(--gk-top-bottom, 6.5rem) - 0.5rem) !important;
+  }
+}
+
+/* A peeking `PlayerHand` opens over the dock and everything just above it. On touch there
+ * is no hover to fold it back, so the actions step up and stay above the open hand. */
+@media (hover: none), (max-width: 47.99rem) {
+  :root:has(.player-hand-dock--play-peek.player-hand-dock--revealed) .gk-table__actions {
+    z-index: 3;
+    border-radius: var(--radius-card);
+    background: var(--color-paper);
+    box-shadow: 0 0 0 var(--gk-gap) var(--color-paper);
+    transform: translateY(
+      calc(-1 * max(0px, var(--player-hand-open-height, 0px) - var(--gk-dock-space, 0px)))
+    );
+  }
+}
+
 .gk-table__side-toggle {
   flex: none;
 }

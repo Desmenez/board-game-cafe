@@ -64,3 +64,12 @@ export const PLAYER_HAND_DOCK_RESERVE_PX = 168;
 
 /** Smaller reserve when play mode uses the half-card peek dock */
 export const PLAYER_HAND_DOCK_PEEK_RESERVE_PX = 96;
+
+/**
+ * CSS variable set on `<html>` while a peeking hand is open: how far it reaches up from the
+ * bottom of the viewport. Layouts read it to keep their controls above the open hand.
+ */
+export const PLAYER_HAND_OPEN_HEIGHT_VAR = '--player-hand-open-height';
+
+/** Pointer presses inside an element matching this do not fold an open hand. */
+export const PLAYER_HAND_KEEP_OPEN_SELECTOR = '[data-player-hand-keep-open]';

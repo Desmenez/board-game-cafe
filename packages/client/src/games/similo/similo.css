@@ -621,12 +621,14 @@
   background: var(--color-paper-2);
 }
 
-.similo-log__title {
+/* Two classes: the log also opens inside the phone sheet, where `.modal h2` would win. */
+.similo-log .similo-log__title {
   margin: 0 0 0.375rem;
   color: var(--color-ink-2);
   font-family: var(--font-label);
   font-size: 0.75rem;
   font-weight: 700;
+  line-height: 1.4;
 }
 
 /* ── Dialogs ───────────────────────────────────────────────────────────── */

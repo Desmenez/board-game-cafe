@@ -12,7 +12,11 @@ import {
 import { useFanReflow } from './useFanReflow';
 import { useHandDrawAnimation } from './useHandDrawAnimation';
 import { usePlayPeelSwipe } from './usePlayPeelSwipe';
-import type { PlayerHandProps } from './types';
+import {
+  PLAYER_HAND_KEEP_OPEN_SELECTOR,
+  PLAYER_HAND_OPEN_HEIGHT_VAR,
+  type PlayerHandProps,
+} from './types';
 import { usePlayDragSensors } from './usePlayDragSensors';
 import './player-hand.css';
 
@@ -85,6 +89,7 @@ export function PlayerHand<T>({
   const [playDockHovered, setPlayDockHovered] = useState(false);
   const [playDragFromHand, setPlayDragFromHand] = useState(false);
   const peelRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
   const peelCollapseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playDragFromHandRef = useRef(false);
   const slotRefs = useRef<Map<string, HTMLLIElement>>(new Map());
@@ -168,6 +173,10 @@ export function PlayerHand<T>({
     if (!isPlayPeek || !playDockExpanded) return;
     const onPointerDown = (event: PointerEvent) => {
       if (peelRef.current?.contains(event.target as Node)) return;
+      // Controls that act on the open hand (a confirm bar) opt out of "tap outside to fold".
+      if (event.target instanceof Element && event.target.closest(PLAYER_HAND_KEEP_OPEN_SELECTOR)) {
+        return;
+      }
       setPlayDockExpanded(false);
       setPlayDockHovered(false);
       if (peelCollapseTimerRef.current) {
@@ -178,6 +187,28 @@ export function PlayerHand<T>({
     document.addEventListener('pointerdown', onPointerDown, { capture: true });
     return () => document.removeEventListener('pointerdown', onPointerDown, { capture: true });
   }, [isPlayPeek, playDockExpanded]);
+
+  // Tell the page how far the open hand reaches up from the bottom edge, so a layout can
+  // move its controls out from under it. Unset while the hand is folded.
+  useEffect(() => {
+    if (!isPlayPeek || !isPlayDockRevealed) return;
+    const inner = innerRef.current;
+    if (!inner) return;
+    const root = document.documentElement;
+    const publish = () => {
+      const reach = window.innerHeight - inner.getBoundingClientRect().top;
+      root.style.setProperty(PLAYER_HAND_OPEN_HEIGHT_VAR, `${Math.max(0, Math.round(reach))}px`);
+    };
+    publish();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(publish) : null;
+    observer?.observe(inner);
+    window.addEventListener('resize', publish);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', publish);
+      root.style.removeProperty(PLAYER_HAND_OPEN_HEIGHT_VAR);
+    };
+  }, [isPlayPeek, isPlayDockRevealed]);
 
   const cancelPeelCollapse = useCallback(() => {
     if (peelCollapseTimerRef.current) {
@@ -402,7 +433,7 @@ export function PlayerHand<T>({
           }}
           {...peelSwipe}
         >
-          <div className="player-hand-dock__inner">
+          <div ref={innerRef} className="player-hand-dock__inner">
             <div className="player-hand-fan-scroll">{fanWrapped}</div>
           </div>
         </div>
