@@ -31,7 +31,8 @@ export function useSixNimmtMotion(view: SixNimmtPlayerView) {
           image,
           label: `+${m.count ?? 0}`,
           copies: Math.min(3, Math.max(1, m.count ?? 1)),
-          sizeFrom: row.querySelector('.sn-card') ?? row,
+          /* An emptied row still has card-sized slots. */
+          sizeFrom: row.querySelector('.sn-card') ?? row.querySelector('.sn-slot') ?? row,
         };
       }
 

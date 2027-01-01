@@ -8,11 +8,10 @@ type Props = {
   disabled: boolean;
   active: boolean;
   children: ReactNode;
-  className?: string;
   style?: CSSProperties;
 };
 
-export function SixNimmtPlayDropzone({ disabled, active, children, className, style }: Props) {
+export function SixNimmtPlayDropzone({ disabled, active, children, style }: Props) {
   const { setNodeRef, isOver } = useDroppable({
     id: SN_PLAY_DROP_ID,
     disabled,
@@ -23,10 +22,9 @@ export function SixNimmtPlayDropzone({ disabled, active, children, className, st
       ref={setNodeRef}
       data-sn-table
       className={cn(
-        'sn-table card relative mt-2',
+        'sn-table',
         active && !disabled && 'sn-play-zone--active',
         isOver && !disabled && 'sn-play-zone--over',
-        className,
       )}
       style={style}
       aria-label={active ? 'ลากการ์ดที่เลือกมาวางที่นี่เพื่อเล่น' : 'โต๊ะ 6 nimmt!'}
