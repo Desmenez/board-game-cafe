@@ -1,0 +1,665 @@
+/* Game leaderboard (/games/:gameId/leaderboard): podium for ranks 1–3, rows for the rest.
+ * Colours, spacing and layers come from tokens.css. */
+
+.lb-page {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+}
+
+/* ---------- cover backdrop ---------- */
+.lb-page__backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 0;
+  height: clamp(16rem, 44vw, 28rem);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lb-page__cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.lb-page__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    var(--color-scrim) 0%,
+    var(--color-scrim) 40%,
+    var(--color-paper) 100%
+  );
+}
+
+/* ---------- header ---------- */
+.lb-column {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 52rem;
+  margin-inline: auto;
+  padding: var(--space-xl) var(--site-gutter) var(--space-3xl);
+}
+
+.lb-hero {
+  margin-bottom: var(--space-xl);
+}
+
+.lb-hero__kicker {
+  margin: 0;
+  color: var(--color-pear);
+  font-family: var(--font-label);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.lb-hero h1 {
+  margin: var(--space-xs) 0;
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: clamp(var(--text-xl), 4vw, var(--text-2xl));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.lb-hero__lede {
+  max-width: 58ch;
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+.lb-hero__count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: var(--space-sm) 0 0;
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: var(--text-sm);
+}
+
+/* ---------- podium ---------- */
+.lb-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.lb-podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-lg) 0 0;
+  list-style: none;
+}
+
+.lb-slot {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 14rem;
+}
+
+.lb-slot--tied {
+  flex: 2 1 0;
+  max-width: 29rem;
+}
+
+/* Silver · gold · bronze across, while the markup stays in rank order. */
+.lb-slot--1 {
+  --lb-medal: var(--color-pear);
+  --lb-delay: 320ms;
+  --lb-pedestal: 6.5rem;
+  order: 2;
+}
+
+.lb-slot--2 {
+  --lb-medal: var(--color-ink-2);
+  --lb-delay: 160ms;
+  --lb-pedestal: 4.75rem;
+  order: 1;
+}
+
+.lb-slot--3 {
+  --lb-medal: var(--color-card-back);
+  --lb-delay: 0ms;
+  --lb-pedestal: 3.5rem;
+  order: 3;
+}
+
+.lb-slot__stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--space-xs);
+  transform-origin: 50% 100%;
+  animation: lb-drop 620ms var(--ease-out) both;
+  animation-delay: calc(var(--lb-delay) + 260ms);
+}
+
+.lb-card {
+  display: flex;
+  flex: 1 1 8.5rem;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--rule-hairline) solid var(--lb-medal);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.lb-card:focus-visible,
+.lb-pedestal:focus-visible,
+.lb-row__seat:focus-visible {
+  outline: var(--rule-medium) solid var(--color-focus);
+  outline-offset: var(--space-3xs);
+}
+
+.lb-card:focus-visible,
+.lb-pedestal:focus-visible {
+  position: relative;
+  z-index: 2;
+}
+
+.lb-card:active {
+  transform: scale(0.97);
+}
+
+.lb-card .lb-card__plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-md) var(--space-xs) var(--space-sm);
+  overflow: hidden;
+}
+
+.lb-card__plate > * {
+  position: relative;
+  z-index: 2;
+}
+
+.lb-card__medal {
+  display: inline-flex;
+  color: var(--lb-medal);
+}
+
+.lb-slot--1 .lb-card__medal {
+  animation: lb-bob 2.6s var(--ease-in-out) infinite;
+}
+
+.lb-card__avatar {
+  flex-shrink: 0;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.lb-card__name {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.lb-card__name .player-nameplate__label {
+  font-size: var(--text-sm);
+}
+
+.lb-slot--1:not(.lb-slot--tied) .lb-card__name .player-nameplate__label {
+  font-size: var(--text-base);
+}
+
+.lb-card__you {
+  font-family: var(--font-label);
+}
+
+.lb-card__stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  padding: var(--space-xs) var(--space-2xs) var(--space-sm);
+  border-top: var(--rule-hairline) solid var(--color-rule);
+  background: var(--color-paper-2);
+}
+
+.lb-card__wins {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+
+.lb-card__wins b {
+  margin-right: var(--space-2xs);
+  color: var(--color-ink);
+  font-family: var(--font-label);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.lb-slot--1 .lb-card__wins b {
+  color: var(--lb-medal);
+  font-size: var(--text-xl);
+}
+
+.lb-card__sub {
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The pedestal is the cheer button. */
+.lb-pedestal {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs) var(--space-xs);
+  width: 100%;
+  min-height: 2.75rem;
+  height: var(--lb-pedestal);
+  padding: var(--space-2xs);
+  border: var(--rule-hairline) solid var(--lb-medal);
+  border-top-width: var(--rule-medium);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  animation: lb-rise 460ms var(--ease-out) both;
+  animation-delay: var(--lb-delay);
+  transition: background-color var(--dur-micro) var(--ease-out);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.lb-pedestal:active {
+  background: var(--color-paper-4);
+}
+
+.lb-pedestal__rank {
+  color: var(--lb-medal);
+  font-family: var(--font-label);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lb-slot--1 .lb-pedestal__rank {
+  font-size: var(--text-2xl);
+}
+
+.lb-pedestal__tie {
+  margin-left: var(--space-2xs);
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+}
+
+.lb-pedestal__cheer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-pedestal__cheer.is-cheered {
+  color: var(--color-ink);
+}
+
+.lb-pedestal__count {
+  display: inline-block;
+  animation: lb-pop 320ms var(--ease-out);
+}
+
+/* A heart that floats off the pedestal on every cheer. */
+.lb-float {
+  position: absolute;
+  bottom: 60%;
+  left: calc(50% + var(--lb-float-x, 0rem));
+  z-index: 3;
+  display: inline-flex;
+  color: var(--lb-medal);
+  pointer-events: none;
+  animation: lb-float 900ms var(--ease-out) forwards;
+}
+
+.lb-hint {
+  margin: var(--space-md) 0 0;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* ---------- ranks 4+ ---------- */
+.lb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-xs);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  animation: lb-row-in 420ms var(--ease-out) both;
+  animation-delay: calc(700ms + var(--lb-i, 0) * 50ms);
+}
+
+.lb-row.is-me {
+  background: var(--color-paper-3);
+}
+
+.lb-row__rank {
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: var(--text-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.lb-row__rank small {
+  display: block;
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.lb-row__seat {
+  min-width: 0;
+  cursor: pointer;
+}
+
+.lb-row__stats {
+  display: flex;
+  gap: var(--space-lg);
+  margin: 0;
+}
+
+.lb-row__stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+}
+
+.lb-row__stats dt {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+}
+
+.lb-row__stats dd {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-row__stats > div:first-child dd {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+/* ---------- empty, loading, not configured ---------- */
+.lb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-2xl) var(--space-lg);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  color: var(--color-ink-2);
+  text-align: center;
+}
+
+.lb-empty p {
+  max-width: 44ch;
+  margin: 0;
+}
+
+.lb-empty__icon {
+  display: inline-flex;
+  color: var(--color-ink-2);
+}
+
+.lb-skeleton {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding-top: var(--space-lg);
+}
+
+.lb-skeleton span {
+  flex: 1 1 0;
+  max-width: 14rem;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  animation: lb-pulse 1.2s var(--ease-in-out) infinite alternate;
+}
+
+.lb-skeleton span:nth-child(1) {
+  height: 14rem;
+}
+
+.lb-skeleton span:nth-child(2) {
+  height: 17rem;
+  animation-delay: 150ms;
+}
+
+.lb-skeleton span:nth-child(3) {
+  height: 12.5rem;
+  animation-delay: 300ms;
+}
+
+/* ---------- motion ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .lb-card:hover {
+    transform: translateY(calc(-1 * var(--space-2xs)));
+  }
+
+  .lb-card:hover .lb-card__avatar {
+    transform: scale(1.08) rotate(-4deg);
+  }
+
+  .lb-pedestal:hover {
+    background: var(--color-paper-4);
+  }
+}
+
+@keyframes lb-rise {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes lb-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-3rem);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03, 0.95);
+  }
+  75% {
+    transform: translateY(-0.4rem) scale(0.99, 1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes lb-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-0.2rem) rotate(6deg);
+  }
+}
+
+@keyframes lb-pop {
+  from {
+    transform: scale(1.7);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes lb-float {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -5rem) scale(1.4) rotate(var(--lb-float-tilt, 0deg));
+  }
+}
+
+@keyframes lb-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lb-pulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 40rem) {
+  .lb-column {
+    padding-top: var(--space-lg);
+  }
+
+  .lb-podium {
+    gap: var(--space-2xs);
+  }
+
+  .lb-slot--1 {
+    --lb-pedestal: 5.5rem;
+  }
+
+  .lb-slot--2 {
+    --lb-pedestal: 4rem;
+  }
+
+  .lb-slot--3 {
+    --lb-pedestal: 2.75rem;
+  }
+
+  .lb-slot--tied {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .lb-podium:has(.lb-slot--tied) {
+    flex-wrap: wrap;
+  }
+
+  .lb-card .lb-card__plate {
+    padding: var(--space-sm) var(--space-2xs) var(--space-xs);
+  }
+
+  .lb-card__name .player-nameplate__label,
+  .lb-slot--1:not(.lb-slot--tied) .lb-card__name .player-nameplate__label {
+    font-size: var(--text-xs);
+  }
+
+  .lb-slot--3 .lb-pedestal__rank {
+    font-size: var(--text-md);
+  }
+
+  .lb-row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    padding-right: var(--space-xs);
+  }
+
+  .lb-row__stats {
+    grid-column: 2;
+    gap: var(--space-md);
+    padding: 0 var(--space-xs) var(--space-2xs);
+  }
+
+  .lb-row__stats > div {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2xs);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-slot__stack,
+  .lb-pedestal,
+  .lb-row,
+  .lb-skeleton span,
+  .lb-pedestal__count,
+  .lb-slot--1 .lb-card__medal {
+    animation: none;
+  }
+
+  .lb-float {
+    display: none;
+  }
+
+  .lb-card,
+  .lb-card:hover,
+  .lb-card:active,
+  .lb-card:hover .lb-card__avatar {
+    transform: none;
+  }
+}
