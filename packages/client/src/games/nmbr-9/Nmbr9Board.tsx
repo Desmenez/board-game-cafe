@@ -12,6 +12,7 @@ import { nmbr9TileUrl } from './art';
 
 const CELL = 40;
 const PAD = 4;
+const VIEW_PAD = 16;
 
 export type Nmbr9Ghost = {
   number: Nmbr9Number;
@@ -34,7 +35,7 @@ type Props = {
 function tileShadow(level: number): string {
   const y = 2 + level * 2;
   const blur = 4 + level * 3;
-  return `drop-shadow(0 ${y}px ${blur}px rgba(0,0,0,${0.28 + Math.min(level, 4) * 0.06}))`;
+  return `drop-shadow(0 ${y}px ${blur}px color-mix(in srgb, var(--color-shadow) ${28 + Math.min(level, 4) * 8}%, transparent))`;
 }
 
 function TileSprite({
@@ -52,6 +53,11 @@ function TileSprite({
   const uRows = upright.length;
   const uCols = upright[0]?.length ?? 0;
   const bounds = maskBounds(tile.number, tile.rotation);
+  const occupied = cellsForPlacement(tile.number, tile.rotation, 0, 0);
+  const badgeCell =
+    occupied.length === 0
+      ? { x: 0, y: 0 }
+      : occupied.reduce((best, c) => (c.y < best.y || (c.y === best.y && c.x > best.x) ? c : best));
 
   return (
     <div
@@ -67,7 +73,7 @@ function TileSprite({
         top: tile.y * CELL,
         width: bounds.cols * CELL,
         height: bounds.rows * CELL,
-        zIndex: 10 + tile.level,
+        zIndex: ghost ? 100 + tile.level : 10 + tile.level,
         filter: ghost ? undefined : tileShadow(tile.level),
       }}
       data-level={tile.level}
@@ -83,9 +89,19 @@ function TileSprite({
           transform: `translate(-50%, -50%) rotate(${tile.rotation}deg)`,
         }}
       />
-      {!ghost ? <span className="n9-tile__level">L{tile.level}</span> : null}
+      {!ghost ? (
+        <span
+          className="n9-tile__level"
+          style={{
+            left: badgeCell.x * CELL + 3,
+            top: badgeCell.y * CELL + 3,
+          }}
+        >
+          L{tile.level}
+        </span>
+      ) : null}
       {ghost
-        ? cellsForPlacement(tile.number, tile.rotation, 0, 0).map((c) => (
+        ? occupied.map((c) => (
             <span
               key={`${c.x},${c.y}`}
               className={cn('n9-tile__cell', valid ? 'n9-tile__cell--ok' : 'n9-tile__cell--bad')}
@@ -124,6 +140,27 @@ function boardExtent(tiles: Nmbr9PlacedTile[], ghost: Nmbr9Ghost | null) {
   };
 }
 
+function panToKeepGhostVisible(
+  pan: { x: number; y: number },
+  zoom: number,
+  viewport: { w: number; h: number },
+  extent: { minX: number; minY: number },
+  ghost: Nmbr9Ghost,
+): { x: number; y: number } {
+  const bounds = maskBounds(ghost.number, ghost.rotation);
+  const left = (ghost.x - extent.minX) * CELL * zoom + pan.x;
+  const top = (ghost.y - extent.minY) * CELL * zoom + pan.y;
+  const right = left + bounds.cols * CELL * zoom;
+  const bottom = top + bounds.rows * CELL * zoom;
+  let x = pan.x;
+  let y = pan.y;
+  if (left < VIEW_PAD) x += VIEW_PAD - left;
+  if (top < VIEW_PAD) y += VIEW_PAD - top;
+  if (right > viewport.w - VIEW_PAD) x -= right - (viewport.w - VIEW_PAD);
+  if (bottom > viewport.h - VIEW_PAD) y -= bottom - (viewport.h - VIEW_PAD);
+  return { x, y };
+}
+
 export function Nmbr9Board({
   tiles,
   ghost,
@@ -135,6 +172,10 @@ export function Nmbr9Board({
   const viewportRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
+  const userAdjustedRef = useRef(false);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+
   const dragRef = useRef<{
     mode: 'pan' | 'ghost';
     pointerId: number;
@@ -150,24 +191,50 @@ export function Nmbr9Board({
   const worldW = extent.cols * CELL;
   const worldH = extent.rows * CELL;
 
+  const ghostKey = ghost
+    ? `${ghost.number}:${ghost.rotation}:${ghost.x}:${ghost.y}:${ghost.level}`
+    : '';
+
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-    const fit = () => {
+
+    const applyView = () => {
       const { clientWidth: w, clientHeight: h } = el;
       if (w < 8 || h < 8) return;
-      const z = Math.min(1.15, Math.max(0.45, Math.min(w / worldW, h / worldH) * 0.92));
-      setZoom(z);
-      setPan({
-        x: (w - worldW * z) / 2,
-        y: (h - worldH * z) / 2,
+
+      if (!userAdjustedRef.current) {
+        const z = Math.min(1.15, Math.max(0.45, Math.min(w / worldW, h / worldH) * 0.92));
+        setZoom(z);
+        setPan({
+          x: (w - worldW * z) / 2,
+          y: (h - worldH * z) / 2,
+        });
+        return;
+      }
+
+      if (!ghost) return;
+      setPan((prev) => {
+        const next = panToKeepGhostVisible(
+          prev,
+          zoomRef.current,
+          { w, h },
+          { minX: extent.minX, minY: extent.minY },
+          ghost,
+        );
+        return next.x === prev.x && next.y === prev.y ? prev : next;
       });
     };
-    fit();
-    const ro = new ResizeObserver(fit);
+
+    applyView();
+    const ro = new ResizeObserver(applyView);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [worldW, worldH, tiles.length]);
+  }, [worldW, worldH, tiles.length, ghostKey, extent.minX, extent.minY, ghost]);
+
+  const markAdjusted = () => {
+    userAdjustedRef.current = true;
+  };
 
   const toCell = (clientX: number, clientY: number) => {
     const el = viewportRef.current;
@@ -181,11 +248,10 @@ export function Nmbr9Board({
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!interactive) return;
     const target = e.target as HTMLElement;
     const onGhost = Boolean(target.closest('.n9-tile--ghost'));
     dragRef.current = {
-      mode: onGhost && ghost ? 'ghost' : 'pan',
+      mode: interactive && onGhost && ghost ? 'ghost' : 'pan',
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
@@ -203,6 +269,7 @@ export function Nmbr9Board({
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
     if (d.mode === 'pan') {
+      if (Math.hypot(dx, dy) > 2) markAdjusted();
       setPan({ x: d.originPanX + dx, y: d.originPanY + dy });
       return;
     }
@@ -225,6 +292,7 @@ export function Nmbr9Board({
 
   const onWheel = (e: React.WheelEvent) => {
     e.preventDefault();
+    markAdjusted();
     setZoom((z) => Math.min(2.2, Math.max(0.35, z * (e.deltaY < 0 ? 1.08 : 0.92))));
   };
 

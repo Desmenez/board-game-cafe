@@ -94,6 +94,16 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
   const maxLevelOnBoard = boardTiles.reduce((m, t) => Math.max(m, t.level), -1);
   const levelChoices = Array.from({ length: Math.max(0, maxLevelOnBoard) + 2 }, (_, i) => i);
 
+  const levelHasSupport = (l: number) => {
+    if (l <= 0) return true;
+    const below = boardTiles.filter((t) => t.level === l - 1);
+    return new Set(below.map((t) => t.id)).size >= 2;
+  };
+
+  if (editingOwnBoard && !levelHasSupport(level)) {
+    setLevel(0);
+  }
+
   const placement = useMemo(() => {
     if (current == null || !editingOwnBoard) return null;
     const myTiles = me?.tiles ?? [];
@@ -284,16 +294,28 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
             ) : null}
             {editingOwnBoard ? (
               <div className="n9-level-picks" role="group" aria-label="เลือกชั้น">
-                {levelChoices.map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    className={cn('n9-chip', level === l && 'n9-chip--on')}
-                    onClick={() => setLevel(l)}
-                  >
-                    ชั้น {l}
-                  </button>
-                ))}
+                {levelChoices.map((l) => {
+                  const supported = levelHasSupport(l);
+                  return (
+                    <button
+                      key={l}
+                      type="button"
+                      className={cn('n9-chip', level === l && 'n9-chip--on')}
+                      disabled={!supported}
+                      aria-disabled={!supported}
+                      title={
+                        supported
+                          ? undefined
+                          : 'ยังไม่มีฐานรองรับ (ต้องทับอย่างน้อย 2 แผ่นในชั้นล่าง)'
+                      }
+                      onClick={() => {
+                        if (supported) setLevel(l);
+                      }}
+                    >
+                      ชั้น {l}
+                    </button>
+                  );
+                })}
               </div>
             ) : null}
           </div>
