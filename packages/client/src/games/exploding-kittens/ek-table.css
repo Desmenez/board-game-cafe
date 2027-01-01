@@ -1,4 +1,4 @@
-/* Exploding Kittens — the table: piles, seats, log. Modals and lobby options live in
+/* Exploding Kittens — the table: piles and seats. Modals and lobby options live in
  * exploding-kittens.css. Chrome uses tokens; card art keeps its own colours. */
 
 .ek-page--dragging {
@@ -482,21 +482,6 @@
 
 .ek-chip--out svg {
   color: var(--color-error);
-}
-
-.ek-log {
-  margin-top: 0.75rem;
-  padding: 0.625rem;
-  border-radius: var(--radius-card);
-  background: var(--color-paper-2);
-}
-
-.ek-log__title {
-  margin: 0 0 0.375rem;
-  color: var(--color-ink-2);
-  font-family: var(--font-label);
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 
 /* ── Discard list ──────────────────────────────────────────────────────── */

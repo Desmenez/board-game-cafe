@@ -1,5 +1,5 @@
 import { Bomb, Layers } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   SeatList,
   Sheet,
@@ -19,8 +19,6 @@ import type { EkSeatInfo } from '../lib/ekSeats';
 type Props = {
   seats: EkSeatInfo[];
   myId: string;
-  /** What has happened so far; sits under the seats. */
-  log: ReactNode;
 };
 
 const AVATAR = 36;
@@ -108,23 +106,17 @@ function SeatPanel({ seat }: { seat: EkSeatInfo }) {
  * Everyone at the table in turn order: who is alive, how many cards they hold and what
  * is hanging over them. Desktop: a rail. Below that: a strip; tapping it opens a sheet.
  */
-export function EkSeats({ seats, myId, log }: Props) {
+export function EkSeats({ seats, myId }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const panels = (
-    <>
-      <ul className="ek-seats__list">
-        {seats.map((seat) => (
-          <li key={seat.player.id}>
-            <SeatPanel seat={seat} />
-          </li>
-        ))}
-      </ul>
-      <section className="ek-log" aria-label="บันทึก">
-        <h2 className="ek-log__title">บันทึก</h2>
-        {log}
-      </section>
-    </>
+    <ul className="ek-seats__list">
+      {seats.map((seat) => (
+        <li key={seat.player.id}>
+          <SeatPanel seat={seat} />
+        </li>
+      ))}
+    </ul>
   );
 
   return (

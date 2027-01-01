@@ -30,7 +30,6 @@ import { Layers, Redo2, Undo2 } from 'lucide-react';
 import { Button } from '../../components/ui';
 import {
   ActionBar,
-  EventFeed,
   GameDialog,
   GameTable,
   GameTopBar,
@@ -996,13 +995,7 @@ export function ExplodingKittensGame({
             onRestart={onRestart}
           />
         }
-        seats={
-          <EkSeats
-            seats={seats}
-            myId={myId}
-            log={<EventFeed events={log} emptyText="ยังไม่มีอะไรเกิดขึ้น" />}
-          />
-        }
+        seats={<EkSeats seats={seats} myId={myId} />}
         actions={
           <ActionBar steady hint={hint}>
             {gs.seenTopCards && gs.seenTopCards.length > 0 && !seeFutureModalOpen ? (
