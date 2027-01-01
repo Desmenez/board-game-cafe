@@ -178,7 +178,7 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
     view.turnStep === 'challenge_block'
   ) {
     const pending = view.pendingResponderIds;
-    const iAmPending = pending.includes(myId);
+    const iAmPending = pending.includes(myId) && !view.passedIds.includes(myId);
     tone = iAmPending ? 'you' : 'waiting';
     if (view.turnStep === 'challenge') {
       turnText = iAmPending
@@ -298,9 +298,12 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
               ? 'แตะที่นั่งเพื่อเลือกเป้าหมาย (ถ้าแอ็กชันต้องการ) แล้วกดแอ็กชัน'
               : 'เลือกแอ็กชัน');
 
+      // Spec §11: with ≥10 coins the only legal action is Coup — hide the rest.
+      const forcedCoup = (me?.coins ?? 0) >= 10;
+      const kinds = forcedCoup ? (['coup'] as CoupActionKind[]) : declareActions(inquisitor);
       buttons = (
         <>
-          {declareActions(inquisitor).map((kind) => {
+          {kinds.map((kind) => {
             const reason = disableReason(kind);
             const blocked = reason != null;
             return (
@@ -545,7 +548,6 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
               <CoupCardFace key={card.id} card={card} size="seat" className="coup-card--revealed" />
             ))}
           </div>
-          {!p.alive ? <span className="coup-seat__out">ตกรอบ</span> : null}
         </div>
       ),
     };

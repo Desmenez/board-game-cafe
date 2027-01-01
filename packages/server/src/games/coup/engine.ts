@@ -345,11 +345,20 @@ function startResolveAction(state: CoupState): void {
         state.lastEvent = `${actor.name} กำลังแลกเปลี่ยน`;
       }
       break;
-    case 'examine':
-      turn.resolveMode = 'examine_pick_target';
-      turn.resolvePlayerId = actor.id;
-      state.lastEvent = `${actor.name} เลือกเป้าหมายตรวจสอบ`;
+    case 'examine': {
+      // Target was chosen at declare — do not reopen pick (prevents retargeting).
+      const target = turn.targetId ? playerById(state, turn.targetId) : undefined;
+      if (!target?.alive) {
+        state.lastEvent = 'เป้าหมายไม่อยู่แล้ว — การตรวจสอบไม่มีผล';
+        finishTurn(state);
+        break;
+      }
+      turn.examineTargetId = target.id;
+      turn.resolveMode = 'examine_offer';
+      turn.resolvePlayerId = target.id;
+      state.lastEvent = `${actor.name} ตรวจสอบ ${target.name}`;
       break;
+    }
     default:
       finishTurn(state);
   }
@@ -389,6 +398,17 @@ function afterLoseInfluenceResolved(state: CoupState): void {
       return;
     }
     goToBlockOrResolve(state);
+    return;
+  }
+  if (turn.afterChallengeContinue === 'resolve_action') {
+    turn.afterChallengeContinue = null;
+    if (beginLoseInfluenceIfNeeded(state)) return;
+    // Blocker was bluffing — skip a second block window and resolve the action.
+    if (!playerById(state, turn.actorId)?.alive) {
+      finishTurn(state);
+      return;
+    }
+    startResolveAction(state);
     return;
   }
   if (turn.afterChallengeContinue === 'resolve_blocked') {
@@ -491,7 +511,7 @@ function onChallengeResolved(state: CoupState, challengedWon: boolean): void {
   turn.blockerId = null;
   turn.blockClaimedRole = null;
   if (beginLoseInfluenceIfNeeded(state)) {
-    turn.afterChallengeContinue = 'block_or_resolve';
+    turn.afterChallengeContinue = 'resolve_action';
     return;
   }
   startResolveAction(state);

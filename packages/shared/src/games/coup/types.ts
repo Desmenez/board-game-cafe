@@ -189,11 +189,17 @@ export interface CoupTurn {
 
   /**
    * After a challenge-related influence loss resolves, continue the turn:
-   * - block_or_resolve: claim proven → proceed to block window or resolve action
+   * - block_or_resolve: action claim proven → proceed to block window or resolve action
+   * - resolve_action: block claim failed → resolve the original action (do not reopen block)
    * - resolve_blocked: block stands → action fails
    * - abort_action: action claim failed → end turn (refund already applied)
    */
-  afterChallengeContinue: 'block_or_resolve' | 'resolve_blocked' | 'abort_action' | null;
+  afterChallengeContinue:
+    | 'block_or_resolve'
+    | 'resolve_action'
+    | 'resolve_blocked'
+    | 'abort_action'
+    | null;
 
   /** Ambassador exchange pool (drawn + face-down). Actor-only in views. */
   exchangePool: CoupCard[] | null;
