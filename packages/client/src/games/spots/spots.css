@@ -1,0 +1,566 @@
+/* Spots — tricks on top, every player's dogs and yard below. */
+
+.spots-page .gk-table__surface {
+  padding: 0.5rem;
+}
+
+.spots-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  align-self: start;
+  width: 100%;
+  min-width: 0;
+}
+
+.spots-seat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  color: var(--color-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.spots-seat img {
+  width: 1rem;
+  height: 1rem;
+  object-fit: contain;
+}
+
+.spots-seat span {
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+/* ── Tricks ────────────────────────────────────────────────────────────── */
+
+.spots-tricks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.spots-trick {
+  position: relative;
+  aspect-ratio: 454 / 320;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.spots-trick:enabled {
+  cursor: pointer;
+}
+
+.spots-trick[data-face='down'] {
+  opacity: 0.55;
+}
+
+.spots-trick[aria-pressed='true'],
+.spots-trick[data-active='true'] {
+  border-color: var(--color-pear);
+  background: color-mix(in srgb, var(--color-pear) 14%, transparent);
+}
+
+.spots-trick:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.spots-trick > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.spots-trick__stub {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  border-radius: 0.375rem;
+  color: #fff;
+}
+
+.spots-trick__down {
+  margin: auto;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.spots-trick__text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.0625rem;
+  width: 58%;
+  padding: 0.25rem 0.375rem;
+  font-size: 0.5625rem;
+  line-height: 1.25;
+}
+
+.spots-trick__text b {
+  overflow: hidden;
+  font-size: 0.6875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spots-trick__text span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.spots-trick__text span:last-child {
+  opacity: 0.8;
+}
+
+/* Sits on the cream panel painted into the tile art. */
+.spots-trick__text--art {
+  position: absolute;
+  inset: 8% auto 8% 4%;
+  padding: 0 0.25rem 0 0;
+  color: #3a2f24;
+  pointer-events: none;
+}
+
+.spots-trick__treats {
+  position: absolute;
+  top: 0.1875rem;
+  right: 0.1875rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-pear);
+  color: #1a1408;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+/* ── Player boards ─────────────────────────────────────────────────────── */
+
+.spots-yards {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.spots-board {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.spots-board[data-active='true'] {
+  border-color: var(--color-pear);
+}
+
+.spots-board__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.spots-board__name {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spots-board__name small {
+  margin-left: 0.25rem;
+  color: var(--color-ink-2);
+  font-weight: 400;
+}
+
+.spots-board__meta {
+  flex: none;
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+}
+
+.spots-dogs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.spots-dog {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-rule);
+  border-radius: 0.5rem;
+  background: var(--color-paper-3);
+}
+
+.spots-dog__art {
+  position: relative;
+  width: 100%;
+}
+
+.spots-dog__art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.spots-dog__stub {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.375rem;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.spots-dog__stub[hidden] {
+  display: none;
+}
+
+.spots-dog__stub small {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.spots-dog__paw {
+  position: absolute;
+  top: 0.1875rem;
+  right: 0.1875rem;
+  padding: 0 0.3125rem;
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fde68a;
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+.spots-dog__spots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1875rem;
+  padding: 0.25rem;
+}
+
+.spots-spot {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px dashed var(--color-rule);
+  border-radius: 0.375rem;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.spots-spot[data-filled='true'] {
+  border-color: transparent;
+  background: none;
+}
+
+.spots-spot[data-match='true'] {
+  border: 2px solid var(--color-pear);
+  background: color-mix(in srgb, var(--color-pear) 22%, transparent);
+  color: var(--color-ink);
+}
+
+.spots-spot:enabled {
+  cursor: pointer;
+}
+
+.spots-spot:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.spots-dog__scored {
+  padding: 0.1875rem 0.375rem;
+  background: #2a4a72;
+  color: #e0f2fe;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.spots-yard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--color-rule);
+  border-radius: 0.5rem;
+  background: var(--color-paper-3);
+}
+
+.spots-yard > :not(.spots-yard__bg) {
+  position: relative;
+}
+
+.spots-yard__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.spots-yard__bg--stub {
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.5), rgba(28, 25, 23, 0.6));
+  opacity: 1;
+}
+
+.spots-yard__bg--stub[hidden] {
+  display: none;
+}
+
+.spots-yard__total {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.spots-yard__label {
+  color: var(--color-ink-2);
+  font-family: var(--font-label);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spots-yard__total b {
+  color: var(--color-ink);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.spots-yard__total small {
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.spots-yard[data-state='near'] .spots-yard__total b {
+  color: var(--color-pear);
+}
+
+.spots-yard[data-state='bust'] .spots-yard__total b {
+  color: var(--color-error);
+}
+
+.spots-yard__dice {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.spots-yard__empty {
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+}
+
+.spots-yard__warn {
+  flex-basis: 100%;
+  color: var(--color-pear);
+  font-size: 0.6875rem;
+}
+
+.spots-yard__treats {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-ink);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.spots-yard__treats img {
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+
+.spots-yard__treats span {
+  color: var(--color-ink-2);
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+/* ── Action bar ────────────────────────────────────────────────────────── */
+
+.spots-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.spots-dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.spots-die {
+  display: grid;
+  place-items: center;
+  padding: 0.25rem;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  background: none;
+  cursor: pointer;
+}
+
+.spots-die[aria-pressed='true'] {
+  border-color: var(--color-pear);
+  background: color-mix(in srgb, var(--color-pear) 18%, transparent);
+}
+
+.spots-die:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.spots-faces {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.spots-faces > * {
+  min-width: 0;
+  padding-inline: 0.25rem;
+}
+
+/* Dice sized for their place on this table. */
+.spots-spot .dice-scene {
+  --dice-size: 24px;
+}
+
+.spots-yard .dice-scene {
+  --dice-size: 30px;
+}
+
+.spots-actions .dice-scene--sm {
+  --dice-size: 32px;
+}
+
+.spots-actions .dice-scene--md {
+  --dice-size: 44px;
+}
+
+/* ── Game over ─────────────────────────────────────────────────────────── */
+
+.spots-over {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.spots-over .gk-standings {
+  text-align: left;
+}
+
+.spots-over__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.5625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.spots-over__reason {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+/* Phone: the dice get their own row above full-width buttons. */
+@media (width < 48rem) {
+  .spots-actions .gk-actions__tray {
+    flex: 1 1 100%;
+  }
+
+  .spots-actions[data-tray] .gk-actions__buttons {
+    flex: 1 1 100%;
+  }
+
+  .spots-actions[data-tray] .gk-actions__buttons > * {
+    flex: 1 1 0;
+  }
+}
+
+@media (width >= 48rem) {
+  .spots-page .gk-table__surface {
+    padding: 0.75rem;
+  }
+
+  .spots-tricks {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .spots-trick__text {
+    font-size: 0.6875rem;
+  }
+
+  .spots-yards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .spots-dogs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .spots-faces {
+    flex: none;
+    grid-template-columns: repeat(6, 3.75rem);
+  }
+}
