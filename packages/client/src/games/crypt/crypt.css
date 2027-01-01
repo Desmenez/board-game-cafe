@@ -42,10 +42,10 @@
 
 .crypt-slot {
   position: relative;
-  flex: 1 1 0;
-  width: min(30vw, 7.6rem);
-  min-width: min(30vw, 5.6rem);
-  max-width: 7.6rem;
+  flex: 0 0 auto;
+  width: 30vw;
+  min-width: 6.2rem;
+  max-width: 8rem;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
