@@ -192,8 +192,6 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
   const freeDice = availableDice.filter((d) => !placements.some((p) => p.dieId === d.id));
   const myFaceDown = (type: CryptTreasureType) =>
     me?.piles.find((p) => p.type === type)?.faceDownMine ?? [];
-  const potteryNeed = Math.min(2, myFaceDown('pottery').length);
-  const remainsNeed = Math.min(2, myFaceDown('remains').length);
 
   const selectedSlot =
     selectedCrypt != null ? (view.crypt.find((s) => s.index === selectedCrypt) ?? null) : null;
@@ -685,7 +683,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
         dismissible={false}
         size="lg"
         title="Pottery B"
-        description={`เลือก Pottery คว่ำ ${potteryNeed} ใบ แล้วเลือกการ์ดคว่ำใน Crypt — หรือข้าม`}
+        description="เลือก Pottery คว่ำ 2 ใบ แล้วเลือกการ์ดคว่ำใน Crypt — หรือข้าม"
         actions={
           <>
             <Button
@@ -699,14 +697,12 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
             <Button
               type="button"
               size="lg"
-              disabled={
-                potteryPick.length !== potteryNeed || potteryNeed < 1 || potteryTarget == null
-              }
+              disabled={potteryPick.length !== 2 || potteryTarget == null}
               onClick={() => {
-                if (potteryPick.length !== potteryNeed || potteryTarget == null) return;
+                if (potteryPick.length !== 2 || potteryTarget == null) return;
                 send({
                   type: 'pottery-b-use',
-                  potteryIds: potteryPick,
+                  potteryIds: [potteryPick[0]!, potteryPick[1]!],
                   faceDownCryptIndex: potteryTarget,
                 });
               }}
@@ -717,7 +713,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
         }
       >
         <div className="crypt-dialog-blocks">
-          <p className="crypt-row-title">Pottery ของคุณ (เลือก {potteryNeed})</p>
+          <p className="crypt-row-title">Pottery ของคุณ (เลือก 2)</p>
           <div className="crypt-crypt-row">
             {myFaceDown('pottery').map((c) => {
               const on = potteryPick.includes(c.id);
@@ -729,7 +725,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                   onClick={() => {
                     setPotteryPick((prev) => {
                       if (prev.includes(c.id)) return prev.filter((x) => x !== c.id);
-                      if (prev.length >= potteryNeed) return [...prev.slice(1), c.id];
+                      if (prev.length >= 2) return [prev[1]!, c.id];
                       return [...prev, c.id];
                     });
                   }}
@@ -814,16 +810,16 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
           setRemainsOpen(false);
           setRemainsPick([]);
         }}
-        title={`Remains A — เลือกซาก ${remainsNeed} ใบ`}
-        description={`คืนเต๋าหมดแรงได้สูงสุด ${view.remainsARecoverCount} ลูก`}
+        title="Remains A — เลือกซาก 2 ใบ"
+        description={`คืนเต๋าหมดแรงได้สูงสุด ${view.remainsARecoverCount} ลูก (มีเท่าไหร่ได้เท่านั้น)`}
         actions={
           <Button
             type="button"
             size="lg"
-            disabled={remainsPick.length !== remainsNeed || remainsNeed < 1}
+            disabled={remainsPick.length !== 2}
             onClick={() => {
-              if (remainsPick.length !== remainsNeed) return;
-              send({ type: 'remains-a', remainsIds: remainsPick });
+              if (remainsPick.length !== 2) return;
+              send({ type: 'remains-a', remainsIds: [remainsPick[0]!, remainsPick[1]!] });
               setRemainsOpen(false);
               setRemainsPick([]);
             }}
@@ -844,7 +840,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                 onClick={() => {
                   setRemainsPick((prev) => {
                     if (prev.includes(c.id)) return prev.filter((x) => x !== c.id);
-                    if (prev.length >= remainsNeed) return [...prev.slice(1), c.id];
+                    if (prev.length >= 2) return [prev[1]!, c.id];
                     return [...prev, c.id];
                   });
                 }}

@@ -201,7 +201,7 @@ export interface CryptState {
 }
 
 export type CryptAction =
-  | { type: 'pottery-b-use'; faceDownCryptIndex: number; potteryIds: string[] }
+  | { type: 'pottery-b-use'; faceDownCryptIndex: number; potteryIds: [string, string] }
   | { type: 'pottery-b-skip' }
   | { type: 'pottery-b-timeout' }
   | {
@@ -213,7 +213,7 @@ export type CryptAction =
   | { type: 'roll-die' }
   | { type: 'idol-a-reroll'; idolId: string; dieId: string }
   | { type: 'idol-a-skip' }
-  | { type: 'remains-a'; remainsIds: string[] }
+  | { type: 'remains-a'; remainsIds: [string, string] }
   | { type: 'manuscript-b'; manuscriptId: string }
   | { type: 'tiebreak-roll' };
 

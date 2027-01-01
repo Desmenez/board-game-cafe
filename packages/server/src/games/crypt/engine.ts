@@ -129,21 +129,18 @@ function flipOwned(
   return flipped;
 }
 
-/** Pottery B / Remains A: prefer 2 cards; allow fewer only if fewer face-down of that type exist. */
-function requiredFlipCount(p: CryptPlayer, type: CryptTreasureType, preferred = 2): number {
-  return Math.min(preferred, faceDownOwned(p, type).length);
-}
-
+/** Pottery B / Remains A: always flip exactly `need` face-down cards of that type (Board Gang: 2). */
 function assertFlipIdsCount(
   p: CryptPlayer,
   type: CryptTreasureType,
   ids: readonly string[],
-  preferred = 2,
+  need = 2,
 ): void {
-  const need = requiredFlipCount(p, type, preferred);
-  if (need < 1) return reject(`ไม่มี${type}คว่ำให้ใช้`);
+  if (!canFlipCount(p, type, need)) {
+    return reject(`ต้องมี${type}คว่ำอย่างน้อย ${need} ใบ`);
+  }
   if (ids.length !== need) {
-    return reject(need === 2 ? 'ต้องใช้ 2 ใบ' : `ต้องใช้ ${need} ใบ`);
+    return reject(`ต้องใช้ ${need} ใบ`);
   }
 }
 
@@ -232,8 +229,7 @@ function potteryBEligible(state: CryptState, playerId: string): boolean {
   if (state.collectorSides.pottery !== 'B') return false;
   const p = state.players[playerId];
   if (!p) return false;
-  // Prefer flipping 2; allow 1 when that is all the player has face-down.
-  if (!canFlipCount(p, 'pottery', 1)) return false;
+  if (!canFlipCount(p, 'pottery', 2)) return false;
   return state.crypt.some((s) => !s.faceUp);
 }
 
@@ -723,8 +719,8 @@ function remainsAEligible(state: CryptState, playerId: string): boolean {
   if (state.collectorSides.remains !== 'A') return false;
   const p = state.players[playerId];
   if (!p) return false;
-  // Prefer flipping 2; allow 1 when that is all the player has face-down.
-  if (!canFlipCount(p, 'remains', 1)) return false;
+  // Always needs 2 face-down Remains; may recover fewer than 2 exhausted dice if fewer exist.
+  if (!canFlipCount(p, 'remains', 2)) return false;
   return Object.values(state.dice).some(
     (d) => d.ownerId === playerId && d.location === 'exhausted',
   );
