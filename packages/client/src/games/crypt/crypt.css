@@ -588,8 +588,8 @@
   max-width: 100%;
   min-width: 0;
   gap: 0.35rem;
-  /* Match .gk-table__surface (1rem) so the hint lines up with the table */
-  padding-inline: 1rem;
+  /* Match surface (1rem) + .crypt-table (0.4rem) so the hint lines up with cards */
+  padding-inline: 1.4rem;
   box-sizing: border-box;
 }
 
