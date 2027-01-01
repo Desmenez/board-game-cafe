@@ -176,6 +176,8 @@ export function Nmbr9Board({
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
 
+  const extentOriginRef = useRef<{ minX: number; minY: number } | null>(null);
+
   const dragRef = useRef<{
     mode: 'pan' | 'ghost';
     pointerId: number;
@@ -188,8 +190,9 @@ export function Nmbr9Board({
   } | null>(null);
 
   const extent = boardExtent(tiles, ghost);
-  const worldW = extent.cols * CELL;
-  const worldH = extent.rows * CELL;
+  const { minX, minY, cols, rows } = extent;
+  const worldW = cols * CELL;
+  const worldH = rows * CELL;
 
   const ghostKey = ghost
     ? `${ghost.number}:${ghost.rotation}:${ghost.x}:${ghost.y}:${ghost.level}`
@@ -203,6 +206,11 @@ export function Nmbr9Board({
       const { clientWidth: w, clientHeight: h } = el;
       if (w < 8 || h < 8) return;
 
+      const prevOrigin = extentOriginRef.current;
+      const dMinX = prevOrigin == null ? 0 : minX - prevOrigin.minX;
+      const dMinY = prevOrigin == null ? 0 : minY - prevOrigin.minY;
+      extentOriginRef.current = { minX, minY };
+
       if (!userAdjustedRef.current) {
         const z = Math.min(1.15, Math.max(0.45, Math.min(w / worldW, h / worldH) * 0.92));
         setZoom(z);
@@ -213,15 +221,17 @@ export function Nmbr9Board({
         return;
       }
 
-      if (!ghost) return;
+      const z = zoomRef.current;
       setPan((prev) => {
-        const next = panToKeepGhostVisible(
-          prev,
-          zoomRef.current,
-          { w, h },
-          { minX: extent.minX, minY: extent.minY },
-          ghost,
-        );
+        // Layer uses translate(-minX * CELL); when minX/minY move, compensate pan
+        // so already-placed tiles stay put on screen.
+        let next = {
+          x: prev.x + dMinX * CELL * z,
+          y: prev.y + dMinY * CELL * z,
+        };
+        if (ghost) {
+          next = panToKeepGhostVisible(next, z, { w, h }, { minX, minY }, ghost);
+        }
         return next.x === prev.x && next.y === prev.y ? prev : next;
       });
     };
@@ -230,7 +240,19 @@ export function Nmbr9Board({
     const ro = new ResizeObserver(applyView);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [worldW, worldH, tiles.length, ghostKey, extent.minX, extent.minY, ghost]);
+  }, [worldW, worldH, tiles.length, ghostKey, minX, minY, ghost]);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      userAdjustedRef.current = true;
+      setZoom((z) => Math.min(2.2, Math.max(0.35, z * (e.deltaY < 0 ? 1.08 : 0.92))));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const markAdjusted = () => {
     userAdjustedRef.current = true;
@@ -242,8 +264,8 @@ export function Nmbr9Board({
     const rect = el.getBoundingClientRect();
     const lx = (clientX - rect.left - pan.x) / zoom;
     const ly = (clientY - rect.top - pan.y) / zoom;
-    const gx = Math.floor(lx / CELL) + extent.minX;
-    const gy = Math.floor(ly / CELL) + extent.minY;
+    const gx = Math.floor(lx / CELL) + minX;
+    const gy = Math.floor(ly / CELL) + minY;
     return { x: gx, y: gy };
   };
 
@@ -290,12 +312,6 @@ export function Nmbr9Board({
     }
   };
 
-  const onWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    markAdjusted();
-    setZoom((z) => Math.min(2.2, Math.max(0.35, z * (e.deltaY < 0 ? 1.08 : 0.92))));
-  };
-
   const visibleTiles = focusLevel == null ? tiles : tiles.filter((t) => t.level <= focusLevel);
 
   return (
@@ -306,7 +322,6 @@ export function Nmbr9Board({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onWheel={onWheel}
     >
       <div
         className="n9-board__world"
@@ -320,12 +335,12 @@ export function Nmbr9Board({
           className="n9-board__grid"
           style={{
             backgroundSize: `${CELL}px ${CELL}px`,
-            backgroundPosition: `${-extent.minX * CELL}px ${-extent.minY * CELL}px`,
+            backgroundPosition: `${-minX * CELL}px ${-minY * CELL}px`,
           }}
         />
         <div
           className="n9-board__layer"
-          style={{ transform: `translate(${-extent.minX * CELL}px, ${-extent.minY * CELL}px)` }}
+          style={{ transform: `translate(${-minX * CELL}px, ${-minY * CELL}px)` }}
         >
           {visibleTiles
             .slice()
