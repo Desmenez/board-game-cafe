@@ -28,7 +28,7 @@ function badgeFor(p: SeatPlayer, phase: Props['phase']): { text: string; kind: s
     return badges;
   }
   if (p.isPresident) badges.push({ text: 'ประธานาธิบดี', kind: 'pres' });
-  else if (p.isPresidentCandidate) badges.push({ text: 'ผู้สมัครประธานฯ', kind: 'pres' });
+  else if (p.isPresidentialCandidate) badges.push({ text: 'ผู้สมัครประธานฯ', kind: 'pres' });
   if (p.isChancellor) badges.push({ text: 'นายกฯ', kind: 'canc' });
   else if (p.isChancellorNominee) badges.push({ text: 'ผู้สมัครนายกฯ', kind: 'canc' });
   if (p.previouslyElectedPresident) badges.push({ text: 'เคยเป็นประธานฯ', kind: 'term' });
