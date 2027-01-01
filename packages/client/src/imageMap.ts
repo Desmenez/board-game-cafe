@@ -1987,6 +1987,19 @@ export const imageMap = {
       guide,
     };
   })(),
+
+  /**
+   * Dixit — card fronts / back / cover.
+   * PLACEHOLDER: Cloudinary public_ids land in shared `DIXIT_CARD_PUBLIC_IDS`
+   * (and cover in `game-thumbnails`). Until then `games/dixit/art.ts` draws
+   * numbered faces. Drop versioned URLs here when Assets finishes uploading.
+   */
+  dixit: {
+    cover: '',
+    cardBack: '',
+    /** Prefer `dixitCardFaceSrc` from `games/dixit/art.ts` for placeholders. */
+    folder: 'board-game-cafe/dixit',
+  },
 } as const;
 
 export function csFilesRoleCardUrl(

@@ -1,0 +1,331 @@
+/* Dixit — board geometry and card faces only. Colours from tokens.css. */
+
+.dx-page {
+  --dx-card-ratio: 63 / 88;
+}
+
+.dx-score-chip {
+  font-family: var(--font-label);
+  font-size: 0.85rem;
+  color: var(--color-pear);
+}
+
+.dx-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 100%;
+  padding: 0.5rem;
+}
+
+.dx-clue-banner {
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+  font-size: 0.95rem;
+  text-align: center;
+  max-width: 40rem;
+}
+
+.dx-hidden-hand {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: 0.9rem;
+}
+
+.dx-empty {
+  text-align: center;
+  color: var(--color-ink-2);
+}
+
+.dx-empty__meta {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+}
+
+.dx-table-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: 0.65rem;
+  width: min(100%, 52rem);
+  justify-items: center;
+  align-items: start;
+}
+
+@media (min-width: 48rem) {
+  .dx-table-cards {
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: 0.85rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .dx-table-cards {
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  }
+}
+
+.dx-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: var(--dx-card-w, 5.75rem);
+}
+
+.dx-card--sm {
+  --dx-card-w: 4.5rem;
+}
+.dx-card--md {
+  --dx-card-w: 5.75rem;
+}
+.dx-card--lg {
+  --dx-card-w: 6.75rem;
+}
+
+@media (min-width: 48rem) {
+  .dx-card--md {
+    --dx-card-w: 6.5rem;
+  }
+  .dx-card--lg {
+    --dx-card-w: 8rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .dx-card--lg {
+    --dx-card-w: 9.25rem;
+  }
+}
+
+.dx-card__face {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--dx-card-ratio);
+  padding: 0;
+  border: 2px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--color-paper-2);
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease;
+}
+
+.dx-card__face:focus-visible {
+  outline: 2px solid var(--color-pear);
+  outline-offset: 2px;
+}
+
+.dx-card--selected .dx-card__face {
+  border-color: var(--color-pear);
+  transform: translateY(-4px);
+}
+
+.dx-card--disabled .dx-card__face {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dx-card__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.dx-card__slot {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.dx-card__badge {
+  position: absolute;
+  bottom: 0.3rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--color-scrim);
+  color: var(--color-paper);
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.dx-card__zoom {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+  padding: 0.1rem 0.35rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.dx-card__zoom:focus-visible {
+  outline: 2px solid var(--color-pear);
+  outline-offset: 2px;
+}
+
+.dx-hand-space {
+  height: 7.5rem;
+}
+
+@media (min-width: 48rem) {
+  .dx-hand-space {
+    height: 8.5rem;
+  }
+}
+
+.dx-clue-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.dx-clue-input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.dx-clue-input:focus-visible {
+  outline: 2px solid var(--color-pear);
+  outline-offset: 2px;
+}
+
+.dx-teams {
+  padding: 0.5rem;
+  color: var(--color-ink);
+}
+
+.dx-teams__title {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.dx-teams ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.dx-teams__members {
+  color: var(--color-ink-2);
+  font-size: 0.8rem;
+}
+
+.dx-score {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dx-score__table {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.dx-score__st {
+  margin: 0;
+  text-align: center;
+  color: var(--color-ink-2);
+  font-size: 0.9rem;
+}
+
+.dx-score__gains {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--color-ink);
+}
+
+.dx-over {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.dx-over__title {
+  margin: 0;
+  text-align: center;
+  font-size: 1.35rem;
+}
+
+.dx-over__reason {
+  margin: 0;
+  text-align: center;
+  color: var(--color-ink-2);
+}
+
+.dx-zoom-overlay {
+  z-index: var(--z-preview, 11050);
+}
+
+.dx-zoom {
+  position: relative;
+  max-width: min(92vw, 28rem);
+  max-height: 90vh;
+}
+
+.dx-zoom img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.dx-zoom__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dx-card__face {
+    transition: none;
+  }
+  .dx-card--selected .dx-card__face {
+    transform: none;
+  }
+}

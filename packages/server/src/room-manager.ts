@@ -156,6 +156,12 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { includeEvilSpirit: false };
     case '6-nimmt':
       return { deckMode: 'standard', targetScore: 66 };
+    case 'dixit':
+      return {
+        mode: 'classic',
+        cardSets: ['base', 'quest'],
+        targetScore: 30,
+      };
     default:
       return undefined;
   }
