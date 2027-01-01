@@ -16,7 +16,8 @@ const MAX_STAGGERED = 12;
 /**
  * Children of a filtered grid or list. An item that joins fades and rises into place, one
  * after another; one that leaves fades out; the ones that stay glide to their new spot.
- * Put it directly inside the grid element.
+ * Put it directly inside the grid element, and give that element `position: relative`: a
+ * leaving item is taken out of the flow, and must stay inside the grid's scroll area.
  */
 export function AppearItems<T>({ items, getKey, children, itemClassName }: Props<T>) {
   const reduced = useReducedMotion();

@@ -136,7 +136,7 @@ export function GamesCatalogPage({ socket }: Props) {
           ))}
         </div>
 
-        <div className="tile-grid">
+        <div className="tile-grid relative">
           <AppearItems items={filtered} getKey={(game) => game.id} itemClassName="min-w-0">
             {(game) => (
               <GameTile

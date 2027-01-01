@@ -91,7 +91,7 @@ export function LobbyGamePicker({
       </label>
 
       <div className="lobby-game-picker-scroll">
-        <div className="lobby-game-picker-grid">
+        <div className="lobby-game-picker-grid relative">
           <AppearItems items={filtered} getKey={(game) => game.id} itemClassName="min-w-0">
             {(game) => {
               const thumb = getCatalogThumb(game);
