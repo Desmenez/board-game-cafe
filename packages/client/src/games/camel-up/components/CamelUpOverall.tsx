@@ -61,9 +61,9 @@ function Pile({
     <div className="cu-pile" data-kind={kind}>
       <header className="cu-pile__head">
         {kind === 'winner' ? (
-          <Trophy size={16} aria-hidden />
+          <Trophy size={18} aria-hidden />
         ) : (
-          <TrendingDown size={16} aria-hidden />
+          <TrendingDown size={18} aria-hidden />
         )}
         <h3 className="cu-pile__title">{KIND_LABEL[kind]}</h3>
       </header>
@@ -88,7 +88,7 @@ function Pile({
                   <PlayerAvatar
                     playerId={placement.playerId}
                     name={nameOf(placement.playerId)}
-                    size={20}
+                    size={28}
                   />
                 </li>
               ))}
