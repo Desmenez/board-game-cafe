@@ -92,7 +92,7 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
   const [potteryTarget, setPotteryTarget] = useState<number | null>(null);
   const [showMine, setShowMine] = useState(false);
 
-  const syncKey = `${view.phase}|${view.currentPlayerId}|${view.roundIndex}|${view.rollQueueIndex}|${view.pendingIdolADieId}|${view.lastEvent}`;
+  const syncKey = `${view.phase}|${view.currentPlayerId}|${view.roundIndex}|${view.rollQueueIndex}|${view.pendingIdolADieId}|${view.dispatchIsLastPlayerTurn}|${view.lastEvent}`;
   const [localKey, setLocalKey] = useState(syncKey);
   if (localKey !== syncKey) {
     setLocalKey(syncKey);
@@ -306,108 +306,88 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
             steady
             hint={
               view.phase === 'dispatch' && isMyTurn
-                ? 'แตะสมบัติ → ตั้งหน้า/จำนวน → เพิ่ม → ยืนยัน'
-                : view.phase === 'roll' && (isMyTurn || awaitingIdol)
+                ? selectedCrypt == null
+                  ? 'แตะสมบัติบนโต๊ะก่อน'
+                  : `ใบที่ ${selectedCrypt + 1} · หน้า ${effort} · ${dieCount} ลูก`
+                : view.phase === 'roll' && isMyTurn && !awaitingIdol
                   ? rollingDie
                     ? `ทอย effort ${rollingDie.effort ?? '—'}`
                     : 'รอคิวทอย'
-                  : undefined
+                  : view.phase === 'pottery_b'
+                    ? 'เลือกในหน้าต่าง Pottery B'
+                    : undefined
             }
             tray={
-              view.phase === 'dispatch' && isMyTurn && placements.length > 0 && me ? (
+              view.phase === 'dispatch' && isMyTurn ? (
                 <div className="crypt-dispatch-tray">
-                  {placements.map((p) => (
-                    <DieFace key={p.dieId} color={me.color} value={p.effort} />
-                  ))}
+                  <div className="crypt-stepper" aria-label="หน้าเต๋า">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setEffort((e) => Math.max(1, e - 1))}
+                    >
+                      −
+                    </Button>
+                    <span className="crypt-stepper-value" title="หน้าเต๋า">
+                      {effort}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setEffort((e) => Math.min(6, e + 1))}
+                    >
+                      +
+                    </Button>
+                  </div>
+                  <div className="crypt-stepper" aria-label="จำนวนลูก">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setDieCount((n) => Math.max(1, n - 1))}
+                    >
+                      −
+                    </Button>
+                    <span className="crypt-stepper-value" title="จำนวนลูก">
+                      ×{dieCount}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setDieCount((n) => Math.min(3, n + 1))}
+                    >
+                      +
+                    </Button>
+                  </div>
+                  {placements.map((p) =>
+                    me ? <DieFace key={p.dieId} color={me.color} value={p.effort} /> : null,
+                  )}
                 </div>
               ) : undefined
             }
           >
-            {view.phase === 'pottery_b' && isMyTurn ? (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => send({ type: 'pottery-b-skip' })}
-                >
-                  ข้าม
-                </Button>
-                <Button
-                  type="button"
-                  size="lg"
-                  disabled={potteryPick.length !== 2 || potteryTarget == null}
-                  onClick={() => {
-                    if (potteryPick.length !== 2 || potteryTarget == null) return;
-                    send({
-                      type: 'pottery-b-use',
-                      potteryIds: [potteryPick[0]!, potteryPick[1]!],
-                      faceDownCryptIndex: potteryTarget,
-                    });
-                  }}
-                >
-                  ใช้ Pottery B
-                </Button>
-              </>
-            ) : null}
-
             {view.phase === 'dispatch' && isMyTurn ? (
               <>
-                <div className="crypt-stepper" aria-label="หน้าเต๋า">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    onClick={() => setEffort((e) => Math.max(1, e - 1))}
-                  >
-                    −
-                  </Button>
-                  <span className="crypt-stepper-value">{effort}</span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    onClick={() => setEffort((e) => Math.min(6, e + 1))}
-                  >
-                    +
-                  </Button>
-                </div>
-                <div className="crypt-stepper" aria-label="จำนวนลูก">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    onClick={() => setDieCount((n) => Math.max(1, n - 1))}
-                  >
-                    −
-                  </Button>
-                  <span className="crypt-stepper-value">{dieCount}</span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    onClick={() => setDieCount((n) => Math.min(3, n + 1))}
-                  >
-                    +
-                  </Button>
-                </div>
-                <Button type="button" variant="secondary" size="lg" onClick={addPlacement}>
-                  เพิ่มลงใบนี้
+                <Button type="button" variant="secondary" size="md" onClick={addPlacement}>
+                  เพิ่ม
                 </Button>
-                <Button type="button" variant="secondary" size="lg" onClick={clearPlacements}>
+                <Button type="button" variant="secondary" size="md" onClick={clearPlacements}>
                   ล้าง
                 </Button>
                 <Button
                   type="button"
                   variant="secondary"
-                  size="lg"
+                  size="md"
                   onClick={() => send({ type: 'dispatch-pass' })}
                 >
                   ไม่วาง
                 </Button>
                 <Button
                   type="button"
-                  size="lg"
+                  size="md"
                   disabled={placements.length === 0}
                   onClick={() => send({ type: 'dispatch-confirm' })}
                 >
@@ -420,34 +400,6 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
               <Button type="button" size="lg" onClick={() => send({ type: 'roll-die' })}>
                 ทอยเต๋า
               </Button>
-            ) : null}
-
-            {view.phase === 'roll' && awaitingIdol ? (
-              <>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => send({ type: 'idol-a-skip' })}
-                >
-                  ไม่รีโรล
-                </Button>
-                <Button
-                  type="button"
-                  size="lg"
-                  disabled={!idolPick}
-                  onClick={() => {
-                    if (!idolPick || !view.pendingIdolADieId) return;
-                    send({
-                      type: 'idol-a-reroll',
-                      idolId: idolPick,
-                      dieId: view.pendingIdolADieId,
-                    });
-                  }}
-                >
-                  ใช้ Idol A
-                </Button>
-              </>
             ) : null}
 
             {view.phase === 'tiebreak' && isMyTurn ? (
@@ -543,29 +495,78 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
         open={view.phase === 'pottery_b' && isMyTurn}
         onClose={() => undefined}
         dismissible={false}
+        size="lg"
         title="Pottery B"
-        description="เลือก Pottery คว่ำ 2 ใบเพื่อ flip แล้วแตะการ์ดคว่ำใน Crypt"
+        description="เลือก Pottery คว่ำ 2 ใบ แล้วเลือกการ์ดคว่ำใน Crypt — หรือข้าม"
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={() => send({ type: 'pottery-b-skip' })}
+            >
+              ข้าม
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              disabled={potteryPick.length !== 2 || potteryTarget == null}
+              onClick={() => {
+                if (potteryPick.length !== 2 || potteryTarget == null) return;
+                send({
+                  type: 'pottery-b-use',
+                  potteryIds: [potteryPick[0]!, potteryPick[1]!],
+                  faceDownCryptIndex: potteryTarget,
+                });
+              }}
+            >
+              ใช้ Pottery B
+            </Button>
+          </>
+        }
       >
-        <div className="crypt-crypt-row">
-          {myFaceDown('pottery').map((c) => {
-            const on = potteryPick.includes(c.id);
-            return (
-              <button
-                key={c.id}
-                type="button"
-                className={`crypt-card crypt-card--selectable${on ? ' crypt-card--selected' : ''}`}
-                onClick={() => {
-                  setPotteryPick((prev) => {
-                    if (prev.includes(c.id)) return prev.filter((x) => x !== c.id);
-                    if (prev.length >= 2) return [prev[1]!, c.id];
-                    return [...prev, c.id];
-                  });
-                }}
-              >
-                <img src={cryptTreasureUrl(c.publicId)} alt={`pottery ${c.value}`} />
-              </button>
-            );
-          })}
+        <div className="crypt-dialog-blocks">
+          <p className="crypt-row-title">Pottery ของคุณ (เลือก 2)</p>
+          <div className="crypt-crypt-row">
+            {myFaceDown('pottery').map((c) => {
+              const on = potteryPick.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`crypt-card crypt-card--selectable${on ? ' crypt-card--selected' : ''}`}
+                  onClick={() => {
+                    setPotteryPick((prev) => {
+                      if (prev.includes(c.id)) return prev.filter((x) => x !== c.id);
+                      if (prev.length >= 2) return [prev[1]!, c.id];
+                      return [...prev, c.id];
+                    });
+                  }}
+                >
+                  <img src={cryptTreasureUrl(c.publicId)} alt={`pottery ${c.value}`} />
+                </button>
+              );
+            })}
+          </div>
+          <p className="crypt-row-title">การ์ดคว่ำใน Crypt</p>
+          <div className="crypt-crypt-row">
+            {view.crypt.map((slot) =>
+              slot.card.faceUp ? null : (
+                <button
+                  key={slot.card.id}
+                  type="button"
+                  className={`crypt-card crypt-card--selectable${potteryTarget === slot.index ? ' crypt-card--selected' : ''}`}
+                  onClick={() => setPotteryTarget(slot.index)}
+                >
+                  <img
+                    src={cryptImageForKey(slot.card.imageKey)}
+                    alt={CRYPT_TYPE_LABEL_TH[slot.card.type]}
+                  />
+                </button>
+              ),
+            )}
+          </div>
         </div>
       </GameDialog>
 
@@ -574,6 +575,33 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
         onClose={() => undefined}
         dismissible={false}
         title="Idol A — เลือก Idol เพื่อรีโรล"
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={() => send({ type: 'idol-a-skip' })}
+            >
+              ไม่รีโรล
+            </Button>
+            <Button
+              type="button"
+              size="lg"
+              disabled={!idolPick}
+              onClick={() => {
+                if (!idolPick || !view.pendingIdolADieId) return;
+                send({
+                  type: 'idol-a-reroll',
+                  idolId: idolPick,
+                  dieId: view.pendingIdolADieId,
+                });
+              }}
+            >
+              ใช้ Idol A
+            </Button>
+          </>
+        }
       >
         <div className="crypt-crypt-row">
           {myFaceDown('idol').map((c) => (
