@@ -314,14 +314,12 @@ export function CryptGame({ gameState: view, myId, sendAction, onLeave, onRestar
                 <div className="crypt-seat-extras">
                   {p.isFirstPlayer ? (
                     <span className="crypt-badge" title="First Player">
-                      <img src={cryptFirstPlayerUrl} alt="" />
-                      First
+                      <img src={cryptFirstPlayerUrl} alt="First Player" />
                     </span>
                   ) : null}
                   {p.isLastPlayer ? (
                     <span className="crypt-badge" title="Last Player">
-                      <img src={cryptLastPlayerUrl} alt="" />
-                      Last
+                      <img src={cryptLastPlayerUrl} alt="Last Player" />
                     </span>
                   ) : null}
                   <img
