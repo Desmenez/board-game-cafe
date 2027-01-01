@@ -7,6 +7,7 @@ import {
   SeatList,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { Button, Input } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -253,6 +254,27 @@ export function InsiderGame({ gameState: gs, myId, sendAction, onLeave, onRestar
               <TurnBanner tone={tone} endsAtMs={endsAtMs}>
                 {turnText}
               </TurnBanner>
+            }
+            steps={
+              intro ? undefined : (
+                <TurnSteps
+                  label="ลำดับของเกม"
+                  current={
+                    finished
+                      ? null
+                      : phase === 'master_reads' || phase === 'insider_reads'
+                        ? 'reads'
+                        : phase === 'questioning'
+                          ? 'questioning'
+                          : 'vote'
+                  }
+                  steps={[
+                    { id: 'reads', label: 'อ่านคำลับ' },
+                    { id: 'questioning', label: 'ถามหาคำลับ' },
+                    { id: 'vote', label: 'โหวตจับ Insider' },
+                  ]}
+                />
+              )
             }
             onLeave={onLeave}
             onRestart={onRestart}

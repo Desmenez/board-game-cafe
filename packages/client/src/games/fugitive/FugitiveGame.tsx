@@ -17,6 +17,7 @@ import {
   TurnBanner,
   useFlightsOnChange,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import {
   PLAYER_HAND_DOCK_PEEK_RESERVE_PX,
@@ -418,6 +419,18 @@ export function FugitiveGame({ gameState: gs, myId, sendAction, onLeave, onResta
             title="Fugitive"
             meta={`คุณคือ ${isFugitive ? 'Fugitive' : 'Marshal'}`}
             turn={<TurnBanner tone={turnTone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                current={live && !manhunt ? gs.subphase : null}
+                steps={[
+                  { id: 'draw', label: 'จั่วการ์ด' },
+                  {
+                    id: 'action',
+                    label: gs.activePlayerId === gs.fugitiveId ? 'วาง Hideout' : 'ทายที่ซ่อน',
+                  },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

@@ -12,6 +12,7 @@ import {
   seatAnchor,
   useFlightsOnChange,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { PlayerAvatar } from '../../components/player-avatar';
 import { Button } from '../../components/ui';
@@ -388,6 +389,25 @@ export function CsFilesGame({ gameState: gs, myId, sendAction, onLeave, onRestar
               <TurnBanner tone={tone} endsAtMs={finished ? null : endsAtMs}>
                 {turnText}
               </TurnBanner>
+            }
+            steps={
+              inIntro ? undefined : (
+                <TurnSteps
+                  label="ลำดับของคดี"
+                  current={
+                    finished || hunting ? null : investigating ? (sub ?? null) : 'night_crime'
+                  }
+                  steps={[
+                    { id: 'night_crime', label: 'ก่อเหตุ' },
+                    {
+                      id: sub === 'replacing_situation' ? 'replacing_situation' : 'placing_pins',
+                      label: sub === 'replacing_situation' ? 'เปลี่ยนแผ่นสถานการณ์' : 'วางหมุด',
+                    },
+                    { id: 'discussion', label: 'อภิปราย' },
+                    { id: 'presenting', label: 'ไขคดี' },
+                  ]}
+                />
+              )
             }
             actions={
               !inIntro ? (

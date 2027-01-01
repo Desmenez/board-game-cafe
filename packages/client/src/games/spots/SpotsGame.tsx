@@ -8,6 +8,7 @@ import {
   Standings,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { Button, Dice } from '../../components/ui';
@@ -253,6 +254,15 @@ export function SpotsGame({ gameState, myId, sendAction, onLeave, onRestart }: P
           title="Spots"
           meta={`ลูกเต๋า ${view.diceSupply} · ขนม ${view.treatSupply} · เด็ค ${view.dogDeckCount}`}
           turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+          steps={
+            <TurnSteps
+              current={isGameOver ? null : turn.mode === 'choose' ? 'choose' : 'dice'}
+              steps={[
+                { id: 'choose', label: 'เลือกทริก' },
+                { id: 'dice', label: 'ทอยและวางเต๋า' },
+              ]}
+            />
+          }
           onLeave={onLeave}
           onRestart={onRestart}
         />

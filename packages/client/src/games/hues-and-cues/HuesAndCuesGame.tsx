@@ -9,6 +9,7 @@ import {
   Standings,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { Button, Input } from '../../components/ui';
@@ -295,6 +296,20 @@ export function HuesAndCuesGame({ gameState: gs, myId, sendAction, onLeave, onRe
             title="Hues and Cues"
             meta={playing ? `รอบ ${gs.roundIndex + 1}/${gs.totalRounds}` : 'เกมจบแล้ว'}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                label="ลำดับในหนึ่งรอบ"
+                current={playing ? sub : null}
+                steps={[
+                  { id: 'pick_target', label: 'เลือกสี' },
+                  { id: 'clue1', label: 'คำใบ้ 1' },
+                  { id: 'guess1', label: 'ทายรอบ 1' },
+                  { id: 'clue2', label: 'คำใบ้ 2' },
+                  { id: 'guess2', label: 'ทายรอบ 2' },
+                  { id: 'reveal', label: 'เฉลย' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

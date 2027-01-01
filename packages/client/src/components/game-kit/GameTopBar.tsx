@@ -10,6 +10,8 @@ export type GameTopBarProps = {
   meta?: ReactNode;
   /** `TurnBanner` — the single place that says who acts. */
   turn?: ReactNode;
+  /** `TurnSteps` — the parts of a turn, for games whose turn has more than one. */
+  steps?: ReactNode;
   /** Extra controls (rules, sound). Shown before the session buttons. */
   actions?: ReactNode;
   /** Shows the leave button. The confirmation belongs to the caller (RoomPage). */
@@ -23,6 +25,7 @@ export function GameTopBar({
   title,
   meta,
   turn,
+  steps,
   actions,
   onLeave,
   onRestart,
@@ -36,6 +39,7 @@ export function GameTopBar({
         {meta != null ? <div className="gk-topbar__meta">{meta}</div> : null}
       </div>
       {turn != null ? <div className="gk-topbar__turn">{turn}</div> : null}
+      {steps != null ? <div className="gk-topbar__steps">{steps}</div> : null}
       {hasActions ? (
         <div className="gk-topbar__actions">
           {actions}

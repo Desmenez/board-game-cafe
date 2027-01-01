@@ -20,6 +20,7 @@ import {
   SeatList,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import {
   PlayerHand,
@@ -297,6 +298,25 @@ export function SkullGame({ gameState: view, myId, sendAction, onLeave, onRestar
             title="Skull"
             meta={`รอบ ${view.round} · บนโต๊ะ ${view.discsInPlay} ใบ`}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                label="ลำดับในหนึ่งรอบ"
+                current={
+                  placing
+                    ? 'place'
+                    : phase === 'bidding'
+                      ? 'bidding'
+                      : phase === 'challenge'
+                        ? 'challenge'
+                        : null
+                }
+                steps={[
+                  { id: 'place', label: 'วางดิสก์' },
+                  { id: 'bidding', label: 'บิด' },
+                  { id: 'challenge', label: 'เปิดดิสก์' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

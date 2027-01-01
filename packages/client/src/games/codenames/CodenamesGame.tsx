@@ -8,6 +8,7 @@ import {
   SeatList,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { Button, Input } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -211,6 +212,15 @@ export function CodenamesGame({ gameState: view, myId, sendAction, onLeave, onRe
               </span>
             }
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                current={playing ? view.turnStage : null}
+                steps={[
+                  { id: 'clue', label: 'ให้คำใบ้' },
+                  { id: 'guess', label: 'เดา' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

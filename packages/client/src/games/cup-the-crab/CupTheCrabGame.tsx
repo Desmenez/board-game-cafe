@@ -14,6 +14,7 @@ import {
   SeatList,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import {
   PlayerHand,
@@ -200,6 +201,16 @@ export function CupTheCrabGame({ gameState: view, myId, sendAction, onLeave, onR
             title="Cup the Crab!"
             meta={`รอบ ${view.round}/${view.maxRounds} · คะแนนถ้วย ${cupScore}`}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                label="ลำดับในหนึ่งรอบ"
+                current={phase === 'game_over' ? null : phase}
+                steps={[
+                  { id: 'card_selection', label: 'เลือกการ์ด' },
+                  { id: 'play', label: 'เล่นการ์ด' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

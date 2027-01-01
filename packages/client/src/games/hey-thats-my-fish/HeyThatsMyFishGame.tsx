@@ -13,6 +13,7 @@ import {
   TurnBanner,
   type StandingsRow,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { Button } from '../../components/ui';
@@ -239,6 +240,16 @@ export function HeyThatsMyFishGame({ gameState, myId, sendAction, onLeave, onRes
             title="Hey, That's My Fish!"
             meta={placing ? 'วางเพนกวิน' : `น้ำแข็งเหลือ ${iceLeft} แผ่น`}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                label="ช่วงของเกม"
+                current={gameOver ? null : view.phase}
+                steps={[
+                  { id: 'placement', label: 'วางเพนกวิน' },
+                  { id: 'move', label: 'เดินเก็บปลา' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

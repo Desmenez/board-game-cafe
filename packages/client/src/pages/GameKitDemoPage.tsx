@@ -15,6 +15,7 @@ import {
   Sheet,
   Standings,
   TurnBanner,
+  TurnSteps,
   type GameEvent,
 } from '../components/game-kit';
 import type { RosterSeat } from '../components/player-roster';
@@ -86,6 +87,21 @@ function TableView({ cards }: { cards: boolean }) {
             <TurnBanner tone="you" endsAtMs={endsAt}>
               {cards ? 'ตาของคุณ — เล่นการ์ด 1 ใบ' : 'ตาของคุณ — เดินหรือวางกำแพง'}
             </TurnBanner>
+          }
+          steps={
+            <TurnSteps
+              current="act"
+              steps={[
+                { id: 'draw', label: 'จั่ว' },
+                {
+                  id: 'act',
+                  label: 'เล่น',
+                  pips: { filled: 2, total: 3 },
+                  pipsLabel: 'เหลือ 2 ครั้ง',
+                },
+                { id: 'end', label: 'จบตา' },
+              ]}
+            />
           }
           actions={
             <Button variant="secondary" size="sm" aria-label="กติกา">

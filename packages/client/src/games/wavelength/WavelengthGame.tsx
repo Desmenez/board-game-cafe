@@ -14,6 +14,7 @@ import {
   TurnBanner,
   type StandingsRow,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { PlayerAvatar } from '../../components/player-avatar';
@@ -346,6 +347,19 @@ export function WavelengthGame({ gameState: view, myId, sendAction, onLeave, onR
             title="Wavelength"
             meta={meta}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                label="ลำดับในหนึ่งรอบ"
+                current={gameOver ? null : view.phase}
+                steps={[
+                  { id: 'psychic_setup', label: 'เลือกสเปกตรัม' },
+                  { id: 'clue', label: 'ส่งคำใบ้' },
+                  { id: 'team_dial', label: 'หมุนเข็ม' },
+                  { id: 'left_right', label: 'ทายซ้าย / ขวา' },
+                  { id: 'reveal', label: 'เปิดจอ' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

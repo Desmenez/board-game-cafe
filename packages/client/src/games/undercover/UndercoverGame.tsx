@@ -8,6 +8,7 @@ import {
   SeatList,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { Button } from '../../components/ui';
@@ -217,6 +218,28 @@ export function UndercoverGame({
               <TurnBanner tone={tone} endsAtMs={endsAtMs}>
                 {turnText}
               </TurnBanner>
+            }
+            steps={
+              phase === 'role_reveal' ? undefined : (
+                <TurnSteps
+                  label="ลำดับในหนึ่งรอบ"
+                  current={
+                    phase === 'clue_round' || phase === 'discussion'
+                      ? phase
+                      : phase === 'secret_vote' || phase === 'tie_break_vote'
+                        ? 'vote'
+                        : phase === 'elimination' || phase === 'mr_white_guess'
+                          ? 'elimination'
+                          : null
+                  }
+                  steps={[
+                    { id: 'clue_round', label: 'ใบ้คำ' },
+                    { id: 'discussion', label: 'อภิปราย' },
+                    { id: 'vote', label: 'โหวต' },
+                    { id: 'elimination', label: 'คัดออก' },
+                  ]}
+                />
+              )
             }
             actions={
               view.allowRecheckRole && playing ? (

@@ -1,6 +1,7 @@
 export { GameTable, type GameTableProps } from './GameTable';
 export { GameTopBar, type GameTopBarProps } from './GameTopBar';
 export { TurnBanner, type TurnBannerProps, type TurnBannerTone } from './TurnBanner';
+export { TurnSteps, type TurnStepsProps, type TurnStep } from './TurnSteps';
 export { CountdownChip, type CountdownChipProps } from './CountdownChip';
 export { ActionBar, type ActionBarProps } from './ActionBar';
 export { SeatList, type SeatListProps } from './SeatList';

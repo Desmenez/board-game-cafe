@@ -17,6 +17,7 @@ import {
   Standings,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { Button } from '../../components/ui';
@@ -479,6 +480,25 @@ export function WelcomeToTheDungeonGame({
                 : `${PHASE_LABEL[phase]} · ชนะครบ ${view.trophiesToWin} ครั้งเพื่อชนะเกม`
             }
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              phase === 'role_reveal' ? undefined : (
+                <TurnSteps
+                  label="ลำดับในหนึ่งรอบ"
+                  current={
+                    phase === 'hero_pick' || phase === 'post_dungeon_hero'
+                      ? 'hero'
+                      : phase === 'bidding' || phase === 'dungeon'
+                        ? phase
+                        : null
+                  }
+                  steps={[
+                    { id: 'hero', label: 'เลือกฮีโร่' },
+                    { id: 'bidding', label: 'ประมูล' },
+                    { id: 'dungeon', label: 'ลงดันเจี้ยน' },
+                  ]}
+                />
+              )
+            }
             actions={
               <Button
                 variant="secondary"

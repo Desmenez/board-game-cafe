@@ -19,6 +19,7 @@ import {
   SeatList,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import {
   PlayerHand,
@@ -255,6 +256,15 @@ export function LostCitiesGame({ gameState, myId, sendAction, onLeave, onRestart
             title={LC_TITLE}
             meta={`รอบ ${view.roundNumber}/${view.totalRounds}`}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                current={view.phase === 'playing' ? view.turnStep : null}
+                steps={[
+                  { id: 'play', label: 'เล่นหรือทิ้ง' },
+                  { id: 'draw', label: 'จั่ว' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

@@ -19,6 +19,7 @@ import {
   Notice,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { Button } from '../../components/ui';
@@ -488,6 +489,16 @@ export function MarrakechGame({ gameState, myId, sendAction, onLeave, onRestart 
             title="Marrakech"
             meta={pendingWalk ? 'กำลังทอยเต๋า…' : (scoreHold?.lastEvent ?? view.lastEvent)}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                current={showGameOver ? null : shownPhase}
+                steps={[
+                  { id: 'choose_direction', label: 'หันทิศ Assam' },
+                  { id: 'roll', label: 'ทอยเต๋า' },
+                  { id: 'place_rug', label: 'วางพรม' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

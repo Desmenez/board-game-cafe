@@ -28,6 +28,7 @@ import {
   useFlightsOnChange,
   type StandingsRow,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import {
@@ -277,6 +278,16 @@ export function SimiloGame({ gameState: gs, myId, sendAction, onLeave, onRestart
             title="Similo"
             meta={meta}
             turn={<TurnBanner tone={turnTone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                label="ลำดับในหนึ่งรอบ"
+                current={terminal ? null : gs.phase}
+                steps={[
+                  { id: 'play_clue', label: 'เล่นคำใบ้' },
+                  { id: 'discuss', label: 'เอาออก' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

@@ -14,6 +14,7 @@ import {
   Standings,
   TurnBanner,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -89,6 +90,16 @@ export function CantStopGame({ gameState, myId, sendAction, onLeave, onRestart }
             title="Can't Stop"
             meta={gameOver ? 'เกมจบแล้ว' : `ตัววิ่ง ${view.runnerCount}/${CANT_STOP_MAX_RUNNERS}`}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                current={gameOver ? null : view.turnPhase}
+                steps={[
+                  { id: 'roll', label: 'ทอยเต๋า' },
+                  { id: 'choose', label: 'เลือกคู่' },
+                  { id: 'decide', label: 'ทอยต่อหรือหยุด' },
+                ]}
+              />
+            }
             onLeave={onLeave}
             onRestart={onRestart}
           />

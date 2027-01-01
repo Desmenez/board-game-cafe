@@ -11,6 +11,7 @@ import {
   flyAnchor,
   type StandingsRow,
   type TurnBannerTone,
+  TurnSteps,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
 import { Button } from '../../components/ui';
@@ -266,6 +267,15 @@ export function KingdominoGame({ gameState, myId, sendAction, onLeave, onRestart
             title="Kingdomino"
             meta={`รอบ ${view.round}/${view.roundsTotal}${variants.length ? ` · ${variants.join(' · ')}` : ''}`}
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
+            steps={
+              <TurnSteps
+                current={gameOver ? null : view.phase}
+                steps={[
+                  { id: 'place', label: 'วางโดมิโน' },
+                  { id: 'pick', label: 'จองโดมิโน' },
+                ]}
+              />
+            }
             actions={
               <Button
                 variant="ghost"

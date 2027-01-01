@@ -923,6 +923,7 @@ export function SurviveTheIslandGame({
               </span>
             }
             turn={<TurnBanner tone={bannerTone}>{banner}</TurnBanner>}
+            steps={<StiTrack view={view} />}
             onLeave={onLeave}
             onRestart={onRestart}
           />
@@ -995,7 +996,6 @@ export function SurviveTheIslandGame({
         }
       >
         <div className="sti-stage">
-          <StiTrack view={view} />
           <div className="sti-fit">
             <StiBoard
               view={view}
