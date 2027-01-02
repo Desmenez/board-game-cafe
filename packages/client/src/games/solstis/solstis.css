@@ -1,0 +1,123 @@
+/* Solstis play layout — mobile-first hand dock + compact header */
+
+.solstis-page {
+  /* Clear fixed top-center «เชื่อมต่อแล้ว» pill over the title. */
+  --solstis-status-clearance: 2.75rem;
+  /*
+   * Peek dock collapsed reserve (~half card + padding). Full hand expands on
+   * tap/hover and may temporarily overlay content — same as other peek games.
+   */
+  --solstis-hand-dock-reserve: 120px;
+}
+
+/*
+ * Must live in @layer utilities: Tailwind `pb-20!` is layered-important, which
+ * beats unlayered !important under CSS Cascade 5 (important layer order reverses).
+ */
+@layer utilities {
+  .solstis-page.game-shell__content,
+  .game-shell__content.solstis-page {
+    padding-bottom: calc(
+      var(--solstis-hand-dock-reserve) + env(safe-area-inset-bottom, 0px)
+    ) !important;
+  }
+}
+
+/* Slightly smaller than display-row tiles so the fixed dock is shorter. */
+.solstis-page .player-hand-dock__inner {
+  --ph-card-width: clamp(86px, 23vw, 108px);
+  --ph-card-height: calc(var(--ph-card-width) * 1140 / 763);
+}
+
+.solstis-page .player-hand-fan {
+  min-height: calc(var(--ph-card-height) + var(--ph-lift-room));
+}
+
+.solstis-page .player-hand-card__face {
+  aspect-ratio: 763 / 1140;
+}
+
+/* Three piles stay on one row at phone widths. */
+.solstis-page .solstis-piles {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+@media (min-width: 640px) {
+  .solstis-page .solstis-piles {
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 639px) {
+  @layer utilities {
+    .solstis-page.game-shell__content,
+    .game-shell__content.solstis-page {
+      /* Clear fixed centered «เชื่อมต่อแล้ว» pill (≈48px tall from top). */
+      padding-top: calc(var(--solstis-status-clearance) + 0.25rem) !important;
+    }
+  }
+
+  .solstis-page .game-play-header {
+    padding: 0.4rem 0.65rem;
+  }
+
+  /*
+   * Flatten brand so title/subtitle/trailing join the top grid:
+   * Row 1: title | restart+leave
+   * Row 2: subtitle | spirit guide+sound
+   */
+  .solstis-page .game-play-header__top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 0.3rem 0.5rem;
+  }
+
+  .solstis-page .game-play-header__brand {
+    display: contents;
+  }
+
+  .solstis-page .game-play-header__title {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 1.05rem;
+    /* Stay left of the centered status pill. */
+    max-width: min(100%, 7rem);
+    align-self: center;
+  }
+
+  .solstis-page .game-play-header__actions {
+    grid-column: 2;
+    grid-row: 1;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .solstis-page .game-play-header__subtitle {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    min-width: 0;
+  }
+
+  .solstis-page .game-play-header__trailing {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+    justify-self: end;
+  }
+
+  .solstis-page .game-play-header__trailing .btn,
+  .solstis-page .game-play-header__actions .btn {
+    padding-inline: 0.55rem;
+    font-size: 0.75rem;
+  }
+}

@@ -22,7 +22,7 @@ export function SolstisSpiritCard({
   showEffect,
   onClick,
   className,
-  widthRem = 4.5,
+  widthRem = 6.5,
 }: Props) {
   const url = solstisSpiritUrl(spiritId);
   return (
@@ -40,7 +40,7 @@ export function SolstisSpiritCard({
       aria-label={solstisSpiritLabel(spiritId)}
     >
       <div className="relative w-full" style={{ aspectRatio: String(SOLSTIS_SPIRIT_ASPECT) }}>
-        <div className="absolute inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--bg-elevated)_80%,#3d4a3a)] px-1 text-center text-[0.65rem]">
+        <div className="absolute inset-0 flex items-center justify-center bg-[color-mix(in_srgb,var(--bg-elevated)_80%,#3d4a3a)] px-1.5 text-center text-xs font-medium">
           {solstisSpiritLabel(spiritId)}
         </div>
         {url ? (
@@ -54,9 +54,9 @@ export function SolstisSpiritCard({
         ) : null}
       </div>
       {showEffect ? (
-        <div className="space-y-0.5 p-1.5">
-          <div className="text-xs font-medium">{solstisSpiritLabel(spiritId)}</div>
-          <div className="text-[0.65rem] leading-snug text-[var(--text-muted)]">
+        <div className="space-y-1 p-2">
+          <div className="text-sm font-medium">{solstisSpiritLabel(spiritId)}</div>
+          <div className="text-xs leading-snug text-[var(--text-muted)]">
             {solstisSpiritEffect(spiritId)}
           </div>
         </div>

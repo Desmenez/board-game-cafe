@@ -12,11 +12,7 @@ import {
 } from 'shared';
 import { GameSoundButton } from '../../components/game-motion/GameSoundButton';
 import { GameOverModal, GamePlayHeader, GameShell } from '../../components/game-shell';
-import {
-  PLAYER_HAND_DOCK_RESERVE_PX,
-  PlayerHand,
-  useHandOrder,
-} from '../../components/player-hand';
+import { PlayerHand, useHandOrder } from '../../components/player-hand';
 import { PlayerIdentity } from '../../components/player-avatar';
 import { PlayerStatusRail } from '../../components/player-status';
 import type { RosterSeat } from '../../components/player-roster';
@@ -42,6 +38,7 @@ import { SolstisPile } from './components/SolstisPile';
 import { SolstisSpiritCard } from './components/SolstisSpiritCard';
 import { SolstisTile } from './components/SolstisTile';
 import { useSolstisMotion } from './useSolstisMotion';
+import './solstis.css';
 
 type Props = {
   gameState: SolstisPlayerView;
@@ -196,29 +193,35 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
             : '';
 
   return (
-    <GameShell
-      className="solstis-page min-w-0 overflow-x-clip"
-      style={{ paddingBottom: PLAYER_HAND_DOCK_RESERVE_PX }}
-    >
+    <GameShell className="solstis-page min-w-0 overflow-x-clip">
       <GamePlayHeader
         title={SOLSTIS_TITLE}
         subtitle={
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             {currentSeat ? (
-              <PlayerIdentity
-                playerId={currentSeat.id}
-                name={currentSeat.name}
-                avatarSize={28}
-                secondary={awaitingMe ? 'ตาของคุณ' : undefined}
-              />
+              <>
+                <span className="truncate sm:hidden">
+                  {currentSeat.name}
+                  {awaitingMe ? ' · ตาคุณ' : ''}
+                </span>
+                <span className="hidden sm:inline-flex">
+                  <PlayerIdentity
+                    playerId={currentSeat.id}
+                    name={currentSeat.name}
+                    avatarSize={28}
+                    secondary={awaitingMe ? 'ตาของคุณ' : undefined}
+                  />
+                </span>
+              </>
             ) : null}
-            <span>
-              {SOLSTIS_UI_TITLE_TH} · {PHASE_LABEL[view.phase] ?? view.phase}
+            <span className="truncate text-[var(--text-muted)] sm:text-[var(--text-secondary)]">
+              <span className="hidden sm:inline">{SOLSTIS_UI_TITLE_TH} · </span>
+              {PHASE_LABEL[view.phase] ?? view.phase}
             </span>
           </span>
         }
         trailing={
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 sm:gap-2">
             <Button
               type="button"
               size="sm"
@@ -228,7 +231,11 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
               คู่มือวิญญาณ
             </Button>
             <GameSoundButton sound={motion.sound} mute={motion.mute} />
-            <p className="max-w-xs text-xs opacity-70 line-clamp-2">{view.lastEvent}</p>
+            {view.lastEvent ? (
+              <p className="hidden max-w-xs text-xs opacity-70 line-clamp-2 sm:block">
+                {view.lastEvent}
+              </p>
+            ) : null}
           </span>
         }
         onLeave={onLeave}
@@ -280,50 +287,44 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
         </div>
       ) : null}
 
-      <div className="mb-3 flex flex-wrap items-end gap-4">
+      <div className="solstis-piles mb-3">
         <SolstisPile
           kind="land"
           count={view.landDrawCount}
           backUrl={solstisLandBack()}
           label="กองทิวทัศน์"
+          widthRem={layout.pileWidthRem}
         />
         <SolstisPile
           kind="spirit"
           count={view.spiritDrawCount}
           backUrl={solstisSpiritBack()}
           label="กองวิญญาณ"
-          widthRem={2.4}
+          widthRem={layout.pileWidthRem}
         />
-        <div className="flex flex-col items-center gap-1 text-[0.65rem] text-[var(--text-muted)]">
-          <div
-            className="relative overflow-hidden rounded-[0.2rem] border border-[var(--border-subtle)]"
-            style={{ width: '2.4rem', aspectRatio: '763/1140' }}
-          >
-            {solstisRainbowUrl() ? (
-              <img
-                src={solstisRainbowUrl()}
-                alt=""
-                className="h-full w-full object-cover"
-                onError={solstisImgOnError}
-              />
-            ) : null}
-            <span className="absolute inset-x-0 bottom-0 bg-black/45 py-0.5 text-center text-white">
-              {view.rainbowSupply}
-            </span>
-          </div>
-          สายรุ้ง
-        </div>
+        <SolstisPile
+          kind="rainbow"
+          count={view.rainbowSupply}
+          backUrl={solstisRainbowUrl()}
+          label="สายรุ้ง"
+          widthRem={layout.pileWidthRem}
+        />
         {view.deerDrawBonus ? (
-          <span className="text-xs text-[var(--text-muted)]">กวาง: จั่ว 2 ท้ายเทิร์น</span>
+          <span className="shrink-0 self-center text-xs text-[var(--text-muted)] sm:text-sm">
+            กวาง: จั่ว 2 ท้ายเทิร์น
+          </span>
         ) : null}
         {view.marmotExtraTurn ? (
-          <span className="text-xs text-[var(--text-muted)]">มาร์มอต: เทิร์นพิเศษรออยู่</span>
+          <span className="shrink-0 self-center text-xs text-[var(--text-muted)] sm:text-sm">
+            มาร์มอต: เทิร์นพิเศษรออยู่
+          </span>
         ) : null}
       </div>
 
-      <section className="card mb-3 space-y-2 p-3">
-        <h3 className="text-sm font-semibold">แถวแสดง</h3>
-        <div className="flex flex-wrap gap-2">
+      <section className="card mb-3 min-w-0 space-y-3 p-3 sm:p-4">
+        <h3 className="text-sm font-semibold sm:text-base">แถวแสดง</h3>
+        {/* Mobile: swipe ~108px tiles (fit above peek dock); tablet 3-across; desktop 6-across. */}
+        <div className="solstis-display -mx-1 flex gap-2.5 overflow-x-auto overscroll-x-contain px-1 pb-2 sm:gap-3 sm:pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-6">
           {view.display.map((stack, i) => {
             const eligible =
               pendingCaptureIndexes.has(i) ||
@@ -334,15 +335,16 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
                 (view.pending?.kind === 'spirit_effect' &&
                   view.pending.effect.type === 'beetle' &&
                   pendingCaptureIndexes.has(i)));
+            const label = solstisLandLabel(stack.faceUp);
             return (
               <div
                 key={`${stack.faceUp}-${i}`}
-                className="relative"
-                style={{ width: `${layout.displayTileWidthRem}rem` }}
+                className="solstis-display__tile relative w-[6.75rem] shrink-0 sm:w-[8.5rem] md:mx-auto md:w-full md:min-w-0"
+                style={{ maxWidth: `${layout.displayTileWidthRem}rem` }}
               >
                 {stack.hasFaceDown ? (
                   <div
-                    className="pointer-events-none absolute -bottom-1 left-1 right-1 z-0 overflow-hidden rounded-[0.2rem] opacity-80"
+                    className="pointer-events-none absolute -bottom-1 left-1 right-1 z-0 overflow-hidden rounded-md opacity-80"
                     style={{ aspectRatio: '763/1140' }}
                     aria-hidden
                   >
@@ -373,18 +375,22 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
                       setZoom({
                         kind: 'land',
                         tileId: stack.faceUp,
-                        label: solstisLandLabel(stack.faceUp),
+                        label,
                       })
                     }
                   />
+                  {/* Caption on-tile so overflow-x scroll does not clip it. */}
+                  <span className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] bg-black/60 px-1 py-1 text-center text-[0.7rem] font-medium leading-tight text-white sm:text-xs">
+                    {label}
+                  </span>
                 </div>
               </div>
             );
           })}
-          {view.display.length === 0 ? (
-            <p className="text-sm text-[var(--text-muted)]">แถวแสดงว่าง</p>
-          ) : null}
         </div>
+        {view.display.length === 0 ? (
+          <p className="text-sm text-[var(--text-muted)]">แถวแสดงว่าง</p>
+        ) : null}
       </section>
 
       {(view.spiritFaceUp.length > 0 ||
@@ -405,38 +411,38 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
                   key={id}
                   spiritId={id}
                   showEffect
-                  widthRem={5}
+                  widthRem={7}
                   onClick={() => send({ type: 'spirit_take_face_up', spiritId: id })}
                 />
               ))}
             </div>
           ) : null}
           {view.pending?.kind === 'spirit_choose' && view.pending.playerId === myId ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-3">
               {view.pending.drawn.map((id) => (
                 <SolstisSpiritCard
                   key={id}
                   spiritId={id}
                   showEffect
-                  widthRem={5.5}
+                  widthRem={7.5}
                   onClick={() => send({ type: 'spirit_keep', spiritId: id })}
                 />
               ))}
             </div>
           ) : null}
           {view.pending?.kind === 'place_spirit' && view.pending.playerId === myId ? (
-            <div className="flex items-center gap-3">
-              <SolstisSpiritCard spiritId={view.pending.spiritId} showEffect widthRem={5} />
+            <div className="flex flex-wrap items-center gap-3">
+              <SolstisSpiritCard spiritId={view.pending.spiritId} showEffect widthRem={7} />
               <p className="text-sm text-[var(--text-muted)]">เลือกสี่เหลี่ยม 2×2 บนพาโนรามา</p>
             </div>
           ) : null}
           {view.spiritFaceUp.length > 0 && view.pending?.kind !== 'spirit_encounter' ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               {view.spiritFaceUp.map((id) => (
                 <SolstisSpiritCard
                   key={`fu-${id}`}
                   spiritId={id}
-                  widthRem={3.6}
+                  widthRem={5.5}
                   onClick={() =>
                     setZoom({ kind: 'spirit', spiritId: id, label: solstisSpiritLabel(id) })
                   }
@@ -450,7 +456,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
       {view.pending?.kind === 'end_evil_cover' && view.pending.chooserId === myId ? (
         <section className="card mb-3 space-y-2 p-3">
           <h3 className="text-sm font-semibold">เลือกวิญญาณที่ถูกทับ</h3>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             {view.seats
               .find((s) => s.id === (view.pending as { holderId: string }).holderId)
               ?.placedSpirits.filter((p) => p.spiritId !== 'evil')
@@ -459,7 +465,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
                   key={p.squareKey}
                   spiritId={p.spiritId}
                   showEffect
-                  widthRem={5}
+                  widthRem={7}
                   onClick={() => send({ type: 'evil_cover', spiritId: p.spiritId })}
                 />
               ))}
@@ -549,7 +555,7 @@ export function SolstisGame({ gameState, myId, sendAction, onLeave, onRestart }:
           cards={view.you.hand}
           getCardId={(c) => c}
           dragMode="none"
-          dockPeek={false}
+          dockPeek
           selectedIds={selectedHand ? [selectedHand] : []}
           onSelectToggle={(id) => onHandSelect(id)}
           disabledCardIds={

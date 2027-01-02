@@ -73,11 +73,14 @@ export function SolstisTile({
     else if (onZoom && !empty) onZoom();
   };
 
+  const interactive = Boolean(onClick || onZoom);
+  const Comp = interactive ? 'button' : 'div';
+
   return (
-    <button
-      type="button"
-      disabled={!onClick && !onZoom}
-      onClick={handleClick}
+    <Comp
+      {...(interactive
+        ? { type: 'button' as const, onClick: handleClick }
+        : { role: 'img' as const })}
       style={{
         ...style,
         aspectRatio: String(SOLSTIS_LAND_ASPECT),
@@ -86,13 +89,13 @@ export function SolstisTile({
       className={cn(
         'relative w-full overflow-hidden rounded-[0.2rem] border transition',
         empty
-          ? 'border-dashed border-[var(--border-subtle)] bg-[color-mix(in_srgb,var(--solstis-row)_14%,transparent)]'
+          ? 'border border-dashed border-[var(--border-subtle)]/55 bg-[color-mix(in_srgb,var(--solstis-row)_7%,transparent)] opacity-55'
           : 'border-transparent',
         selected && 'ring-2 ring-amber-400 ring-offset-1 ring-offset-[var(--bg-elevated)]',
         eligible && 'ring-2 ring-emerald-400',
         validTarget && 'ring-2 ring-sky-400',
         litFire && !empty && 'ring-1 ring-amber-300/60',
-        onClick || onZoom ? 'cursor-pointer hover:brightness-110' : 'cursor-default',
+        interactive ? 'cursor-pointer hover:brightness-110' : 'cursor-default',
         className,
       )}
       aria-label={label}
@@ -120,6 +123,6 @@ export function SolstisTile({
           draggable={false}
         />
       ) : null}
-    </button>
+    </Comp>
   );
 }
