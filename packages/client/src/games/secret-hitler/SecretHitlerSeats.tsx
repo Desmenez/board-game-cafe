@@ -47,6 +47,7 @@ function SeatCard({
   phase,
   selected,
   eligible,
+  choosing,
   onSelect,
 }: {
   player: SeatPlayer;
@@ -54,6 +55,8 @@ function SeatCard({
   phase: Props['phase'];
   selected: boolean;
   eligible: boolean;
+  /** Someone is being picked: only the seats that can be picked stand out. */
+  choosing: boolean;
   onSelect: () => void;
 }) {
   const deco = usePlayerDecoration(player.id);
@@ -100,12 +103,13 @@ function SeatCard({
       deco.framed && deco.frame.className,
       !player.alive && 'sh-seat--dead',
       eligible && 'sh-seat--target',
+      choosing && !eligible && 'sh-seat--idle',
       selected && 'sh-seat--picked',
     ),
     style: deco.framed ? deco.frame.style : undefined,
     ...flyAnchor(seatAnchor(player.id)),
     'data-active':
-      player.isPresidentialCandidate || player.isPresident || selected ? true : undefined,
+      !choosing && (player.isPresidentialCandidate || player.isPresident) ? true : undefined,
     'aria-pressed': interactive ? selected : undefined,
   };
 
@@ -147,6 +151,7 @@ export function SecretHitlerSeats({
               phase={phase}
               selected={selectedId === p.id}
               eligible={eligible}
+              choosing={eligibleIds.length > 0}
               onSelect={() => onSelect(p.id)}
             />
           </li>

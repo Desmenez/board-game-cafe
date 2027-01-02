@@ -6,6 +6,7 @@ import {
   secretHitlerWinReasonLabelTh,
   type SecretHitlerAction,
   type SecretHitlerPlayerView,
+  type SecretHitlerPublicPlayer,
   type SecretHitlerViewPolicyCard,
 } from 'shared';
 import {
@@ -20,7 +21,6 @@ import {
   type TurnBannerTone,
 } from '../../components/game-kit';
 import { GameOverModal } from '../../components/game-shell';
-import { PlayerHand } from '../../components/player-hand';
 import { SecretIdentityReveal } from '../../components/secret-identity/SecretIdentityReveal';
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
@@ -36,6 +36,76 @@ type Props = {
   onLeave: () => void;
   onRestart?: () => void;
 };
+
+const POWER_LABEL = {
+  investigate: 'สืบสมาชิกภาพ',
+  policy_peek: 'แอบดูนโยบาย',
+  special_election: 'เรียกเลือกตั้งพิเศษ',
+  execution: 'ประหาร',
+} as const;
+
+function Ballot({ ja }: { ja: boolean }) {
+  return (
+    <img
+      className="sh-ballot"
+      data-kind={ja ? 'ja' : 'nein'}
+      src={shBallotUrl(ja ? 'ja' : 'nein')}
+      alt={ja ? 'Ja! (เห็นด้วย)' : 'Nein (ไม่เห็นด้วย)'}
+      draggable={false}
+    />
+  );
+}
+
+/** The government being voted on, so nobody has to read it off the seat badges. */
+function Government({
+  president,
+  chancellor,
+}: {
+  president?: SecretHitlerPublicPlayer;
+  chancellor?: SecretHitlerPublicPlayer;
+}) {
+  if (!president || !chancellor) return null;
+  return (
+    <p className="sh-government">
+      <span>
+        ประธานาธิบดี <strong>{president.name}</strong>
+      </span>
+      <span>
+        นายกรัฐมนตรี <strong>{chancellor.name}</strong>
+      </span>
+    </p>
+  );
+}
+
+/** The private policies, whole and on the table: choosing one is all this step does. */
+function PolicyChoice({
+  cards,
+  pickedId,
+  onPick,
+}: {
+  cards: SecretHitlerViewPolicyCard[];
+  pickedId: string | null;
+  onPick?: (id: string) => void;
+}) {
+  return (
+    <div className="sh-policies" role="group" aria-label="นโยบายในมือ">
+      {cards.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          className="sh-policy"
+          disabled={!onPick}
+          aria-pressed={pickedId === c.id}
+          onClick={() => onPick?.(c.id)}
+        >
+          <img src={shPolicyUrl(c.type)} alt={POLICY_LABEL[c.type]} draggable={false} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const POLICY_LABEL = { liberal: 'นโยบายลิเบอรัล', fascist: 'นโยบายฟาสซิสต์' } as const;
 
 const CREDIT = (
   <p className="sh-credit">
@@ -83,20 +153,54 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
     setHandPick(null);
   }, [phaseKey]);
 
+  const president = view.players.find((p) => p.isPresident || p.isPresidentialCandidate);
+  const chancellor = view.players.find((p) => p.isChancellor || p.isChancellorNominee);
+  const powerLabel = view.pendingPower ? POWER_LABEL[view.pendingPower] : 'ใช้พลัง';
+
   let tone: TurnBannerTone = 'other';
   let turnText: ReactNode = view.lastEvent;
-  if (gameOver) {
-    tone = 'waiting';
-    turnText = 'เกมจบแล้ว';
-  } else if (view.phase === 'election' || view.phase === 'role_reveal') {
-    tone = view.canAct ? 'you' : 'waiting';
-    if (view.phase === 'role_reveal') {
+  if (view.canAct) tone = 'you';
+  switch (view.phase) {
+    case 'game_over':
+      tone = 'waiting';
+      turnText = 'เกมจบแล้ว';
+      break;
+    case 'role_reveal':
+      if (!view.canAct) tone = 'waiting';
       turnText = view.canAct ? 'ดูบทบาทลับของคุณ แล้วกดรับทราบ' : 'รอทุกคนรับทราบบทบาท';
-    } else {
+      break;
+    case 'nomination':
+      turnText = view.canAct
+        ? 'ตาของคุณ — เลือกนายกรัฐมนตรี'
+        : `${president?.name} กำลังเลือกนายกรัฐมนตรี`;
+      break;
+    case 'election':
+      if (!view.canAct) tone = 'waiting';
       turnText = view.canAct ? 'โหวต Ja! หรือ Nein' : 'รอทุกคนโหวต';
-    }
-  } else if (view.canAct) {
-    tone = 'you';
+      break;
+    case 'legislative_president':
+      turnText = view.canAct
+        ? 'ตาของคุณ — ทิ้งนโยบาย 1 ใบ'
+        : `ประธานาธิบดี ${president?.name} กำลังเลือกนโยบาย`;
+      break;
+    case 'legislative_chancellor':
+      turnText = view.canAct
+        ? 'ตาของคุณ — ลงนโยบาย 1 ใบ'
+        : `นายกรัฐมนตรี ${chancellor?.name} กำลังเลือกนโยบาย`;
+      break;
+    case 'veto_decision':
+      turnText = view.canAct ? 'ตาของคุณ — ตัดสิน Veto' : `รอ ${president?.name} ตัดสิน Veto`;
+      break;
+    case 'executive_action':
+      turnText = view.canAct
+        ? `ตาของคุณ — ${powerLabel}`
+        : `${president?.name} กำลังใช้พลัง: ${powerLabel}`;
+      break;
+    case 'power_result':
+      turnText = view.canAct ? 'ดูผลลับของคุณ แล้วกดเล่นต่อ' : `${president?.name} กำลังดูผลลับ`;
+      break;
+    case 'election_reveal':
+      break;
   }
 
   const eligibleSeatIds =
@@ -106,7 +210,20 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
         ? view.eligiblePowerTargetIds
         : [];
 
+  // For people who are watching this step: what just happened, not the banner again.
   let hint: ReactNode = view.lastEvent;
+  if (view.phase === 'nomination') {
+    if (view.lastElectionPassed === false) {
+      hint = `รัฐบาลก่อนหน้าโหวตไม่ผ่าน — โหวตตก ${view.electionTracker}/3`;
+    } else {
+      hint = view.lastEnactedPolicy
+        ? `ลงล่าสุด: ${POLICY_LABEL[view.lastEnactedPolicy]}`
+        : 'รอประธานาธิบดีเสนอชื่อ';
+    }
+  }
+  if (me && !alive && !gameOver) {
+    hint = 'คุณถูกประหารแล้ว — ดูเกมต่อได้ แต่โหวตหรือรับตำแหน่งไม่ได้';
+  }
   let buttons: ReactNode = null;
   let tableExtra: ReactNode = null;
 
@@ -123,22 +240,14 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
             title={secretHitlerRoleLabelTh(view.myRole)}
             affiliation={secretHitlerPartyLabelTh(view.myParty)}
             tone={view.myRole === 'liberal' ? 'good' : 'evil'}
-            imageClassName="aspect-[310/452]"
+            imageClassName="sh-role-art"
+            showAcknowledge={false}
             acknowledged={view.hasAcknowledgedRole}
             onAcknowledge={() => send({ type: 'acknowledge_role' })}
             details={
-              <>
-                <p>
-                  การ์ดพรรค: <strong>{secretHitlerPartyLabelTh(view.myParty)}</strong>
-                  {view.myRole === 'hitler' ? ' (ฮิตเลอร์เป็นฟาสซิสต์)' : null}
-                </p>
-                <img
-                  src={shPartyUrl(view.myParty)}
-                  alt={secretHitlerPartyLabelTh(view.myParty)}
-                  style={{ width: '7rem', aspectRatio: '387/569', objectFit: 'contain' }}
-                />
+              <div className="sh-role-details">
                 {view.knownAllies.length > 0 ? (
-                  <ul className="sh-allies">
+                  <ul className="sh-allies" aria-label="คนที่คุณรู้บทบาท">
                     {view.knownAllies.map((a) => (
                       <li key={a.id}>
                         {a.name} — {secretHitlerRoleLabelTh(a.role)}
@@ -148,7 +257,14 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
                 ) : (
                   <p>คุณไม่รู้บทบาทของคนอื่น</p>
                 )}
-              </>
+                <figure className="sh-party">
+                  <img src={shPartyUrl(view.myParty)} alt="" />
+                  <figcaption>
+                    การ์ดพรรค: <strong>{secretHitlerPartyLabelTh(view.myParty)}</strong>
+                    {view.myRole === 'hitler' ? ' (ฮิตเลอร์เป็นฟาสซิสต์)' : null}
+                  </figcaption>
+                </figure>
+              </div>
             }
           />
         ) : null}
@@ -184,25 +300,27 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
     hint = view.voteProgress
       ? `โหวตแล้ว ${view.voteProgress.current}/${view.voteProgress.total} คน`
       : null;
+    if (view.hasVoted && ballot != null) {
+      hint = `คุณโหวต ${ballot ? 'Ja!' : 'Nein'} แล้ว · ${view.voteProgress?.current}/${view.voteProgress?.total} คน`;
+    }
+    tableExtra = <Government president={president} chancellor={chancellor} />;
     if (view.canAct) {
       tableExtra = (
-        <div className="sh-ballot-row">
-          <button
-            type="button"
-            className="sh-ballot-btn"
-            data-selected={ballot === true}
-            onClick={() => setBallot(true)}
-          >
-            <img src={shBallotUrl('ja')} alt="Ja!" />
-          </button>
-          <button
-            type="button"
-            className="sh-ballot-btn"
-            data-selected={ballot === false}
-            onClick={() => setBallot(false)}
-          >
-            <img src={shBallotUrl('nein')} alt="Nein" />
-          </button>
+        <div className="sh-stage">
+          <Government president={president} chancellor={chancellor} />
+          <div className="sh-ballot-row" data-picked={ballot != null || undefined}>
+            {[true, false].map((ja) => (
+              <button
+                key={String(ja)}
+                type="button"
+                className="sh-ballot-btn"
+                aria-pressed={ballot === ja}
+                onClick={() => setBallot(ja)}
+              >
+                <Ballot ja={ja} />
+              </button>
+            ))}
+          </div>
         </div>
       );
       buttons = (
@@ -213,21 +331,24 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
             if (ballot != null) send({ type: 'vote', ja: ballot });
           }}
         >
-          ยืนยันโหวต
+          {ballot == null ? 'ยืนยันโหวต' : `ยืนยันโหวต ${ballot ? 'Ja!' : 'Nein'}`}
         </Button>
       );
     }
   } else if (view.phase === 'election_reveal') {
     tableExtra = (
-      <div className="sh-vote-grid">
-        {view.players
-          .filter((p) => p.alive)
-          .map((p) => (
-            <div key={p.id} className="sh-vote-card">
-              <img src={shBallotUrl(p.vote ? 'ja' : 'nein')} alt={p.vote ? 'Ja!' : 'Nein'} />
-              <span className="sh-vote-card__name">{p.name}</span>
-            </div>
-          ))}
+      <div className="sh-stage">
+        <Government president={president} chancellor={chancellor} />
+        <div className="sh-vote-grid">
+          {view.players
+            .filter((p) => p.alive)
+            .map((p) => (
+              <div key={p.id} className="sh-vote-card">
+                <Ballot ja={p.vote === true} />
+                <span className="sh-vote-card__name">{p.name}</span>
+              </div>
+            ))}
+        </div>
       </div>
     );
     hint = view.electionAcknowledgeProgress
@@ -291,18 +412,12 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
     );
   } else if (view.phase === 'executive_action' && view.canAct) {
     const power = view.pendingPower;
-    const label =
-      power === 'investigate'
-        ? 'สืบสมาชิกภาพ'
-        : power === 'special_election'
-          ? 'เรียกเลือกตั้งพิเศษ'
-          : power === 'execution'
-            ? 'ประหาร'
-            : 'ใช้พลัง';
-    hint = selectedId ? `ยืนยัน: ${label}` : `เลือกเป้าหมายเพื่อ${label}`;
+    const target = view.players.find((p) => p.id === selectedId)?.name;
+    hint = target ? `ยืนยัน: ${powerLabel} ${target}` : `แตะที่นั่งผู้เล่นเพื่อ${powerLabel}`;
     buttons = (
       <Button
         size="lg"
+        variant={power === 'execution' ? 'danger' : 'primary'}
         disabled={!selectedId}
         onClick={() => {
           if (!selectedId || !power) return;
@@ -312,13 +427,13 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
           else if (power === 'execution') send({ type: 'execute', playerId: selectedId });
         }}
       >
-        {label}
+        {power === 'execution' && target ? `ประหาร ${target}` : powerLabel}
       </Button>
     );
   } else if (view.phase === 'power_result') {
     if (view.investigateResult) {
       tableExtra = (
-        <div className="sh-role-stage">
+        <div className="sh-stage">
           <p>
             สมาชิกภาพพรรคของ {view.investigateResult.targetName}:{' '}
             <strong>{secretHitlerPartyLabelTh(view.investigateResult.party)}</strong>
@@ -326,17 +441,20 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
           <img
             src={shPartyUrl(view.investigateResult.party)}
             alt={secretHitlerPartyLabelTh(view.investigateResult.party)}
-            style={{ width: '8rem', aspectRatio: '387/569', objectFit: 'contain' }}
+            className="sh-investigated"
           />
         </div>
       );
     } else if (view.policyPeek) {
       tableExtra = (
-        <div className="sh-role-stage">
-          <p>3 ใบบนสุดของกองจั่ว (เรียงจากบนสุด)</p>
+        <div className="sh-stage">
+          <p>3 ใบบนสุดของกองจั่ว</p>
           <div className="sh-peek-row">
-            {view.policyPeek.map((c) => (
-              <img key={c.id} src={shPolicyUrl(c.type)} alt={c.type} />
+            {view.policyPeek.map((c, i) => (
+              <figure key={c.id}>
+                <img src={shPolicyUrl(c.type)} alt={POLICY_LABEL[c.type]} />
+                <figcaption>{i === 0 ? 'ใบที่ 1 (บนสุด)' : `ใบที่ ${i + 1}`}</figcaption>
+              </figure>
             ))}
           </div>
         </div>
@@ -351,6 +469,16 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
     }
   }
 
+  if (showHand) {
+    tableExtra = (
+      <PolicyChoice
+        cards={handCards}
+        pickedId={handPick}
+        onPick={canPickHand ? (id) => setHandPick((cur) => (cur === id ? null : id)) : undefined}
+      />
+    );
+  }
+
   const iWon = Boolean(
     view.winner &&
     me &&
@@ -358,15 +486,20 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
       (view.winner === 'fascist' && view.myRole !== 'liberal')),
   );
 
-  const standingsRows = view.players.map((p, i) => ({
-    id: p.id,
-    playerId: p.id,
-    name: p.name,
-    value: p.role ? secretHitlerRoleLabelTh(p.role) : '—',
-    detail: p.party ? secretHitlerPartyLabelTh(p.party) : undefined,
-    rank: i + 1,
-    isMe: p.id === myId,
-  }));
+  const won = (p: SecretHitlerPublicPlayer) =>
+    (p.role === 'liberal') === (view.winner === 'liberal');
+  // Winners share first place, so the list reads as two teams rather than a 1–10 ranking.
+  const standingsRows = [...view.players]
+    .sort((a, b) => Number(won(b)) - Number(won(a)))
+    .map((p) => ({
+      id: p.id,
+      playerId: p.id,
+      name: p.name,
+      value: p.role ? secretHitlerRoleLabelTh(p.role) : '—',
+      detail: won(p) ? 'ชนะ' : 'แพ้',
+      rank: won(p) ? 1 : 2,
+      isMe: p.id === myId,
+    }));
 
   return (
     <>
@@ -375,7 +508,16 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
         topBar={
           <GameTopBar
             title="Secret Hitler"
-            meta={`ล.${view.liberalPolicies}/5 · ฟ.${view.fascistPolicies}/6 · โหวตตก ${view.electionTracker}`}
+            meta={
+              <>
+                <span className="sh-steps__full">
+                  ลิเบอรัล {view.liberalPolicies}/5 · ฟาสซิสต์ {view.fascistPolicies}/6
+                </span>
+                <span className="sh-steps__short">
+                  ล.{view.liberalPolicies}/5 · ฟ.{view.fascistPolicies}/6
+                </span>
+              </>
+            }
             turn={<TurnBanner tone={tone}>{turnText}</TurnBanner>}
             steps={
               view.phase === 'role_reveal' ? undefined : (
@@ -398,7 +540,7 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
               )
             }
             actions={
-              !gameOver && view.myRole ? (
+              !gameOver && view.phase !== 'role_reveal' && view.myRole ? (
                 <Button
                   type="button"
                   variant="secondary"
@@ -433,7 +575,6 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
             {buttons}
           </ActionBar>
         }
-        dock={showHand ? <div className="sh-hand-space" /> : undefined}
       >
         {tableExtra}
         {view.phase !== 'role_reveal' ? (
@@ -442,39 +583,13 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
             fascistPolicies={view.fascistPolicies}
             electionTracker={view.electionTracker}
             playerCount={view.playerCount}
+            lastEnactedPolicy={view.lastEnactedPolicy}
             drawPileCount={view.drawPileCount}
             discardPileCount={view.discardPileCount}
           />
         ) : null}
         {view.phase !== 'role_reveal' ? CREDIT : null}
       </GameTable>
-
-      {showHand ? (
-        <PlayerHand
-          className="sh-hand"
-          cards={handCards}
-          getCardId={(c) => c.id}
-          renderCard={({ card }) => (
-            <img
-              className="sh-policy-face"
-              src={shPolicyUrl(card.type)}
-              alt={card.type === 'liberal' ? 'นโยบายลิเบอรัล' : 'นโยบายฟาสซิสต์'}
-              draggable={false}
-            />
-          )}
-          getPreview={(c) => ({
-            src: shPolicyUrl(c.type),
-            alt: c.type === 'liberal' ? 'นโยบายลิเบอรัล' : 'นโยบายฟาสซิสต์',
-          })}
-          dockPeek
-          dragMode="none"
-          selectedIds={handPick ? [handPick] : []}
-          onSelectToggle={
-            canPickHand ? (id) => setHandPick((cur) => (cur === id ? null : id)) : undefined
-          }
-          disabledCardIds={canPickHand ? [] : handCards.map((c) => c.id)}
-        />
-      ) : null}
 
       <GameDialog
         open={roleOpen}
@@ -539,21 +654,7 @@ export function SecretHitlerGame({ gameState: view, myId, sendAction, onLeave, o
           <p style={{ textAlign: 'center', margin: '0 0 0.75rem', fontSize: '0.88rem' }}>
             {view.winReason ? secretHitlerWinReasonLabelTh(view.winReason) : null}
           </p>
-          <Standings ariaLabel="บทบาทเมื่อจบเกม" rows={standingsRows} />
-          <div className="sh-end-roles" aria-hidden>
-            {view.players.map((p) =>
-              p.roleArtKey ? (
-                <div key={p.id} className="sh-end-role">
-                  <img src={shRoleUrl(p.roleArtKey)} alt="" />
-                  <span>
-                    {p.name}
-                    <br />
-                    {p.role ? secretHitlerRoleLabelTh(p.role) : ''}
-                  </span>
-                </div>
-              ) : null,
-            )}
-          </div>
+          <Standings className="sh-standings" ariaLabel="บทบาทเมื่อจบเกม" rows={standingsRows} />
           {CREDIT}
         </GameOverModal>
       ) : null}

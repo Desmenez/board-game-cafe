@@ -17,6 +17,8 @@ export interface SecretIdentityRevealProps {
   onAcknowledge: () => void;
   acknowledgeLabel?: string;
   acknowledgedLabel?: string;
+  /** Set false when the game's ActionBar already holds the acknowledge button. */
+  showAcknowledge?: boolean;
   className?: string;
   /** Applied to the role card `<img>` (e.g. `aspect-[722/1130]` for Salem). */
   imageClassName?: string;
@@ -42,6 +44,7 @@ export function SecretIdentityReveal({
   onAcknowledge,
   acknowledgeLabel = 'รับทราบ พร้อมเล่น',
   acknowledgedLabel = 'รับทราบแล้ว — รอผู้เล่นคนอื่น',
+  showAcknowledge = true,
   className,
   imageClassName,
 }: SecretIdentityRevealProps) {
@@ -95,30 +98,32 @@ export function SecretIdentityReveal({
             <div className="min-h-0 flex-1" />
           )}
 
-          <div className="mt-5 border-t border-rule pt-4">
-            {progress ? (
-              <p
-                className="mb-3 text-sm leading-relaxed text-ink-2"
-                role="status"
-                aria-live="polite"
+          {showAcknowledge ? (
+            <div className="mt-5 border-t border-rule pt-4">
+              {progress ? (
+                <p
+                  className="mb-3 text-sm leading-relaxed text-ink-2"
+                  role="status"
+                  aria-live="polite"
+                >
+                  ผู้เล่นรับทราบแล้ว{' '}
+                  <span className="font-label text-ink tabular-nums">
+                    {progress.current}/{progress.total}
+                  </span>{' '}
+                  คน
+                </p>
+              ) : null}
+              <Button
+                type="button"
+                variant={acknowledged ? 'secondary' : 'primary'}
+                block
+                disabled={acknowledged}
+                onClick={onAcknowledge}
               >
-                ผู้เล่นรับทราบแล้ว{' '}
-                <span className="font-label text-ink tabular-nums">
-                  {progress.current}/{progress.total}
-                </span>{' '}
-                คน
-              </p>
-            ) : null}
-            <Button
-              type="button"
-              variant={acknowledged ? 'secondary' : 'primary'}
-              block
-              disabled={acknowledged}
-              onClick={onAcknowledge}
-            >
-              {acknowledged ? acknowledgedLabel : acknowledgeLabel}
-            </Button>
-          </div>
+                {acknowledged ? acknowledgedLabel : acknowledgeLabel}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
     </section>
