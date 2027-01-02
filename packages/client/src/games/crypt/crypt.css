@@ -1,0 +1,797 @@
+.crypt-page {
+  --crypt-card-ratio: 482 / 721;
+  --crypt-turn-ratio: 481 / 724;
+  --crypt-card-radius: 0.55rem;
+  --crypt-overlay-scrim: color-mix(in oklab, var(--color-paper) 32%, transparent);
+  --crypt-badge-bg: var(--color-ink);
+  --crypt-badge-fg: var(--color-paper);
+  --crypt-badge-border: color-mix(in oklab, var(--color-paper) 18%, transparent);
+  --crypt-die-ink-on-dark: var(--color-ink);
+  --crypt-die-ink-on-light: var(--color-paper);
+  --crypt-die-outline-light: var(--color-ink);
+  --crypt-die-outline-dark: var(--color-paper);
+  --crypt-servant-black: var(--color-paper-4);
+  --crypt-servant-blue: oklch(62% 0.14 250);
+  --crypt-servant-white: var(--color-die);
+  --crypt-servant-red: var(--color-error);
+  --crypt-die-shadow: var(--color-shadow);
+  --crypt-die-shadow-soft: var(--color-shadow-soft);
+  --crypt-die-ring: color-mix(in oklab, var(--color-paper) 35%, transparent);
+  --crypt-die-selected-ring: color-mix(in oklab, var(--color-pear) 85%, var(--color-ink));
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.crypt-table {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.2rem 0.4rem 0.45rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+.crypt-row-title {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted, var(--text-secondary));
+  margin: 0 0 0.35rem;
+}
+
+/* Crypt treasures — 3-column wrap on phone, no horizontal scroll */
+.crypt-crypt-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  padding: 0.1rem 0 0.25rem;
+  box-sizing: border-box;
+}
+
+.crypt-slot {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.crypt-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--crypt-card-ratio);
+  border-radius: var(--crypt-card-radius);
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: var(--color-paper);
+  padding: 0;
+  cursor: default;
+}
+
+.crypt-card > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crypt-card--selectable {
+  cursor: pointer;
+}
+
+.crypt-card--selectable:focus-visible {
+  outline: 2px solid var(--color-pear);
+  outline-offset: 2px;
+}
+
+.crypt-card--selected {
+  border-color: var(--color-pear);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-pear) 55%, transparent);
+}
+
+.crypt-card--usable {
+  border-color: color-mix(in oklab, var(--color-pear) 80%, var(--color-ink));
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-pear) 40%, transparent);
+}
+
+/* Dice overlaid near bottom of treasure card */
+.crypt-card-dice {
+  position: absolute;
+  left: 0.2rem;
+  right: 0.2rem;
+  bottom: 0.3rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem;
+  border-radius: 0.4rem;
+  background: var(--crypt-overlay-scrim);
+  pointer-events: none;
+}
+
+.crypt-card-dice__faces {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.crypt-card-dice .crypt-die,
+.crypt-card-dice .crypt-die--lg {
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  border-radius: 0.38rem;
+}
+
+.crypt-card-dice .crypt-slot-total {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.1;
+  padding: 0.28rem 0.5rem;
+  border-radius: 999px;
+  background: var(--crypt-badge-bg);
+  color: var(--crypt-badge-fg);
+  border: 1px solid var(--crypt-badge-border);
+  box-shadow: 0 1px 2px var(--crypt-die-shadow-soft);
+}
+
+.crypt-slot-result {
+  font-size: 0.68rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text-secondary);
+  min-height: 0;
+  margin: 0;
+}
+
+.crypt-slot-result--ok {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.crypt-slot-result--fail {
+  color: var(--color-ink);
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+/* Collectors — always 3 columns on phone */
+.crypt-collector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+.crypt-collector-grid .crypt-card {
+  width: 100%;
+}
+
+.crypt-collector-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: center;
+}
+
+.crypt-collector-btn:focus-visible .crypt-card {
+  outline: 2px solid var(--color-pear);
+  outline-offset: 2px;
+}
+
+.crypt-collector-caption {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crypt-collector-btn--usable .crypt-collector-caption {
+  color: var(--color-ink);
+}
+
+.crypt-usable-dot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--color-pear);
+  margin-right: 0.2rem;
+  vertical-align: middle;
+}
+
+/* Dice faces — servant colour, light outline, high-contrast value */
+.crypt-die {
+  --crypt-die-bg: var(--crypt-servant-black);
+  --crypt-die-ink: var(--crypt-die-ink-on-dark);
+  --crypt-die-outline: var(--crypt-die-outline-dark);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 0.38rem;
+  border: 2px solid var(--crypt-die-outline);
+  font-weight: 900;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--crypt-die-ink);
+  background: var(--crypt-die-bg);
+  box-shadow:
+    0 2px 4px var(--crypt-die-shadow),
+    0 0 0 1px var(--crypt-die-ring);
+}
+
+.crypt-die--lg {
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  border-radius: 0.38rem;
+}
+
+.crypt-die__value {
+  position: relative;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px var(--crypt-die-shadow-soft);
+}
+
+.crypt-die--white .crypt-die__value {
+  text-shadow: none;
+}
+
+.crypt-die--exhausted {
+  opacity: 0.78;
+  filter: grayscale(0.4);
+}
+
+.crypt-die--exhausted::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  height: 2px;
+  background: color-mix(in oklab, var(--color-ink) 92%, transparent);
+  box-shadow: 0 0 0 1px var(--crypt-die-ring);
+  transform: rotate(-32deg);
+  z-index: 2;
+}
+
+.crypt-die--white.crypt-die--exhausted::after {
+  background: color-mix(in oklab, var(--color-paper) 88%, transparent);
+}
+
+.crypt-die--ok {
+  box-shadow:
+    0 1px 3px var(--crypt-die-shadow),
+    0 0 0 2px var(--crypt-die-selected-ring);
+}
+
+.crypt-die--black {
+  --crypt-die-bg: var(--crypt-servant-black);
+  --crypt-die-ink: var(--crypt-die-ink-on-dark);
+  --crypt-die-outline: var(--crypt-die-outline-dark);
+}
+.crypt-die--blue {
+  --crypt-die-bg: var(--crypt-servant-blue);
+  --crypt-die-ink: var(--crypt-die-ink-on-dark);
+  --crypt-die-outline: var(--crypt-die-outline-dark);
+}
+.crypt-die--white {
+  --crypt-die-bg: var(--crypt-servant-white);
+  --crypt-die-ink: var(--crypt-die-ink-on-light);
+  --crypt-die-outline: var(--crypt-die-outline-light);
+}
+.crypt-die--red {
+  --crypt-die-bg: var(--crypt-servant-red);
+  --crypt-die-ink: var(--crypt-die-ink-on-dark);
+  --crypt-die-outline: var(--crypt-die-outline-dark);
+}
+
+/* Seats — 2×2 grid at 375, no horizontal scroll */
+.crypt-page .gk-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-x: hidden;
+  max-width: 100%;
+  gap: 0.3rem;
+}
+
+.crypt-page .gk-seat {
+  flex: none;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  padding: 0.3rem 0.45rem 0.3rem 0.3rem;
+  gap: 0.3rem;
+  box-sizing: border-box;
+}
+
+.crypt-page .gk-seat__name {
+  max-width: 100%;
+  font-size: 0.78rem;
+}
+
+.crypt-page .gk-seat__status {
+  display: none;
+}
+
+.crypt-seat-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.crypt-seat-extras > img {
+  width: 14px;
+  height: 14px;
+}
+
+.crypt-pile-dots {
+  display: inline-flex;
+  gap: 0.1rem;
+  align-items: center;
+}
+
+.crypt-pile-dot {
+  width: 0.7rem;
+  height: 1rem;
+  border-radius: 0.12rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--color-ink) 25%, transparent);
+}
+
+.crypt-pile-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.crypt-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--color-pear) 28%, var(--color-paper));
+  color: var(--color-ink);
+  flex: none;
+}
+
+.crypt-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* TurnSteps: active keeps label; others number-only so all 7 fit */
+.crypt-page .gk-steps {
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+  justify-content: space-between;
+  gap: 0.2rem;
+}
+
+.crypt-page .gk-steps__step {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0.2rem;
+  gap: 0.25rem;
+}
+
+.crypt-page .gk-steps__step:not([data-on]) {
+  padding: 0.2rem;
+}
+
+.crypt-page .gk-steps__step:not([data-on]) .gk-steps__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.crypt-page .gk-steps__n {
+  width: 1.15rem;
+  height: 1.15rem;
+  font-size: 0.65rem;
+}
+
+.crypt-page .gk-steps__step[data-on] {
+  padding: 0.2rem 0.45rem 0.2rem 0.25rem;
+  flex: 0 1 auto;
+}
+
+.crypt-page .gk-steps__step[data-on] .gk-steps__label {
+  font-size: 0.72rem;
+  max-width: 6.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crypt-side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.crypt-side-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.crypt-side-pile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  align-items: center;
+  text-align: center;
+  font-size: 0.72rem;
+}
+
+.crypt-side-pile img {
+  width: 100%;
+  max-width: 3.6rem;
+  aspect-ratio: var(--crypt-card-ratio);
+  border-radius: var(--crypt-card-radius);
+  overflow: hidden;
+  object-fit: cover;
+}
+
+.crypt-side-piles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+/* Dispatch controls — face 1–6 in one row */
+.crypt-face-grid {
+  display: flex;
+  gap: 0.15rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.crypt-face-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  aspect-ratio: 1;
+  min-height: 0;
+  height: auto;
+  max-height: 2.6rem;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  border-radius: 0.35rem;
+  border: 2px solid color-mix(in oklab, var(--color-ink) 18%, transparent);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  cursor: pointer;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.crypt-face-btn[aria-pressed='true'] {
+  border-color: var(--color-pear);
+  background: color-mix(in oklab, var(--color-pear) 28%, var(--color-paper));
+}
+
+.crypt-face-btn:focus-visible {
+  outline: 2px solid var(--color-pear);
+  outline-offset: 2px;
+}
+
+.crypt-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+
+.crypt-stepper button {
+  width: 2.1rem;
+  height: 2.1rem;
+  min-width: 2.1rem;
+  padding: 0;
+}
+
+.crypt-stepper-value {
+  min-width: 1.75rem;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.crypt-beat-line {
+  width: 100%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.crypt-beat-line--ok {
+  color: var(--color-ink);
+}
+
+.crypt-beat-line--no {
+  color: var(--text-secondary);
+}
+
+.crypt-dispatch-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.crypt-dialog-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.crypt-dialog-blocks .crypt-crypt-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.crypt-collector-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.crypt-collector-detail img {
+  width: min(100%, 14rem);
+  aspect-ratio: var(--crypt-card-ratio);
+  border-radius: var(--crypt-card-radius);
+  overflow: hidden;
+  object-fit: cover;
+}
+
+.crypt-collector-detail p {
+  margin: 0;
+  text-align: center;
+  line-height: 1.45;
+}
+
+/* Keep side toggle from stealing width from face 1–6 / roll button */
+.crypt-page .gk-table__actions {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  max-width: 100%;
+  min-width: 0;
+  gap: 0.35rem;
+  /* Match surface (1rem) + .crypt-table (0.4rem) so the hint lines up with cards */
+  padding-inline: 1.4rem;
+  box-sizing: border-box;
+}
+
+.crypt-page .gk-table__side-toggle {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  order: 3;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.crypt-page .gk-actions {
+  flex: 1 1 auto;
+  order: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.crypt-page .gk-table__notice {
+  order: 0;
+}
+
+.crypt-page .gk-actions__hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  margin: 0;
+  padding-inline: 0;
+  box-sizing: border-box;
+}
+
+.crypt-page .gk-actions__buttons {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.crypt-page .gk-actions__buttons:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.crypt-page .gk-actions__buttons > * {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crypt-page .gk-actions__buttons > .btn {
+  position: relative;
+  z-index: 1;
+}
+
+.crypt-page .crypt-roll-btn {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+@media (min-width: 48rem) {
+  .crypt-crypt-row {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0.55rem;
+    overflow: visible;
+  }
+
+  .crypt-slot {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 10.5rem;
+  }
+
+  .crypt-card-dice .crypt-die,
+  .crypt-card-dice .crypt-die--lg,
+  .crypt-die,
+  .crypt-die--lg {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    border-radius: 0.42rem;
+  }
+
+  .crypt-card-dice .crypt-slot-total {
+    font-size: 0.88rem;
+    padding: 0.32rem 0.55rem;
+  }
+
+  .crypt-collector-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .crypt-page .gk-seats {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .crypt-page .gk-seat {
+    flex: 1 0 auto;
+    max-width: none;
+  }
+
+  .crypt-page .gk-steps {
+    overflow-x: auto;
+    justify-content: center;
+    width: auto;
+  }
+
+  .crypt-page .gk-steps__step:not([data-on]) .gk-steps__label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    overflow: visible;
+    white-space: nowrap;
+  }
+
+  .crypt-page .gk-table__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .crypt-page .gk-table__side-toggle {
+    order: 0;
+  }
+
+  .crypt-page .gk-actions {
+    order: 0;
+    flex: 1 1 12rem;
+    width: auto;
+  }
+
+  .crypt-page .gk-actions__buttons {
+    display: flex !important;
+    flex-wrap: wrap;
+  }
+
+  .crypt-page .gk-actions__buttons > * {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 5rem;
+  }
+
+  .crypt-face-btn {
+    font-size: 1.15rem;
+    max-height: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .crypt-slot {
+    max-width: 12rem;
+  }
+
+  .crypt-page .gk-seats {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
+
+  .crypt-page .gk-seat {
+    flex: none;
+    max-width: none;
+  }
+
+  .crypt-page .gk-seat__status {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crypt-card,
+  .crypt-die {
+    transition: none;
+  }
+}

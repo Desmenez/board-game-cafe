@@ -56,9 +56,11 @@ import type {
   CoupPlayerView,
   Nmbr9PlayerView,
   SecretHitlerPlayerView,
+  CryptPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { BreakTheCodeGame } from './break-the-code/BreakTheCodeGame';
+import { CryptGame } from './crypt/CryptGame';
 import { DixitGame } from './dixit/DixitGame';
 import { CoupGame } from './coup/CoupGame';
 import { Nmbr9Game } from './nmbr-9/Nmbr9Game';
@@ -308,6 +310,7 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   'secret-hitler': (ctx) => (
     <SecretHitlerGame {...base(ctx)} gameState={ctx.gameState as SecretHitlerPlayerView} />
   ),
+  crypt: (ctx) => <CryptGame {...base(ctx)} gameState={ctx.gameState as CryptPlayerView} />,
 };
 
 export function renderActiveGame(gameId: string, ctx: GamePlayContext): ReactNode {

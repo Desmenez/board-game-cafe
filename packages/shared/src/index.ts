@@ -98,6 +98,7 @@ export * from './games/dixit/index.js';
 export * from './games/coup/index.js';
 export * from './games/secret-hitler/types.js';
 export * from './games/secret-hitler/assets.js';
+export * from './games/crypt/index.js';
 
 export * from './games/skull/types.js';
 export * from './games/spicy/types.js';

@@ -49,6 +49,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   coup: imageMap.coup.cover,
   'nmbr-9': imageMap.nmbr9.cover,
   'secret-hitler': imageMap.secretHitler.cover,
+  crypt: imageMap.crypt.cover,
 };
 
 const COVER_FALLBACK_BY_ID: Record<string, string> = {

@@ -56,3 +56,4 @@ import './dixit/index.js';
 import './coup/index.js';
 import './nmbr-9/index.js';
 import './secret-hitler/index.js';
+import './crypt/index.js';

@@ -132,6 +132,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   coup: 'Coup',
   'nmbr-9': 'NMBR 9',
   'secret-hitler': 'Secret Hitler',
+  crypt: 'Crypt',
 };
 
 export interface NameplateSection {

@@ -178,6 +178,17 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       };
     case 'secret-hitler':
       return { rebalance: false };
+    case 'crypt':
+      return {
+        collectorSides: {
+          idol: 'A',
+          jewelry: 'A',
+          pottery: 'A',
+          manuscript: 'A',
+          remains: 'A',
+          tapestry: 'A',
+        },
+      };
     default:
       return undefined;
   }
