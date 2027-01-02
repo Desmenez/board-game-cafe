@@ -158,6 +158,8 @@ function defaultLobbyOptionsFor(gameId: string): unknown {
       return { deckMode: 'standard', targetScore: 66 };
     case 'coup':
       return { inquisitor: false, twoPlayerVariant: false };
+    case 'nmbr-9':
+      return { timerEnabled: false };
     case 'dixit':
       return {
         mode: 'classic',

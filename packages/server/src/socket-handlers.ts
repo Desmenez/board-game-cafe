@@ -87,6 +87,7 @@ import type { SkyTeamState } from 'shared';
 import { applySpyfallTimerExpiry } from './games/spyfall/engine.js';
 import { applyUndercoverTimerExpiry } from './games/undercover/engine.js';
 import { applyCoupTimerExpiry } from './games/coup/engine.js';
+import { applyNmbr9TimerExpiry, type Nmbr9State } from './games/nmbr-9/engine.js';
 import {
   applyOnuwNightStepExpiry,
   applyOnuwVoteEliminationRevealExpiry,
@@ -109,6 +110,7 @@ const skyTeamTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const spyfallTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const undercoverTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const coupTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const nmbr9Timers = new Map<string, ReturnType<typeof setTimeout>>();
 const salem1692Timers = new Map<string, ReturnType<typeof setTimeout>>();
 const onuwNightTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const onuwVoteTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -159,6 +161,12 @@ function clearCoupTimer(roomCode: string) {
   const t = coupTimers.get(roomCode);
   if (t) clearTimeout(t);
   coupTimers.delete(roomCode);
+}
+
+function clearNmbr9Timer(roomCode: string) {
+  const t = nmbr9Timers.get(roomCode);
+  if (t) clearTimeout(t);
+  nmbr9Timers.delete(roomCode);
 }
 
 function clearSalem1692Timer(roomCode: string) {
@@ -545,6 +553,37 @@ function scheduleCoupExpiry(io: TypedIO, roomCode: string) {
   coupTimers.set(roomCode, t);
 }
 
+function scheduleNmbr9Expiry(io: TypedIO, roomCode: string) {
+  clearNmbr9Timer(roomCode);
+  const room = getRoom(roomCode);
+  if (!room?.gameState || room.gameId !== 'nmbr-9' || room.status !== 'playing') return;
+  const gs = room.gameState as Nmbr9State;
+  if (gs.phase !== 'placing' || gs.placeEndsAtMs == null) return;
+
+  const delay = Math.max(0, gs.placeEndsAtMs - Date.now() + 30);
+  const t = setTimeout(() => {
+    const r = getRoom(roomCode);
+    if (!r?.gameState || r.gameId !== 'nmbr-9' || r.status !== 'playing') return;
+    const prev = r.gameState as Nmbr9State;
+    const st = applyNmbr9TimerExpiry(prev);
+    if (st === prev) return;
+    r.gameState = st;
+    broadcastGameState(io, r);
+    const g = getGame('nmbr-9');
+    if (!g) return;
+    const res = g.isGameOver(st);
+    if (res) {
+      markGameFinished(io, r, res);
+      broadcastRoomUpdate(io, r);
+      broadcastGameState(io, r);
+      clearNmbr9Timer(roomCode);
+    } else {
+      scheduleNmbr9Expiry(io, roomCode);
+    }
+  }, delay);
+  nmbr9Timers.set(roomCode, t);
+}
+
 function scheduleSpyfallExpiry(io: TypedIO, roomCode: string) {
   clearSpyfallTimer(roomCode);
   const room = getRoom(roomCode);
@@ -722,6 +761,7 @@ function clearAllRoomGameTimers(roomCode: string) {
   clearSpyfallTimer(roomCode);
   clearUndercoverTimer(roomCode);
   clearCoupTimer(roomCode);
+  clearNmbr9Timer(roomCode);
   clearSalem1692Timer(roomCode);
   clearOnuwNightTimer(roomCode);
   clearOnuwVoteTimer(roomCode);
@@ -1659,6 +1699,9 @@ export function setupSocketHandlers(io: TypedIO) {
       if (room.gameId === 'coup') {
         scheduleCoupExpiry(io, room.code);
       }
+      if (room.gameId === 'nmbr-9') {
+        scheduleNmbr9Expiry(io, room.code);
+      }
       if (room.gameId === 'salem-1692') {
         scheduleSalem1692NightExpiry(io, room.code);
       }
@@ -1917,6 +1960,8 @@ export function setupSocketHandlers(io: TypedIO) {
           scheduleUndercoverExpiry(io, roomCode);
         } else if (room.gameId === 'coup') {
           scheduleCoupExpiry(io, roomCode);
+        } else if (room.gameId === 'nmbr-9') {
+          scheduleNmbr9Expiry(io, roomCode);
         } else if (room.gameId === 'salem-1692') {
           scheduleSalem1692NightExpiry(io, roomCode);
         }
@@ -1957,6 +2002,9 @@ export function setupSocketHandlers(io: TypedIO) {
           }
           if (room.gameId === 'coup') {
             scheduleCoupExpiry(io, roomCode);
+          }
+          if (room.gameId === 'nmbr-9') {
+            scheduleNmbr9Expiry(io, roomCode);
           }
           if (room.gameId === 'salem-1692') {
             scheduleSalem1692NightExpiry(io, roomCode);

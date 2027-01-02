@@ -47,6 +47,7 @@ export const GAME_CATALOG_COVERS: Record<string, string> = {
   'splendor-duel': imageMap.splendorDuel.cover,
   'break-the-code': imageMap.breakTheCode.cover || BTC_COVER_DATA_URL,
   coup: imageMap.coup.cover,
+  'nmbr-9': imageMap.nmbr9.cover,
 };
 
 const COVER_FALLBACK_BY_ID: Record<string, string> = {

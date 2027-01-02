@@ -31,6 +31,7 @@ import { SixNimmtLobbyOptions } from './6-nimmt/SixNimmtLobbyOptions';
 import { SolstisLobbyOptions } from './solstis/SolstisLobbyOptions';
 import { DixitLobbyOptions } from './dixit/DixitLobbyOptions';
 import { CoupLobbyOptions } from './coup/CoupLobbyOptions';
+import { Nmbr9LobbyOptions } from './nmbr-9/Nmbr9LobbyOptions';
 import type { LobbyOptionsProps } from './types';
 
 const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | undefined> = {
@@ -65,6 +66,7 @@ const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | un
   solstis: SolstisLobbyOptions,
   dixit: DixitLobbyOptions,
   coup: CoupLobbyOptions,
+  'nmbr-9': Nmbr9LobbyOptions,
 };
 
 export function getLobbyOptionsComponent(gameId: string): ComponentType<LobbyOptionsProps> {

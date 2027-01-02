@@ -130,6 +130,7 @@ export const COSMETIC_GAME_LABELS: Readonly<Record<string, string>> = {
   'break-the-code': 'Break the Code',
   dixit: 'Dixit',
   coup: 'Coup',
+  'nmbr-9': 'NMBR 9',
 };
 
 export interface NameplateSection {
