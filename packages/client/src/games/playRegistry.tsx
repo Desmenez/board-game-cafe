@@ -55,12 +55,14 @@ import type {
   DixitPlayerView,
   CoupPlayerView,
   Nmbr9PlayerView,
+  SecretHitlerPlayerView,
 } from 'shared';
 import { AbracawhatGame } from './abracawhat/AbracawhatGame';
 import { BreakTheCodeGame } from './break-the-code/BreakTheCodeGame';
 import { DixitGame } from './dixit/DixitGame';
 import { CoupGame } from './coup/CoupGame';
 import { Nmbr9Game } from './nmbr-9/Nmbr9Game';
+import { SecretHitlerGame } from './secret-hitler/SecretHitlerGame';
 import { CarcassonneGame } from './carcassonne/CarcassonneGame';
 import { CastleComboGame } from './castle-combo/CastleComboGame';
 import { DiggingForDinosGame } from './digging-for-dinos/DiggingForDinosGame';
@@ -303,6 +305,9 @@ const gamePlayRegistry: Record<string, GamePlayEntry> = {
   dixit: (ctx) => <DixitGame {...base(ctx)} gameState={ctx.gameState as DixitPlayerView} />,
   coup: (ctx) => <CoupGame {...base(ctx)} gameState={ctx.gameState as CoupPlayerView} />,
   'nmbr-9': (ctx) => <Nmbr9Game {...base(ctx)} gameState={ctx.gameState as Nmbr9PlayerView} />,
+  'secret-hitler': (ctx) => (
+    <SecretHitlerGame {...base(ctx)} gameState={ctx.gameState as SecretHitlerPlayerView} />
+  ),
 };
 
 export function renderActiveGame(gameId: string, ctx: GamePlayContext): ReactNode {

@@ -32,6 +32,7 @@ import { SolstisLobbyOptions } from './solstis/SolstisLobbyOptions';
 import { DixitLobbyOptions } from './dixit/DixitLobbyOptions';
 import { CoupLobbyOptions } from './coup/CoupLobbyOptions';
 import { Nmbr9LobbyOptions } from './nmbr-9/Nmbr9LobbyOptions';
+import { SecretHitlerLobbyOptions } from './secret-hitler/SecretHitlerLobbyOptions';
 import type { LobbyOptionsProps } from './types';
 
 const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | undefined> = {
@@ -67,6 +68,7 @@ const lobbyOptionsRegistry: Record<string, ComponentType<LobbyOptionsProps> | un
   dixit: DixitLobbyOptions,
   coup: CoupLobbyOptions,
   'nmbr-9': Nmbr9LobbyOptions,
+  'secret-hitler': SecretHitlerLobbyOptions,
 };
 
 export function getLobbyOptionsComponent(gameId: string): ComponentType<LobbyOptionsProps> {
