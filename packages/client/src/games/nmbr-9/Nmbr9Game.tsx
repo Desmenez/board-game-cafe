@@ -19,6 +19,7 @@ import {
 import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
+import { restingLevel, startPosition } from './draftPlacement';
 import { nmbr9BackCardUrl, nmbr9CardUrl } from './art';
 import { Nmbr9Board } from './Nmbr9Board';
 import { Nmbr9GameOverModal } from './Nmbr9GameOverModal';
@@ -70,9 +71,7 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
   const stepKey = `${view.round}:${view.currentNumber}:${canAct ? 'act' : 'wait'}`;
   const [draftKey, setDraftKey] = useState(stepKey);
   const [rotation, setRotation] = useState<Nmbr9Rotation>(0);
-  const [gx, setGx] = useState(0);
-  const [gy, setGy] = useState(0);
-  const [level, setLevel] = useState(0);
+  const [{ x: gx, y: gy }, setPosition] = useState(() => startPosition(me?.tiles ?? [], current));
   const [focusLevel, setFocusLevel] = useState<number | null>(null);
   const [viewingId, setViewingId] = useState<string>(myId);
   const [error, setError] = useState<string | null>(null);
@@ -80,9 +79,7 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
   if (draftKey !== stepKey) {
     setDraftKey(stepKey);
     setRotation(0);
-    setGx(0);
-    setGy(0);
-    setLevel(0);
+    setPosition(startPosition(me?.tiles ?? [], current));
     setError(null);
     if (canAct) setViewingId(myId);
   }
@@ -94,15 +91,9 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
   const maxLevelOnBoard = boardTiles.reduce((m, t) => Math.max(m, t.level), -1);
   const levelChoices = Array.from({ length: Math.max(0, maxLevelOnBoard) + 2 }, (_, i) => i);
 
-  const levelHasSupport = (l: number) => {
-    if (l <= 0) return true;
-    const below = boardTiles.filter((t) => t.level === l - 1);
-    return new Set(below.map((t) => t.id)).size >= 2;
-  };
-
-  if (editingOwnBoard && !levelHasSupport(level)) {
-    setLevel(0);
-  }
+  // The spot decides the level, so the player never has to pick one.
+  const level =
+    editingOwnBoard && current != null ? restingLevel(boardTiles, current, rotation, gx, gy) : 0;
 
   const placement = useMemo(() => {
     if (current == null || !editingOwnBoard) return null;
@@ -141,8 +132,7 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
     const next = nextRotation(rotation);
     const pos = recenterAfterRotate(current, rotation, next, gx, gy);
     setRotation(next);
-    setGx(pos.x);
-    setGy(pos.y);
+    setPosition(pos);
   };
 
   const confirm = () => {
@@ -167,7 +157,7 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
       : 'รอคิว'
     : placement && !placement.ok
       ? placement.messageTh
-      : 'ลากหรือแตะช่อง · หมุน · เลือกชั้น · ยืนยัน';
+      : 'ลากหรือแตะช่อง · หมุน · ยืนยัน';
 
   return (
     <>
@@ -215,6 +205,7 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
                   className="n9-card-stage__face"
                   src={nmbr9CardUrl(current)}
                   alt={`การ์ด ${current}`}
+                  draggable={false}
                 />
               ) : null}
               <div className="n9-card-stage__pile" aria-hidden>
@@ -284,7 +275,7 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
           <div className="n9-table__hud">
             {current != null ? (
               <div className="n9-table__card-compact">
-                <img src={nmbr9CardUrl(current)} alt={`การ์ด ${current}`} />
+                <img src={nmbr9CardUrl(current)} alt={`การ์ด ${current}`} draggable={false} />
                 <div className="n9-table__card-meta">
                   <span className="n9-table__card-num">{current}</span>
                   <span>เหลือ {view.deckRemaining}</span>
@@ -292,31 +283,11 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
                 </div>
               </div>
             ) : null}
-            {editingOwnBoard ? (
-              <div className="n9-level-picks" role="group" aria-label="เลือกชั้น">
-                {levelChoices.map((l) => {
-                  const supported = levelHasSupport(l);
-                  return (
-                    <button
-                      key={l}
-                      type="button"
-                      className={cn('n9-chip', level === l && 'n9-chip--on')}
-                      disabled={!supported}
-                      aria-disabled={!supported}
-                      title={
-                        supported
-                          ? undefined
-                          : 'ยังไม่มีฐานรองรับ (ต้องทับอย่างน้อย 2 แผ่นในชั้นล่าง)'
-                      }
-                      onClick={() => {
-                        if (supported) setLevel(l);
-                      }}
-                    >
-                      ชั้น {l}
-                    </button>
-                  );
-                })}
-              </div>
+            {editingOwnBoard && current != null ? (
+              <p className="n9-draft" aria-live="polite">
+                <strong>ชั้น {level}</strong>
+                <span>{level === 0 ? 'ชั้นล่างไม่มีแต้ม' : `+${current * level} แต้ม`}</span>
+              </p>
             ) : null}
           </div>
           <div className="n9-table__board-wrap">
@@ -330,8 +301,7 @@ export function Nmbr9Game({ gameState: view, myId, sendAction, onLeave, onRestar
               interactive={editingOwnBoard}
               focusLevel={focusLevel}
               onMoveGhost={(x, y) => {
-                setGx(x);
-                setGy(y);
+                setPosition({ x, y });
                 setError(null);
               }}
             />

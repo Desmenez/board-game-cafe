@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { Maximize, Minus, Plus } from 'lucide-react';
 import {
   cellsForPlacement,
   maskBounds,
@@ -13,6 +21,19 @@ import { nmbr9TileUrl } from './art';
 const CELL = 40;
 const PAD = 4;
 const VIEW_PAD = 16;
+/** Screen px around the tile that still grab it, so a near miss does not move the board. */
+const GRAB_SLOP_MOUSE = 12;
+const GRAB_SLOP_TOUCH = 24;
+/** Screen px the pointer must travel before a press becomes a drag. */
+const DRAG_THRESHOLD_MOUSE = 5;
+const DRAG_THRESHOLD_TOUCH = 10;
+
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 2.2;
+const ZOOM_STEP = 1.25;
+
+/** Screen position of cell (0, 0) inside the viewport, plus the zoom. */
+type View = { x: number; y: number; zoom: number };
 
 export type Nmbr9Ghost = {
   number: Nmbr9Number;
@@ -140,25 +161,30 @@ function boardExtent(tiles: Nmbr9PlacedTile[], ghost: Nmbr9Ghost | null) {
   };
 }
 
+/** Zoom around a point of the viewport, so whatever is under it stays there. */
+function zoomAround(view: View, px: number, py: number, factor: number): View {
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.zoom * factor));
+  const k = zoom / view.zoom;
+  return { x: px - (px - view.x) * k, y: py - (py - view.y) * k, zoom };
+}
+
 function panToKeepGhostVisible(
-  pan: { x: number; y: number },
-  zoom: number,
+  view: View,
   viewport: { w: number; h: number },
-  extent: { minX: number; minY: number },
   ghost: Nmbr9Ghost,
-): { x: number; y: number } {
+): View {
   const bounds = maskBounds(ghost.number, ghost.rotation);
-  const left = (ghost.x - extent.minX) * CELL * zoom + pan.x;
-  const top = (ghost.y - extent.minY) * CELL * zoom + pan.y;
-  const right = left + bounds.cols * CELL * zoom;
-  const bottom = top + bounds.rows * CELL * zoom;
-  let x = pan.x;
-  let y = pan.y;
-  if (left < VIEW_PAD) x += VIEW_PAD - left;
-  if (top < VIEW_PAD) y += VIEW_PAD - top;
+  const cell = CELL * view.zoom;
+  const left = ghost.x * cell + view.x;
+  const top = ghost.y * cell + view.y;
+  const right = left + bounds.cols * cell;
+  const bottom = top + bounds.rows * cell;
+  let { x, y } = view;
   if (right > viewport.w - VIEW_PAD) x -= right - (viewport.w - VIEW_PAD);
   if (bottom > viewport.h - VIEW_PAD) y -= bottom - (viewport.h - VIEW_PAD);
-  return { x, y };
+  if (left < VIEW_PAD) x += VIEW_PAD - left;
+  if (top < VIEW_PAD) y += VIEW_PAD - top;
+  return x === view.x && y === view.y ? view : { ...view, x, y };
 }
 
 export function Nmbr9Board({
@@ -170,13 +196,10 @@ export function Nmbr9Board({
   className,
 }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
+  const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
   const userAdjustedRef = useRef(false);
-  const zoomRef = useRef(zoom);
-  zoomRef.current = zoom;
-
-  const extentOriginRef = useRef<{ minX: number; minY: number } | null>(null);
+  const latestRef = useRef({ tiles, ghost });
+  latestRef.current = { tiles, ghost };
 
   const dragRef = useRef<{
     mode: 'pan' | 'ghost';
@@ -187,160 +210,251 @@ export function Nmbr9Board({
     originPanY: number;
     ghostX: number;
     ghostY: number;
+    /** The press landed on the tile itself, not just in the margin around it. */
+    onTile: boolean;
+    threshold: number;
+    moved: boolean;
   } | null>(null);
 
-  const extent = boardExtent(tiles, ghost);
-  const { minX, minY, cols, rows } = extent;
-  const worldW = cols * CELL;
-  const worldH = rows * CELL;
+  /** Every finger on the board, by pointer id. */
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{
+    ids: [number, number];
+    distance: number;
+    midX: number;
+    midY: number;
+    view: View;
+  } | null>(null);
 
-  const ghostKey = ghost
-    ? `${ghost.number}:${ghost.rotation}:${ghost.x}:${ghost.y}:${ghost.level}`
-    : '';
+  const keepGhostVisible = useCallback(() => {
+    const el = viewportRef.current;
+    const current = latestRef.current.ghost;
+    if (!el || !current || el.clientWidth < 8 || el.clientHeight < 8) return;
+    const viewport = { w: el.clientWidth, h: el.clientHeight };
+    setView((v) => panToKeepGhostVisible(v, viewport, current));
+  }, []);
 
+  /* Fit the board when its placed tiles or the viewport change. Moving the tile in hand
+   * must never refit: the board would slide away under the pointer. */
+  const fit = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const { clientWidth: w, clientHeight: h } = el;
+    if (w < 8 || h < 8 || dragRef.current || pinchRef.current) return;
+    if (userAdjustedRef.current) {
+      keepGhostVisible();
+      return;
+    }
+    const extent = boardExtent(latestRef.current.tiles, latestRef.current.ghost);
+    const worldW = extent.cols * CELL;
+    const worldH = extent.rows * CELL;
+    const zoom = Math.min(1.15, Math.max(0.45, Math.min(w / worldW, h / worldH) * 0.92));
+    setView({
+      x: (w - worldW * zoom) / 2 - extent.minX * CELL * zoom,
+      y: (h - worldH * zoom) / 2 - extent.minY * CELL * zoom,
+      zoom,
+    });
+  }, [keepGhostVisible]);
+
+  const tilesKey = tiles.map((t) => t.id).join(',');
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
-
-    const applyView = () => {
-      const { clientWidth: w, clientHeight: h } = el;
-      if (w < 8 || h < 8) return;
-
-      const prevOrigin = extentOriginRef.current;
-      const dMinX = prevOrigin == null ? 0 : minX - prevOrigin.minX;
-      const dMinY = prevOrigin == null ? 0 : minY - prevOrigin.minY;
-      extentOriginRef.current = { minX, minY };
-
-      if (!userAdjustedRef.current) {
-        const z = Math.min(1.15, Math.max(0.45, Math.min(w / worldW, h / worldH) * 0.92));
-        setZoom(z);
-        setPan({
-          x: (w - worldW * z) / 2,
-          y: (h - worldH * z) / 2,
-        });
-        return;
-      }
-
-      const z = zoomRef.current;
-      setPan((prev) => {
-        // Layer uses translate(-minX * CELL); when minX/minY move, compensate pan
-        // so already-placed tiles stay put on screen.
-        let next = {
-          x: prev.x + dMinX * CELL * z,
-          y: prev.y + dMinY * CELL * z,
-        };
-        if (ghost) {
-          next = panToKeepGhostVisible(next, z, { w, h }, { minX, minY }, ghost);
-        }
-        return next.x === prev.x && next.y === prev.y ? prev : next;
-      });
-    };
-
-    applyView();
-    const ro = new ResizeObserver(applyView);
+    fit();
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [worldW, worldH, tiles.length, ghostKey, minX, minY, ghost]);
+  }, [tilesKey, fit]);
+
+  /* A tap or a rotation may put the tile past the edge; a drag is settled on release. */
+  const ghostKey = ghost ? `${ghost.number}:${ghost.rotation}:${ghost.x}:${ghost.y}` : '';
+  useEffect(() => {
+    if (!dragRef.current) keepGhostVisible();
+  }, [ghostKey, keepGhostVisible]);
 
   useEffect(() => {
     const el = viewportRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (dragRef.current || pinchRef.current) return;
       userAdjustedRef.current = true;
-      setZoom((z) => Math.min(2.2, Math.max(0.35, z * (e.deltaY < 0 ? 1.08 : 0.92))));
+      const rect = el.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      setView((v) => zoomAround(v, px, py, e.deltaY < 0 ? 1.08 : 0.92));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  const markAdjusted = () => {
+  const zoomBy = (factor: number) => {
+    const el = viewportRef.current;
+    if (!el) return;
     userAdjustedRef.current = true;
+    setView((v) => zoomAround(v, el.clientWidth / 2, el.clientHeight / 2, factor));
   };
 
-  const toCell = (clientX: number, clientY: number) => {
-    const el = viewportRef.current;
-    if (!el) return { x: 0, y: 0 };
-    const rect = el.getBoundingClientRect();
-    const lx = (clientX - rect.left - pan.x) / zoom;
-    const ly = (clientY - rect.top - pan.y) / zoom;
-    const gx = Math.floor(lx / CELL) + minX;
-    const gy = Math.floor(ly / CELL) + minY;
-    return { x: gx, y: gy };
+  const resetView = () => {
+    userAdjustedRef.current = false;
+    fit();
+  };
+
+  /** Distance between two fingers and the point halfway, in viewport px. */
+  const readPinch = ([a, b]: [number, number]) => {
+    const p = pointersRef.current.get(a);
+    const q = pointersRef.current.get(b);
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (!p || !q || !rect) return null;
+    return {
+      distance: Math.max(1, Math.hypot(p.x - q.x, p.y - q.y)),
+      midX: (p.x + q.x) / 2 - rect.left,
+      midY: (p.y + q.y) / 2 - rect.top,
+    };
+  };
+
+  /** Pointer position in cells (fractional). */
+  const toBoard = (clientX: number, clientY: number) => {
+    const rect = viewportRef.current?.getBoundingClientRect();
+    return {
+      x: (clientX - (rect?.left ?? 0) - view.x) / (CELL * view.zoom),
+      y: (clientY - (rect?.top ?? 0) - view.y) / (CELL * view.zoom),
+    };
+  };
+
+  const hitsGhost = (at: { x: number; y: number }, slopPx: number) => {
+    if (!ghost) return false;
+    const bounds = maskBounds(ghost.number, ghost.rotation);
+    const slop = slopPx / (CELL * view.zoom);
+    return (
+      at.x >= ghost.x - slop &&
+      at.x <= ghost.x + bounds.cols + slop &&
+      at.y >= ghost.y - slop &&
+      at.y <= ghost.y + bounds.rows + slop
+    );
   };
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const target = e.target as HTMLElement;
-    const onGhost = Boolean(target.closest('.n9-tile--ghost'));
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const first = dragRef.current;
+    if (pinchRef.current) return;
+    if (first) {
+      // A second finger zooms, unless the first is already carrying the tile.
+      if (first.mode === 'ghost' && first.moved) return;
+      const ids: [number, number] = [first.pointerId, e.pointerId];
+      const pinch = readPinch(ids);
+      if (!pinch) return;
+      dragRef.current = null;
+      userAdjustedRef.current = true;
+      pinchRef.current = { ids, ...pinch, view };
+      return;
+    }
+    // A finger left over from a pinch is still down: wait until all are lifted.
+    if (pointersRef.current.size > 1) return;
+    const mouse = e.pointerType === 'mouse';
+    const at = toBoard(e.clientX, e.clientY);
+    const grabs = interactive && hitsGhost(at, mouse ? GRAB_SLOP_MOUSE : GRAB_SLOP_TOUCH);
     dragRef.current = {
-      mode: interactive && onGhost && ghost ? 'ghost' : 'pan',
+      mode: grabs ? 'ghost' : 'pan',
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      originPanX: pan.x,
-      originPanY: pan.y,
+      originPanX: view.x,
+      originPanY: view.y,
       ghostX: ghost?.x ?? 0,
       ghostY: ghost?.y ?? 0,
+      onTile: hitsGhost(at, 0),
+      threshold: mouse ? DRAG_THRESHOLD_MOUSE : DRAG_THRESHOLD_TOUCH,
+      moved: false,
     };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    const pinch = pinchRef.current;
+    if (pinch) {
+      const now = readPinch(pinch.ids);
+      if (!now) return;
+      const zoomed = zoomAround(pinch.view, pinch.midX, pinch.midY, now.distance / pinch.distance);
+      setView({
+        ...zoomed,
+        x: zoomed.x + now.midX - pinch.midX,
+        y: zoomed.y + now.midY - pinch.midY,
+      });
+      return;
+    }
     const d = dragRef.current;
     if (!d || d.pointerId !== e.pointerId) return;
     const dx = e.clientX - d.startX;
     const dy = e.clientY - d.startY;
+    if (!d.moved && Math.hypot(dx, dy) < d.threshold) return;
+    d.moved = true;
     if (d.mode === 'pan') {
-      if (Math.hypot(dx, dy) > 2) markAdjusted();
-      setPan({ x: d.originPanX + dx, y: d.originPanY + dy });
+      userAdjustedRef.current = true;
+      setView((v) => ({ ...v, x: d.originPanX + dx, y: d.originPanY + dy }));
       return;
     }
-    if (!ghost) return;
-    const cellDx = Math.round(dx / (CELL * zoom));
-    const cellDy = Math.round(dy / (CELL * zoom));
-    onMoveGhost(d.ghostX + cellDx, d.ghostY + cellDy);
+    if (!ghost || !interactive) return;
+    const cell = CELL * view.zoom;
+    const x = d.ghostX + Math.round(dx / cell);
+    const y = d.ghostY + Math.round(dy / cell);
+    if (x !== ghost.x || y !== ghost.y) onMoveGhost(x, y);
   };
 
-  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pinchRef.current?.ids.includes(e.pointerId)) {
+      pinchRef.current = null;
+      return;
+    }
     const d = dragRef.current;
     if (!d || d.pointerId !== e.pointerId) return;
-    const moved = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
     dragRef.current = null;
-    if (d.mode === 'pan' && moved < 8 && ghost && interactive) {
-      const cell = toCell(e.clientX, e.clientY);
-      onMoveGhost(cell.x, cell.y);
+    if (d.mode === 'ghost' && d.moved) {
+      keepGhostVisible();
+      return;
     }
+    if (cancelled || d.moved || d.onTile || !ghost || !interactive) return;
+    // Tap on the board: centre the tile on that cell, so it lands under the finger.
+    const at = toBoard(e.clientX, e.clientY);
+    const bounds = maskBounds(ghost.number, ghost.rotation);
+    onMoveGhost(
+      Math.floor(at.x) - Math.floor((bounds.cols - 1) / 2),
+      Math.floor(at.y) - Math.floor((bounds.rows - 1) / 2),
+    );
   };
 
   const visibleTiles = focusLevel == null ? tiles : tiles.filter((t) => t.level <= focusLevel);
 
   return (
-    <div
-      ref={viewportRef}
-      className={cn('n9-board', className)}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-    >
+    <div className="n9-board-frame">
       <div
-        className="n9-board__world"
-        style={{
-          width: worldW,
-          height: worldH,
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-        }}
+        ref={viewportRef}
+        className={cn('n9-board', className)}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => endDrag(e, false)}
+        onPointerCancel={(e) => endDrag(e, true)}
       >
         <div
           className="n9-board__grid"
           style={{
-            backgroundSize: `${CELL}px ${CELL}px`,
-            backgroundPosition: `${-minX * CELL}px ${-minY * CELL}px`,
+            backgroundSize: `${CELL * view.zoom}px ${CELL * view.zoom}px`,
+            backgroundPosition: `${view.x}px ${view.y}px`,
           }}
         />
         <div
-          className="n9-board__layer"
-          style={{ transform: `translate(${-minX * CELL}px, ${-minY * CELL}px)` }}
+          className="n9-board__world"
+          style={
+            {
+              '--n9-grab-slop': `${GRAB_SLOP_MOUSE / view.zoom}px`,
+              transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
+            } as CSSProperties
+          }
         >
           {visibleTiles
             .slice()
@@ -350,6 +464,34 @@ export function Nmbr9Board({
             ))}
           {ghost ? <TileSprite tile={ghost} ghost valid={ghost.valid} /> : null}
         </div>
+      </div>
+      <div className="n9-zoom" role="group" aria-label="ซูมกระดาน">
+        <button
+          type="button"
+          className="n9-zoom__btn"
+          aria-label="ซูมเข้า"
+          disabled={view.zoom >= MAX_ZOOM}
+          onClick={() => zoomBy(ZOOM_STEP)}
+        >
+          <Plus size={20} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="n9-zoom__btn"
+          aria-label="ซูมออก"
+          disabled={view.zoom <= MIN_ZOOM}
+          onClick={() => zoomBy(1 / ZOOM_STEP)}
+        >
+          <Minus size={20} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="n9-zoom__btn"
+          aria-label="จัดกระดานให้พอดีจอ"
+          onClick={resetView}
+        >
+          <Maximize size={18} aria-hidden />
+        </button>
       </div>
     </div>
   );
