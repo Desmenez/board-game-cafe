@@ -1,4 +1,11 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import type {
   CoupAction,
   CoupActionKind,
@@ -22,6 +29,7 @@ import { Button } from '../../components/ui';
 import { useYourTurnToast } from '../../hooks/useYourTurnToast';
 import { cn } from '../../utils/cn';
 import { coupCardImage, coupCardLabel, coupRoleArtUrl } from './art';
+import { CoupActionTile, CoupTargetTile } from './CoupActionTile';
 import { CoupCardFace } from './CoupCardFace';
 import { CoupGameOver } from './CoupGameOver';
 import './coup.css';
@@ -56,27 +64,6 @@ const ROLE_EN: Record<CoupRole, string> = {
   inquisitor: 'Inquisitor',
 };
 
-function actionButtonLabel(kind: CoupActionKind, inquisitor: boolean): string {
-  switch (kind) {
-    case 'income':
-      return 'รายได้ +1';
-    case 'foreign_aid':
-      return 'ช่วยเหลือ +2';
-    case 'coup':
-      return 'รัฐประหาร −7';
-    case 'tax':
-      return 'เก็บภาษี +3 · Duke';
-    case 'assassinate':
-      return 'ลอบสังหาร −3 · Assassin';
-    case 'steal':
-      return 'ขโมย 2 · Captain';
-    case 'exchange':
-      return inquisitor ? 'แลกเปลี่ยน · Inquisitor' : 'แลกเปลี่ยน · Ambassador';
-    case 'examine':
-      return 'ตรวจสอบ · Inquisitor';
-  }
-}
-
 function needsTarget(kind: CoupActionKind): boolean {
   return kind === 'coup' || kind === 'assassinate' || kind === 'steal' || kind === 'examine';
 }
@@ -95,6 +82,17 @@ function declareActions(inquisitor: boolean): CoupActionKind[] {
   return list;
 }
 
+/** Room for the whole hand on screen. Keep in step with the same query in coup.css. */
+const WHOLE_HAND_QUERY = '(min-width: 48rem) and (min-height: 40rem)';
+
+function subscribeWholeHand(onChange: () => void): () => void {
+  const query = window.matchMedia(WHOLE_HAND_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+const readWholeHand = () => window.matchMedia(WHOLE_HAND_QUERY).matches;
+
 export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart }: Props) {
   const send = useCallback((action: CoupAction) => sendAction(action), [sendAction]);
   const deckRef = useRef<HTMLDivElement>(null);
@@ -108,7 +106,11 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
   const isSpectator = !me;
   const setupOptions = view.setupOptions ?? [];
   const showSetupSheet = inSetup && !isSpectator && setupOptions.length > 0;
-  const showHand = !gameOver && !inSetup && !isSpectator && me.alive && view.myHand.length > 0;
+  const wholeHand = useSyncExternalStore(subscribeWholeHand, readWholeHand, () => false);
+  // The exchange pool already contains the viewer's own cards.
+  const exchanging = view.resolveMode === 'exchange' && view.resolvePlayerId === myId;
+  const showHand =
+    !gameOver && !inSetup && !isSpectator && me.alive && view.myHand.length > 0 && !exchanging;
   const inquisitor = view.options.inquisitor;
 
   const choosingCards =
@@ -121,14 +123,15 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
   const selectable = useMemo(() => new Set(view.selectableCardIds), [view.selectableCardIds]);
 
   const [pickedIds, setPickedIds] = useState<string[]>([]);
-  const [targetId, setTargetId] = useState<string | null>(null);
+  /** Action waiting for its target: press the action first, then pick who it hits. */
+  const [pendingAction, setPendingAction] = useState<CoupActionKind | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const stepKey = `${view.phase}:${view.turnStep}:${view.resolveMode}:${view.actionKind}:${view.challengedId}:${view.endsAtMs}:${view.setupSelectedCardId}:${view.setupConfirmed}`;
   const [uiKey, setUiKey] = useState(stepKey);
   if (uiKey !== stepKey) {
     setUiKey(stepKey);
     setPickedIds(view.setupSelectedCardId ? [view.setupSelectedCardId] : []);
-    setTargetId(null);
+    setPendingAction(null);
     setActionNotice(null);
   }
 
@@ -136,31 +139,54 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
   const pickingExamineTarget =
     view.resolveMode === 'examine_pick_target' && view.resolvePlayerId === myId && view.canAct;
 
-  const seatTargetIds = useMemo(() => {
-    if (declaring) return new Set(view.legalTargetIds);
-    if (pickingExamineTarget) return new Set(view.legalTargetIds);
-    return new Set<string>();
-  }, [declaring, pickingExamineTarget, view.legalTargetIds]);
+  // With ≥10 coins Coup is the only legal action, so go straight to picking who.
+  const forcedCoup = declaring && (me?.coins ?? 0) >= 10;
+  const targetingAction = declaring ? (forcedCoup ? 'coup' : pendingAction) : null;
+
+  const targetsFor = (kind: CoupActionKind) =>
+    view.players.filter(
+      (p) => view.legalTargetIds.includes(p.id) && (kind !== 'steal' || p.coins > 0),
+    );
+  const actionTargets = targetingAction ? targetsFor(targetingAction) : [];
+  const seatTargetIds = new Set(
+    pickingExamineTarget ? view.legalTargetIds : actionTargets.map((p) => p.id),
+  );
 
   const nameOf = (id: string | null | undefined) =>
     view.players.find((p) => p.id === id)?.name ?? '—';
 
   const disableReason = (kind: CoupActionKind): string | null => {
     if (!declaring || !me) return null;
-    const legal = new Set(view.legalActions);
-    if (me.coins >= 10 && kind !== 'coup') return 'มี ≥10 เหรียญ — ต้องรัฐประหาร';
-    if (kind === 'coup' && me.coins < 7) return 'เหรียญไม่พอ (ต้อง ≥7)';
-    if (kind === 'assassinate' && me.coins < 3) return 'เหรียญไม่พอ (ต้อง ≥3)';
-    if (needsTarget(kind)) {
-      if (!targetId) return 'แตะที่นั่งเพื่อเลือกเป้าหมาย';
-      if (!view.legalTargetIds.includes(targetId)) return 'เป้าหมายนี้ใช้กับแอ็กชันนี้ไม่ได้';
-      if (kind === 'steal') {
-        const t = view.players.find((p) => p.id === targetId);
-        if (!t || t.coins <= 0) return 'เป้าหมายไม่มีเหรียญให้ขโมย';
-      }
-    }
-    if (!legal.has(kind)) return 'แอ็กชันนี้ใช้ไม่ได้ตอนนี้';
+    if (kind === 'coup' && me.coins < 7) return 'ต้องมี 7 เหรียญ';
+    if (kind === 'assassinate' && me.coins < 3) return 'ต้องมี 3 เหรียญ';
+    if (kind === 'steal' && targetsFor(kind).length === 0) return 'ไม่มีใครมีเหรียญ';
+    if (!view.legalActions.includes(kind)) return 'ใช้ไม่ได้ตอนนี้';
     return null;
+  };
+
+  const declare = (kind: CoupActionKind, target?: string) => {
+    setPendingAction(null);
+    setActionNotice(null);
+    send({ type: 'declare', action: kind, ...(target ? { targetId: target } : {}) });
+  };
+
+  const onActionPress = (kind: CoupActionKind) => {
+    const reason = disableReason(kind);
+    if (reason) {
+      setActionNotice(`${COUP_ACTION_LABEL_TH[kind]}: ${reason}`);
+      return;
+    }
+    if (!needsTarget(kind)) {
+      declare(kind);
+      return;
+    }
+    const targets = targetsFor(kind);
+    if (targets.length === 1) {
+      declare(kind, targets[0]?.id);
+      return;
+    }
+    setActionNotice(null);
+    setPendingAction(kind);
   };
 
   /* ── Turn banner ── */
@@ -248,9 +274,11 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
     }
   };
 
-  const disabledCardIds = choosingCards
-    ? view.myHand.filter((c) => !selectable.has(c.id)).map((c) => c.id)
-    : view.myHand.map((c) => c.id);
+  // Dim cards only while choosing one; otherwise the viewer's own hand stays in full colour.
+  const disabledCardIds =
+    choosingCards && view.resolvePlayerId === myId
+      ? view.myHand.filter((c) => !selectable.has(c.id)).map((c) => c.id)
+      : [];
 
   const onSeatTarget = (playerId: string) => {
     if (!seatTargetIds.has(playerId)) return;
@@ -258,8 +286,7 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
       send({ type: 'examine_pick_target', targetId: playerId });
       return;
     }
-    setTargetId((prev) => (prev === playerId ? null : playerId));
-    setActionNotice(null);
+    if (targetingAction) declare(targetingAction, playerId);
   };
 
   /* ── Action bar ── */
@@ -288,52 +315,45 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
     }
   } else if (!gameOver && view.canAct) {
     if (declaring) {
-      hint =
-        actionNotice ??
-        ((me?.coins ?? 0) >= 10
-          ? 'มีเหรียญ ≥10 ต้องรัฐประหาร'
-          : targetId
-            ? `เป้าหมาย: ${nameOf(targetId)} — กดแอ็กชันเพื่อยืนยัน`
-            : seatTargetIds.size > 0
-              ? 'แตะที่นั่งเพื่อเลือกเป้าหมาย (ถ้าแอ็กชันต้องการ) แล้วกดแอ็กชัน'
-              : 'เลือกแอ็กชัน');
-
-      // Spec §11: with ≥10 coins the only legal action is Coup — hide the rest.
-      const forcedCoup = (me?.coins ?? 0) >= 10;
-      const kinds = forcedCoup ? (['coup'] as CoupActionKind[]) : declareActions(inquisitor);
-      buttons = (
-        <>
-          {kinds.map((kind) => {
-            const reason = disableReason(kind);
-            const blocked = reason != null;
-            return (
+      if (targetingAction) {
+        hint = `${COUP_ACTION_LABEL_TH[targetingAction]} — เลือกเป้าหมาย`;
+        buttons = (
+          <>
+            {actionTargets.map((p) => (
+              <CoupTargetTile
+                key={p.id}
+                playerId={p.id}
+                name={p.name}
+                coins={p.coins}
+                cardCount={p.influence.length}
+                onPress={() => declare(targetingAction, p.id)}
+              />
+            ))}
+            {forcedCoup ? null : (
               <Button
-                key={kind}
                 type="button"
                 size="lg"
-                variant={kind === 'coup' || kind === 'assassinate' ? 'primary' : 'secondary'}
-                aria-disabled={blocked}
-                className={cn(blocked && 'coup-action--blocked')}
-                title={reason ?? actionButtonLabel(kind, inquisitor)}
-                onClick={() => {
-                  if (reason) {
-                    setActionNotice(reason);
-                    return;
-                  }
-                  setActionNotice(null);
-                  send({
-                    type: 'declare',
-                    action: kind,
-                    ...(needsTarget(kind) && targetId ? { targetId } : {}),
-                  });
-                }}
+                variant="secondary"
+                className="coup-tile-cancel"
+                onClick={() => setPendingAction(null)}
               >
-                {actionButtonLabel(kind, inquisitor)}
+                ยกเลิก
               </Button>
-            );
-          })}
-        </>
-      );
+            )}
+          </>
+        );
+      } else {
+        hint = actionNotice ?? 'เลือกแอ็กชัน 1 อย่าง';
+        buttons = declareActions(inquisitor).map((kind) => (
+          <CoupActionTile
+            key={kind}
+            kind={kind}
+            inquisitor={inquisitor}
+            blockedReason={disableReason(kind)}
+            onPress={() => onActionPress(kind)}
+          />
+        ));
+      }
     } else if (
       view.turnStep === 'challenge' ||
       view.turnStep === 'block' ||
@@ -515,7 +535,7 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
   const seats = view.players.map((p) => {
     const downCount = p.influence.length;
     const canTarget = seatTargetIds.has(p.id);
-    const selected = targetId === p.id;
+    const selected = !gameOver && view.targetId === p.id;
     let status: string | undefined;
     if (!p.alive) status = 'ตกรอบ';
     else if (inSetup) status = p.setupConfirmed ? 'เลือกแล้ว' : 'กำลังเลือก…';
@@ -597,7 +617,12 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
           />
         }
         actions={
-          <ActionBar hint={hint} tray={tray} steady>
+          <ActionBar
+            hint={hint}
+            tray={tray}
+            steady
+            className={cn(declaring && 'coup-actions--tiles', showHand && 'coup-actions--steady')}
+          >
             {buttons}
           </ActionBar>
         }
@@ -684,7 +709,6 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
               </div>
             </div>
           )}
-          {!inSetup ? <p className="coup-court__count">กองกลางเหลือ {view.courtCount} ใบ</p> : null}
           {/* Avoid stacking a second event line under the declaration card (clips on phone). */}
           {!showDeclaration && !inSetup && view.lastEvent ? (
             <p className="coup-event">{view.lastEvent}</p>
@@ -700,7 +724,7 @@ export function CoupGame({ gameState: view, myId, sendAction, onLeave, onRestart
           className="coup-hand"
           cards={view.myHand}
           getCardId={(c: CoupCard) => c.id}
-          dockPeek
+          dockPeek={!wholeHand}
           dragMode="none"
           selectedIds={pickedIds}
           onSelectToggle={
