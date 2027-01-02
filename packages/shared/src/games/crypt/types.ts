@@ -130,6 +130,12 @@ export interface CryptSlot {
   dice: CryptPlacedDie[];
 }
 
+/** How a finished round ended. Kept so the last roll can be shown after the table is cleared. */
+export interface CryptLastRound {
+  roundIndex: number;
+  slots: Array<CryptSlot & { ownerId: string | null }>;
+}
+
 export interface CryptPlayer {
   id: string;
   name: string;
@@ -197,6 +203,7 @@ export interface CryptState {
   eventSeq: number;
   scores: CryptScoreBreakdown[] | null;
   tiebreak: CryptTiebreakState | null;
+  lastRound: CryptLastRound | null;
   result: GameResult | null;
 }
 
@@ -243,6 +250,12 @@ export interface CryptViewSlot {
   card: CryptViewCard;
   dice: CryptViewPlacedDie[];
   effortByOwner: Array<{ ownerId: string; color: CryptPlayerColor; total: number }>;
+}
+
+export interface CryptViewLastRound {
+  roundIndex: number;
+  /** Face-down cards carry their front only for the player who took them. */
+  slots: Array<CryptViewSlot & { ownerId: string | null }>;
 }
 
 export interface CryptPileView {
@@ -327,13 +340,14 @@ export interface CryptPlayerView {
   lastEvent: string;
   scores: CryptScoreBreakdown[] | null;
   tiebreak: CryptTiebreakState | null;
+  lastRound: CryptViewLastRound | null;
   result: GameResult | null;
   remainsARecoverCount: typeof CRYPT_REMAINS_A_RECOVER_COUNT;
 }
 
 export const CRYPT_ROUND_STEPS: Array<{ id: CryptRoundStep; label: string }> = [
-  { id: 'reveal', label: 'เปิด Crypt' },
-  { id: 'pottery_b', label: 'Pottery B' },
+  { id: 'reveal', label: 'เปิดสุสาน' },
+  { id: 'pottery_b', label: 'เครื่องปั้น' },
   { id: 'dispatch', label: 'วางคนรับใช้' },
   { id: 'roll', label: 'ทอยเต๋า' },
   { id: 'collect', label: 'เก็บสมบัติ' },

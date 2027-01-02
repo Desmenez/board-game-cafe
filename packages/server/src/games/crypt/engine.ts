@@ -461,6 +461,10 @@ function collectPhase(state: CryptState): void {
     }
   }
 
+  state.lastRound = {
+    roundIndex: state.roundIndex,
+    slots: state.crypt.map((slot, i) => ({ ...slot, ownerId: winnersBySlot.get(i) ?? null })),
+  };
   state.crypt = [];
   maybeClaimIdolB(state);
 
@@ -767,16 +771,8 @@ function pileViewFor(p: CryptPlayer, viewerId: string): CryptPileView[] {
   }).filter((pile) => pile.faceDownCount > 0 || pile.faceUp.length > 0);
 }
 
-function viewCardForSlot(
-  state: CryptState,
-  slot: CryptSlot,
-  index: number,
-  viewerId: string,
-): CryptViewCard {
-  const peekIds = state.manuscriptPeekByPlayer[viewerId] ?? [];
-  const peeked = !slot.faceUp && peekIds.includes(slot.card.id);
-
-  if (slot.faceUp || peeked) {
+function viewCardForSlot(slot: CryptSlot, index: number, seesFront: boolean): CryptViewCard {
+  if (slot.faceUp || seesFront) {
     return {
       id: slot.card.id,
       type: slot.card.type,
@@ -801,15 +797,16 @@ function viewCardForSlot(
 function getPlayerView(state: CryptState, playerId: string): CryptPlayerView {
   const actor = currentActorId(state);
   const rollingDieId = state.phase === 'roll' ? currentRollDieId(state) : null;
+  const peekIds = state.manuscriptPeekByPlayer[playerId] ?? [];
 
-  const crypt: CryptViewSlot[] = state.crypt.map((slot, index) => {
+  const viewSlot = (slot: CryptSlot, index: number, seesFront: boolean): CryptViewSlot => {
     const effortMap = new Map<string, number>();
     for (const d of slot.dice) {
       effortMap.set(d.ownerId, (effortMap.get(d.ownerId) ?? 0) + d.effort);
     }
     return {
       index,
-      card: viewCardForSlot(state, slot, index, playerId),
+      card: viewCardForSlot(slot, index, seesFront),
       dice: slot.dice.map((d) => ({
         dieId: d.dieId,
         ownerId: d.ownerId,
@@ -824,7 +821,10 @@ function getPlayerView(state: CryptState, playerId: string): CryptPlayerView {
         total,
       })),
     };
-  });
+  };
+  const crypt = state.crypt.map((slot, index) =>
+    viewSlot(slot, index, peekIds.includes(slot.card.id)),
+  );
 
   const players: CryptPublicPlayer[] = state.playerOrder.map((id) => {
     const p = state.players[id]!;
@@ -857,7 +857,6 @@ function getPlayerView(state: CryptState, playerId: string): CryptPlayerView {
     };
   });
 
-  const peekIds = state.manuscriptPeekByPlayer[playerId] ?? [];
   const manuscriptPeek =
     peekIds.length > 0
       ? state.crypt
@@ -935,6 +934,15 @@ function getPlayerView(state: CryptState, playerId: string): CryptPlayerView {
     lastEvent: state.lastEvent,
     scores: state.scores,
     tiebreak: state.tiebreak,
+    lastRound: state.lastRound
+      ? {
+          roundIndex: state.lastRound.roundIndex,
+          slots: state.lastRound.slots.map((slot, index) => ({
+            ...viewSlot(slot, index, slot.ownerId === playerId),
+            ownerId: slot.ownerId,
+          })),
+        }
+      : null,
     result: state.result,
     remainsARecoverCount: CRYPT_REMAINS_A_RECOVER_COUNT,
   };
@@ -993,6 +1001,7 @@ function setup(players: Player[], options?: unknown): CryptState {
     eventSeq: 0,
     scores: null,
     tiebreak: null,
+    lastRound: null,
     result: null,
   };
 
@@ -1224,12 +1233,8 @@ function getAwaitingPlayerIds(state: CryptState): string[] {
     );
   }
   const actor = currentActorId(state);
-  const ids = new Set<string>();
-  if (actor) ids.add(actor);
-  for (const id of state.playerOrder) {
-    if (remainsAEligible(state, id) || manuscriptBEligible(state, id)) ids.add(id);
-  }
-  return [...ids];
+  // Anytime collector powers are optional, so holding one is not "the game waits for you".
+  return actor ? [actor] : [];
 }
 
 export const crypt: GameDefinition<CryptState, CryptAction> = {
